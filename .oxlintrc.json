@@ -8,7 +8,8 @@
         "**/.output/**",
         "**/.tanstack/**",
         "**/.nitro/**",
-        "**/dist/**"
+        "**/dist/**",
+        "**/uniwind-types.d.ts"
     ],
     "plugins": ["typescript", "react", "import", "unicorn", "oxc", "jsx-a11y", "promise"],
     "categories": {
@@ -110,6 +111,25 @@
                         "message": "O Hermes (app mobile) não implementa formatRange; use formatDayRange do core."
                     }
                 ]
+            }
+        },
+        {
+            "files": ["apps/mobile/**"],
+            "rules": {
+                "jsx-a11y/prefer-tag-over-role": "off",
+                "react/style-prop-object": "off",
+                "import/no-unassigned-import": [
+                    "warn",
+                    {
+                        "allow": ["**/*.css"]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["apps/mobile/tests/**"],
+            "rules": {
+                "typescript/no-unsafe-type-assertion": "off"
             }
         }
     ]

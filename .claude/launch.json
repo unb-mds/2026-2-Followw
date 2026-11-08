@@ -12,6 +12,12 @@
             "runtimeExecutable": "bun",
             "runtimeArgs": ["run", "dev:api"],
             "port": 8000
+        },
+        {
+            "name": "mobile-web",
+            "runtimeExecutable": "bun",
+            "runtimeArgs": ["--cwd", "apps/mobile", "expo", "start", "--web", "--port", "8081"],
+            "port": 8081
         }
     ]
 }

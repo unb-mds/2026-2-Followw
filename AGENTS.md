@@ -14,6 +14,7 @@ terceiros, a API valida o token OAuth e a autorização no banco antes de consul
 apps/
   api/              # API pública (FastAPI)
   web/              # Front-end web do Followw
+  mobile/           # App nativo (Expo + React Native)
 packages/
   core/              # queries, tipos e regras TypeScript compartilhados
   sigaa-client/      # biblioteca async que fala com o SIGAA
