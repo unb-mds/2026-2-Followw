@@ -74,6 +74,7 @@ estudantes. Os calendários e os prazos abaixo usam dezembro de 2026 como refer�
 ```text
 apps/
 ├── api/              API FastAPI, autenticação e cache
+├── mobile/           app nativo em Expo + React Native
 └── web/              aplicação web em TanStack Start
 packages/
 ├── core/             queries, tipos e regras compartilhados em TypeScript
