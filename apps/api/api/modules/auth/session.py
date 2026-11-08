@@ -8,6 +8,7 @@ from sigaa_client import SigaaClient, SigaaError
 from api.cookies import (
     WebSession,
     clear_cookies,
+    is_native,
     read_access_cookie,
     read_refresh_cookie,
 )
@@ -42,4 +43,4 @@ async def end_web_session(request: Request, response: Response) -> None:
         except SigaaError, httpx.HTTPError, TimeoutError:
             pass
 
-    clear_cookies(response)
+    clear_cookies(response, native=is_native(request))
