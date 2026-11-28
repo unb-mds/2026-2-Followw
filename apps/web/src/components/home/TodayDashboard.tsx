@@ -41,7 +41,7 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
                         'lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:grid lg:grid-rows-subgrid lg:self-stretch'
                 )}
             >
-                {dayPicker && <div className="contents lg:row-start-1 lg:block">{dayPicker}</div>}
+                {dayPicker}
                 <TodayClassesSection
                     loggedIn={Boolean(user)}
                     className={
