@@ -1,3 +1,4 @@
+import { semesterClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { questionnaireQueryOptions } from '@followw/core/queries/institutional-evaluations.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
@@ -57,6 +58,11 @@ function QuestionnairePage() {
     const { id } = Route.useParams();
     const questionnaire = useQuery({ ...questionnaireQueryOptions(id), enabled: Boolean(user) });
 
+    const classrooms = useQuery({
+        ...semesterClassroomsQueryOptions(questionnaire.data?.evaluation.semester ?? ''),
+        enabled: Boolean(user && questionnaire.data)
+    });
+
     if (!user) return <LoginRedirect />;
     if (questionnaire.isPending) return <QuestionnaireLoading />;
     if (questionnaire.error instanceof ApiError && questionnaire.error.isNotFound) {
@@ -86,6 +92,7 @@ function QuestionnairePage() {
         <EvaluationForm
             key={id}
             questionnaire={questionnaire.data}
+            classrooms={classrooms.data}
             onCheck={async () => (await questionnaire.refetch()).isSuccess}
         />
     );

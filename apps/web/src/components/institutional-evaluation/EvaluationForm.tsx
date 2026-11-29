@@ -1,19 +1,19 @@
+import type { Classroom } from '@followw/core/queries/classrooms.ts';
 import type {
     EvaluationAnswers,
     InstitutionalQuestionnaire
 } from '@followw/core/queries/institutional-evaluations.ts';
 
 import { formatClassroomDate } from '@followw/core/lib/classroom-details.ts';
+import { fieldValue, updateAnswers } from '@followw/core/lib/institutional-evaluation.ts';
 import { useOnline } from '@followw/core/lib/online.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
+import { useEvaluationActions } from '@followw/core/queries/institutional-evaluations.ts';
 import { Link } from '@tanstack/react-router';
 import { CircleCheck, Save, Send } from 'lucide-react';
 import { useState } from 'react';
 
-import {
-    EvaluationFields,
-    fieldValue
-} from '#/components/institutional-evaluation/EvaluationFields';
+import { EvaluationFields } from '#/components/institutional-evaluation/EvaluationFields';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -28,8 +28,6 @@ import {
 import { Button, buttonVariants } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
 import { Progress } from '#/components/ui/progress';
-import { Markdown } from '#/lib/markdown';
-import { useEvaluationActions } from '#/queries/institutional-evaluations';
 
 function writeError(error: Error) {
     if (error instanceof ApiError && typeof error.detail === 'string') return error.detail;
@@ -42,9 +40,11 @@ function isUnconfirmed(error: unknown) {
 
 export function EvaluationForm({
     questionnaire,
+    classrooms,
     onCheck
 }: {
     questionnaire: InstitutionalQuestionnaire;
+    classrooms?: Classroom[];
     onCheck: () => Promise<boolean>;
 }) {
     const { evaluation } = questionnaire;
@@ -66,13 +66,8 @@ export function EvaluationForm({
         body: { answers: edits }
     };
 
-    function change(field: string, original: string | null, value: string) {
-        setEdits((previous) => {
-            const next = { ...previous };
-            if (value === (original ?? '')) delete next[field];
-            else next[field] = value === '' ? null : value;
-            return next;
-        });
+    function change(patch: EvaluationAnswers) {
+        setEdits((previous) => updateAnswers(questionnaire, previous, patch));
     }
 
     async function check() {
@@ -127,20 +122,11 @@ export function EvaluationForm({
                         aria-label="Progresso das respostas"
                     />
                 </div>
-                {questionnaire.instructions && (
-                    <details className="text-sm">
-                        <summary className="cursor-pointer font-medium">
-                            Orientações do SIGAA
-                        </summary>
-                        <div className="mt-2">
-                            <Markdown>{questionnaire.instructions}</Markdown>
-                        </div>
-                    </details>
-                )}
             </Card>
 
             <EvaluationFields
                 questionnaire={questionnaire}
+                classrooms={classrooms}
                 edits={edits}
                 onChange={change}
                 disabled={pending}

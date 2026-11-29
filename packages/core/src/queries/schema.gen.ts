@@ -1282,8 +1282,6 @@ export interface components {
              * @default []
              */
             instructor_choices: components["schemas"]["InstitutionalEvaluationChoice"][];
-            /** Instructor Options */
-            readonly instructor_options: string[];
         };
         /** InstitutionalEvaluationQuestion */
         InstitutionalEvaluationQuestion: {
@@ -1295,8 +1293,6 @@ export interface components {
             choices: components["schemas"]["InstitutionalEvaluationChoice"][];
             /** Answer */
             answer: string | null;
-            /** Options */
-            readonly options: string[];
         };
         /** InstitutionalEvaluationTarget */
         InstitutionalEvaluationTarget: {

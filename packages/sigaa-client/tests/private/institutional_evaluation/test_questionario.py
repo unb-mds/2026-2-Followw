@@ -63,7 +63,10 @@ async def test_ler_questionario_associa_perguntas_as_turmas_e_docentes():
         (20, "FGA0002 - COMPONENTE", "Bia"),
         (20, "FGA0002 - COMPONENTE", "Carlos"),
     ]
-    assert [target.questions[0].options for target in questionnaire.targets] == [
+    assert [
+        tuple(choice.label for choice in target.questions[0].choices)
+        for target in questionnaire.targets
+    ] == [
         ("10", "N/A"),
         ("9", "N/A"),
         ("10", "N/A"),
@@ -72,7 +75,9 @@ async def test_ler_questionario_associa_perguntas_as_turmas_e_docentes():
         questionnaire.targets[0].questions[0].prompt
         == "O plano de ensino foi apresentado."
     )
-    assert questionnaire.comments[0].instructor_options == ("Nenhum", "Bia", "Carlos")
+    assert tuple(
+        choice.label for choice in questionnaire.comments[0].instructor_choices
+    ) == ("Nenhum", "Bia", "Carlos")
     assert questionnaire.comments[1].label == "Comentários gerais"
     assert questionnaire.comments[0].text == "Texto de rascunho"
     assert questionnaire.comments[0].instructor_answer == "20"

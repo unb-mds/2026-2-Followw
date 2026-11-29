@@ -36,11 +36,6 @@ class InstitutionalEvaluationQuestion(BaseModel):
     choices: tuple[InstitutionalEvaluationChoice, ...]
     answer: str | None
 
-    @computed_field
-    @property
-    def options(self) -> tuple[str, ...]:
-        return tuple(choice.label for choice in self.choices)
-
 
 class InstitutionalEvaluationTarget(BaseModel):
     model_config = ConfigDict(frozen=True)
@@ -60,11 +55,6 @@ class InstitutionalEvaluationComment(BaseModel):
     instructor_field: str | None
     instructor_answer: str | None
     instructor_choices: tuple[InstitutionalEvaluationChoice, ...] = ()
-
-    @computed_field
-    @property
-    def instructor_options(self) -> tuple[str, ...]:
-        return tuple(choice.label for choice in self.instructor_choices)
 
 
 class InstitutionalQuestionnaire(BaseModel):

@@ -1,161 +1,183 @@
+import type { AnswersChange } from '@followw/core/lib/institutional-evaluation.ts';
+import type { Classroom } from '@followw/core/queries/classrooms.ts';
 import type {
     EvaluationAnswers,
-    EvaluationChoice,
     InstitutionalQuestionnaire
 } from '@followw/core/queries/institutional-evaluations.ts';
 
-import { ChevronDown } from 'lucide-react';
+import {
+    commentTargets,
+    fieldValue,
+    targetDetails
+} from '@followw/core/lib/institutional-evaluation.ts';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
-type FieldChange = (field: string, original: string | null, value: string) => void;
+import { EvaluationComment } from '#/components/institutional-evaluation/EvaluationComment';
+import { EvaluationQuestion } from '#/components/institutional-evaluation/EvaluationQuestion';
+import { EvaluationSummary } from '#/components/institutional-evaluation/EvaluationSummary';
+import { Button } from '#/components/ui/button';
+import { Card } from '#/components/ui/card';
+import { PersonPhoto } from '#/components/ui/person-photo';
+import { cn } from '#/lib/shadcn';
 
-const selectClassName =
-    'min-h-10 rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring';
-
-export function fieldValue(edits: EvaluationAnswers, field: string, original: string | null) {
-    return (Object.hasOwn(edits, field) ? edits[field] : original) ?? '';
-}
-
-function Options({ choices }: { choices: EvaluationChoice[] }) {
-    const labels = new Map<string, string>();
-    for (const choice of choices) {
-        if (!labels.has(choice.value)) labels.set(choice.value, choice.label);
-    }
-    return [...labels].map(([value, label]) => (
-        <option key={value} value={value}>
-            {label}
-        </option>
-    ));
-}
+const EMPTY_CLASSROOMS: Classroom[] = [];
 
 export function EvaluationFields({
     questionnaire,
+    classrooms = EMPTY_CLASSROOMS,
     edits,
     onChange,
     disabled
 }: {
     questionnaire: InstitutionalQuestionnaire;
+    classrooms?: Classroom[];
     edits: EvaluationAnswers;
-    onChange: FieldChange;
+    onChange: AnswersChange;
     disabled: boolean;
 }) {
+    const [page, setPage] = useState(0);
+    const heading = useRef<HTMLElement>(null);
+    const target = questionnaire.targets[page];
+    const total = questionnaire.targets.length;
+    const details = target ? targetDetails(target, classrooms) : undefined;
+    const comments = questionnaire.comments.map((comment) => ({
+        comment,
+        targets: commentTargets(comment, questionnaire.targets, edits)
+    }));
+    const focusPage = useRef<number | null>(null);
+    useEffect(() => {
+        if (focusPage.current !== page) return;
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        heading.current?.focus({ preventScroll: true });
+        focusPage.current = null;
+    }, [page]);
+    function navigate(next: number) {
+        focusPage.current = next;
+        setPage(next);
+    }
+    // Os indicadores são informativos; em listas longas, a janela acompanha a etapa atual.
+    const start = Math.max(0, Math.min(page - 3, total - 6));
+    const positions = Array.from({ length: Math.min(total + 1, 7) }, (_, index) => start + index);
     return (
-        <fieldset
-            aria-label="Respostas da avaliação"
-            disabled={disabled}
-            className="flex min-w-0 flex-col gap-3 disabled:opacity-70"
-        >
-            {questionnaire.targets.map((target, index) => {
-                const answered = target.questions.filter(
-                    (question) => fieldValue(edits, question.field, question.answer) !== ''
-                ).length;
-                return (
-                    <details
-                        key={target.questions[0]?.field}
-                        open={index === 0}
-                        className="group rounded-2xl border border-border bg-card"
-                    >
-                        <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
-                            <span className="flex min-w-0 flex-1 flex-col gap-1">
-                                <span className="font-medium">{target.classroom_label}</span>
-                                <span className="text-sm text-muted-foreground">
-                                    {target.instructor}
-                                </span>
-                            </span>
-                            <span className="text-sm text-muted-foreground tabular-nums">
-                                {answered}/{target.questions.length}
-                            </span>
-                            <ChevronDown
-                                className="size-4 shrink-0 group-open:rotate-180"
-                                aria-hidden="true"
-                            />
-                        </summary>
-                        <div className="divide-y divide-border border-t border-border px-4">
-                            {target.questions.map((question) => (
-                                <label
-                                    className="flex flex-col gap-2 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                                    key={question.field}
-                                >
-                                    {question.prompt}
-                                    <select
-                                        className={selectClassName}
-                                        value={fieldValue(edits, question.field, question.answer)}
-                                        onChange={(event) =>
-                                            onChange(
-                                                question.field,
-                                                question.answer,
-                                                event.currentTarget.value
-                                            )
-                                        }
-                                    >
-                                        <option value="">Sem resposta</option>
-                                        <Options choices={question.choices} />
-                                    </select>
-                                </label>
-                            ))}
+        <Card as="section" aria-label="Preenchimento da avaliação" className="gap-5 p-4 sm:p-5">
+            <header
+                ref={heading}
+                tabIndex={-1}
+                className={cn('outline-none', !target && 'sr-only')}
+                aria-label={
+                    target
+                        ? `Docente ${page + 1} de ${total}: ${target.instructor}`
+                        : 'Resumo da avaliação'
+                }
+            >
+                {target && details ? (
+                    <div className="flex items-start gap-4">
+                        <PersonPhoto src={details.photo} size="lg" />
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <h3 className="text-lg leading-snug font-semibold">
+                                {target.instructor}
+                            </h3>
+                            {details.subject && (
+                                <p className="text-sm leading-relaxed">{details.subject}</p>
+                            )}
+                            <p className="text-xs text-muted-foreground">{details.label}</p>
                         </div>
-                    </details>
-                );
-            })}
-            {questionnaire.comments.length > 0 && (
-                <details className="group rounded-2xl border border-border bg-card">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium">
-                        Comentários opcionais
-                        <ChevronDown
-                            className="size-4 shrink-0 group-open:rotate-180"
-                            aria-hidden="true"
-                        />
-                    </summary>
-                    <div className="flex flex-col gap-5 border-t border-border p-4">
-                        {questionnaire.comments.map((comment) => {
-                            const instructorField = comment.instructor_field;
-                            return (
-                                <div key={comment.field} className="flex flex-col gap-2 text-sm">
-                                    <label className="flex flex-col gap-2">
-                                        <span className="font-medium">{comment.label}</span>
-                                        <textarea
-                                            rows={3}
-                                            maxLength={600}
-                                            className="w-full resize-y rounded-md border border-input bg-background p-3 focus-visible:ring-2 focus-visible:ring-ring"
-                                            value={fieldValue(edits, comment.field, comment.text)}
-                                            onChange={(event) =>
-                                                onChange(
-                                                    comment.field,
-                                                    comment.text,
-                                                    event.currentTarget.value
-                                                )
-                                            }
-                                        />
-                                    </label>
-                                    {instructorField && (
-                                        <label className="flex flex-wrap items-center gap-2">
-                                            <span>Docente referente ao comentário</span>
-                                            <select
-                                                className={selectClassName}
-                                                value={fieldValue(
-                                                    edits,
-                                                    instructorField,
-                                                    comment.instructor_answer
-                                                )}
-                                                onChange={(event) =>
-                                                    onChange(
-                                                        instructorField,
-                                                        comment.instructor_answer,
-                                                        event.currentTarget.value
-                                                    )
-                                                }
-                                            >
-                                                <Options
-                                                    choices={comment.instructor_choices ?? []}
-                                                />
-                                            </select>
-                                        </label>
-                                    )}
-                                </div>
-                            );
-                        })}
                     </div>
-                </details>
+                ) : null}
+            </header>
+            {target ? (
+                <fieldset
+                    disabled={disabled}
+                    aria-label="Respostas da avaliação"
+                    className="flex min-w-0 flex-col gap-5 disabled:opacity-70"
+                >
+                    <div className="flex flex-col gap-2">
+                        {target.questions.map((question) => (
+                            <EvaluationQuestion
+                                key={question.field}
+                                question={question}
+                                value={fieldValue(edits, question.field, question.answer)}
+                                onChange={onChange}
+                                disabled={disabled}
+                            />
+                        ))}
+                    </div>
+                    {comments
+                        .filter((item) => item.targets.includes(target))
+                        .map(({ comment }) => (
+                            <div key={comment.field} className="px-3 pt-1">
+                                <EvaluationComment
+                                    comment={comment}
+                                    target={target}
+                                    edits={edits}
+                                    onChange={onChange}
+                                    disabled={disabled}
+                                />
+                            </div>
+                        ))}
+                </fieldset>
+            ) : (
+                <EvaluationSummary
+                    questionnaire={questionnaire}
+                    classrooms={classrooms}
+                    comments={comments
+                        .filter((item) => item.targets.length === 0)
+                        .map((item) => item.comment)}
+                    edits={edits}
+                    onChange={onChange}
+                    onSelect={navigate}
+                    disabled={disabled}
+                />
             )}
-        </fieldset>
+            <nav
+                aria-label="Etapas da avaliação"
+                className="flex items-center justify-between gap-3 border-t pt-4"
+            >
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="size-11 rounded-full"
+                    aria-label="Docente anterior"
+                    disabled={disabled || page === 0}
+                    onClick={() => navigate(page - 1)}
+                >
+                    <ArrowLeft className="size-5" aria-hidden="true" />
+                </Button>
+                <div className="flex min-w-0 flex-col items-center gap-2">
+                    <span
+                        className="text-xs text-muted-foreground"
+                        aria-live="polite"
+                        aria-atomic="true"
+                    >
+                        {target ? `Docente ${page + 1} de ${total}` : 'Resumo'}
+                    </span>
+                    <div className="flex items-center gap-1.5" aria-hidden="true">
+                        {start > 0 && <span className="text-xs text-muted-foreground">…</span>}
+                        {positions.map((index) => (
+                            <span
+                                key={index}
+                                className={cn(
+                                    'h-1.5 rounded-full',
+                                    page === index ? 'w-5 bg-primary' : 'w-1.5 bg-primary/20'
+                                )}
+                            />
+                        ))}
+                        {(positions.at(-1) ?? 0) < total && (
+                            <span className="text-xs text-muted-foreground">…</span>
+                        )}
+                    </div>
+                </div>
+                <Button
+                    type="button"
+                    className="size-11 rounded-full"
+                    aria-label={page === total - 1 ? 'Ver resumo da avaliação' : 'Próximo docente'}
+                    disabled={disabled || page >= total}
+                    onClick={() => navigate(page + 1)}
+                >
+                    <ArrowRight className="size-5" aria-hidden="true" />
+                </Button>
+            </nav>
+        </Card>
     );
 }
