@@ -68,6 +68,7 @@ test('número acompanha o ajuste e desaparece 1,2 segundo depois de soltar sem a
         await dom.testing.act(() => jest.advanceTimersByTime(800));
         expect(bubble()).toBeNull();
     } finally {
+        await dom.testing.act(() => jest.runOnlyPendingTimers());
         jest.useRealTimers();
     }
 });
@@ -150,6 +151,7 @@ test.each(['touchEnd', 'touchCancel'] as const)(
             expect(bubble()).toBeNull();
             expect(slider.getAttribute('aria-valuetext')).toBe('Nota 7 de 10');
         } finally {
+            await dom.testing.act(() => jest.runOnlyPendingTimers());
             jest.useRealTimers();
         }
     }
@@ -188,6 +190,7 @@ test('teclas no limite da escala reabrem o número sem alterar a resposta', asyn
         expect(slider.getAttribute('aria-valuetext')).toBe('Nota 10 de 10');
         expect(page.getByText('1 de 27 respostas')).toBeTruthy();
     } finally {
+        await dom.testing.act(() => jest.runOnlyPendingTimers());
         jest.useRealTimers();
     }
 });
