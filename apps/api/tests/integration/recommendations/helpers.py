@@ -17,7 +17,7 @@ NOW = datetime.now(UTC)
 
 
 CATALOG_URL = "/public/subjects"
-URL = f"{CATALOG_URL}/recommendations"
+URL = "/me/subjects/recommendations"
 
 
 class Scenario:

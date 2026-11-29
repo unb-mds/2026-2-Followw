@@ -4,7 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends
 from httpx import HTTPError
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 from sigaa_client import (
     CurriculumWorkload,
     DocumentUnavailable,
@@ -48,8 +48,6 @@ class UserProfile(BaseModel):
     course: CourseRef | None
     entry_semester: str | None
     curriculum_subject_codes: list[str] | None = None
-    # Componentes CUMP do histórico, além das aprovações nas turmas.
-    completed_subjects: list[str] = Field(default_factory=list)
     integralization: int | None
     workload: Workload | None
     # Carga horária máxima por período da matriz do aluno, em horas.
@@ -127,9 +125,6 @@ async def profile_view(
         course=course_ref(user.course),
         entry_semester=user.entry_semester,
         curriculum_subject_codes=codes,
-        completed_subjects=sorted(
-            await TranscriptRepository(session).completed(user.id)
-        ),
         integralization=user.integralization,
         workload=_workload(user),
         period_max_workload=user.curriculum.period_max_workload

@@ -1,5 +1,4 @@
 from datetime import datetime
-from uuid import uuid4
 
 from api.modules.oauth.scopes import Scope
 
@@ -68,18 +67,6 @@ def test_busca_publica_com_bearer_so_oferece_catalogo(client, emitir):
     )
     assert response.status_code == 422
     assert "`q`" in response.text
-
-
-def test_oauth_nao_permite_marcar_post_como_lido(client, emitir):
-    pair = emitir(*Scope)
-    headers = {"Authorization": f"Bearer {pair.access_token}"}
-    for method in (client.put, client.delete):
-        assert (
-            method(
-                f"/classrooms/{uuid4()}/posts/news:1/read", headers=headers
-            ).status_code
-            == 403
-        )
 
 
 def test_feed_e_frequencia_trazem_a_turma_completa_e_omitem_so_a_mencao(

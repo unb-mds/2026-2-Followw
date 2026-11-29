@@ -470,20 +470,6 @@ class ClassroomPosts(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     content_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class ClassroomPostRead(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    __tablename__ = "classroom_post_reads"
-    __table_args__ = (
-        UniqueConstraint("user_id", "post_id", name="uq_classroom_post_read"),
-    )
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE")
-    )
-    post_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("classroom_posts.id", ondelete="CASCADE"), index=True
-    )
-
-
 class RestaurantMenu(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "restaurant_menus"
     __table_args__ = (

@@ -178,9 +178,6 @@ ficam fora dos posts.
 O banco não tem migrações de esquema: mudanças de colunas exigem recriá-lo; `db-init` só cria
 tabelas ausentes e semeia os dados de referência.
 
-O campo `is_read` é individual: `PUT` e `DELETE /classrooms/{classroom_id}/posts/{post_id}/read`
-confirmam e desfazem a leitura no banco do Followw, sem alterar a postagem no SIGAA.
-
 `POST /classrooms/{classroom_id}/posts/{post_id}/download` baixa um material diretamente do SIGAA,
 sem guardar seus bytes. Plano de ensino fica em `GET /classrooms/{classroom_id}/teaching-plan` e
 retorna `null` se a origem não disponibiliza plano; essa ausência também fica em cache.

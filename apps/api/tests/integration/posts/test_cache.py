@@ -16,7 +16,7 @@ from api.db.models import ClassroomPosts
 from api.modules.classrooms.posts import sync_news_content
 from api.sync.engine import Job, Step
 
-from .helpers import CREDENTIALS, DETAIL_PATH, PATHS, _fetch, _post, mark_read
+from .helpers import CREDENTIALS, DETAIL_PATH, PATHS, _fetch, _post
 
 
 @pytest.mark.parametrize("path", PATHS[1:])
@@ -240,9 +240,9 @@ def test_conteudo_antigo_nao_e_buscado_novamente(
     ],
 )
 def test_lista_vencida_descobre_posts_sem_sobrescrever_conteudo(
-    reading_client, posts_sigaa, database, post_type, post_id
+    posts_client, posts_sigaa, database, post_type, post_id
 ):
-    client = reading_client
+    client = posts_client
     fetch = posts_sigaa.classrooms.list_classroom_posts
     original = ClassroomPost(id=post_id, type=post_type, title="Aviso", content="Texto")
     fetch.return_value = [original]
@@ -267,10 +267,8 @@ def test_lista_vencida_descobre_posts_sem_sobrescrever_conteudo(
     }
 
 
-def test_lista_vencida_atualiza_avaliacao_e_mantem_leitura(
-    reading_client, posts_sigaa, database
-):
-    client = reading_client
+def test_lista_vencida_atualiza_avaliacao(posts_client, posts_sigaa, database):
+    client = posts_client
     fetch = posts_sigaa.classrooms.list_classroom_posts
     original = ClassroomPost(
         id="assessment:1",
@@ -280,8 +278,7 @@ def test_lista_vencida_atualiza_avaliacao_e_mantem_leitura(
     )
     fetch.return_value = [original]
     path = "/classrooms/123/posts/assessment:1"
-    saved = client.get(path).json()
-    assert mark_read(client, saved).status_code == 204
+    client.get(path)
     with database() as session:
         classroom = session.scalar(select(DBClassroom))
         classroom.posts_synced_at = datetime.now(UTC) - timedelta(hours=25)
@@ -295,5 +292,4 @@ def test_lista_vencida_atualiza_avaliacao_e_mantem_leitura(
     updated = client.get(path).json()
     assert updated["title"] == "Prova 1 (adiada)"
     assert updated["starts_on"] == "2026-10-08"
-    assert updated["is_read"] is True
     assert fetch.await_count == 2

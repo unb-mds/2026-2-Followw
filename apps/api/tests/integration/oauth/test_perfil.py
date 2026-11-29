@@ -44,13 +44,7 @@ def test_perfil_oauth_sincroniza_como_a_web_e_compartilha_o_cache(
     stub_sigaa.profile.get_profile.assert_awaited_once()
 
 
-def test_perfil_de_desempenho_consulta_indices_sem_carregar_componentes_cumpridos(
-    client, emitir, stub_sigaa, monkeypatch
-):
-    from api.modules.me.transcript import TranscriptRepository
-
-    completed = AsyncMock()
-    monkeypatch.setattr(TranscriptRepository, "completed", completed)
+def test_perfil_de_desempenho_consulta_indices(client, emitir, stub_sigaa):
     grant = emitir(Scope.CLASSROOMS, Scope.GRADES)
     response = client.get(
         "/me", headers={"Authorization": f"Bearer {grant.access_token}"}
@@ -59,4 +53,3 @@ def test_perfil_de_desempenho_consulta_indices_sem_carregar_componentes_cumprido
     data = response.json()
     assert set(data) == {"name", "registration", "photo", "course", "ira", "mp"}
     assert (data["ira"], data["mp"]) == (3.5, 4.0)
-    completed.assert_not_awaited()

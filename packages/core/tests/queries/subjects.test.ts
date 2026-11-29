@@ -3,12 +3,10 @@ import type { Middleware } from 'openapi-fetch';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import type { Classroom } from '../../src/queries/classrooms.ts';
 import type { CatalogSubject, Requirements, SubjectClassroom } from '../../src/queries/subjects.ts';
 
 import { apiClient } from '../../src/queries/client.ts';
 import {
-    approvedCodes,
     covered,
     currentCurriculumPeriod,
     seats,
@@ -88,14 +86,6 @@ describe('busca de matérias', () => {
     });
 });
 
-const history = (code: string, grade: Classroom['grade'], current = false): Classroom => ({
-    ...morning,
-    id: code,
-    subject: { code, name: code },
-    grade,
-    current
-});
-
 describe('pré-requisitos', () => {
     test('feita pela própria matéria ou por um grupo inteiro de equivalências', () => {
         const equivalences = [['E', 'F'], ['G']].map((group) =>
@@ -109,24 +99,6 @@ describe('pré-requisitos', () => {
         expect(covered(new Set(['B']), { code: 'A', equivalences: [[]] })).toBe(false);
         expect(covered(null, { code: 'B', equivalences })).toBe(false);
     });
-    test('aprovado só com SS, MS ou MM lançada, mesmo em turma atual', () => {
-        const approved = approvedCodes(
-            [
-                history('A', 'SS'),
-                history('B', 'MM'),
-                history('C', 'MI'),
-                history('D', 'SR'),
-                history('E', 'SS', true),
-                history('F', null)
-            ],
-            undefined
-        );
-        expect([...approved]).toEqual(['A', 'B', 'E']);
-    });
-    test('aprovadas incluem as cumpridas no histórico do perfil', () => {
-        expect([...approvedCodes([history('A', 'SS')], ['B'])].toSorted()).toEqual(['A', 'B']);
-    });
-
     test('mostra nomes resolvidos e mantém códigos sem relacionamento', () => {
         const groups = [
             [

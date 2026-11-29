@@ -3,57 +3,32 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response
 
 from api.cache import no_store
+from api.modules.oauth.scopes import Scope, oauth
 from api.modules.public_classrooms.code import ClassroomCode
 from api.modules.public_subjects.filters import SubjectFilters
-from api.modules.public_subjects.service import (
-    CatalogSubject,
-    PublicSubjectServiceDep,
-    SubjectPage,
-)
+from api.modules.public_subjects.service import PublicSubjectServiceDep, SubjectPage
 from api.modules.public_subjects.statistics import (
     SubjectStatistics,
     SubjectStatisticsServiceDep,
 )
-from api.sync import OptionalSyncDep, SyncDep
+from api.sigaa import SigaaConnectionDep
+from api.sync import OptionalSyncDep
 
 router = APIRouter()
 
 
 @router.get(
-    "/recommendations",
-    summary="Recomendar matérias para o aluno autenticado",
-    responses={
-        401: {"description": "Sessão inválida ao buscar recomendações."},
-        422: {"description": "Dados insuficientes para recomendar matérias."},
-        502: {"description": "SIGAA indisponível ao consultar o histórico."},
-        503: {"description": "Histórico em atualização."},
-    },
-)
-async def subject_recommendations(
-    service: PublicSubjectServiceDep,
-    sync: SyncDep,
-    response: Response,
-    available: Annotated[
-        bool,
-        Query(
-            description="Somente turmas com vaga; o ranking já considera os pré-requisitos."
-        ),
-    ] = False,
-) -> list[CatalogSubject]:
-    subjects = await service.recommendations(sync, available=available)
-    no_store(response)
-    return subjects
-
-
-@router.get(
     "/{code}/statistics",
+    openapi_extra=oauth(Scope.CLASSROOMS),
     response_model=SubjectStatistics,
     summary="Consultar estatísticas anteriores da matéria",
-    description="Médias simples por turma de semestres anteriores com o mesmo conjunto de docentes. A cobertura depende dos dados coletados.",
+    description="Médias simples por turma de semestres anteriores com o mesmo conjunto de docentes. A cobertura depende dos dados coletados. Exige login.",
+    responses={401: {"description": "Sem sessão."}},
 )
 async def subject_statistics(
     code: ClassroomCode,
     service: SubjectStatisticsServiceDep,
+    _: SigaaConnectionDep,
     response: Response,
     semester: Annotated[str, Query(pattern=r"^[0-9]{4}\.[0-9]$")],
     number: Annotated[str, Query(min_length=1, max_length=32)],

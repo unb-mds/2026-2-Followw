@@ -1,8 +1,10 @@
 import type { Classroom } from '../../queries/classrooms.ts';
+import type { CompletedSubjects } from '../../queries/completed-subjects.ts';
 import type { CourseCurriculum } from '../../queries/curriculum.ts';
 import type { AcademicState, CurriculumModel, FlowEdge, FlowSubject } from './types.ts';
 
-import { approvedCodes, covered, takenCodes } from '../../queries/subjects.ts';
+import { completedCodes } from '../../queries/completed-subjects.ts';
+import { covered, takenCodes } from '../../queries/subjects.ts';
 import { curriculumEdges, unlockedSubjects } from './relations.ts';
 
 export const stateLabels: Record<AcademicState, string> = {
@@ -45,11 +47,12 @@ export function normalizeCurriculum(curriculum: CourseCurriculum): CurriculumMod
 export function academicState(
     history: Classroom[] | undefined,
     currentPeriod: number | null,
-    completed: readonly string[] | undefined
+    completed: CompletedSubjects | undefined
 ): (subject: FlowSubject) => AcademicState {
-    const approved = approvedCodes(history ?? [], completed);
-    const taken = takenCodes(history ?? [], approved);
+    const approved = completed && completedCodes(completed);
+    const taken = history && approved && takenCodes(history, approved);
     return (subject) => {
+        if (!approved) return 'unknown';
         if (covered(approved, subject)) return 'completed';
         if (!history) return 'unknown';
         if (covered(taken, subject)) return 'enrolled';

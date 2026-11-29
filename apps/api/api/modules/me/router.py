@@ -14,7 +14,7 @@ from sigaa_client import RestaurantCredentials, RestaurantStatement
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile as MultipartFile
 
-from api.cache import CacheControl, NoStore
+from api.cache import CacheControl, NoStore, no_store
 from api.db.main import DatabaseDep
 from api.downloads import attachment
 from api.errors import SIGAA_ERRORS
@@ -33,8 +33,12 @@ from api.modules.me.settings import (
     read_settings,
     save_settings,
 )
+from api.modules.me.subjects import SubjectsServiceDep
+from api.modules.me.subjects_repository import CompletedSubject, CompletedSubjects
 from api.modules.oauth.redaction import json_response
 from api.modules.oauth.scopes import Scope, oauth
+from api.modules.public_subjects.service import CatalogSubject
+from api.modules.recommendations.service import RecommendationServiceDep
 from api.rate_limit import limit_profile_edits
 from api.sigaa import SigaaClientDep, SigaaConnection, SigaaConnectionDep
 
@@ -68,6 +72,43 @@ async def get_me(
     if isinstance(profile, UserProfile):
         return profile
     return json_response(profile, response)
+
+
+@router.get(
+    "/subjects",
+    openapi_extra=oauth(Scope.TRANSCRIPT),
+    response_model=dict[str, CompletedSubject],
+    summary="Consultar matérias concluídas",
+    description="Aprovadas nas turmas ou cumpridas no histórico, pelo código da matéria.",
+    responses=SIGAA_ERRORS,
+)
+async def get_subjects(service: SubjectsServiceDep) -> CompletedSubjects:
+    return await service.get_subjects()
+
+
+@router.get(
+    "/subjects/recommendations",
+    summary="Recomendar matérias para o aluno autenticado",
+    responses={
+        401: {"description": "Sessão inválida ao buscar recomendações."},
+        422: {"description": "Dados insuficientes para recomendar matérias."},
+        502: {"description": "SIGAA indisponível ao consultar o histórico."},
+        503: {"description": "Histórico em atualização."},
+    },
+)
+async def get_recommendations(
+    service: RecommendationServiceDep,
+    response: Response,
+    available: Annotated[
+        bool,
+        Query(
+            description="Somente turmas com vaga; o ranking já considera os pré-requisitos."
+        ),
+    ] = False,
+) -> list[CatalogSubject]:
+    subjects = await service.recommend(available=available)
+    no_store(response)
+    return subjects
 
 
 @router.get(

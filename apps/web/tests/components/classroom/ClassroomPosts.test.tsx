@@ -28,8 +28,7 @@ const topic: ClassroomPost = {
     starts_on: '2026-10-15',
     ends_on: '2026-10-20',
     content: 'Leia o **capítulo 1**.',
-    attachments: [],
-    is_read: false
+    attachments: []
 };
 const posts: ClassroomPost[] = [
     {
@@ -37,8 +36,7 @@ const posts: ClassroomPost[] = [
         type: 'news',
         title: 'Bem-vindos à turma',
         published_on: '2026-10-15',
-        attachments: [],
-        is_read: false
+        attachments: []
     },
     topic,
     {
@@ -47,8 +45,7 @@ const posts: ClassroomPost[] = [
         title: 'Slides.pdf',
         topic_id: topic.id,
         material_kind: 'file',
-        attachments: [],
-        is_read: false
+        attachments: []
     },
     {
         id: 'material:' + 'c'.repeat(64),
@@ -57,8 +54,7 @@ const posts: ClassroomPost[] = [
         topic_id: topic.id,
         url: 'https://example.org/aula',
         material_kind: 'link',
-        attachments: [],
-        is_read: false
+        attachments: []
     },
     {
         id: 'assessment:1',
@@ -66,8 +62,7 @@ const posts: ClassroomPost[] = [
         title: 'Prova 1',
         starts_on: '2026-10-29',
         time_label: 'Hora da aula',
-        attachments: [],
-        is_read: false
+        attachments: []
     }
 ];
 

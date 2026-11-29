@@ -25,7 +25,6 @@ from api.modules.recommendations.ranking import (
     subject_kind,
 )
 from api.modules.recommendations.repository import RecommendationRepository
-from api.modules.recommendations.service import Ranking, RecommendationService
 from api.schemas import (
     CatalogRequirements,
     ClassroomOffer,
@@ -94,14 +93,6 @@ class PublicSubjectService:
     def __init__(self, db: DatabaseDep) -> None:
         self._db = db
 
-    async def recommendations(
-        self, sync: Sync, *, available: bool = False
-    ) -> list[CatalogSubject]:
-        ranking = await RecommendationService(sync).recommend()
-        return await self._db.read(
-            lambda session: _recommended(session, ranking, available)
-        )
-
     async def search(
         self, filters: SubjectFilters, sync: Sync | None = None
     ) -> SubjectPage:
@@ -145,7 +136,7 @@ async def _search(
     )
     subjects, total = await repository.page_subjects(criteria, filters.page)
     return SubjectPage(
-        items=await _catalog(session, curriculum, subjects, semester),
+        items=await catalog_subjects(session, curriculum, subjects, semester),
         total=total,
         page=filters.page,
     )
@@ -191,37 +182,7 @@ def _curriculum_priority(
     }
 
 
-async def _recommended(
-    session: AsyncSession, ranking: Ranking, available: bool
-) -> list[CatalogSubject]:
-    """As recomendadas; o ranking já cuida dos requisitos, `available` só tira as cheias."""
-    if not ranking.items:
-        return []
-    repository = SubjectCatalogRepository(session)
-    order = {item.code: index for index, item in enumerate(ranking.items)}
-    semester = ranking.semester or await repository.latest_semester()
-    subjects = await repository.list_subjects(
-        SubjectCriteria(
-            semester=semester,
-            codes=set(order),
-            offered=True,
-            available=available,
-        )
-    )
-    subjects.sort(key=lambda subject: order[normalize(subject.code)])
-    return [
-        subject.model_copy(
-            update={
-                "recommendation": SubjectRecommendation.model_validate(
-                    ranking.items[order[normalize(subject.code)]], from_attributes=True
-                )
-            }
-        )
-        for subject in await _catalog(session, ranking.curriculum, subjects, semester)
-    ]
-
-
-async def _catalog(
+async def catalog_subjects(
     session: AsyncSession,
     curriculum: dict[str, Component] | None,
     subjects: list[Subject],

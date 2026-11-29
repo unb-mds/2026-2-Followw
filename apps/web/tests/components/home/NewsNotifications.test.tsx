@@ -35,7 +35,6 @@ function news(id: number, extra: Partial<ClassroomPost> = {}): ClassroomPost {
         type: 'news',
         title: `Notícia ${id}`,
         attachments: [],
-        is_read: false,
         ...extra
     };
 }
@@ -46,7 +45,6 @@ function assessment(id: number, extra: Partial<ClassroomPost> = {}): ClassroomPo
         type: 'assessment',
         title: `Avaliação ${id}`,
         attachments: [],
-        is_read: false,
         ...extra
     };
 }

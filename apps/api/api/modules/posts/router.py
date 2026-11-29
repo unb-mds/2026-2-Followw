@@ -14,7 +14,7 @@ router = APIRouter()
     "",
     openapi_extra=oauth(Scope.POSTS),
     response_model=PostsFeed,
-    summary="Consultar notícias recentes e próximas avaliações das turmas atuais",
+    summary="Consultar notícias das turmas atuais",
     description=(
         "Até cinco notícias e todas as avaliações futuras, nessa ordem (`post.type`). updating indica atualização pendente. "
         "Com OAuth, `classroom` omite `grade` sem `grades:read`."

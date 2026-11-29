@@ -7,6 +7,7 @@ import {
     normalizeCurriculum
 } from '@followw/core/lib/curriculum/model.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
+import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
 import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { useQuery } from '@tanstack/react-query';
@@ -106,7 +107,6 @@ export function CurriculumView({
     courseId,
     courseName,
     entrySemester,
-    completedSubjects,
     currentPeriod,
     selected,
     ownCourse,
@@ -116,7 +116,6 @@ export function CurriculumView({
     courseId: number;
     courseName: string;
     entrySemester: string;
-    completedSubjects?: string[];
     currentPeriod: number | null;
     selected?: string;
     ownCourse: boolean;
@@ -126,12 +125,12 @@ export function CurriculumView({
 }) {
     const matrix = useQuery(curriculumQueryOptions(courseId, entrySemester));
     const history = useQuery({ ...allClassroomsQueryOptions, enabled: loggedIn });
+    const completed = useQuery({ ...completedSubjectsQueryOptions, enabled: loggedIn });
     const [downloading, setDownloading] = useState(false);
     const [downloadError, setDownloadError] = useState(false);
     const state = useMemo(
-        () =>
-            loggedIn ? academicState(history.data, currentPeriod, completedSubjects) : undefined,
-        [history.data, currentPeriod, completedSubjects, loggedIn]
+        () => (loggedIn ? academicState(history.data, currentPeriod, completed.data) : undefined),
+        [history.data, currentPeriod, completed.data, loggedIn]
     );
     const model = useMemo(
         () => (matrix.data ? normalizeCurriculum(matrix.data) : null),

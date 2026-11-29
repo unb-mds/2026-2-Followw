@@ -7,7 +7,7 @@ import { apiClient } from './client.ts';
 import { weekLessonsQueryOptions } from './lessons.ts';
 
 export type Classroom = components['schemas']['ParticipantClassroom'];
-export type ClassroomPost = components['schemas']['ClassroomPostView'];
+export type ClassroomPost = components['schemas']['ClassroomPost'];
 export type TeachingPlan = components['schemas']['ClassroomTeachingPlan'];
 export type PostType = components['schemas']['PostType'];
 

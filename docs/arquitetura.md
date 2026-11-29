@@ -188,8 +188,8 @@ suas interações com as bibliotecas do monorepo e dados.
   exigem sessão.
 - A grade planejada e as menções simuladas ficam no armazenamento local do navegador. A grade não
   realiza matrícula e o simulador não altera índices ou menções no SIGAA.
-- A agenda semanal reúne aulas das turmas atuais e usa o cache de frequência. A confirmação de
-  leitura de posts é armazenada por usuário no banco do Followw.
+- A agenda semanal reúne aulas das turmas atuais e usa o cache de frequência. As notícias já vistas
+  ficam no armazenamento local do navegador, sem sincronizar entre dispositivos.
 - O plano de ensino é consultado por turma e armazenado no cache. Downloads de materiais e PDFs
   consultam o SIGAA sem persistir os bytes no servidor.
 - Foto e bio podem ser editadas no SIGAA pelo perfil do Followw. A API usa uma sessão própria,

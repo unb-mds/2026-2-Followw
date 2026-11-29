@@ -1,21 +1,21 @@
 # Recomendações de matérias
 
-`GET /public/subjects/recommendations` devolve as recomendações do aluno de graduação logado.
-Visitantes recebem 401. Usuários fora da graduação ou sem matriz identificada recebem 422.
+`GET /me/subjects/recommendations` devolve as recomendações do aluno de graduação logado. Visitantes
+recebem 401. Usuários fora da graduação ou sem matriz identificada recebem 422.
 `GET /public/subjects` lista os resultados da busca em páginas de 25.
 
-A resposta é uma lista de `CatalogSubject`, com as turmas do semestre da oferta,
-ordenada pelo ranking e com `recommendation: {reasons}` em cada matéria. Score e pontos não são
-expostos: os motivos vêm do que mais pesou ao que menos pesou, e o front segue essa ordem. Na busca
-comum, `recommendation` é `null`. Nos critérios acumulativos, `reasons[].value` traz a quantidade
-medida (semestres, matérias ou horas).
+A resposta é uma lista de `CatalogSubject`, com as turmas do semestre da oferta, ordenada pelo
+ranking e com `recommendation: {reasons}` em cada matéria. Score e pontos não são expostos: os
+motivos vêm do que mais pesou ao que menos pesou, e o front segue essa ordem. Na busca comum,
+`recommendation` é `null`. Nos critérios acumulativos, `reasons[].value` traz a quantidade medida
+(semestres, matérias ou horas).
 
 Para quem está logado, cada matéria retornada pela busca ou pelas recomendações traz `kind`:
 `mandatory`, `optional` (inclui complementares) ou `free` (fora da matriz). Na busca comum, a matriz
 é a gravada no usuário, sem ir ao SIGAA; sem login ou sem matriz, `kind` é `null`.
 
-Recomendações usam a sessão web por cookies; essa rota pública não aceita OAuth como sessão
-opcional para personalizar os resultados.
+Recomendações usam a sessão web por cookies; essa rota pública não aceita OAuth como sessão opcional
+para personalizar os resultados.
 
 A aba de busca exibe as recomendações, seus motivos e turmas para alunos de graduação quando não há
 texto ou filtros aplicados. A pontuação não é persistida no cache offline.
@@ -33,27 +33,28 @@ A oferta é o semestre mais recente entre as turmas gravadas, comparado por ano/
 Perfil, lista própria de turmas e menções usam `Sync.resolve` e as tarefas existentes. Cache ausente
 exige sincronização; histórico sincronizado vazio é válido. Só vínculos próprios de aluno com
 semestre válido até a oferta entram no histórico. A recomendação é para o próximo semestre: matérias
-aprovadas (SS/MS/MM) ou em andamento (inclusive as encerradas cuja menção ainda não foi consolidada)
-contam como concluídas, saem da lista e satisfazem pré/correquisitos. Reprovações posteriores não
-apagam aprovações. Qualquer tentativa sem menção também impede recomendar a disciplina, mesmo após a
-consolidação; vínculos trancados ou indeferidos não contam como tentativa. Uma menção consolidada já
-gravada não é apagada quando o relatório deixa de trazê-la. Só MI/II/SR confirmados permitem
-repetir, desde que não exista outra aprovação, matrícula em andamento ou tentativa sem resultado.
-Para o ranking, toda tentativa sem menção presume aprovação: satisfaz pré/correquisitos e conta como
-concluída no fluxo, inclusive após a consolidação. Essa inferência não altera a menção armazenada.
+concluídas ou em andamento (inclusive as encerradas cuja menção ainda não foi consolidada) saem da
+lista e satisfazem pré/correquisitos. Reprovações posteriores não apagam aprovações. Sem presunção
+de aprovação: após a consolidação, uma tentativa sem menção conta como não cursada e pode ser
+recomendada de novo; vínculos trancados ou indeferidos também não contam. Uma menção consolidada já
+gravada não é apagada quando o relatório deixa de trazê-la.
 
-Componentes com situação CUMP no histórico acadêmico do SIGAA também contam como aprovados. O
-histórico é lido uma vez por matrícula e curso (`users.transcript_synced_at`), e falhas de leitura
-são tentadas de novo no próximo sync do perfil. Os códigos ficam em `user_completed_subjects` e
-chegam ao front em `completed_subjects` do `/me`. O histórico de outra matrícula é descartado.
+As matérias concluídas têm uma única fonte, `SubjectsRepository.completed`, exposta em
+`GET /me/subjects` (escopo `transcript:read`) e usada pelo ranking, pelo filtro de disponíveis, pelo
+fluxograma e pela integralização estimada. Ela devolve `{código: {status, hours}}`: `approved` para
+SS/MS/MM numa turma e `fulfilled` para CUMP no histórico acadêmico do SIGAA; a aprovação prevalece
+quando há os dois, e a carga vem do catálogo. O histórico é lido uma vez por matrícula e curso
+(`users.transcript_synced_at`), e falhas de leitura são tentadas de novo no próximo sync do perfil.
+Os CUMP ficam em `user_completed_subjects`; o histórico de outra matrícula é descartado.
 
 A matriz é inferida pelo semestre de entrada do perfil (`entry_semester`), com curso e turno do
 perfil armazenado: vale a vigência mais recente até a entrada; se a entrada preceder todas, a mais
 antiga. Revisão do código e ID SIGAA desempatam, e matriz de turno oposto nunca é escolhida. O turno
 vem do curso resolvido pelo sync, não de uma confirmação adicional. A inferência roda no sync do
-perfil e é gravada em `users.curriculum_id` só enquanto nula, sem revalidação; trocar de curso ou
-de matrícula a zera. A consulta pública da matriz por ingresso aplica o mesmo filtro de turno. Sem entrada ou sem matriz elegível, o usuário fica sem matriz e a recomendação responde como
-para visitante (422).
+perfil e é gravada em `users.curriculum_id` só enquanto nula, sem revalidação; trocar de curso ou de
+matrícula a zera. A consulta pública da matriz por ingresso aplica o mesmo filtro de turno. Sem
+entrada ou sem matriz elegível, o usuário fica sem matriz e a recomendação responde como para
+visitante (422).
 
 O período alvo é a mediana inferior dos períodos obrigatórios em andamento + 1. Sem eles, é o
 primeiro período com menos da metade das obrigatórias concluídas; depois, o último com pendências;
@@ -65,17 +66,15 @@ anterior ao alvo.
 
 As candidatas são matérias da matriz do aluno com turma no semestre da oferta. Matérias fora da
 matriz (módulo livre) não são recomendadas; componentes optativos e complementares da matriz podem
-ser. Aprovadas, em andamento e tentativas sem resultado saem da lista. Regras são OU de grupos E.
-Para pré e correquisitos, se houver grupos inteiramente contidos na matriz ou nos códigos
-explicitamente concluídos, só esses grupos são considerados; caso contrário, a regra original é
-mantida. Equivalências declaradas no catálogo excluem a candidata quando um grupo inteiro já foi
-aprovado, está em andamento ou tem resultado
-desconhecido. Esses mesmos grupos satisfazem pré/correquisitos, presumindo aprovação das tentativas
-sem menção. A avaliação é direcional e direta, sem inferir reciprocidade ou transitividade, e inclui
-requisitos fora da matriz. Correquisitos podem ser satisfeitos pelas matérias concluídas ou por
-outras candidatas elegíveis para cursar junto. A lista é reduzida até estabilizar: se uma candidata
-perde um correquisito que não pode ser recomendado, ela também é removida. Isso não verifica
-compatibilidade de horários entre as turmas.
+ser. Concluídas e em andamento saem da lista. Regras são OU de grupos E. Para pré e correquisitos,
+se houver grupos inteiramente contidos na matriz ou nos códigos explicitamente concluídos, só esses
+grupos são considerados; caso contrário, a regra original é mantida. Equivalências declaradas no
+catálogo excluem a candidata quando um grupo inteiro já foi concluído ou está em andamento. Esses
+mesmos grupos satisfazem pré/correquisitos. A avaliação é direcional e direta, sem inferir
+reciprocidade ou transitividade, e inclui requisitos fora da matriz. Correquisitos podem ser
+satisfeitos pelas matérias concluídas ou por outras candidatas elegíveis para cursar junto. A lista
+é reduzida até estabilizar: se uma candidata perde um correquisito que não pode ser recomendado, ela
+também é removida. Isso não verifica compatibilidade de horários entre as turmas.
 
 Critérios absolutos:
 
@@ -108,9 +107,9 @@ As fontes seguem SWR, `FRESH`/`FROZEN` e diretivas de entrada `Cache-Control`. `
 fontes não congeladas. A resposta sempre usa `Cache-Control: no-store`.
 
 Sessão inválida: 401. Sem filtros, visitante, usuário fora da graduação ou sem matriz: 422. Falhas
-de fontes seguem os handlers existentes (502/503/504). Sem oferta ou candidatas: lista vazia. Dispensas
-(DISP) e equivalências do histórico ainda não são lidas. O resultado não é uma grade pronta nem
-autorização de matrícula.
+de fontes seguem os handlers existentes (502/503/504). Sem oferta ou candidatas: lista vazia.
+Dispensas (DISP) e equivalências do histórico ainda não são lidas. O resultado não é uma grade
+pronta nem autorização de matrícula.
 
 ## Validação local
 

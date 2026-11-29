@@ -9,7 +9,7 @@ export type Recommendation = NonNullable<CatalogSubject['recommendation']>;
 export const recommendationsQueryOptions = (available = false) =>
     api.queryOptions(
         'get',
-        '/public/subjects/recommendations',
+        '/me/subjects/recommendations',
         available ? { params: { query: { available } } } : {},
         { staleTime: 0, gcTime: 60_000, meta: { persist: false } }
     );

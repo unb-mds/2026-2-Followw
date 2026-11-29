@@ -7,7 +7,7 @@ import {
     initialMobilePeriod,
     normalizeCurriculum
 } from '../../../src/lib/curriculum/model.ts';
-import { curriculum, type RawCurriculum } from '../../helpers/curriculum';
+import { completed, curriculum, type RawCurriculum } from '../../helpers/curriculum';
 
 const raw: RawCurriculum = {
     sigaa_id: 1,
@@ -107,45 +107,49 @@ describe('matriz e estados acadêmicos', () => {
     });
     test('aprovação prevalece sobre matrícula e atraso inclui o semestre atual', () => {
         const state = academicState(
-            [
-                classroom('A', 'concluido', 'MM'),
-                classroom('A', 'cursando'),
-                classroom('C', 'cursando')
-            ],
+            [classroom('A', 'cursando'), classroom('C', 'cursando')],
             2,
-            []
+            completed('approved', 'A')
         );
         expect(model.subjects.map(state)).toEqual(['completed', 'enrolled', 'overdue', 'pending']);
     });
-    test('equivalência aprovada conclui a matéria e em curso a marca como em curso', () => {
+    test('equivalência concluída conclui a matéria e em curso a marca como em curso', () => {
         const b = model.byCode.get('B')!;
-        expect(academicState([classroom('E', 'concluido', 'MS')], 4, [])(b)).toBe('completed');
-        expect(academicState([classroom('E', 'cursando')], 4, [])(b)).toBe('enrolled');
-        expect(academicState([classroom('E', 'concluido', 'SR')], 4, [])(b)).toBe('overdue');
+        expect(academicState([], 4, completed('approved', 'E'))(b)).toBe('completed');
+        expect(academicState([classroom('E', 'cursando')], 4, {})(b)).toBe('enrolled');
+        expect(academicState([classroom('E', 'concluido', 'SR')], 4, {})(b)).toBe('overdue');
     });
     test('matéria cumprida no histórico do perfil aparece como concluída', () => {
-        const state = academicState([], 2, ['A', 'E']);
+        const state = academicState([], 2, completed('fulfilled', 'A', 'E'));
         expect(model.subjects.map(state)).toEqual(['completed', 'overdue', 'completed', 'pending']);
     });
-    test('sem turmas, as cumpridas do perfil seguem concluídas e o resto é desconhecido', () => {
-        const state = academicState(undefined, 2, ['A']);
+    test('menção aprovada numa turma só conta pelas matérias concluídas da API', () => {
+        const state = academicState([classroom('A', 'concluido', 'MM')], 2, {});
+        expect(state(model.byCode.get('A')!)).toBe('overdue');
+    });
+    test('sem as matérias concluídas, todo estado é desconhecido', () => {
+        const state = academicState([], 2, undefined);
+        expect(model.subjects.map(state)).toEqual(['unknown', 'unknown', 'unknown', 'unknown']);
+    });
+    test('sem turmas, as concluídas seguem concluídas e o resto é desconhecido', () => {
+        const state = academicState(undefined, 2, completed('approved', 'A'));
         expect(model.subjects.map(state)).toEqual(['completed', 'unknown', 'unknown', 'unknown']);
     });
     test('sem histórico o estado é desconhecido; sem período não inventa atraso', () => {
-        expect(model.subjects.map(academicState(undefined, 4, []))).toEqual([
+        expect(model.subjects.map(academicState(undefined, 4, {}))).toEqual([
             'unknown',
             'unknown',
             'unknown',
             'unknown'
         ]);
-        expect(model.subjects.map(academicState([], null, []))).toEqual([
+        expect(model.subjects.map(academicState([], null, {}))).toEqual([
             'pending',
             'pending',
             'pending',
             'pending'
         ]);
         expect(
-            academicState([classroom('A', 'concluido', 'MI')], 1, [])(model.byCode.get('A')!)
+            academicState([classroom('A', 'concluido', 'MI')], 1, {})(model.byCode.get('A')!)
         ).toBe('overdue');
     });
     test('abre mobile no período atual do curso do aluno e no primeiro para outros cursos', () => {

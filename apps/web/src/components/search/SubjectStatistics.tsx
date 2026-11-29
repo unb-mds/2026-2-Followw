@@ -2,6 +2,7 @@ import type { SubjectClassroom } from '@followw/core/queries/subjects.ts';
 
 import { subjectStatisticsQueryOptions } from '@followw/core/queries/subject-statistics.ts';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { lazy, Suspense, useState } from 'react';
 
 import { LoadingSkeleton } from '#/components/LoadingSkeleton';
@@ -10,6 +11,7 @@ import { TabFilter } from '#/components/TabFilter';
 import { Button } from '#/components/ui/button';
 import { Skeleton } from '#/components/ui/skeleton';
 import { repeat } from '#/lib/repeat';
+import { meQueryOptions } from '#/queries/me';
 
 const StatisticsChart = lazy(() =>
     import('#/components/StatisticsChart').then((module) => ({ default: module.StatisticsChart }))
@@ -22,9 +24,13 @@ export function SubjectStatistics({
     code: string;
     classroom: SubjectClassroom;
 }) {
-    const query = useQuery(subjectStatisticsQueryOptions(code, classroom));
+    const { data: user } = useQuery(meQueryOptions);
+    const query = useQuery({
+        ...subjectStatisticsQueryOptions(code, classroom),
+        enabled: Boolean(user)
+    });
     const [selected, setSelected] = useState('overall');
-    const data = query.data;
+    const data = user ? query.data : undefined;
     const period =
         selected === 'overall'
             ? data?.overall
@@ -36,7 +42,15 @@ export function SubjectStatistics({
             aria-label="Estatísticas anteriores"
         >
             <h3 className="text-sm font-semibold">Estatísticas anteriores</h3>
-            {query.isPending ? (
+            {user === null ? (
+                <p className="text-sm text-muted-foreground">
+                    <Link className="font-bold text-primary hover:underline" to="/login">
+                        Faça login
+                    </Link>{' '}
+                    para ver as estatísticas anteriores.
+                </p>
+            ) : null}
+            {user !== null && query.isPending ? (
                 <LoadingSkeleton label="Carregando estatísticas...">
                     <div className="flex gap-2">
                         {repeat(3, () => (

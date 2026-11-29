@@ -1,19 +1,15 @@
 from collections.abc import Collection
 from uuid import UUID
 
-from sigaa_client import Grade
-from sqlalchemy import and_, or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.db.enums import ClassroomRole, ClassroomStatus
-from api.db.models import (
-    Classroom,
-    ClassroomParticipant,
-    CurriculumComponent,
-    Subject,
-)
+from api import academic_calendar
+from api.db.enums import ClassroomStatus
+from api.db.models import CurriculumComponent, OwnLink, Subject
+from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.me.repository import UserRepository
-from api.modules.me.transcript import TranscriptRepository
+from api.modules.me.subjects_repository import SubjectsRepository
 from api.modules.recommendations.ranking import (
     CatalogSubject,
     Component,
@@ -21,9 +17,15 @@ from api.modules.recommendations.ranking import (
 )
 from api.schemas import normalize
 
-APPROVED_GRADES = [grade for grade in Grade if grade.approved]
-# Trancamento ou indeferimento não deixa menção pendente: a tentativa não conta.
-WITHOUT_ATTEMPT = {ClassroomStatus.TRANCADO, ClassroomStatus.DENIED}
+
+def in_progress(link: OwnLink) -> bool:
+    """Cursando, ou encerrada com a menção ainda por consolidar."""
+    row = link.row
+    return row.status == ClassroomStatus.CURSANDO or (
+        row.status == ClassroomStatus.CONCLUIDO
+        and row.grade is None
+        and not academic_calendar.grades_closed(row.classroom.semester)
+    )
 
 
 class RecommendationRepository:
@@ -38,26 +40,17 @@ class RecommendationRepository:
         return await self.components(user.curriculum_id)
 
     async def done(self, user_id: UUID) -> set[str]:
-        """Como no ranking: aprovadas, cumpridas no histórico e as ainda sem menção."""
-        grade, status = ClassroomParticipant.grade, ClassroomParticipant.status
-        codes = await self._session.scalars(
-            select(Classroom.subject_code)
-            .join(ClassroomParticipant.classroom)
-            .where(
-                ClassroomParticipant.user_id == user_id,
-                ClassroomParticipant.role == ClassroomRole.ALUNO,
-                ClassroomParticipant.front_end_id.is_not(None),
-                or_(
-                    grade.in_(APPROVED_GRADES),
-                    and_(
-                        grade.is_(None),
-                        or_(status.is_(None), status.not_in(WITHOUT_ATTEMPT)),
-                    ),
-                ),
-            )
+        """Como no ranking: concluídas e em andamento."""
+        classrooms = ClassroomRepository(self._session)
+        links = await classrooms.list_student_links(
+            user_id, await classrooms.offer_semester()
         )
-        completed = await TranscriptRepository(self._session).completed(user_id)
-        return {normalize(code) for code in [*codes, *completed]}
+        completed = await SubjectsRepository(self._session).completed(user_id, links)
+        return completed.keys() | {
+            normalize(link.row.classroom.subject_code)
+            for link in links
+            if in_progress(link)
+        }
 
     async def components(self, curriculum_id: UUID) -> dict[str, Component]:
         return components_by_code(

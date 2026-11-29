@@ -3,7 +3,10 @@ import type { CatalogSubject } from '@followw/core/queries/subjects.ts';
 import { getCurrentSemester } from '@followw/core/calendar.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import {
-    approvedCodes,
+    completedCodes,
+    completedSubjectsQueryOptions
+} from '@followw/core/queries/completed-subjects.ts';
+import {
     currentCurriculumPeriod,
     takenCodes,
     withoutScheduleConflicts
@@ -21,9 +24,12 @@ export function useSubjectListing() {
     const [{ hideConflicts }] = useSearchState();
     const { items } = usePlannedSchedule();
     const { data: history } = useQuery({ ...allClassroomsQueryOptions, enabled: Boolean(user) });
-    const completed = user?.completed_subjects;
+    const { data: completed } = useQuery({
+        ...completedSubjectsQueryOptions,
+        enabled: Boolean(user)
+    });
     const taken = useMemo(
-        () => (history ? takenCodes(history, approvedCodes(history, completed)) : null),
+        () => (history && completed ? takenCodes(history, completedCodes(completed)) : null),
         [history, completed]
     );
     const planned = hideConflicts ? items : undefined;

@@ -44,7 +44,7 @@ describe('loader da busca de turmas', () => {
             expect(keys.map((key) => key[1])).toEqual([
                 '/me',
                 '/classrooms',
-                '/public/subjects/recommendations'
+                '/me/subjects/recommendations'
             ]);
         } finally {
             resolve([]);
@@ -128,7 +128,7 @@ describe('recomendações somente na busca', () => {
         expect(keys.map((key) => key[1])).toEqual([
             '/me',
             '/classrooms',
-            '/public/subjects/recommendations'
+            '/me/subjects/recommendations'
         ]);
         expect(keys[2][2]).toEqual({});
     });
