@@ -1,10 +1,9 @@
-import type { AccountData } from '@followw/core/queries/account-data.ts';
 import type { UserProfile } from '@followw/core/queries/me.ts';
 import type { Middleware } from 'openapi-fetch';
 
-import { accountDataQueryOptions } from '@followw/core/queries/account-data.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
+import { loadQuery } from '@followw/core/queries/load.ts';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import {
     createRootRoute,
@@ -14,15 +13,10 @@ import {
 } from '@tanstack/react-router';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'bun:test';
 
+import { meQueryOptions } from '#/queries/me';
+
 import { mockBrowserLayoutEffect } from '../../helpers/base-ui';
 import { useDom } from '../../helpers/dom';
-
-export const ACCOUNT: AccountData = {
-    registration: '251000000',
-    name: 'Estudante',
-    applications: [],
-    has_connected_applications: false
-};
 
 export const PROFILE: UserProfile = {
     name: 'Estudante',
@@ -48,7 +42,7 @@ export function createDeletionFixture() {
     let client: QueryClient;
     let middleware: Middleware;
     let requests: Request[];
-    let account: AccountData | null;
+    let user: UserProfile | null;
     let sessionFailure: boolean;
     let response: () => Response | Promise<Response>;
 
@@ -65,7 +59,7 @@ export function createDeletionFixture() {
             }
         });
         requests = [];
-        account = ACCOUNT;
+        user = PROFILE;
         sessionFailure = false;
         response = () => new Response(null, { status: 204 });
         middleware = {
@@ -74,8 +68,8 @@ export function createDeletionFixture() {
                 if (request.method === 'DELETE') return response();
                 if (sessionFailure)
                     return Response.json({ detail: 'Indisponível' }, { status: 500 });
-                if (!account) throw new ApiError(401, 'Sem sessão');
-                return Response.json(account);
+                if (!user) throw new ApiError(401, 'Sem sessão');
+                return Response.json(user);
             }
         };
         apiClient.use(middleware);
@@ -99,8 +93,8 @@ export function createDeletionFixture() {
         get deletions() {
             return requests.filter((request) => request.method === 'DELETE');
         },
-        set account(value: AccountData | null) {
-            account = value;
+        set user(value: UserProfile | null) {
+            user = value;
         },
         set sessionFailure(value: boolean) {
             sessionFailure = value;
@@ -110,7 +104,11 @@ export function createDeletionFixture() {
         },
         async render() {
             const router = createRouter({
-                routeTree: createRootRoute({ component: Route.options.component }),
+                routeTree: createRootRoute({
+                    loader: () => loadQuery(client, meQueryOptions).catch(() => null),
+                    component: Route.options.component,
+                    errorComponent: Route.options.errorComponent
+                }),
                 history: createMemoryHistory({ initialEntries: ['/excluir-conta'] })
             });
             await router.load();
@@ -119,9 +117,6 @@ export function createDeletionFixture() {
                     <RouterProvider router={router} />
                 </QueryClientProvider>
             );
-        },
-        seedAccount() {
-            client.setQueryData(accountDataQueryOptions.queryKey, account);
         }
     };
 }

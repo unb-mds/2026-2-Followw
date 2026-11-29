@@ -1,11 +1,10 @@
 import pytest
-from sigaa_client import Credentials
+from sigaa_client import AuthenticationFailed, Credentials
 from sqlalchemy import select
 
 from api.db.models import (
     Classroom,
     ClassroomParticipant,
-    ClassroomPostRead,
     ClassroomPosts,
     Curriculum,
     Lesson,
@@ -15,6 +14,8 @@ from api.db.models import (
     UserDataDeletion,
 )
 
+from .helpers import expired_cookies
+
 
 def test_apaga_dados_privados_e_preserva_cadastro_compartilhado(
     client, conta, database, stub_sigaa
@@ -22,7 +23,6 @@ def test_apaga_dados_privados_e_preserva_cadastro_compartilhado(
     response = client.delete("/me/data")
     assert response.status_code == 204
     assert response.headers["cache-control"] == "no-store"
-    assert not response.headers.get_list("set-cookie")
     with database() as session:
         user = session.get(User, conta.user)
         assert (
@@ -79,19 +79,14 @@ def test_apaga_dados_privados_e_preserva_cadastro_compartilhado(
         )
         assert (
             session.scalar(
-                select(ClassroomPostRead).where(ClassroomPostRead.user_id == user.id)
-            )
-            is None
-        )
-        assert (
-            session.scalar(
                 select(UserCompletedSubject).where(
                     UserCompletedSubject.user_id == user.id
                 )
             )
             is None
         )
-    stub_sigaa.created.assert_not_called()
+    stub_sigaa.authenticate.assert_awaited_once()
+    stub_sigaa.profile.get_profile.assert_not_called()
 
 
 def test_preserva_dados_dos_colegas_e_conteudo_coletivo(client, conta, database):
@@ -105,9 +100,6 @@ def test_preserva_dados_dos_colegas_e_conteudo_coletivo(client, conta, database)
             )
         )
         assert session.scalar(
-            select(ClassroomPostRead).where(ClassroomPostRead.user_id == conta.peer)
-        )
-        assert session.scalar(
             select(UserCompletedSubject).where(
                 UserCompletedSubject.user_id == conta.peer
             )
@@ -118,58 +110,76 @@ def test_preserva_dados_dos_colegas_e_conteudo_coletivo(client, conta, database)
         assert session.get(Curriculum, conta.matrix)
 
 
-def test_sessao_antiga_continua_valida_e_repeticao_e_segura(
-    client, conta, cookies, database
+def test_exclusao_encerra_as_sessoes_no_sigaa_e_apaga_os_cookies(
+    client, conta, cookies, sigaa, stub_sigaa, ler_cookies
 ):
+    sigaa.valid_tokens.add("app14~VIVO")
     client.cookies.update(
-        cookies(refresh=Credentials(registration="241000000", password="senha123"))
+        cookies(
+            access="app14~VIVO",
+            refresh=Credentials(registration="251000000", password="senha123"),
+        )
     )
-    before = dict(client.cookies)
-    for _ in range(2):
-        assert client.delete("/me/data").status_code == 204
-        response = client.get("/me/data")
-        assert response.status_code == 200
-        assert response.json() == {
-            "registration": "241000000",
-            "name": "Estudante",
-            "applications": [],
-            "has_connected_applications": False,
-        }
-    assert dict(client.cookies) == before
+    response = client.delete("/me/data")
+    assert response.status_code == 204
+    # A do login que conferiu a senha e a guardada nos cookies.
+    stub_sigaa.logout.assert_awaited_once()
+    assert sigaa.logouts == 1
+    assert expired_cookies(ler_cookies(response)) == {"access_token", "refresh_token"}
 
 
-def test_sessao_sem_dados_pode_consultar_e_excluir_sem_sincronizar(
-    client, cookies, stub_sigaa
+def test_senha_recusada_pelo_sigaa_nao_exclui_os_dados(
+    client, conta, database, stub_sigaa, ler_cookies
 ):
+    stub_sigaa.authenticate.side_effect = AuthenticationFailed("senha trocada")
+    response = client.delete("/me/data")
+    assert response.status_code == 401
+    assert "refresh_token" in expired_cookies(ler_cookies(response))
+    with database() as session:
+        assert session.get(User, conta.user).ira == 4
+        assert session.get(UserDataDeletion, conta.user) is None
+
+
+def test_repetir_a_exclusao_e_seguro(client, conta, cookies):
+    jar = cookies(refresh=Credentials(registration="251000000", password="senha123"))
+    for _ in range(2):
+        client.cookies.update(jar)
+        assert client.delete("/me/data").status_code == 204
+
+
+def test_novo_login_depois_da_exclusao_volta_a_coletar_os_dados(
+    client, conta, stub_sigaa
+):
+    assert client.delete("/me/data").status_code == 204
+    body = {"registration": "251000000", "password": "senha123"}
+    assert client.post("/auth/sigaa", json=body).status_code == 200
+    assert client.get("/me").json()["ira"] == 3.5
+
+
+def test_conta_sem_dados_pode_excluir_sem_sincronizar(client, cookies, stub_sigaa):
     client.cookies.update(
         cookies(refresh=Credentials(registration="251000000", password="senha123"))
     )
-    assert client.get("/me/data").json() == {
-        "registration": "251000000",
-        "name": None,
-        "applications": [],
-        "has_connected_applications": False,
-    }
     assert client.delete("/me/data").status_code == 204
-    stub_sigaa.created.assert_not_called()
+    stub_sigaa.profile.get_profile.assert_not_called()
 
 
-def test_sem_login_e_bearer_nao_podem_consultar_nem_excluir(api, cookies, subtests):
-    for method in (api.get, api.delete):
-        for jar, headers in (
-            ({}, {}),
-            ({"refresh_token": "adulterado"}, {}),
-            (
-                cookies(
-                    refresh=Credentials(registration="251000000", password="senha123")
-                ),
-                {"Authorization": "Bearer qualquer"},
-            ),
-        ):
-            with subtests.test(method=method.__name__, headers=headers):
-                api.cookies.clear()
-                api.cookies.update(jar)
-                assert method("/me/data", headers=headers).status_code == 401
+def test_sem_login_e_bearer_nao_podem_excluir(api, cookies, subtests):
+    for jar, headers in (
+        ({}, {}),
+        ({"refresh_token": "adulterado"}, {}),
+        (
+            cookies(refresh=Credentials(registration="251000000", password="senha123")),
+            {"Authorization": "Bearer qualquer"},
+        ),
+    ):
+        with subtests.test(headers=headers):
+            api.cookies.clear()
+            api.cookies.update(jar)
+            response = api.delete("/me/data", headers=headers)
+            assert response.status_code == 401
+            assert response.json() == {"detail": "Not authenticated"}
+            assert "pragma" not in response.headers
 
 
 def test_nao_aceita_outra_matricula_como_alvo(client, conta, database):

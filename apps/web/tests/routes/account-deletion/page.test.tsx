@@ -1,27 +1,32 @@
 import { expect, test } from 'bun:test';
 
-import { createDeletionFixture, ACCOUNT } from './helpers';
+import { createDeletionFixture } from './helpers';
 
 const fixture = createDeletionFixture();
 
-test('explica o que apaga, o que mantém e que as sessões continuam ativas', async () => {
+test('explica o que apaga, o que mantém e que este dispositivo será desconectado', async () => {
     const page = await fixture.render();
     expect(await page.findByRole('heading', { name: 'Confirmar exclusão' })).toBeTruthy();
     expect(page.getByRole('heading', { name: 'O que será apagado' })).toBeTruthy();
     expect(page.getByRole('heading', { name: 'O que será mantido' })).toBeTruthy();
     expect(page.getByText(/Nome, matrícula, foto, e-mail, curso/)).toBeTruthy();
-    expect(page.getByText(/Suas sessões continuam ativas/)).toBeTruthy();
-    expect(page.getByText(/Nada muda no SIGAA/)).toBeTruthy();
-    expect(page.queryByText('Aplicativos')).toBeNull();
-    expect(page.queryByText(/aplicativos conectados perderão/)).toBeNull();
-    expect(page.queryByText(/deixarão de funcionar/)).toBeNull();
-    expect(
-        fixture.requests.every((request) => new URL(request.url).pathname === '/api/me/data')
-    ).toBe(true);
+    expect(page.getByText(/desconectado deste dispositivo/)).toBeTruthy();
+    expect(page.getByText(/não afeta sua conta do SIGAA/)).toBeTruthy();
+    expect(page.getByText('Estudante · Matrícula 251000000')).toBeTruthy();
+    expect(fixture.requests.every((request) => new URL(request.url).pathname === '/api/me')).toBe(
+        true
+    );
+});
+
+test('avisa sobre aplicativos conectados e os criados pela pessoa', async () => {
+    const page = await fixture.render();
+    expect(await page.findByText('Aplicativos')).toBeTruthy();
+    expect(page.getByText(/aplicativos conectados ao Followw, pode perder o acesso/)).toBeTruthy();
+    expect(page.getByText(/criados por você serão removidos/)).toBeTruthy();
 });
 
 test('orienta quem nunca entrou e oferece login com retorno à exclusão', async () => {
-    fixture.account = null;
+    fixture.user = null;
     const page = await fixture.render();
     expect(await page.findByRole('heading', { name: 'Você não está conectado' })).toBeTruthy();
     expect(page.getByText(/Se você nunca entrou/)).toBeTruthy();
@@ -33,40 +38,12 @@ test('orienta quem nunca entrou e oferece login com retorno à exclusão', async
     expect(fixture.deletions).toHaveLength(0);
 });
 
-test('avisa que aplicativos próprios serão removidos para todos', async () => {
-    fixture.account = { ...ACCOUNT, applications: ['Agenda UnB', 'Calendário'] };
-    const page = await fixture.render();
-    expect(await page.findByText('Aplicativos')).toBeTruthy();
-    expect(page.getByText(/Agenda UnB, Calendário/)).toBeTruthy();
-    expect(page.getByText(/todos os usuários/)).toBeTruthy();
-    expect(page.queryByText(/aplicativos conectados perderão/)).toBeNull();
-});
-
-test('avisa sobre acessos conectados mesmo sem aplicativos próprios', async () => {
-    fixture.account = { ...ACCOUNT, has_connected_applications: true };
-    const page = await fixture.render();
-    expect(await page.findByText(/aplicativos conectados perderão o acesso/)).toBeTruthy();
-    expect(page.queryByText(/deixarão de funcionar/)).toBeNull();
-});
-
-test('reúne os avisos quando existem aplicativos conectados e próprios', async () => {
-    fixture.account = {
-        ...ACCOUNT,
-        applications: ['Agenda'],
-        has_connected_applications: true
-    };
-    const page = await fixture.render();
-    expect(await page.findByText(/aplicativos conectados perderão o acesso/)).toBeTruthy();
-    expect(page.getByText(/Seus aplicativos \(Agenda\)/)).toBeTruthy();
-});
-
 test('apresenta erro recuperável ao falhar a consulta da sessão', async () => {
     fixture.sessionFailure = true;
     const page = await fixture.render();
-    expect((await page.findByRole('alert')).textContent).toContain(
-        'Não foi possível verificar sua sessão'
-    );
+    const retry = await page.findByRole('button', { name: 'Tentar novamente' });
+    expect(page.queryByRole('checkbox')).toBeNull();
     fixture.sessionFailure = false;
-    fixture.dom.testing.fireEvent.click(page.getByRole('button', { name: 'Tentar novamente' }));
+    await fixture.dom.testing.act(async () => fixture.dom.testing.fireEvent.click(retry));
     expect(await page.findByRole('heading', { name: 'Confirmar exclusão' })).toBeTruthy();
 });

@@ -1,30 +1,6 @@
 from base64 import urlsafe_b64encode
 from hashlib import sha256
 
-from sigaa_client import Credentials
-
-from api.modules.me.profile import sync_profile
-from api.sync.engine import Job, Step
-from api.sync.queue import encode_job
-
-
-def profile_job():
-    return Job(
-        credentials=Credentials(registration="251000000", password="senha123"),
-        steps=(Step.of(sync_profile),),
-    )
-
-
-def deliver(client, qstash, job):
-    body = encode_job(job)
-    return client.post(
-        "/jobs",
-        content=body,
-        headers={
-            "Upstash-Signature": qstash.sign("https://api.followw.test/jobs", body)
-        },
-    )
-
 
 def authorization(client, application):
     verifier = "v" * 43
@@ -43,3 +19,12 @@ def authorization(client, application):
     )
     assert response.status_code == 200
     return response.json()["request_token"], verifier
+
+
+def expired_cookies(jar) -> set[str]:
+    """Nomes que a resposta mandou o navegador apagar."""
+    return {
+        name
+        for name, morsel in jar.items()
+        if morsel.value == "" and str(morsel["max-age"]) in ("0", "")
+    }

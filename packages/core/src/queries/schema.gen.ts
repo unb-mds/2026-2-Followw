@@ -605,11 +605,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Consultar dados para exclusão */
-        get: operations["get_account_data_me_data_get"];
+        get?: never;
         put?: never;
         post?: never;
-        /** Excluir dados pessoais do Followw */
+        /**
+         * Excluir dados pessoais do Followw
+         * @description Confere a senha no SIGAA antes de excluir e encerra a sessão.
+         */
         delete: operations["erase_account_data_me_data_delete"];
         options?: never;
         head?: never;
@@ -846,17 +848,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AccountData */
-        AccountData: {
-            /** Registration */
-            registration: string;
-            /** Name */
-            name: string | null;
-            /** Applications */
-            applications: string[];
-            /** Has Connected Applications */
-            has_connected_applications: boolean;
-        };
         /** AuthorizationCodeGrant */
         AuthorizationCodeGrant: {
             /** Client Id */
@@ -3910,26 +3901,6 @@ export interface operations {
             };
         };
     };
-    get_account_data_me_data_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountData"];
-                };
-            };
-        };
-    };
     erase_account_data_me_data_delete: {
         parameters: {
             query?: never;
@@ -3941,6 +3912,20 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

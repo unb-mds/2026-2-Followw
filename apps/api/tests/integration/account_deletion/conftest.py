@@ -8,7 +8,6 @@ from api.db.enums import ClassroomRole, ClassroomStatus, LessonStatus, UserLevel
 from api.db.models import (
     Classroom,
     ClassroomParticipant,
-    ClassroomPostRead,
     ClassroomPosts,
     Course,
     Curriculum,
@@ -119,12 +118,6 @@ def conta(client, cookies, database, stub_sigaa):
                     marked=True,
                 )
                 for link in (shared, colleague)
-            ]
-        )
-        session.add_all(
-            [
-                ClassroomPostRead(user_id=link.id, post_id=post.id)
-                for link in (user, peer)
             ]
         )
         session.add_all(

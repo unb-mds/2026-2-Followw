@@ -37,7 +37,11 @@ test('exige ciência dos dados e confirmação final antes de excluir', async ()
     expect(fixture.deletions).toHaveLength(0);
 });
 
-test('limpa os dados locais após sucesso sem chamar logout e mostra conclusão', async () => {
+test('encerra a sessão local após sucesso, avisa as outras abas e mostra conclusão', async () => {
+    const otherTab = new BroadcastChannel('followw:session');
+    const notified = new Promise((resolve) => {
+        otherTab.addEventListener('message', (event) => resolve(event.data), { once: true });
+    });
     fixture.client.setQueryData(meQueryOptions.queryKey, PROFILE);
     fixture.client.setQueryData(['get', '/classrooms'], ['privado']);
     localStorage.setItem(`${STORAGE_PREFIX}${STORAGE_KEYS.SCHEDULE}`, JSON.stringify(['grade']));
@@ -48,10 +52,13 @@ test('limpa os dados locais após sucesso sem chamar logout e mostra conclusão'
         )
     );
     expect(await page.findByText('Exclusão concluída')).toBeTruthy();
+    expect(page.getByText(/você\s+foi desconectado/)).toBeTruthy();
     expect(document.activeElement).toBe(page.getByRole('heading', { name: 'Exclusão concluída' }));
     expect(fixture.deletions).toHaveLength(1);
     expect(new URL(fixture.deletions[0].url).pathname).toBe('/api/me/data');
-    expect(fixture.client.getQueryData(meQueryOptions.queryKey)).toBeUndefined();
+    expect(fixture.client.getQueryData(meQueryOptions.queryKey)).toBeNull();
+    expect(await notified).toBe('ended');
+    otherTab.close();
     expect(fixture.client.getQueryData(['get', '/classrooms'])).toBeUndefined();
     expect(localStorage.getItem(`${STORAGE_PREFIX}${STORAGE_KEYS.SCHEDULE}`)).toBeNull();
     expect(page.queryByRole('checkbox')).toBeNull();

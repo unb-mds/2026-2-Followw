@@ -103,10 +103,7 @@ def encode_job(job: Job) -> str:
 
 
 def decode_job(body: bytes) -> Job:
-    job = Job.model_validate_json(_cipher().decrypt(body))
-    if "created_at" not in job.model_fields_set:
-        raise InvalidToken("Job sem data de criação")
-    return job
+    return Job.model_validate_json(_cipher().decrypt(body))
 
 
 def _message(job: Job) -> BatchRequest:

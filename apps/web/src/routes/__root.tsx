@@ -20,7 +20,7 @@ import { useOfflineSupport } from '#/integrations/offline/use-offline-support';
 import PostHogProvider from '#/integrations/posthog/provider';
 import { reloadOnPreloadError } from '#/lib/chunk-reload';
 import { themeScript } from '#/lib/theme';
-import { useSessionRefresh } from '#/queries/auth';
+import { useSessionEndedElsewhere, useSessionRefresh } from '#/queries/auth';
 import { seedAnonymousProfile } from '#/queries/me';
 import appCss from '#/styles.css?url';
 
@@ -65,6 +65,7 @@ function RootComponent() {
         select: (state) => state.location.pathname.replace(/\/+$/, '') !== '/excluir-conta'
     });
     useSessionRefresh(syncEnabled);
+    useSessionEndedElsewhere();
     useEffect(() => reloadOnPreloadError(), []);
     useEffect(() => initializeInstallSupport(), []);
     const restoring = useOfflineSupport(syncEnabled);

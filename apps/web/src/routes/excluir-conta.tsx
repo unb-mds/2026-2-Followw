@@ -1,17 +1,23 @@
-import { accountDataQueryOptions } from '@followw/core/queries/account-data.ts';
-import { useQuery } from '@tanstack/react-query';
+import { loadQuery } from '@followw/core/queries/load.ts';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 
+import { ErrorState } from '#/components/ErrorState';
 import { HeaderTitle } from '#/components/HeaderBar';
 import { CardSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { DeleteAccountForm } from '#/components/settings/DeleteAccountForm';
-import { Button, buttonVariants } from '#/components/ui/button';
+import { buttonVariants } from '#/components/ui/button';
 import { useGoBack } from '#/components/useGoBack';
+import { meQueryOptions } from '#/queries/me';
 
 export const Route = createFileRoute('/excluir-conta')({
     head: () => ({ meta: [{ title: 'Excluir meus dados | Followw' }] }),
+    loader: async ({ context: { queryClient } }) => {
+        await loadQuery(queryClient, meQueryOptions).catch(() => null);
+    },
+    errorComponent: ErrorState,
     component: DeleteAccountPage
 });
 
@@ -22,7 +28,6 @@ function focusHeading(element: HTMLHeadingElement | null) {
 function DeleteAccountPage() {
     const goBack = useGoBack();
     const [deleted, setDeleted] = useState(false);
-    const account = useQuery({ ...accountDataQueryOptions, enabled: !deleted });
 
     if (deleted) {
         return (
@@ -32,7 +37,8 @@ function DeleteAccountPage() {
                         Exclusão concluída
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Seus dados acadêmicos e preferências foram apagados do Followw.
+                        Seus dados acadêmicos e preferências foram apagados do Followw e você foi
+                        desconectado.
                     </p>
                     <Link
                         to="/"
@@ -59,7 +65,8 @@ function DeleteAccountPage() {
                     </Link>
                     <HeaderTitle>Excluir meus dados</HeaderTitle>
                     <p className="text-muted-foreground">
-                        Apague seus dados acadêmicos e preferências do Followw. Nada muda no SIGAA.
+                        Apague seus dados acadêmicos e preferências do Followw. Isso não afeta sua
+                        conta do SIGAA.
                     </p>
                 </div>
                 <section className="flex flex-col gap-3">
@@ -71,10 +78,7 @@ function DeleteAccountPage() {
                         <li>
                             Menções, frequência, marcações de presença, biografia e preferências.
                         </li>
-                        <li>
-                            Registros de leitura, grade planejada, simulações e dados offline deste
-                            navegador.
-                        </li>
+                        <li>Grade planejada, simulações e dados offline deste navegador.</li>
                     </ul>
                 </section>
                 <section className="flex flex-col gap-3">
@@ -88,51 +92,47 @@ function DeleteAccountPage() {
                 <section className="flex flex-col gap-3">
                     <h2 className="text-lg font-semibold">O que acontece depois</h2>
                     <p className="text-sm leading-6 text-muted-foreground">
-                        Suas sessões continuam ativas. Ao usar o Followw novamente, seus dados
-                        acadêmicos podem ser salvos outra vez.
+                        Você será desconectado deste dispositivo. Se entrar no Followw novamente,
+                        seus dados acadêmicos voltarão a ser salvos.
                     </p>
                     <p className="text-sm leading-6 text-muted-foreground">
                         Cópias em outros dispositivos, arquivos baixados, registros técnicos,
                         métricas e backups não são removidos.
                     </p>
                 </section>
-                {account.isPending ? (
-                    <LoadingSkeleton label="Verificando sua sessão">
-                        <CardSkeleton />
-                    </LoadingSkeleton>
-                ) : account.isError ? (
-                    <div role="alert" className="flex flex-col gap-3 text-sm">
-                        <p>
-                            Não foi possível verificar sua sessão. Confira sua conexão e tente
-                            novamente.
-                        </p>
-                        <Button
-                            variant="outline"
-                            className="self-start"
-                            onClick={() => void account.refetch()}
-                        >
-                            Tentar novamente
-                        </Button>
-                    </div>
-                ) : account.data ? (
-                    <DeleteAccountForm account={account.data} onDeleted={() => setDeleted(true)} />
-                ) : (
-                    <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
-                        <h2 className="font-semibold">Você não está conectado</h2>
-                        <p className="text-sm leading-6 text-muted-foreground">
-                            Entre com o SIGAA para continuar. Se você nunca entrou no Followw, não
-                            há dados obtidos pelo seu login para apagar.
-                        </p>
-                        <Link
-                            to="/login"
-                            search={{ returnTo: '/excluir-conta' }}
-                            className={buttonVariants({ className: 'self-start' })}
-                        >
-                            Entrar para excluir meus dados
-                        </Link>
-                    </section>
-                )}
+                <Suspense
+                    fallback={
+                        <LoadingSkeleton label="Verificando sua sessão">
+                            <CardSkeleton />
+                        </LoadingSkeleton>
+                    }
+                >
+                    <DeletionPanel onDeleted={() => setDeleted(true)} />
+                </Suspense>
             </div>
         </main>
+    );
+}
+
+function DeletionPanel({ onDeleted }: { onDeleted: () => void }) {
+    const { data: user } = useSuspenseQuery(meQueryOptions);
+
+    if (user) return <DeleteAccountForm user={user} onDeleted={onDeleted} />;
+
+    return (
+        <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
+            <h2 className="font-semibold">Você não está conectado</h2>
+            <p className="text-sm leading-6 text-muted-foreground">
+                Entre com o SIGAA para continuar. Se você nunca entrou no Followw, não há dados
+                obtidos pelo seu login para apagar.
+            </p>
+            <Link
+                to="/login"
+                search={{ returnTo: '/excluir-conta' }}
+                className={buttonVariants({ className: 'self-start' })}
+            >
+                Entrar para excluir meus dados
+            </Link>
+        </section>
     );
 }

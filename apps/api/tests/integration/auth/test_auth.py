@@ -236,7 +236,7 @@ def test_logout_com_sigaa_lento_expira_os_dois_cookies(
             cancelled = True
 
     monkeypatch.setattr(SigaaClient, "logout", logout_lento)
-    monkeypatch.setattr("api.modules.auth.router._SIGAA_LOGOUT_TIMEOUT", 0.01)
+    monkeypatch.setattr("api.modules.auth.session._SIGAA_LOGOUT_TIMEOUT", 0.01)
     client.cookies.update(cookies(access="app14~VIVO", refresh=CREDENCIAIS))
 
     response = client.delete("/auth/sigaa")

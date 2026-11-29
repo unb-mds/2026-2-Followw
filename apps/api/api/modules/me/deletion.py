@@ -1,13 +1,12 @@
 from datetime import UTC, datetime
 
-from pydantic import BaseModel
+from sigaa_client import Credentials
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.main import Database
 from api.db.models import (
     ClassroomParticipant,
-    ClassroomPostRead,
     LessonAttendance,
     OAuthClient,
     OAuthGrant,
@@ -15,52 +14,18 @@ from api.db.models import (
     UserDataDeletion,
 )
 from api.modules.me.repository import UserRepository
+from api.sigaa import SigaaConnection
 
 
-class AccountData(BaseModel):
-    registration: str
-    name: str | None
-    applications: list[str]
-    has_connected_applications: bool
+async def delete_account_data(db: Database, credentials: Credentials) -> None:
+    # Login próprio: um cookie de antes de uma troca de senha não exclui nada.
+    fresh = SigaaConnection(credentials)
+    try:
+        await fresh.client()
+    finally:
+        await fresh.aclose(logout=True)
+    registration = credentials.registration
 
-
-async def account_data(db: Database, registration: str) -> AccountData:
-    async def load(session: AsyncSession) -> AccountData:
-        user = await UserRepository(session).get_by_registration(registration)
-        applications = (
-            list(
-                await session.scalars(
-                    select(OAuthClient.name)
-                    .where(OAuthClient.owner_id == user.id)
-                    .order_by(OAuthClient.name)
-                )
-            )
-            if user
-            else []
-        )
-        return AccountData(
-            registration=registration,
-            name=user.name or None if user else None,
-            applications=applications,
-            has_connected_applications=bool(
-                user
-                and await session.scalar(
-                    select(
-                        select(OAuthGrant.id)
-                        .where(
-                            OAuthGrant.user_id == user.id,
-                            OAuthGrant.expires_at > datetime.now(UTC),
-                        )
-                        .exists()
-                    )
-                )
-            ),
-        )
-
-    return await db.read(load)
-
-
-async def delete_account_data(db: Database, registration: str) -> None:
     async def erase(session: AsyncSession) -> None:
         users = UserRepository(session)
         await users.register(registration)
@@ -97,11 +62,12 @@ async def delete_account_data(db: Database, registration: str) -> None:
                 ClassroomParticipant.member.is_(False),
             )
         )
-        for model in (ClassroomPostRead, UserCompletedSubject, OAuthGrant):
-            await session.execute(delete(model).where(model.user_id == user.id))
+        # Apps antes das autorizações: a renovação trava o app e depois a autorização.
         await session.execute(
             delete(OAuthClient).where(OAuthClient.owner_id == user.id)
         )
+        for model in (UserCompletedSubject, OAuthGrant):
+            await session.execute(delete(model).where(model.user_id == user.id))
 
         user.bio = user.curriculum_id = user.entry_semester = None
         user.integralization = user.workload = user.ira = user.mp = None

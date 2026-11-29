@@ -1,21 +1,16 @@
-import asyncio
-from datetime import UTC, datetime
-
-import httpx
 from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel, Field
-from sigaa_client import Credentials, SigaaClient, SigaaError
+from sigaa_client import Credentials
 
-from api.cookies import clear_cookies, read_access_cookie, read_refresh_cookie
 from api.db.main import DatabaseDep
 from api.errors import SIGAA_ERRORS
 from api.modules.auth.account import start_account
+from api.modules.auth.session import end_web_session
 from api.rate_limit import limit_registration
 from api.sigaa import SigaaConnection, SigaaConnectionDep
 from api.sync.queue import JobQueueDep
 
 router = APIRouter()
-_SIGAA_LOGOUT_TIMEOUT = 1.0
 
 
 class SigaaLoginRequest(BaseModel):
@@ -30,12 +25,11 @@ async def sigaa_login(
     db: DatabaseDep,
     queue: JobQueueDep,
 ):
-    started_at = datetime.now(UTC)
     await limit_registration(body.registration)
     credentials = Credentials(registration=body.registration, password=body.password)
     connection = SigaaConnection(credentials, response=response)
     try:
-        await start_account(connection, db, queue, started_at=started_at)
+        await start_account(connection, db, queue)
     finally:
         await connection.aclose()
 
@@ -52,25 +46,10 @@ async def sigaa_refresh(
     connection: SigaaConnectionDep, db: DatabaseDep, queue: JobQueueDep
 ) -> None:
     """Renova o acesso e solicita a atualização dos dados do usuário."""
-    await start_account(connection, db, queue, started_at=datetime.now(UTC))
+    await start_account(connection, db, queue)
 
 
 @router.delete("/sigaa", summary="Sair do SIGAA")
 async def sigaa_logout(request: Request, response: Response):
-    session = read_refresh_cookie(request)
-    session_token = session and read_access_cookie(
-        request, session.credentials.registration
-    )
-    if session_token is not None and not getattr(request.state, "rate_limited", False):
-        try:
-            async with (
-                asyncio.timeout(_SIGAA_LOGOUT_TIMEOUT),
-                SigaaClient(session_token=session_token) as client,
-            ):
-                await client.logout()
-        except SigaaError, httpx.HTTPError, TimeoutError:
-            pass
-
-    clear_cookies(response)
-
+    await end_web_session(request, response)
     return {"message": "Logout successful"}

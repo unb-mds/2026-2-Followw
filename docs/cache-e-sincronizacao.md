@@ -152,15 +152,17 @@ modo offline. Veja [offline.md](offline.md).
 
 ## Exclusão dos dados pessoais
 
-`DELETE /me/data` limpa os dados acadêmicos e preferências, preserva o cadastro compartilhado e
-revoga autorizações OAuth, inclusive os aplicativos criados pelo usuário. A operação é transacional.
-`user_data_deletions` registra a última exclusão: cada gravação de sync confere sua data de início
-sob o mesmo lock usado pela exclusão. Jobs antigos são descartados e os novos usam outra chave de
-deduplicação. Códigos e consentimentos OAuth anteriores também são recusados.
+`DELETE /me/data` aceita só a sessão dos cookies e conta nas cotas de login (do IP e da matrícula).
+Confere a senha num login próprio no SIGAA e, numa única transação, limpa os dados acadêmicos e
+preferências, preserva o cadastro compartilhado e revoga autorizações OAuth, inclusive os
+aplicativos criados pelo usuário. A trava da conta é `FOR NO KEY UPDATE`, que não barra as FKs
+gravadas pelo sync dos colegas. `user_data_deletions` registra a data da última exclusão, e o cookie
+guarda quando o login abriu a sessão.
 
-Os cookies de sessão continuam válidos. Consultas iniciadas depois da exclusão podem coletar os dados
-novamente. A página `/excluir-conta` consulta apenas `/me/data`, sem renovar o perfil nem preparar o
-modo offline, e limpa os dados locais após o sucesso.
+A exclusão não encerra sessões de outros dispositivos nem descarta jobs em andamento. Depois do
+sucesso, a API encerra a sessão deste dispositivo no SIGAA e o front limpa os dados locais, avisando
+as outras abas pelo `BroadcastChannel`. A página `/excluir-conta` lê nome e matrícula do `/me`, sem
+renovar a sessão nem preparar o modo offline.
 
 ## Posts das turmas
 
@@ -196,7 +198,7 @@ retorna `null` se a origem não disponibiliza plano; essa ausência também fica
 
 ## OAuth e validade imutável
 
-Chamadas OAuth validam a autorização e os escopos antes de servir o cache e seguem as mesmas
-regras de sincronização da web. Permissões também limitam os campos retornados e o acesso a
-semestres passados. Conteúdos tratados como imutáveis pelo motor só são revalidados com `no-cache`;
-`max-age` não os força. Isso difere de `FROZEN`, que impede até a revalidação com `no-cache`.
+Chamadas OAuth validam a autorização e os escopos antes de servir o cache e seguem as mesmas regras
+de sincronização da web. Permissões também limitam os campos retornados e o acesso a semestres
+passados. Conteúdos tratados como imutáveis pelo motor só são revalidados com `no-cache`; `max-age`
+não os força. Isso difere de `FROZEN`, que impede até a revalidação com `no-cache`.

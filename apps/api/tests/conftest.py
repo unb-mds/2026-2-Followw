@@ -57,6 +57,7 @@ def hoje(monkeypatch):
 def cookies():
     """Monta os cookies de sessão como a própria app os emitiria."""
     # Importado aqui dentro: `api.core.config` lê o ambiente já no import.
+    from datetime import UTC, datetime
     from uuid import uuid4
 
     from fastapi import Response
@@ -64,14 +65,19 @@ def cookies():
     from api.cookies import set_access_cookie, set_refresh_cookie
 
     def _build(
-        *, access: str | None = None, refresh: Credentials | None = None
+        *,
+        access: str | None = None,
+        refresh: Credentials | None = None,
+        started_at: datetime | None = None,
     ) -> dict[str, str]:
         response = Response()
         if access is not None:
             login = refresh.registration if refresh else "251000000"
             set_access_cookie(response, access, login)
         if refresh is not None:
-            set_refresh_cookie(response, refresh, str(uuid4()))
+            set_refresh_cookie(
+                response, refresh, str(uuid4()), started_at or datetime.now(UTC)
+            )
         return {nome: morsel.value for nome, morsel in _carregar(response).items()}
 
     return _build

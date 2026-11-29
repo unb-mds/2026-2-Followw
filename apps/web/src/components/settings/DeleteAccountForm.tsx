@@ -1,7 +1,7 @@
-import type { AccountData } from '@followw/core/queries/account-data.ts';
-
 import { OFFLINE_MESSAGE, useOnline } from '@followw/core/lib/online.ts';
 import { useState } from 'react';
+
+import type { UserProfile } from '#/queries/me';
 
 import {
     AlertDialog,
@@ -15,13 +15,13 @@ import {
 import { Button } from '#/components/ui/button';
 import { Checkbox } from '#/components/ui/checkbox';
 import { Label } from '#/components/ui/label';
-import { useDeleteAccountData } from '#/queries/account-data';
+import { useDeleteAccountData } from '#/queries/auth';
 
 export function DeleteAccountForm({
-    account,
+    user,
     onDeleted
 }: {
-    account: AccountData;
+    user: Pick<UserProfile, 'name' | 'registration'>;
     onDeleted: () => void;
 }) {
     const online = useOnline();
@@ -34,22 +34,16 @@ export function DeleteAccountForm({
             <h2 className="text-lg font-semibold">Confirmar exclusão</h2>
             <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
                 <p className="text-sm text-muted-foreground">
-                    {account.name ? `${account.name} · ` : ''}Matrícula {account.registration}
+                    {user.name ? `${user.name} · ` : ''}Matrícula {user.registration}
                 </p>
-                {(account.has_connected_applications || account.applications.length > 0) && (
-                    <div className="flex flex-col gap-2 rounded-xl bg-destructive/10 p-4 text-sm">
-                        <p className="font-semibold">Aplicativos</p>
-                        {account.has_connected_applications && (
-                            <p>Os aplicativos conectados perderão o acesso ao Followw.</p>
-                        )}
-                        {account.applications.length > 0 && (
-                            <p className="break-words">
-                                Seus aplicativos ({account.applications.join(', ')}) serão removidos
-                                e deixarão de funcionar para todos os usuários.
-                            </p>
-                        )}
-                    </div>
-                )}
+                <div className="flex flex-col gap-2 rounded-xl bg-destructive/10 p-4 text-sm">
+                    <p className="font-semibold">Aplicativos</p>
+                    <p>
+                        Se você tiver aplicativos conectados ao Followw, pode perder o acesso a
+                        eles. Os aplicativos criados por você serão removidos e deixarão de
+                        funcionar para todos os usuários.
+                    </p>
+                </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-h-10 items-center gap-3">
                         <Checkbox
@@ -70,7 +64,6 @@ export function DeleteAccountForm({
                     )}
                     <Button
                         variant="destructive"
-                        className="min-h-10 self-start sm:self-auto"
                         disabled={!online || !acknowledged || deletion.isPending}
                         onClick={() => {
                             deletion.reset();
@@ -91,10 +84,8 @@ export function DeleteAccountForm({
                     <AlertDialogHeader>
                         <AlertDialogTitle>Excluir seus dados do Followw?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Suas marcações e preferências serão perdidas. Seus dados no SIGAA
-                            continuarão intactos.
-                            {account.applications.length > 0 &&
-                                ' Seus aplicativos também serão removidos para todos os usuários.'}
+                            Suas marcações e preferências serão perdidas e você será desconectado.
+                            Seus dados no SIGAA continuarão intactos.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     {deletion.isError && (
