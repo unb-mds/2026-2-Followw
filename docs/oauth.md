@@ -7,7 +7,7 @@ O fluxo conecta três partes: o **seu aplicativo**, o **Followw** (tela de conse
 
 1. **Cadastro:** O usuário registra sua aplicação em [followw.app/developers](https://followw.app/developers) e recebe um `client_id` (e um `client_secret`, se for confidencial).
 2. **Consentimento:** O app redireciona o desenvolvedor para `https://followw.app/autorizar` informando os escopos desejados e um desafio PKCE.
-3. **Código temporário:** Se houver a aprovação do desenvolvedor, o Followw redirecionará de volta para a `redirect_uri` com um `code` de uso único.
+3. **Código temporário:** Se houver a aprovação do usuário, o Followw redirecionará de volta para a `redirect_uri` com um `code` de uso único.
 4. **Tokens:** O app troca o `code` em `POST https://api.followw.app/oauth/token` por um `access_token` e um `refresh_token`.
 5. **Chamadas à API:** O app envia `Authorization: Bearer <access_token>` nas rotas autorizadas e renova o acesso quando o token expirar.
 
@@ -194,6 +194,7 @@ As rotas do protocolo respondem no formato `{"error": "<codigo>"}` sem cache (`C
 
 ### Boas práticas
 
+- Solicite apenas os escopos estritamente necessários para o funcionamento da aplicação (princípio do menor privilégio) — o nível de sensibilidade de cada permissão é exibido ao estudante na tela de consentimento.
 - Nunca registre `code`, `access_token`, `refresh_token` ou `client_secret` em logs ou ferramentas de analytics.
 - Se uma renovação falhar com `invalid_grant` (ex.: revogação pelo estudante ou troca de senha no SIGAA), limpe os tokens locais e direcione o usuário novamente para `/autorizar`.
 - Rotacionar o `client_secret` em `/developers` invalida imediatamente o segredo anterior.
