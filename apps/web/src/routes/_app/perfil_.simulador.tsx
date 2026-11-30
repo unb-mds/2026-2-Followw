@@ -25,6 +25,7 @@ export const Route = createFileRoute('/_app/perfil_/simulador')({
     },
     head: () => ({ meta: [{ title: 'Simulador de IRA e MP | Followw' }] }),
     staticData: {
+        hideNavigation: true,
         header: () => <BackHeader to="/perfil" title="Simulador de IRA e MP" />
     },
     errorComponent: ErrorState,

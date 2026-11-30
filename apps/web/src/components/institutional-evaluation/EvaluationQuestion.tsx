@@ -3,8 +3,8 @@ import type {
     AnswersChange
 } from '@followw/core/lib/institutional-evaluation.ts';
 
-import { AnimatePresence, m } from 'motion/react';
-import { useEffect, useId, useState } from 'react';
+import { Annoyed, Frown, Laugh, Meh, Smile } from 'lucide-react';
+import { useId } from 'react';
 
 import { Button } from '#/components/ui/button';
 import {
@@ -14,8 +14,6 @@ import {
     SelectTrigger,
     SelectValue
 } from '#/components/ui/select';
-import { Slider } from '#/components/ui/slider';
-import { ease } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 
 type Question = EvaluationTarget['questions'][number];
@@ -35,60 +33,23 @@ function ratingScale(question: Question) {
     return { numbers: sorted, notApplicable: notApplicable[0] };
 }
 
-function RatingBubble({
-    value,
-    dragging,
-    interaction
-}: {
-    value: number;
-    dragging: boolean;
-    interaction: { sequence: number; visible: boolean };
-}) {
-    const [display, setDisplay] = useState({ dragging, interaction, visible: false });
-    if (display.dragging !== dragging || display.interaction !== interaction)
-        setDisplay({
-            dragging,
-            interaction,
-            visible:
-                interaction !== display.interaction
-                    ? interaction.visible
-                    : dragging || display.visible
-        });
-    useEffect(() => {
-        if (display.dragging || !display.visible) return undefined;
-        const timer = setTimeout(
-            () => setDisplay((previous) => ({ ...previous, visible: false })),
-            1200
-        );
-        return () => clearTimeout(timer);
-    }, [display]);
-    return (
-        <AnimatePresence initial={false}>
-            {display.visible && (
-                <m.span
-                    key="value"
-                    initial={false}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.4, ease }}
-                    data-slot="slider-value-bubble"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-sm font-semibold text-foreground tabular-nums"
-                >
-                    {value}
-                </m.span>
-            )}
-        </AnimatePresence>
-    );
-}
+const MOODS = [
+    { label: 'Péssimo', icon: Frown, notes: [0, 1, 2] },
+    { label: 'Ruim', icon: Annoyed, notes: [3, 4] },
+    { label: 'Regular', icon: Meh, notes: [5, 6] },
+    { label: 'Bom', icon: Smile, notes: [7, 8] },
+    { label: 'Ótimo', icon: Laugh, notes: [9, 10] }
+];
 
 export function EvaluationQuestion({
     question,
+    index,
     value,
     onChange,
     disabled
 }: {
     question: Question;
+    index: number;
     value: string;
     onChange: AnswersChange;
     disabled: boolean;
@@ -96,137 +57,29 @@ export function EvaluationQuestion({
     const id = useId();
     const prompt = question.prompt.replace(/^\s*(?:\d+(?:\.\d+)+\.?|\d+[.)])\s+/u, '');
     const scale = ratingScale(question);
-    const numeric = scale?.numbers.findIndex((choice) => choice.value === value) ?? -1;
-    const [interaction, setInteraction] = useState({ sequence: 0, visible: false });
-    function showValue(visible = true) {
-        setInteraction((previous) => ({ sequence: previous.sequence + 1, visible }));
-    }
+    const note = scale?.numbers.findIndex((choice) => choice.value === value) ?? -1;
+    const mood = MOODS.find((item) => item.notes.includes(note));
+    const notApplicable = scale !== undefined && value === scale.notApplicable.value;
     function change(next: string) {
-        showValue(false);
         onChange({ [question.field]: next });
     }
-    const label =
-        question.choices.find((choice) => choice.value === value)?.label ?? 'Sem resposta';
     return (
-        <div className="flex flex-col gap-2 rounded-2xl border border-border p-3">
-            <p id={id} className="text-base leading-relaxed">
-                {prompt}
-            </p>
-            {scale ? (
-                <>
-                    <span id={`${id}-value`} className="sr-only">
-                        {numeric >= 0
-                            ? `Nota ${numeric}`
-                            : label === 'N/A'
-                              ? 'Não se aplica'
-                              : label}
-                    </span>
-                    <div className="pt-2">
-                        <Slider
-                            min={0}
-                            max={10}
-                            step={1}
-                            largeStep={1}
-                            disabled={disabled}
-                            value={Math.max(0, numeric)}
+        <div className="flex flex-col gap-3 rounded-2xl border border-border p-3">
+            <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                    {String(index + 1).padStart(2, '0')}
+                </span>
+                {scale && (
+                    <div className="flex items-center gap-3">
+                        <output
+                            aria-label={`Resposta: ${prompt}`}
                             className={cn(
-                                numeric < 0 &&
-                                    '[&_[data-slot=slider-indicator]]:invisible [&_[data-slot=slider-thumb]]:border-muted-foreground [&_[data-slot=slider-thumb]]:bg-muted'
+                                'text-sm font-semibold tabular-nums',
+                                value ? 'text-primary' : 'text-muted-foreground'
                             )}
-                            onValueChange={(next) => {
-                                onChange({ [question.field]: scale.numbers[next].value });
-                                showValue();
-                            }}
-                            onValueCommitted={() => showValue()}
-                            onClick={(event) => {
-                                if (disabled || event.detail === 0) return;
-                                // O Base UI não emite mudança quando o zero inicial é escolhido.
-                                if (numeric < 0)
-                                    onChange({ [question.field]: scale.numbers[0].value });
-                                showValue();
-                            }}
-                            thumbProps={{
-                                render: (props, { dragging }) => (
-                                    <div {...props}>
-                                        {props.children}
-                                        <RatingBubble
-                                            value={Math.max(0, numeric)}
-                                            dragging={dragging}
-                                            interaction={interaction}
-                                        />
-                                    </div>
-                                ),
-                                'aria-labelledby': id,
-                                'aria-describedby': `${id}-value`,
-                                'aria-valuetext':
-                                    numeric < 0
-                                        ? label === 'N/A'
-                                            ? 'Não se aplica'
-                                            : 'Sem resposta'
-                                        : `Nota ${numeric} de 10`,
-                                onKeyDown: (event) => {
-                                    if (
-                                        disabled ||
-                                        ![
-                                            'Home',
-                                            'End',
-                                            'ArrowLeft',
-                                            'ArrowRight',
-                                            'ArrowUp',
-                                            'ArrowDown',
-                                            'PageUp',
-                                            'PageDown',
-                                            'Enter',
-                                            ' '
-                                        ].includes(event.key)
-                                    )
-                                        return;
-                                    if (
-                                        numeric < 0 &&
-                                        [
-                                            'Home',
-                                            'ArrowLeft',
-                                            'ArrowDown',
-                                            'PageDown',
-                                            'Enter',
-                                            ' '
-                                        ].includes(event.key)
-                                    ) {
-                                        onChange({ [question.field]: scale.numbers[0].value });
-                                        if (event.key === 'Enter' || event.key === ' ')
-                                            event.preventDefault();
-                                    }
-                                    showValue();
-                                }
-                            }}
-                        />
-                        <div
-                            className="flex justify-between text-xs text-muted-foreground"
-                            aria-hidden="true"
                         >
-                            <span>0</span>
-                            <span>10</span>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant={value === scale.notApplicable.value ? 'secondary' : 'outline'}
-                            className="text-xs"
-                            aria-pressed={value === scale.notApplicable.value}
-                            aria-label={`N/A — Não se aplica: ${prompt}`}
-                            disabled={disabled}
-                            onClick={() =>
-                                change(
-                                    value === scale.notApplicable.value
-                                        ? ''
-                                        : scale.notApplicable.value
-                                )
-                            }
-                        >
-                            N/A — Não se aplica
-                        </Button>
+                            {note >= 0 ? `Nota ${note}` : notApplicable ? 'N/A' : 'Sem resposta'}
+                        </output>
                         <Button
                             type="button"
                             size="sm"
@@ -238,15 +91,72 @@ export function EvaluationQuestion({
                         >
                             Limpar
                         </Button>
-                        {!value && (
-                            <span
-                                className="ml-auto text-xs text-muted-foreground"
-                                aria-hidden="true"
-                            >
-                                Sem resposta
-                            </span>
-                        )}
                     </div>
+                )}
+            </div>
+            <p id={id} className="text-base leading-relaxed">
+                {prompt}
+            </p>
+            {scale ? (
+                <>
+                    <fieldset
+                        aria-labelledby={id}
+                        className="grid min-w-0 grid-cols-5 gap-1.5 sm:gap-2"
+                    >
+                        {MOODS.map((item) => {
+                            const selected = item === mood;
+                            return (
+                                <Button
+                                    key={item.label}
+                                    type="button"
+                                    variant={selected ? 'default' : 'outline'}
+                                    className="h-auto min-w-0 flex-col gap-1.5 rounded-xl px-0.5 py-3 text-xs"
+                                    aria-pressed={selected}
+                                    aria-label={`${item.label}: ${prompt}`}
+                                    disabled={disabled}
+                                    onClick={() =>
+                                        change(selected ? '' : scale.numbers[item.notes[0]].value)
+                                    }
+                                >
+                                    <item.icon className="size-6" aria-hidden="true" />
+                                    {item.label}
+                                </Button>
+                            );
+                        })}
+                    </fieldset>
+                    {mood && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm text-muted-foreground">Qual nota?</span>
+                            {mood.notes.map((item) => (
+                                <Button
+                                    key={item}
+                                    type="button"
+                                    variant={item === note ? 'default' : 'outline'}
+                                    className="h-9 min-w-10 rounded-lg tabular-nums"
+                                    aria-pressed={item === note}
+                                    aria-label={`Nota ${item}: ${prompt}`}
+                                    disabled={disabled}
+                                    onClick={() => change(scale.numbers[item].value)}
+                                >
+                                    {item}
+                                </Button>
+                            ))}
+                        </div>
+                    )}
+                    <Button
+                        type="button"
+                        variant={notApplicable ? 'secondary' : 'outline'}
+                        className={cn(
+                            'h-9 w-fit rounded-xl text-xs',
+                            !notApplicable && 'border-dashed bg-transparent'
+                        )}
+                        aria-pressed={notApplicable}
+                        aria-label={`N/A — Não se aplica: ${prompt}`}
+                        disabled={disabled}
+                        onClick={() => change(notApplicable ? '' : scale.notApplicable.value)}
+                    >
+                        N/A — Não se aplica
+                    </Button>
                 </>
             ) : (
                 <Select

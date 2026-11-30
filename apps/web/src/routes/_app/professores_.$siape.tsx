@@ -42,6 +42,7 @@ export const Route = createFileRoute('/_app/professores_/$siape')({
         ]
     }),
     staticData: {
+        hideNavigation: true,
         header: () => <BackHeader to="/buscar" title="Docente" ariaLabel="Voltar para busca" />
     },
     errorComponent: ErrorState,

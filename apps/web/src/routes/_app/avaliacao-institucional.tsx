@@ -9,7 +9,6 @@ import { ChevronRight, ClipboardList } from 'lucide-react';
 import { LoginRedirect } from '#/components/auth/LoginRedirect';
 import { ErrorState } from '#/components/ErrorState';
 import { BackHeader } from '#/components/HeaderBar';
-import { CardSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { Card } from '#/components/ui/card';
 import { requireUser } from '#/lib/require-user';
 import { meQueryOptions } from '#/queries/me';
@@ -36,12 +35,7 @@ export const Route = createFileRoute('/_app/avaliacao-institucional')({
         }
     },
     head: () => ({ meta: [{ title: 'Avaliação institucional | Followw' }] }),
-    staticData: { header: EvaluationHeader },
-    pendingComponent: () => (
-        <LoadingSkeleton label="Carregando avaliações...">
-            <CardSkeleton media="size-10 rounded-lg" />
-        </LoadingSkeleton>
-    ),
+    staticData: { header: EvaluationHeader, hideNavigation: true },
     errorComponent: ErrorState,
     component: EvaluationsPage
 });

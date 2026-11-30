@@ -9,7 +9,7 @@ import { LoginRedirect } from '#/components/auth/LoginRedirect';
 import { ErrorCard, ErrorState } from '#/components/ErrorState';
 import { BackHeader } from '#/components/HeaderBar';
 import { EvaluationForm } from '#/components/institutional-evaluation/EvaluationForm';
-import { CardSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
+import { PendingPage } from '#/components/PendingPage';
 import { buttonVariants } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
 import { requireUser } from '#/lib/require-user';
@@ -34,23 +34,13 @@ export const Route = createFileRoute('/_app/avaliacao-institucional_/$id')({
         });
     },
     head: () => ({ meta: [{ title: 'Questionário da avaliação | Followw' }] }),
-    staticData: { header: QuestionnaireHeader },
-    pendingComponent: QuestionnaireLoading,
+    staticData: { header: QuestionnaireHeader, hideNavigation: true },
     errorComponent: ErrorState,
     component: QuestionnairePage
 });
 
 function QuestionnaireHeader() {
     return <BackHeader to="/" title="Avaliação institucional" />;
-}
-
-function QuestionnaireLoading() {
-    return (
-        <LoadingSkeleton label="Carregando questionário..." className="mx-auto max-w-3xl">
-            <CardSkeleton />
-            <CardSkeleton />
-        </LoadingSkeleton>
-    );
 }
 
 function QuestionnairePage() {
@@ -64,7 +54,7 @@ function QuestionnairePage() {
     });
 
     if (!user) return <LoginRedirect />;
-    if (questionnaire.isPending) return <QuestionnaireLoading />;
+    if (questionnaire.isPending) return <PendingPage />;
     if (questionnaire.error instanceof ApiError && questionnaire.error.isNotFound) {
         return (
             <Card className="mx-auto max-w-3xl items-start gap-3 p-5">

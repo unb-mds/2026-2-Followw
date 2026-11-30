@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 
 import { setupEvaluationTest } from './helpers';
 
-const { dom, render } = setupEvaluationTest();
+const { dom, render, rate } = setupEvaluationTest();
 
 test('cancelar a confirmação de envio não grava nenhuma resposta', async () => {
     const { page, writes } = await render();
@@ -14,14 +14,14 @@ test('cancelar a confirmação de envio não grava nenhuma resposta', async () =
         dom.testing.within(dialog).getByRole('button', { name: 'Continuar editando' })
     );
     expect(writes).toHaveLength(0);
-    expect(page.getAllByRole('slider')).toHaveLength(9);
+    expect(page.getAllByRole('button', { name: /^Limpar resposta/ })).toHaveLength(9);
 });
 
 test('falha ao salvar preserva as edições e não repete a gravação automaticamente', async () => {
     const { page, writes } = await render(questionnaire(), () => {
         throw new ApiError(502, 'Falha na conexão com o SIGAA.');
     });
-    dom.testing.fireEvent.keyDown(page.getByRole('slider', { name: 'Pergunta 1' }), { key: 'End' });
+    rate(page, 'Pergunta 1', 10);
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar rascunho' }));
     expect(await page.findByRole('alert')).toHaveProperty(
         'textContent',

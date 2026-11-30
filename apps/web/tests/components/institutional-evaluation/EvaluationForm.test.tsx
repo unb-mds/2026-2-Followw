@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test';
 
 import { setupEvaluationTest } from './helpers';
 
-const { dom, render } = setupEvaluationTest();
+const { dom, render, rate } = setupEvaluationTest();
 
 test('salva somente as edições e exige confirmação antes de enviar', async () => {
     const { page, writes } = await render();
-    dom.testing.fireEvent.keyDown(page.getByRole('slider', { name: 'Pergunta 1' }), { key: 'End' });
+    rate(page, 'Pergunta 1', 10);
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar rascunho' }));
     expect(await page.findByText('Rascunho salvo no SIGAA')).toBeTruthy();
     expect(writes).toEqual([{ method: 'PATCH', body: { answers: { p_Ana_0: '10' } } }]);
@@ -25,9 +25,7 @@ test('salva somente as edições e exige confirmação antes de enviar', async (
 
 test('envia conjuntamente notas e comentários de docentes diferentes e o comentário geral', async () => {
     const { page, writes } = await render();
-    dom.testing.fireEvent.keyDown(page.getByRole('slider', { name: 'Pergunta 1' }), {
-        key: 'Home'
-    });
+    rate(page, 'Pergunta 1', 0);
     dom.testing.fireEvent.change(page.getByLabelText('Comentário opcional'), {
         target: { value: 'Comentário para Ana' }
     });

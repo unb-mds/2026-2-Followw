@@ -130,30 +130,27 @@ export function setupEvaluationTest() {
             }
         };
     }
-    return { dom, render };
+    const moods = [
+        'Péssimo',
+        'Péssimo',
+        'Péssimo',
+        'Ruim',
+        'Ruim',
+        'Regular',
+        'Regular',
+        'Bom',
+        'Bom'
+    ];
+    function rate(page: Awaited<ReturnType<typeof render>>['page'], prompt: string, note: number) {
+        const mood = moods[note] ?? 'Ótimo';
+        dom.testing.fireEvent.click(page.getByRole('button', { name: `${mood}: ${prompt}` }));
+        const chip = page.queryByRole('button', { name: `Nota ${note}: ${prompt}` });
+        if (chip?.getAttribute('aria-pressed') === 'false') dom.testing.fireEvent.click(chip);
+    }
+    return { dom, render, rate };
 }
 
 export function controlValue(element: HTMLElement) {
     if (!('value' in element)) throw new Error('Elemento não é um campo de formulário');
     return element.value;
-}
-
-export function sliderControl(slider: HTMLElement) {
-    const control = slider.closest('[data-slot="slider-control"]');
-    if (!(control instanceof HTMLElement)) throw new Error('Controle da barra ausente');
-    control.getBoundingClientRect = () => ({
-        x: 0,
-        y: 0,
-        left: 0,
-        right: 100,
-        top: 0,
-        bottom: 44,
-        width: 100,
-        height: 44,
-        toJSON: () => ({})
-    });
-    control.setPointerCapture = () => {};
-    control.hasPointerCapture = () => false;
-    control.releasePointerCapture = () => {};
-    return control;
 }

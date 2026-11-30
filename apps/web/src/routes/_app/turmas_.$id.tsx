@@ -97,6 +97,7 @@ export const Route = createFileRoute('/_app/turmas_/$id')({
         meta: [{ title: `${loaderData?.subjectName ?? 'Turma'} | Followw` }]
     }),
     staticData: {
+        hideNavigation: true,
         header: () => <BackHeader sticky to="/turmas" title="Minhas Turmas" />
     },
     errorComponent: ErrorState,

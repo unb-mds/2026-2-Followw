@@ -93,10 +93,11 @@ export function EvaluationFields({
                     className="flex min-w-0 flex-col gap-5 disabled:opacity-70"
                 >
                     <div className="flex flex-col gap-2">
-                        {target.questions.map((question) => (
+                        {target.questions.map((question, index) => (
                             <EvaluationQuestion
                                 key={question.field}
                                 question={question}
+                                index={index}
                                 value={fieldValue(edits, question.field, question.answer)}
                                 onChange={onChange}
                                 disabled={disabled}

@@ -8,7 +8,7 @@ import { expect, test } from 'bun:test';
 
 import { evaluationUser, setupEvaluationTest } from './helpers';
 
-const { dom, render } = setupEvaluationTest();
+const { dom, render, rate } = setupEvaluationTest();
 
 for (const method of ['PATCH', 'POST']) {
     for (const session of ['logout', 'outra conta']) {
@@ -17,9 +17,7 @@ for (const method of ['PATCH', 'POST']) {
             const pending = Promise.withResolvers<Response>();
             const { page, client, writes } = await render(data, () => pending.promise);
             const options = questionnaireQueryOptions(data.evaluation.sigaa_id);
-            dom.testing.fireEvent.keyDown(page.getByRole('slider', { name: 'Pergunta 1' }), {
-                key: 'End'
-            });
+            rate(page, 'Pergunta 1', 10);
             if (method === 'PATCH')
                 dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar rascunho' }));
             else {

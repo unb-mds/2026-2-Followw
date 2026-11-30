@@ -3,7 +3,7 @@ import { expect, spyOn, test } from 'bun:test';
 
 import { controlValue, setupEvaluationTest } from './helpers';
 
-const { dom, render } = setupEvaluationTest();
+const { dom, render, rate } = setupEvaluationTest();
 
 test('não atribui notas ao abrir e distingue zero, N/A e limpar resposta', async () => {
     const { page, writes } = await render();
@@ -11,9 +11,8 @@ test('não atribui notas ao abrir e distingue zero, N/A e limpar resposta', asyn
     expect(page.getByRole('button', { name: 'Salvar rascunho' }).hasAttribute('disabled')).toBe(
         true
     );
-    const slider = page.getByRole('slider', { name: 'Pergunta 1' });
-    expect(slider.getAttribute('aria-valuetext')).toBe('Sem resposta');
-    dom.testing.fireEvent.keyDown(slider, { key: 'Home' });
+    expect(page.getByLabelText('Resposta: Pergunta 1').textContent).toBe('Sem resposta');
+    rate(page, 'Pergunta 1', 0);
     expect(page.getByText('Nota 0')).toBeTruthy();
     expect(page.getByText('1 de 27 respostas')).toBeTruthy();
     const na = page.getByRole('button', { name: 'N/A — Não se aplica: Pergunta 1' });
@@ -22,7 +21,7 @@ test('não atribui notas ao abrir e distingue zero, N/A e limpar resposta', asyn
     });
     expect(na.getAttribute('aria-pressed')).toBe('true');
     expect(page.getByText('1 de 27 respostas')).toBeTruthy();
-    dom.testing.fireEvent.keyDown(slider, { key: 'End' });
+    rate(page, 'Pergunta 1', 10);
     expect(page.getByText('Nota 10')).toBeTruthy();
     expect(na.getAttribute('aria-pressed')).toBe('false');
     await dom.testing.act(async () => {
@@ -41,12 +40,10 @@ test('mantém respostas ao navegar livremente e retorna ao docente selecionado n
     expect(page.getByRole('button', { name: 'Docente anterior' }).hasAttribute('disabled')).toBe(
         true
     );
-    dom.testing.fireEvent.keyDown(page.getByRole('slider', { name: 'Pergunta 1' }), { key: 'End' });
+    rate(page, 'Pergunta 1', 10);
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Próximo docente' }));
     expect(document.activeElement?.getAttribute('aria-label')).toContain('Bia');
-    dom.testing.fireEvent.keyDown(page.getByRole('slider', { name: 'Pergunta 2' }), {
-        key: 'Home'
-    });
+    rate(page, 'Pergunta 2', 0);
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Próximo docente' }));
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Ver resumo da avaliação' }));
     const summary = page.getByRole('button', { name: /FGA0002.*Bia.*1\/9/ });
