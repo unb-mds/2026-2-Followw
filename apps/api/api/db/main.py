@@ -30,19 +30,8 @@ SessionmakerDep = Annotated[async_sessionmaker[AsyncSession], Depends(get_sessio
 class Database:
     """Cada leitura e cada gravação numa sessão própria do banco."""
 
-    def __init__(
-        self,
-        sessionmaker: async_sessionmaker[AsyncSession],
-        *,
-        before_write: Callable[[AsyncSession], Awaitable[None]] | None = None,
-    ) -> None:
+    def __init__(self, sessionmaker: async_sessionmaker[AsyncSession]) -> None:
         self._sessionmaker = sessionmaker
-        self._before_write = before_write
-
-    def with_write_guard(
-        self, guard: Callable[[AsyncSession], Awaitable[None]]
-    ) -> Database:
-        return Database(self._sessionmaker, before_write=guard)
 
     async def read[T](self, query: Callable[[AsyncSession], Awaitable[T]]) -> T:
         async with self._sessionmaker() as session:
@@ -55,8 +44,6 @@ class Database:
         while True:
             try:
                 async with self._sessionmaker() as session:
-                    if self._before_write is not None:
-                        await self._before_write(session)
                     result = await write(session)
                     await session.commit()
                     return result

@@ -1,42 +1,17 @@
 from datetime import UTC, datetime
 
 from sigaa_client import UserProfile
-from sqlalchemy import ColumnElement, delete, or_, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.courses import course_ids
 from api.db.enums import UserLevel
-from api.db.main import Database
-from api.db.models import (
-    ClassroomParticipant,
-    Course,
-    OAuthClient,
-    OAuthGrant,
-    User,
-    UserDataDeletion,
-)
+from api.db.models import ClassroomParticipant, Course, OAuthClient, OAuthGrant, User
 from api.modules.me.transcript import TranscriptRepository
 from api.modules.public_courses.repository import PublicCourseRepository
 from api.modules.recommendations.ranking import CurriculumInfo, select_curriculum
 
 MAX_PROFILE_BIO_LENGTH = 1024
-
-
-class AccountDataExpired(Exception):
-    """Uma exclusão tornou a sessão ou operação anterior obsoleta."""
-
-
-def _matches_registration(registration: str) -> ColumnElement[bool]:
-    return or_(User.registration == registration, User.old_registration == registration)
-
-
-def account_database(db: Database, registration: str, started_at: datetime) -> Database:
-    async def check(session: AsyncSession) -> None:
-        await UserRepository(session).check_account_data(
-            registration, started_at, lock=True
-        )
-
-    return db.with_write_guard(check)
 
 
 def _normalize_bio(bio: str | None) -> str | None:
@@ -50,31 +25,16 @@ class UserRepository:
     async def get_by_registration(
         self, registration: str, *, for_update: bool = False
     ) -> User | None:
-        statement = select(User).where(_matches_registration(registration))
+        statement = select(User).where(
+            or_(
+                User.registration == registration,
+                User.old_registration == registration,
+            )
+        )
         if for_update:
             # FOR NO KEY UPDATE: não barra as FKs que outros syncs gravam para ele.
             statement = statement.with_for_update(of=User, key_share=True)
         return await self._session.scalar(statement)
-
-    async def check_account_data(
-        self, registration: str, started_at: datetime, *, lock: bool = False
-    ) -> datetime | None:
-        user = select(User.id).where(_matches_registration(registration))
-        marker = select(UserDataDeletion.deleted_at)
-        if lock:
-            user_id = await self._session.scalar(
-                user.with_for_update(of=User, key_share=True)
-            )
-            if user_id is None:
-                return None
-            # Leia após obter a trava para ver exclusões que já estavam em curso.
-            marker = marker.where(UserDataDeletion.user_id == user_id)
-        else:
-            marker = marker.where(UserDataDeletion.user_id.in_(user))
-        deleted_at = await self._session.scalar(marker)
-        if deleted_at is not None and deleted_at >= started_at:
-            raise AccountDataExpired()
-        return deleted_at
 
     async def register(self, registration: str) -> None:
         user = await self.get_by_registration(registration)

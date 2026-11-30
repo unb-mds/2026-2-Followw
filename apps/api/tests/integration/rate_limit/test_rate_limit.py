@@ -135,11 +135,12 @@ def test_login_limita_tentativas_por_matricula_de_qualquer_ip(
 
 
 def test_exclusao_de_dados_usa_as_cotas_de_login_do_ip_e_da_matricula(
-    api, redis, sigaa, cookies, monkeypatch
+    redis, sigaa, cookies, monkeypatch
 ):
-    assert api.delete("/me/data").status_code == 401
-    assert api.delete("/me/data").status_code == 429
-    assert api.post("/auth/sigaa", json={}).status_code == 429
+    client = TestClient(app)
+    assert client.delete("/me/data").status_code == 401
+    assert client.delete("/me/data").status_code == 429
+    assert client.post("/auth/sigaa", json={}).status_code == 429
 
     monkeypatch.setattr(settings, "rate_limit_login_requests", 10)
     other_ip = TestClient(app, client=("203.0.113.9", 50000))

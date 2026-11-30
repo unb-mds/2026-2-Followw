@@ -65,7 +65,7 @@ class PostsFeed(BaseModel):
 async def sync_posts(ctx: Context[OwnLink]) -> None:
     link = ctx.target
     posts = await ctx.client.classrooms.list_classroom_posts(link.front_end_id)
-    await ctx.sync.write_shared(
+    await ctx.sync.db.write(
         lambda session: PostsRepository(session).save_list(
             link.row.classroom_id,
             posts,
@@ -126,7 +126,7 @@ async def _mark_dashboard_synced(user_id: UUID, session: AsyncSession) -> None:
 async def sync_news_content(ctx: Context[Item]) -> None:
     link, news_id = ctx.target.link, ctx.target.id
     content = await ctx.client.classrooms.get_classroom_news(link.front_end_id, news_id)
-    await ctx.sync.write_shared(
+    await ctx.sync.db.write(
         lambda session: PostsRepository(session).save_content(
             link.row.classroom_id, content, datetime.now(UTC)
         )

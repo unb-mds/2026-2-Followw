@@ -9,7 +9,7 @@ import httpx
 import jwt
 import pytest
 import respx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sigaa_client.config import CLASSROOMS_PATH
 
@@ -319,24 +319,16 @@ def id_da_turma(database):
     return resolve
 
 
-def _sessao_sem_exclusao(request: Request):
-    from api.cookies import read_refresh_cookie
-
-    return None if "authorization" in request.headers else read_refresh_cookie(request)
-
-
 @pytest.fixture
 def api():
     """A app sem Postgres, para validação e OpenAPI: usar o banco falha o teste."""
     from api.db.main import get_sessionmaker
     from api.main import app
-    from api.modules.auth.session import read_web_session
 
     def banco_proibido(*args, **kwargs):
         pytest.fail("Este teste não deveria usar o banco")
 
     app.dependency_overrides[get_sessionmaker] = lambda: banco_proibido
-    app.dependency_overrides[read_web_session] = _sessao_sem_exclusao
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
@@ -351,11 +343,9 @@ def probe_app():
     """
 
     from api.errors import EXCEPTION_HANDLERS
-    from api.modules.auth.session import read_web_session
 
     def _build(handler) -> TestClient:
         app = FastAPI(exception_handlers=EXCEPTION_HANDLERS)
-        app.dependency_overrides[read_web_session] = _sessao_sem_exclusao
         app.get("/probe")(handler)
         return TestClient(app)
 

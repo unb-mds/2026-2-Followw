@@ -121,9 +121,10 @@ function PrivacyPage() {
                                 </Link>
                                 . Nome, matrícula, foto, e-mail, curso e participação nas turmas são
                                 mantidos, assim como os dados coletivos. A exclusão não altera seus
-                                registros na UnB e não impede novas coletas após um novo login. Suas
-                                sessões do Followw são encerradas em todos os dispositivos. A página
-                                explica o que será apagado e pede confirmação antes de excluir.
+                                registros na UnB e não impede novas coletas: seus dados voltam se
+                                você entrar de novo ou seguir usando o Followw em outro dispositivo.
+                                A página explica o que será apagado e pede confirmação antes de
+                                excluir.
                             </p>
                         </div>
                     </section>

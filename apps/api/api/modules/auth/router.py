@@ -25,9 +25,9 @@ async def sigaa_login(
     db: DatabaseDep,
     queue: JobQueueDep,
 ):
+    await limit_registration(body.registration)
     credentials = Credentials(registration=body.registration, password=body.password)
     connection = SigaaConnection(credentials, response=response)
-    await limit_registration(body.registration)
     try:
         await start_account(connection, db, queue)
     finally:

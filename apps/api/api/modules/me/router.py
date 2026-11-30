@@ -28,7 +28,7 @@ from api.modules.me.internships import (
 )
 from api.modules.me.photo import MAX_PHOTO_BYTES, normalize_photo
 from api.modules.me.profile import ProfileServiceDep, UserProfile
-from api.modules.me.repository import MAX_PROFILE_BIO_LENGTH, account_database
+from api.modules.me.repository import MAX_PROFILE_BIO_LENGTH
 from api.modules.me.settings import (
     UserSettings,
     UserSettingsPatch,
@@ -59,7 +59,7 @@ async def erase_account_data(
     request: Request, response: Response, session: WebSessionDep, db: DatabaseDep
 ) -> None:
     await limit_registration(session.credentials.registration)
-    await delete_account_data(db, session)
+    await delete_account_data(db, session.credentials)
     await end_web_session(request, response)
 
 
@@ -213,7 +213,6 @@ async def update_settings(
     connection: SigaaConnectionDep,
     db: DatabaseDep,
 ) -> UserSettings:
-    db = account_database(db, connection.registration, connection.started_at)
     return await save_settings(db, connection.registration, body)
 
 

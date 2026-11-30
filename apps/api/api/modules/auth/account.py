@@ -1,4 +1,3 @@
-from datetime import datetime
 from functools import partial
 
 from sigaa_client import Credentials
@@ -29,35 +28,22 @@ async def start_account(
     """Confere a senha (logando, se não houver sessão) e agenda o sync do que venceu."""
     if not connection.authenticated:
         await connection.client()
-    await schedule_account_sync(
-        connection.credentials, db, queue, connection.started_at
-    )
+    await schedule_account_sync(connection.credentials, db, queue)
 
 
 async def schedule_account_sync(
-    credentials: Credentials, db: Database, queue: QStashQueue, started_at: datetime
+    credentials: Credentials, db: Database, queue: QStashQueue
 ) -> None:
-    async def register(session: AsyncSession) -> datetime | None:
-        users = UserRepository(session)
-        deleted_at = await users.check_account_data(
-            credentials.registration, started_at, lock=True
-        )
-        await users.register(credentials.registration)
-        return deleted_at
-
-    deleted_at = await db.write(register)
+    await db.write(
+        lambda session: UserRepository(session).register(credentials.registration)
+    )
     user, links = await db.read(partial(_account, credentials.registration))
     if (
         _stale_account_tasks(user)
         or _stale_grades(user)
         or any(stale_classroom_tasks(l) for l in links)
     ):
-        job = Job(
-            credentials=credentials,
-            steps=(Step.of(sync_account),),
-            started_at=started_at,
-            data_deleted_at=deleted_at,
-        )
+        job = Job(credentials=credentials, steps=(Step.of(sync_account),))
         await queue.enqueue(job)
 
 

@@ -11,34 +11,14 @@ from api.cookies import (
     read_access_cookie,
     read_refresh_cookie,
 )
-from api.db.main import DatabaseDep
-from api.modules.me.repository import AccountDataExpired, UserRepository
 
 _SIGAA_LOGOUT_TIMEOUT = 1.0
 
 
-async def read_web_session(request: Request, db: DatabaseDep) -> WebSession | None:
+async def web_session(request: Request) -> WebSession:
+    """Sessão dos cookies, sem OAuth: para o que só a própria pessoa pode fazer."""
     session = read_refresh_cookie(request)
     if session is None or "authorization" in request.headers:
-        return None
-
-    try:
-        await db.read(
-            lambda database_session: UserRepository(
-                database_session
-            ).check_account_data(session.credentials.registration, session.started_at)
-        )
-    except AccountDataExpired:
-        return None
-    return session
-
-
-OptionalWebSessionDep = Annotated[WebSession | None, Depends(read_web_session)]
-
-
-async def web_session(session: OptionalWebSessionDep) -> WebSession:
-    """Sessão dos cookies, sem OAuth: para o que só a própria pessoa pode fazer."""
-    if session is None:
         raise HTTPException(401, "Not authenticated")
     return session
 

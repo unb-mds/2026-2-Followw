@@ -1,11 +1,11 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, SecretStr
 
 from api.cookies import WebSession
 from api.db.main import DatabaseDep
-from api.modules.auth.session import OptionalWebSessionDep, web_session
+from api.modules.auth.session import web_session
 from api.modules.oauth.authorization import Consent, decide_consent, prepare_consent
 from api.modules.oauth.clients import MAX_URI_LENGTH
 from api.modules.oauth.protocol import (
@@ -20,9 +20,9 @@ from api.modules.oauth.tokens import MAX_TOKEN_LENGTH
 router = APIRouter(route_class=ProtocolRoute)
 
 
-async def _consent_session(session: OptionalWebSessionDep) -> WebSession:
+async def _consent_session(request: Request) -> WebSession:
     try:
-        return await web_session(session)
+        return await web_session(request)
     except HTTPException:
         raise HTTPException(
             401, "Sessão web necessária.", headers=PRIVATE_HEADERS

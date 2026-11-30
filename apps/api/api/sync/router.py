@@ -23,7 +23,6 @@ from api.modules.classrooms.service import (
     sync_teaching_plan,
 )
 from api.modules.me.profile import sync_profile
-from api.modules.me.repository import AccountDataExpired
 from api.sigaa import SigaaConnection
 from api.sync import Sync
 from api.sync.engine import (
@@ -68,17 +67,14 @@ async def run_job(job: JobDep, db: DatabaseDep, queue: JobQueueDep) -> None:
         )
 
     with operation("job", attempt=job.attempt, step_count=len(job.steps)):
-        sigaa = SigaaConnection(job.credentials, started_at=job.started_at)
+        sigaa = SigaaConnection(job.credentials)
         sync = Sync(db, sigaa)
         try:
             failed = await _run(job, sigaa, sync)
-        except AccountDataExpired:
-            event("job.skipped_after_deletion")
-            return
         finally:
             await sigaa.aclose(logout=True)
 
-        jobs = await sync.jobs()
+        jobs = sync.jobs()
         if failed and job.attempt < MAX_ATTEMPTS:
             jobs.append(
                 job.model_copy(update={"steps": failed, "attempt": job.attempt + 1})

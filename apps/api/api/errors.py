@@ -24,7 +24,6 @@ from unb_browser import UnbBrowserError
 from api.cookies import clear_cookies
 from api.db.units import UnitNotFound
 from api.logger import error_fields, event
-from api.modules.me.repository import AccountDataExpired
 from api.modules.oauth.auth import is_bearer_request
 
 Handler = Callable[[Request, Exception], Awaitable[JSONResponse]]
@@ -63,7 +62,6 @@ async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
 # SIGAA que morre mesmo após o relogin é falha da origem (502), não do login.
 EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
     AuthenticationFailed: _authentication_failed,
-    AccountDataExpired: _error(409, "Os dados foram excluídos durante a operação."),
     ClassroomNotFound: _error(404, "Classroom not found"),
     InternshipNotFound: _error(404, "Internship not found"),
     InstitutionalEvaluationNotFound: _error(
