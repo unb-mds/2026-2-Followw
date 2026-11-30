@@ -5,17 +5,18 @@ from typing import Annotated
 from uuid import uuid4
 
 import httpx
-from fastapi import Depends, HTTPException, Request, Response, status
+from fastapi import Depends, Request, Response
 from sigaa_client import Credentials, SigaaClient, SigaaError, SigaaPublicClient
 
 from api.cookies import (
+    WebSession,
     read_access_cookie,
-    read_refresh_cookie,
     set_access_cookie,
     set_refresh_cookie,
 )
 from api.db.main import DatabaseDep
 from api.logger import operation
+from api.modules.auth.session import OptionalWebSessionDep, web_session
 from api.modules.oauth.auth import authenticate_bearer
 from api.modules.oauth.scopes import FULL_ACCESS, AccessPolicy
 
@@ -94,10 +95,9 @@ class SigaaConnection:
             set_access_cookie(self._response, token, self.registration)
 
 
-def _cookie_connection(request: Request, response: Response) -> SigaaConnection | None:
-    session = read_refresh_cookie(request)
-    if session is None:
-        return None
+def _cookie_connection(
+    session: WebSession, request: Request, response: Response
+) -> SigaaConnection:
     return SigaaConnection(
         session.credentials,
         read_access_cookie(request, session.credentials.registration),
@@ -108,16 +108,13 @@ def _cookie_connection(request: Request, response: Response) -> SigaaConnection 
 
 
 async def get_optional_sigaa_connection(
-    request: Request, response: Response
+    request: Request, response: Response, session: OptionalWebSessionDep
 ) -> AsyncGenerator[SigaaConnection | None]:
     """Sessão opcional das rotas públicas: usa apenas cookies e ignora OAuth."""
-    if "authorization" in request.headers:
+    if session is None:
         yield None
         return
-    connection = _cookie_connection(request, response)
-    if connection is None:
-        yield None
-        return
+    connection = _cookie_connection(session, request, response)
     try:
         yield connection
     finally:
@@ -130,21 +127,22 @@ OptionalSigaaConnectionDep = Annotated[
 
 
 async def get_sigaa_connection(
-    request: Request, response: Response, db: DatabaseDep
+    request: Request,
+    response: Response,
+    db: DatabaseDep,
+    session: OptionalWebSessionDep,
 ) -> AsyncGenerator[SigaaConnection]:
     if "authorization" in request.headers:
+        started_at = datetime.now(UTC)
         access = await authenticate_bearer(request, db)
         connection = SigaaConnection(
             access.credentials,
             access.session_token,
             access=AccessPolicy(access.scopes),
+            started_at=started_at,
         )
     else:
-        connection = _cookie_connection(request, response)
-        if connection is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated"
-            )
+        connection = _cookie_connection(await web_session(session), request, response)
     try:
         yield connection
     finally:

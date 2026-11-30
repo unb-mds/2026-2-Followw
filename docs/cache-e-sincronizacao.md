@@ -159,10 +159,10 @@ aplicativos criados pelo usuário. A trava da conta é `FOR NO KEY UPDATE`, que 
 gravadas pelo sync dos colegas. `user_data_deletions` registra a data da última exclusão, e o cookie
 guarda quando o login abriu a sessão.
 
-A exclusão não encerra sessões de outros dispositivos nem descarta jobs em andamento. Depois do
-sucesso, a API encerra a sessão deste dispositivo no SIGAA e o front limpa os dados locais, avisando
-as outras abas pelo `BroadcastChannel`. A página `/excluir-conta` lê nome e matrícula do `/me`, sem
-renovar a sessão nem preparar o modo offline.
+A API rejeita sessões anteriores à exclusão. Jobs preservam a data de origem nas retentativas e
+conferem a exclusão ao gravar dados privados, sob a mesma trava. Um novo login permite coletar os
+dados novamente. Após a exclusão, o front limpa os dados locais e avisa as outras abas pelo
+`BroadcastChannel`. A página `/excluir-conta` lê nome e matrícula do `/me`.
 
 ## Posts das turmas
 

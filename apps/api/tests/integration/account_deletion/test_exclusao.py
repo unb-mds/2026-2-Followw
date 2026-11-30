@@ -144,19 +144,27 @@ def test_senha_recusada_pelo_sigaa_nao_exclui_os_dados(
         assert session.get(UserDataDeletion, conta.user) is None
 
 
-def test_repetir_a_exclusao_e_seguro(client, conta, cookies):
-    jar = cookies(refresh=Credentials(registration="251000000", password="senha123"))
-    for _ in range(2):
-        client.cookies.update(jar)
-        assert client.delete("/me/data").status_code == 204
+def test_exclusao_revoga_sessao_de_outro_dispositivo(client, conta, cookies):
+    other = cookies(refresh=Credentials(registration="241000000", password="senha123"))
+    assert client.delete("/me/data").status_code == 204
+    client.cookies.update(other)
+    assert client.get("/me").status_code == 401
+    assert client.delete("/me/data").status_code == 401
 
 
 def test_novo_login_depois_da_exclusao_volta_a_coletar_os_dados(
-    client, conta, stub_sigaa
+    client, conta, stub_sigaa, database, qstash, sigaa
 ):
+    with database.begin() as session:
+        session.get(User, conta.user).profile_synced_at = None
+    assert client.post("/auth/sigaa/refresh").status_code == 204
+    previous = qstash.published[0]["headers"]["Upstash-Deduplication-Id"]
+    qstash.published.clear()
+
     assert client.delete("/me/data").status_code == 204
     body = {"registration": "251000000", "password": "senha123"}
     assert client.post("/auth/sigaa", json=body).status_code == 200
+    assert qstash.published[0]["headers"]["Upstash-Deduplication-Id"] != previous
     assert client.get("/me").json()["ira"] == 3.5
 
 

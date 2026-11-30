@@ -92,8 +92,8 @@ function DeleteAccountPage() {
                 <section className="flex flex-col gap-3">
                     <h2 className="text-lg font-semibold">O que acontece depois</h2>
                     <p className="text-sm leading-6 text-muted-foreground">
-                        Você será desconectado deste dispositivo. Se entrar no Followw novamente,
-                        seus dados acadêmicos voltarão a ser salvos.
+                        Você será desconectado deste dispositivo e dos demais. Se entrar no Followw
+                        novamente, seus dados acadêmicos voltarão a ser salvos.
                     </p>
                     <p className="text-sm leading-6 text-muted-foreground">
                         Cópias em outros dispositivos, arquivos baixados, registros técnicos,

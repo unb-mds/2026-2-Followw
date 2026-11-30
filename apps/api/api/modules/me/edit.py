@@ -5,7 +5,7 @@ from sigaa_client import ProfileReadFailedAfterEdit
 
 from api.db.main import Database
 from api.modules.me.profile import UserProfile, profile_view
-from api.modules.me.repository import UserRepository
+from api.modules.me.repository import UserRepository, account_database
 from api.sigaa import SigaaConnection
 
 
@@ -21,6 +21,7 @@ async def edit_profile(
     try:
         client = await fresh.client()
         registration = connection.registration
+        db = account_database(db, registration, connection.started_at)
         cached = await db.read(
             lambda session: UserRepository(session).get_by_registration(registration)
         )

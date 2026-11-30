@@ -15,7 +15,6 @@ from api.cookies import (
     ACCESS_COOKIE_NAME,
     REFRESH_COOKIE_NAME,
 )
-from api.db.main import get_sessionmaker
 
 from .helpers import (
     CREDENCIAIS,
@@ -32,14 +31,10 @@ from .helpers import (
     ],
 )
 def test_dados_privados_sem_banco_fila_ou_cache(
-    client, cookies, restaurant, qstash, path, method
+    api, cookies, restaurant, qstash, path, method
 ):
-    def banco_proibido():
-        pytest.fail("Dados privados do RU não devem usar banco")
-
-    client.app.dependency_overrides[get_sessionmaker] = lambda: banco_proibido
-    client.cookies.update(cookies(refresh=CREDENCIAIS))
-    response = client.get(f"/me/ru-{path}")
+    api.cookies.update(cookies(refresh=CREDENCIAIS))
+    response = api.get(f"/me/ru-{path}")
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
     if path == "statement":
@@ -49,7 +44,7 @@ def test_dados_privados_sem_banco_fila_ou_cache(
         restaurant.get_restaurant_statement.return_value = RestaurantStatement(
             balance=Decimal("0.00")
         )
-        assert client.get(f"/me/ru-{path}").json() == {
+        assert api.get(f"/me/ru-{path}").json() == {
             "balance": "0.00",
             "group": None,
             "entries": [],
@@ -59,7 +54,7 @@ def test_dados_privados_sem_banco_fila_ou_cache(
         restaurant.get_restaurant_credentials.return_value = RestaurantCredentials(
             token="NOVO", valid_until=date(2027, 4, 1)
         )
-        assert client.get(f"/me/ru-{path}").json()["token"] == "NOVO"
+        assert api.get(f"/me/ru-{path}").json()["token"] == "NOVO"
     assert getattr(restaurant, method).await_count == 2
     assert qstash.published == []
 
@@ -179,16 +174,12 @@ def test_refresh_do_extrato_abre_sessao_nova_para_obter_saldo_atual(
 @pytest.mark.parametrize("access", [None, "app14~VIVO"])
 @pytest.mark.parametrize("error", [None, SigaaParseError("layout mudou")])
 def test_refresh_do_extrato_fecha_client_e_sessao_mesmo_em_falha(
-    client, cookies, restaurant, stub_sigaa, qstash, access, error
+    api, cookies, restaurant, stub_sigaa, qstash, access, error
 ):
-    def banco_proibido():
-        pytest.fail("Refresh do RU não deve usar banco")
-
-    client.app.dependency_overrides[get_sessionmaker] = lambda: banco_proibido
-    client.cookies.update(cookies(access=access, refresh=CREDENCIAIS))
+    api.cookies.update(cookies(access=access, refresh=CREDENCIAIS))
     restaurant.get_restaurant_statement.side_effect = error
 
-    response = client.get("/me/ru-statement", headers=NO_CACHE)
+    response = api.get("/me/ru-statement", headers=NO_CACHE)
 
     assert response.status_code == (502 if error else 200)
     assert "set-cookie" not in response.headers

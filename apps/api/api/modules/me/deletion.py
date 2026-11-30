@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
 
-from sigaa_client import Credentials
+from fastapi import HTTPException
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.cookies import WebSession
 from api.db.main import Database
 from api.db.models import (
     ClassroomParticipant,
@@ -17,14 +18,14 @@ from api.modules.me.repository import UserRepository
 from api.sigaa import SigaaConnection
 
 
-async def delete_account_data(db: Database, credentials: Credentials) -> None:
+async def delete_account_data(db: Database, web_session: WebSession) -> None:
     # Login próprio: um cookie de antes de uma troca de senha não exclui nada.
-    fresh = SigaaConnection(credentials)
+    fresh = SigaaConnection(web_session.credentials)
     try:
         await fresh.client()
     finally:
         await fresh.aclose(logout=True)
-    registration = credentials.registration
+    registration = web_session.credentials.registration
 
     async def erase(session: AsyncSession) -> None:
         users = UserRepository(session)
@@ -32,6 +33,8 @@ async def delete_account_data(db: Database, credentials: Credentials) -> None:
         user = await users.get_by_registration(registration, for_update=True)
         assert user is not None
         deletion = await session.get(UserDataDeletion, user.id)
+        if deletion is not None and deletion.deleted_at >= web_session.started_at:
+            raise HTTPException(401, "Not authenticated")
         if deletion is None:
             deletion = UserDataDeletion(user_id=user.id)
             session.add(deletion)

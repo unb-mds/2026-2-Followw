@@ -1,12 +1,12 @@
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import NamedTuple
 
 import httpx
 from fastapi import HTTPException, status
-from pydantic import BaseModel, ConfigDict, field_serializer
+from pydantic import AwareDatetime, BaseModel, ConfigDict, field_serializer
 from sigaa_client import (
     AuthenticationFailed,
     ClassroomNotFound,
@@ -22,6 +22,11 @@ from api.cache import NO_DIRECTIVES, CacheControl, Freshness
 from api.db.main import Database
 from api.db.models import OwnLink
 from api.logger import event, operation
+from api.modules.me.repository import (
+    AccountDataExpired,
+    UserRepository,
+    account_database,
+)
 from api.modules.oauth.scopes import AccessPolicy
 from api.sigaa import SigaaConnection
 
@@ -94,6 +99,9 @@ class Job(BaseModel):
     classroom_id: str | None = None
     steps: tuple[Step, ...]
     attempt: int = 1
+    # Jobs já publicados sem data são anteriores a qualquer exclusão.
+    started_at: AwareDatetime = datetime.min.replace(tzinfo=UTC)
+    data_deleted_at: AwareDatetime | None = None
 
     @property
     def registration(self) -> str:
@@ -106,7 +114,13 @@ class Job(BaseModel):
             step.task if step.item_id is None else f"{step.task}={step.item_id}"
             for step in self.steps
         )
-        parts = (self.registration, self.classroom_id, steps, f"#{self.attempt}")
+        parts = (
+            self.registration,
+            self.classroom_id,
+            steps,
+            f"#{self.attempt}",
+            self.data_deleted_at.isoformat() if self.data_deleted_at else None,
+        )
         return ":".join(part for part in parts if part is not None)
 
     @field_serializer("credentials")
@@ -130,7 +144,8 @@ class Sync:
         sigaa: SigaaConnection,
         cache: CacheControl = NO_DIRECTIVES,
     ) -> None:
-        self.db = db
+        self.db = account_database(db, sigaa.registration, sigaa.started_at)
+        self._shared_db = db
         self._sigaa = sigaa
         self._cache = cache
         self._pending: dict[str | None, dict[Step, None]] = {}
@@ -142,6 +157,9 @@ class Sync:
     @property
     def access(self) -> AccessPolicy:
         return self._sigaa.access
+
+    async def write_shared[T](self, write: Callable[[AsyncSession], Awaitable[T]]) -> T:
+        return await self._shared_db.write(write)
 
     async def resolve[T: Target, V](
         self,
@@ -216,12 +234,25 @@ class Sync:
                 classroom_id, step = None, Step.of(task)
         self._pending.setdefault(classroom_id, {})[step] = None
 
-    def jobs(self) -> list[Job]:
+    async def jobs(self) -> list[Job]:
+        if not self._pending:
+            return []
+
+        try:
+            deleted_at = await self.db.read(
+                lambda session: UserRepository(session).check_account_data(
+                    self.registration, self._sigaa.started_at
+                )
+            )
+        except AccountDataExpired:
+            return []
         return [
             Job(
                 credentials=self._sigaa.credentials,
                 classroom_id=classroom_id,
                 steps=tuple(steps),
+                started_at=self._sigaa.started_at,
+                data_deleted_at=deleted_at,
             )
             for classroom_id, steps in self._pending.items()
         ]

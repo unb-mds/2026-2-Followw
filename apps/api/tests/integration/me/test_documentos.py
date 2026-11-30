@@ -9,7 +9,6 @@ from api.cookies import (
     ACCESS_COOKIE_NAME,
     REFRESH_COOKIE_NAME,
 )
-from api.db.main import get_sessionmaker
 
 from .helpers import (
     _SEM_FOTO,
@@ -26,15 +25,11 @@ from .helpers import (
     ],
 )
 def test_download_documento_preserva_conteudo_cookies_e_nao_usa_cache(
-    client, cookies, documents, qstash, path, method, filename
+    api, cookies, documents, qstash, path, method, filename
 ):
-    def banco_proibido():
-        pytest.fail("Download de documento não deve usar banco")
-
-    client.app.dependency_overrides[get_sessionmaker] = lambda: banco_proibido
-    client.cookies.update(cookies(refresh=CREDENCIAIS))
+    api.cookies.update(cookies(refresh=CREDENCIAIS))
     for _ in range(2):
-        response = client.post(f"/me/{path}")
+        response = api.post(f"/me/{path}")
         assert response.status_code == 200
         assert response.content == getattr(documents, method).return_value
         assert response.headers["content-type"] == "application/pdf"

@@ -22,7 +22,9 @@ def test_conexao_bearer_carrega_so_os_escopos_do_aceite(db, emitir):
     pair = emitir(Scope.CLASSROOMS, Scope.POSTS)
 
     async def abrir():
-        gerador = get_sigaa_connection(_requisicao(pair.access_token), Response(), db)
+        gerador = get_sigaa_connection(
+            _requisicao(pair.access_token), Response(), db, session=None
+        )
         connection = await anext(gerador)
         await gerador.aclose()
         return connection

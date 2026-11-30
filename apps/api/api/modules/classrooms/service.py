@@ -126,7 +126,7 @@ async def sync_classrooms(ctx: Context[None]) -> None:
 async def sync_members(ctx: Context[OwnLink]) -> None:
     link = ctx.target
     members = await ctx.client.classrooms.list_classroom_members(link.front_end_id)
-    await ctx.sync.db.write(
+    await ctx.sync.write_shared(
         lambda session: ClassroomRepository(session).save_members(
             link.row.classroom_id, members, datetime.now(UTC)
         )
@@ -136,7 +136,7 @@ async def sync_members(ctx: Context[OwnLink]) -> None:
 async def sync_statistics(ctx: Context[OwnLink]) -> None:
     link = ctx.target
     shares = await ctx.client.classrooms.get_classroom_statistics(link.front_end_id)
-    await ctx.sync.db.write(
+    await ctx.sync.write_shared(
         lambda session: ClassroomRepository(session).save_statistics(
             link.row.classroom_id, shares, datetime.now(UTC)
         )
@@ -146,7 +146,7 @@ async def sync_statistics(ctx: Context[OwnLink]) -> None:
 async def sync_teaching_plan(ctx: Context[OwnLink]) -> None:
     link = ctx.target
     plan = await ctx.client.classrooms.get_classroom_teaching_plan(link.front_end_id)
-    await ctx.sync.db.write(
+    await ctx.sync.write_shared(
         lambda session: ClassroomRepository(session).save_teaching_plan(
             link.row.classroom_id, plan, datetime.now(UTC)
         )
