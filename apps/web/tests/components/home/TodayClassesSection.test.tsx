@@ -84,4 +84,11 @@ describe('TodayClassesSection', () => {
         expect(markup).toContain('Não há aulas hoje');
         expect(markup).toContain('Semana Universitária 2026');
     });
+
+    test('dia sem aulas e sem motivo mantém a seção com um empty state', () => {
+        const markup = render([]);
+        expect(markup).toContain('Aulas do dia');
+        expect(markup).toContain('Não há aulas hoje');
+        expect(markup).toContain('Nenhuma aula agendada para este dia.');
+    });
 });

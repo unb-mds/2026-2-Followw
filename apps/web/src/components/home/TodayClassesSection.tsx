@@ -29,10 +29,7 @@ interface TodayClassesSectionProps {
 }
 
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = (props) => {
-    const { loggedIn, noClassReason, isLoadingError, classes, className } = props;
-    // sem aulas no dia, a seção some
-    if (loggedIn && !noClassReason && !isLoadingError && !classes.length) return null;
-
+    const { className } = props;
     return (
         <section className={className}>
             <SectionHeader title="Aulas do dia" />
@@ -54,20 +51,14 @@ function TodayClassesContent({
     const entrance = useEntrance();
 
     if (!loggedIn) return <LoginPromptCard />;
-    if (noClassReason)
-        return (
-            <div className="rounded-2xl bg-card p-4">
-                <p className="font-semibold">Não há aulas hoje</p>
-                <p className="text-sm text-muted-foreground">{noClassReason}</p>
-            </div>
-        );
+    if (noClassReason) return <EmptyDay description={noClassReason} />;
     if (isLoadingError) return <ErrorCard message={SIGAA_DOWN_MESSAGE} onRetry={onRetry} />;
+    if (!classes.length) return <EmptyDay description="Nenhuma aula agendada para este dia." />;
 
     const day = date ?? now.date;
     const timeline = dayTimeline(classes, day, now);
     return (
         <div className="relative">
-            {/* O fundo do card começa depois do trace, que fica fora dele. */}
             <Card
                 size="sm"
                 aria-hidden="true"
@@ -116,6 +107,15 @@ function TodayClassesContent({
                     </Fragment>
                 ))}
             </m.div>
+        </div>
+    );
+}
+
+function EmptyDay({ description }: { description: string }) {
+    return (
+        <div className="rounded-2xl bg-card p-4">
+            <p className="font-semibold">Não há aulas hoje</p>
+            <p className="text-sm text-muted-foreground">{description}</p>
         </div>
     );
 }

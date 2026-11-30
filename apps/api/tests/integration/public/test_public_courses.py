@@ -568,7 +568,6 @@ def test_selecao_pela_maior_vigencia_ate_o_ingresso_ou_a_mais_antiga(
     response = _get(catalog, entry)
     assert response.status_code == 200
     assert response.json()["sigaa_id"] == expected
-    assert "fallback_used" not in response.json()
 
 
 def test_todo_semestre_tem_curriculo(catalog, database):

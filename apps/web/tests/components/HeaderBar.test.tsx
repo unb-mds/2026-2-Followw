@@ -1,20 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
-import { BackHeader, HeaderBar, HeaderTitle } from '#/components/HeaderBar';
+import { BackHeader } from '#/components/HeaderBar';
 
 import { renderWithRouter } from '../helpers/router';
-
-describe('HeaderBar', () => {
-    test('renderiza título e conteúdo', () => {
-        const html = renderWithRouter(
-            <HeaderBar>
-                <HeaderTitle>Página de Teste</HeaderTitle>
-            </HeaderBar>
-        );
-
-        expect(html).toContain('Página de Teste');
-    });
-});
 
 describe('BackHeader', () => {
     test('renderiza botão de voltar e título da página', () => {

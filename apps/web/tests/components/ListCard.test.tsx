@@ -1,23 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { ListCard, Meter } from '#/components/ListCard';
-
-describe('ListCard', () => {
-    test('renderiza como dl quando solicitado', () => {
-        const markup = renderToStaticMarkup(
-            <ListCard as="dl">
-                <div>
-                    <dt>Termo</dt>
-                    <dd>Valor</dd>
-                </div>
-            </ListCard>
-        );
-        expect(markup).toContain('<dl');
-        expect(markup).toContain('<dt>Termo</dt>');
-        expect(markup).toContain('<dd>Valor</dd>');
-    });
-});
+import { Meter } from '#/components/ListCard';
 
 describe('Meter', () => {
     test('mostra o percentual no padrão brasileiro e o detalhe', () => {

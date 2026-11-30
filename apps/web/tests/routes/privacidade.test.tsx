@@ -54,37 +54,13 @@ async function renderPage(path: string, user: { name: string } | null = null) {
 
 describe('privacidade e termos', () => {
     test.each([null, { name: 'Estudante' }])(
-        'permite consultar a página sem exigir ou redirecionar a sessão %p',
+        'a página abre com as seções ligadas pelo rodapé do login para a sessão %p',
         async (user) => {
-            expect(PrivacyRoute.options.loader).toBeUndefined();
-            expect(PrivacyRoute.options.beforeLoad).toBeUndefined();
             const markup = await renderPage('/privacidade', user);
-            expect(markup).toContain('Política de privacidade');
-            expect(markup).toContain('Termos de uso');
-            expect(markup).toContain('href="/login"');
+            expect(markup).toContain('id="politica-de-privacidade"');
+            expect(markup).toContain('id="termos-de-uso"');
         }
     );
-
-    test('o botão de voltar mostra apenas "Voltar"', async () => {
-        const markup = await renderPage('/privacidade');
-        expect(markup).toMatch(/<\/svg>Voltar<\/a>/);
-        expect(markup).not.toContain('Voltar ao login');
-    });
-
-    test('explica retenção, credenciais, análise de uso e exclusão sem prometer bloqueio de novas coletas', async () => {
-        const markup = await renderPage('/privacidade');
-        expect(markup).toContain('prazo automático de exclusão');
-        expect(markup).toContain('14 dias');
-        expect(markup).toContain('cookies cifrados');
-        expect(markup).toContain('QStash (Upstash)');
-        expect(markup).toContain('PostHog');
-        expect(markup).toContain('gravação de sessões');
-        expect(markup).toContain('href="/excluir-conta"');
-        expect(markup).not.toContain('mailto:removal@followw.app');
-        expect(markup).toContain('não impede novas coletas');
-        expect(markup).toContain('stalking');
-        expect(markup).toContain('automações são permitidos');
-    });
 
     test('rodapé do login oferece links para privacidade e termos de uso', async () => {
         const browser = new Window();

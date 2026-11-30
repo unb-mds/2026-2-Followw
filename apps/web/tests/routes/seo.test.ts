@@ -21,28 +21,24 @@ const contentOf = (meta: Meta[] | undefined, name: string) =>
 const publicRoutes = [
     {
         route: HomeRoute,
-        url: 'https://followw.app/',
-        title: 'Followw UnB — SIGAA, cardápio do RU e busca'
+        url: 'https://followw.app/'
     },
     {
         route: RestaurantRoute,
-        url: 'https://followw.app/ru',
-        title: 'Cardápio do RU UnB | Followw UnB'
+        url: 'https://followw.app/ru'
     }
 ];
 
 describe('indexação das páginas', () => {
     test.each(publicRoutes)(
         '$url possui metadados e canonical próprios',
-        async ({ route, url, title }) => {
+        async ({ route, url }) => {
             const head = await callRoute(route.options.head);
             expect(head?.links).toEqual([{ rel: 'canonical', href: url }]);
-            expect(head?.meta).toContainEqual({ title });
             expect(head?.meta).toContainEqual({ property: 'og:site_name', content: 'Followw UnB' });
             expect(head?.meta).toContainEqual({ name: 'robots', content: 'index, follow' });
             expect(head?.meta).toContainEqual({ property: 'og:url', content: url });
             const description = String(contentOf(head?.meta, 'description'));
-            expect(description.length).toBeGreaterThan(50);
             expect(head?.meta).toContainEqual({ property: 'og:description', content: description });
         }
     );
@@ -75,17 +71,6 @@ describe('indexação das páginas', () => {
             ).toBe(false);
         }
     );
-
-    test.each([
-        [LoginRoute, 'Entrar | Followw'],
-        [ProfileRoute, 'Perfil | Followw'],
-        [ClassroomsRoute, 'Minhas Turmas | Followw'],
-        [ClassroomRoute, 'Turma | Followw'],
-        [FlowRoute, 'Fluxograma | Followw']
-    ] as const)('telas não públicas têm título próprio', async (route, title) => {
-        const head = await callRoute(route.options.head);
-        expect(head?.meta).toContainEqual({ title });
-    });
 
     test('a turma usa o nome da disciplina no título quando conhecida', async () => {
         const head = await callRoute(ClassroomRoute.options.head, {

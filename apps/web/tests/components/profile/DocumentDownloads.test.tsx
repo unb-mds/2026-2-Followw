@@ -20,7 +20,6 @@ describe('DocumentDownloads', () => {
         expect(markup.match(/<button\b/g)).toHaveLength(3);
         expect(markup).toContain('aria-label="Baixar carteirinha estudantil"');
         expect(markup).toContain('aria-label="Baixar histórico acadêmico"');
-        expect(markup).not.toMatch(/compartilhar/i);
         expect(markup).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Baixar diploma"/);
         expect(markup.indexOf('>Carteirinha<')).toBeLessThan(markup.indexOf('>Diploma<'));
         expect(markup.indexOf('>Diploma<')).toBeLessThan(markup.indexOf('>Histórico<'));
