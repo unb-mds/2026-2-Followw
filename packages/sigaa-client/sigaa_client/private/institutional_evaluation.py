@@ -1,6 +1,7 @@
 import re
 from asyncio import Lock
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 import httpx
 from bs4 import BeautifulSoup, Tag
@@ -34,25 +35,55 @@ from .session import Session
 
 _MENU_FORM_ID = "menu:form_menu_discente"
 _LIST_FORM_ID = "form"
-_OPEN_EVALUATION_FIELD = "form:responder"
 _INTRO_TITLE = "Avaliação Institucional"
 _INTRO_LINK_TEXT = "Preencher Avaliação"
 _SAVE_COMMAND = "Salvar"
 _FINALIZE_COMMAND = "Finalizar"
-_MENU_ACTION = (
-    "menu_form_menu_discente_discente_menu:A]"
-    "#{ calendarioAvaliacaoInstitucionalBean.listar }"
+_PROFILE_COLUMN = "Perfil Entrevistado"
+
+
+@dataclass(frozen=True)
+class _Listing:
+    menu_action: str
+    heading: str
+    columns: tuple[str, ...]
+    link_id: re.Pattern[str]
+    skip_rows_without_link: bool = False
+
+
+_CURRENT = _Listing(
+    menu_action=(
+        "menu_form_menu_discente_discente_menu:A]"
+        "#{ calendarioAvaliacaoInstitucionalBean.listar }"
+    ),
+    heading="Lista de Avaliações Institucionais",
+    columns=(
+        "Ano-Período",
+        "Formulário",
+        _PROFILE_COLUMN,
+        "Ensino à Distância",
+        "Período de Resposta",
+    ),
+    link_id=re.compile(r"form:responder"),
 )
-_LIST_TITLE = "Lista de Avaliações Institucionais"
-_LIST_COLUMNS = (
-    "Ano-Período",
-    "Formulário",
-    "Perfil Entrevistado",
-    "Ensino à Distância",
-    "Período de Resposta",
+_PREVIOUS = _Listing(
+    menu_action=(
+        "menu_form_menu_discente_discente_menu:A]"
+        "#{ avaliacaoInstitucionalAnterior.listaAnterior }"
+    ),
+    heading="Lista de Avaliações Institucionais Anteriores",
+    columns=(
+        "Ano-Período",
+        "Formulário",
+        "Ensino à Distância",
+        "Período de Resposta",
+    ),
+    link_id=re.compile(r":rever"),
+    skip_rows_without_link=True,
 )
+_LIST_CAPTION = "Lista de Avaliações Institucionais"
 _SEMESTER_RE = re.compile(r"\d{4}\.\d+")
-_RESPONSE_PERIOD_RE = re.compile(r"(\d{2}/\d{2}/\d{4})\s+a\s+(\d{2}/\d{2}/\d{4})")
+_RESPONSE_PERIOD_RE = re.compile(r"(\d{2}/\d{2}/\d{4})\s+[aà]\s+(\d{2}/\d{2}/\d{4})")
 
 
 class InstitutionalEvaluations:
@@ -61,12 +92,32 @@ class InstitutionalEvaluations:
         self._lock = Lock()
 
     async def list_evaluations(self) -> list[InstitutionalEvaluation]:
+        return await self._list(_CURRENT)
+
+    async def list_previous_evaluations(self) -> list[InstitutionalEvaluation]:
+        return await self._list(_PREVIOUS)
+
+    async def get_previous_questionnaire(
+        self, sigaa_id: int
+    ) -> InstitutionalQuestionnaire:
         async with self._lock:
             try:
-                page = await self._open_evaluations(allow_renewal=True)
+                evaluation, page = await self._open_previous(
+                    sigaa_id, allow_renewal=True
+                )
             except SessionRenewed:
-                page = await self._open_evaluations(allow_renewal=False)
-        return [evaluation for evaluation, _ in _parse_evaluations(page)]
+                evaluation, page = await self._open_previous(
+                    sigaa_id, allow_renewal=False
+                )
+        return parse_questionnaire(page, evaluation)
+
+    async def _list(self, listing: _Listing) -> list[InstitutionalEvaluation]:
+        async with self._lock:
+            try:
+                page = await self._open_listing(listing, allow_renewal=True)
+            except SessionRenewed:
+                page = await self._open_listing(listing, allow_renewal=False)
+        return [evaluation for evaluation, _ in _parse_evaluations(page, listing)]
 
     async def get_questionnaire(self, sigaa_id: int) -> InstitutionalQuestionnaire:
         async with self._lock:
@@ -134,14 +185,8 @@ class InstitutionalEvaluations:
     async def _open_questionnaire(
         self, sigaa_id: int, *, allow_renewal: bool
     ) -> tuple[InstitutionalEvaluation, BeautifulSoup]:
-        page = await self._open_evaluations(allow_renewal=allow_renewal)
-        for evaluation, link in _parse_evaluations(page):
-            if evaluation.sigaa_id == sigaa_id:
-                break
-        else:
-            raise InstitutionalEvaluationNotFound(
-                "Avaliação indisponível na lista do discente."
-            )
+        page = await self._open_listing(_CURRENT, allow_renewal=allow_renewal)
+        evaluation, link = _find_evaluation(page, _CURRENT, sigaa_id)
 
         intro = await self._follow_link(
             read_form(page, _LIST_FORM_ID), link, allow_renewal=allow_renewal
@@ -163,6 +208,18 @@ class InstitutionalEvaluations:
         )
         return evaluation, questionnaire
 
+    async def _open_previous(
+        self, sigaa_id: int, *, allow_renewal: bool
+    ) -> tuple[InstitutionalEvaluation, BeautifulSoup]:
+        page = await self._open_listing(_PREVIOUS, allow_renewal=allow_renewal)
+        evaluation, link = _find_evaluation(page, _PREVIOUS, sigaa_id)
+        form = link.find_parent("form")
+        if form is None:
+            raise SigaaParseError("Form ausente na lista de avaliações anteriores.")
+        return evaluation, await self._follow_link(
+            form, link, allow_renewal=allow_renewal
+        )
+
     async def _follow_link(
         self, form: Tag, link: Tag, *, allow_renewal: bool
     ) -> BeautifulSoup:
@@ -177,22 +234,35 @@ class InstitutionalEvaluations:
         )
         return BeautifulSoup(response.text, "lxml")
 
-    async def _open_evaluations(self, *, allow_renewal: bool) -> BeautifulSoup:
+    async def _open_listing(
+        self, listing: _Listing, *, allow_renewal: bool
+    ) -> BeautifulSoup:
         response = await self._session.get(DASHBOARD_PATH, allow_renewal=allow_renewal)
         form = read_form(BeautifulSoup(response.text, "lxml"), _MENU_FORM_ID)
         read_viewstate(form)
-        action, payload = build_menu_action(form, _MENU_ACTION)
+        action, payload = build_menu_action(form, listing.menu_action)
         response = await self._session.post(
             action, data=payload, allow_renewal=allow_renewal
         )
         return BeautifulSoup(response.text, "lxml")
 
 
+def _find_evaluation(
+    page: BeautifulSoup, listing: _Listing, sigaa_id: int
+) -> tuple[InstitutionalEvaluation, Tag]:
+    for evaluation, link in _parse_evaluations(page, listing):
+        if evaluation.sigaa_id == sigaa_id:
+            return evaluation, link
+    raise InstitutionalEvaluationNotFound(
+        "Avaliação indisponível na lista do discente."
+    )
+
+
 def _parse_evaluations(
-    page: BeautifulSoup,
+    page: BeautifulSoup, listing: _Listing
 ) -> list[tuple[InstitutionalEvaluation, Tag]]:
     heading = page.select_one("#conteudo h2")
-    if heading is None or not clean_text(heading).endswith(_LIST_TITLE):
+    if heading is None or not clean_text(heading).endswith(listing.heading):
         raise SigaaParseError(
             "Tela de lista de avaliações institucionais não encontrada."
         )
@@ -201,19 +271,20 @@ def _parse_evaluations(
         (
             caption
             for caption in page.select("#conteudo table.formulario > caption")
-            if clean_text(caption) == _LIST_TITLE
+            if clean_text(caption) == _LIST_CAPTION
         ),
         None,
     )
     if caption is None:
         raise SigaaParseError("Tabela de avaliações institucionais não encontrada.")
     rows = caption.parent.select("thead > tr, tbody > tr, :scope > tr")
-    columns = _row_texts(rows[0])[: len(_LIST_COLUMNS)] if rows else ()
-    if columns != _LIST_COLUMNS:
+    columns = _row_texts(rows[0])[: len(listing.columns)] if rows else ()
+    if columns != listing.columns:
         raise SigaaParseError(
             "Colunas inesperadas na lista de avaliações institucionais."
         )
-    return [_parse_evaluation(row) for row in rows[1:]]
+    parsed = [_parse_evaluation(row, listing) for row in rows[1:]]
+    return [item for item in parsed if item is not None]
 
 
 def _row_texts(row: Tag) -> tuple[str, ...]:
@@ -222,21 +293,29 @@ def _row_texts(row: Tag) -> tuple[str, ...]:
     )
 
 
-def _parse_evaluation(row: Tag) -> tuple[InstitutionalEvaluation, Tag]:
-    cells = _row_texts(row)
-    if len(cells) < len(_LIST_COLUMNS):
+def _parse_evaluation(
+    row: Tag, listing: _Listing
+) -> tuple[InstitutionalEvaluation, Tag] | None:
+    texts = _row_texts(row)
+    if len(texts) < len(listing.columns):
         raise SigaaParseError("Linha incompleta na lista de avaliações institucionais.")
-    semester, title, profile, distance_learning, period = cells[: len(_LIST_COLUMNS)]
-    distance_learning = lookup_key(distance_learning)
-    dates = _RESPONSE_PERIOD_RE.fullmatch(period)
-    link = row.find("a", id=_OPEN_EVALUATION_FIELD)
+    cells = dict(zip(listing.columns, texts, strict=False))
+    link = row.find("a", id=listing.link_id)
+    if link is None and listing.skip_rows_without_link:
+        return None
     sigaa_id = link_params(link).get("id", "") if link is not None else ""
     if link is None or not sigaa_id.isascii() or not sigaa_id.isdecimal():
         raise SigaaParseError("Link sem ID na lista de avaliações institucionais.")
+
+    semester = cells["Ano-Período"]
+    title = cells["Formulário"]
+    profile = cells.get(_PROFILE_COLUMN)
+    distance_learning = lookup_key(cells["Ensino à Distância"])
+    dates = _RESPONSE_PERIOD_RE.fullmatch(cells["Período de Resposta"])
     if (
         not _SEMESTER_RE.fullmatch(semester)
         or not title
-        or not profile
+        or profile == ""
         or distance_learning not in {"sim", "nao"}
         or dates is None
     ):

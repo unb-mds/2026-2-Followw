@@ -1271,7 +1271,7 @@ export interface components {
             /** Title */
             title: string;
             /** Respondent Profile */
-            respondent_profile: string;
+            respondent_profile: string | null;
             /** Distance Learning */
             distance_learning: boolean;
             /**

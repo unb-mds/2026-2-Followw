@@ -90,3 +90,49 @@ QUESTIONARIO = """
   </form>
 </div>
 """
+
+LISTAGEM_ANTERIOR = """
+<div id="conteudo">
+  <form id="j_id_1" name="j_id_1" action="/sigaa/avaliacao/calendario/lista_anterior.jsf">
+    <input type="hidden" name="j_id_1" value="j_id_1">
+    <h2><a>Portal Discente</a> &gt; Lista de Avaliações Institucionais Anteriores</h2>
+    <table class="formulario">
+      <caption>Lista de Avaliações Institucionais</caption>
+      <thead><tr>
+        <td>Ano-Período</td><td>Formulário</td><td>Ensino à Distância</td>
+        <td>Período de Resposta</td><td></td>
+      </tr></thead>
+      <tbody>{rows}</tbody>
+    </table>
+    <input type="hidden" name="javax.faces.ViewState" value="VS-anterior">
+  </form>
+</div>
+"""
+LINHA_ABERTA = """
+<tr>
+  <td>2026.2</td><td>AVALIAÇÃO DOCENTE PELO DISCENTE</td><td>Não</td>
+  <td>19/11/2026 à 31/01/2027</td><td></td>
+</tr>
+"""
+LINHA_ANTERIOR = """
+<tr>
+  <td>2026.1</td><td>AVALIAÇÃO DOCENTE PELO DISCENTE</td><td>Não</td>
+  <td>30/06/2026 à 06/08/2026</td>
+  <td><a id="j_id_1:reverj_id_1" onclick="jsfcljs(document.getElementById('j_id_1'),{'j_id_1:reverj_id_1':'j_id_1:reverj_id_1','id':'7031'},'');">
+    <img title="Rever Avaliação Institucional">
+  </a></td>
+</tr>
+"""
+QUESTIONARIO_ANTERIOR = (
+    QUESTIONARIO.replace(
+        "/sigaa/avaliacao/discente.jsf", "/sigaa/avaliacao/view_discente.jsf"
+    )
+    .replace("<select", "<select disabled")
+    .replace("<textarea", "<textarea disabled")
+    .replace(
+        QUESTIONARIO[
+            QUESTIONARIO.index('<table class="botoes">') : QUESTIONARIO.index("</form>")
+        ],
+        "",
+    )
+)

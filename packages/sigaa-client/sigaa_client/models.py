@@ -15,7 +15,7 @@ class InstitutionalEvaluation(BaseModel):
     sigaa_id: int
     semester: str
     title: str
-    respondent_profile: str
+    respondent_profile: str | None
     distance_learning: bool
     response_starts_on: date
     response_ends_on: date
