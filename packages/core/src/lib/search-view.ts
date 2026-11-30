@@ -40,7 +40,7 @@ export function searchView(
 const searchLabels: Record<SearchCategory, string> = {
     all: 'Busque por matéria, curso ou docente',
     classrooms: 'Busque por matéria, departamento ou horário',
-    courses: 'Busque por curso e veja o fluxograma',
+    courses: 'Busque por curso',
     professors: 'Busque por docente',
     internships: 'Busque por estágio'
 };
