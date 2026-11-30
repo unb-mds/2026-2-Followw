@@ -146,6 +146,14 @@ def test_menu_grava_uma_linha_por_dia_e_atualiza_no_refresh(client, browser, dat
         rows = list(session.scalars(select(RestaurantMenu)))
         assert [row.date for row in rows] == [date(2026, 9, 25), date(2026, 9, 26)]
         assert rows[0].breakfast is None and rows[0].dinner is None
+        # NULL do SQL, não `null` do JSON: o ORM leria os dois como None.
+        assert session.scalar(
+            select(RestaurantMenu.id).where(
+                RestaurantMenu.id == rows[0].id,
+                RestaurantMenu.breakfast.is_(None),
+                RestaurantMenu.dinner.is_(None),
+            )
+        )
         assert rows[0].lunch == DAY.model_dump(mode="json")["lunch"]
         assert rows[1].breakfast == rows[1].lunch
         first = rows[0].id

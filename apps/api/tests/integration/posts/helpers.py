@@ -15,9 +15,3 @@ def _fetch(stub, path):
 
 def _post(**kwargs):
     return ClassroomPost.from_news(News(**kwargs))
-
-
-def mark_read(client, post, classroom_id="123"):
-    return client.put(
-        f"/classrooms/{classroom_id}/posts/{post['id']}/read",
-    )

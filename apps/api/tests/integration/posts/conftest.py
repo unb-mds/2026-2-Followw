@@ -16,7 +16,7 @@ from .helpers import CREDENTIALS
 
 
 @pytest.fixture
-def reading_client(client, cookies, posts_sigaa):
+def posts_client(client, cookies, posts_sigaa):
     client.cookies.update(cookies(refresh=CREDENTIALS))
     return client
 

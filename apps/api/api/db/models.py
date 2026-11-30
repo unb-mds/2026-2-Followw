@@ -183,7 +183,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     entry_semester: Mapped[str | None] = mapped_column()
     integralization: Mapped[int | None] = mapped_column(SmallInteger)
-    workload: Mapped[dict[str, int] | None] = mapped_column(JSONB)
+    workload: Mapped[dict[str, int] | None] = mapped_column(JSONB(none_as_null=True))
     ira: Mapped[float | None] = mapped_column()
     mp: Mapped[float | None] = mapped_column()
     level: Mapped[UserLevel | None] = mapped_column(_enum(UserLevel, "user_level"))
@@ -205,6 +205,15 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     classroom_links: Mapped[list[ClassroomParticipant]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+
+
+class UserDataDeletion(Base):
+    __tablename__ = "user_data_deletions"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    deleted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Professor(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -470,20 +479,6 @@ class ClassroomPosts(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     content_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class ClassroomPostRead(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    __tablename__ = "classroom_post_reads"
-    __table_args__ = (
-        UniqueConstraint("user_id", "post_id", name="uq_classroom_post_read"),
-    )
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE")
-    )
-    post_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("classroom_posts.id", ondelete="CASCADE"), index=True
-    )
-
-
 class RestaurantMenu(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "restaurant_menus"
     __table_args__ = (
@@ -492,7 +487,14 @@ class RestaurantMenu(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     campus: Mapped[str] = mapped_column()
     date: Mapped[dt.date] = mapped_column()
-    breakfast: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB)
-    lunch: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB)
-    dinner: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB)
+    # Refeição sem cardápio é SQL NULL, não JSON `null`.
+    breakfast: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
+    lunch: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
+    dinner: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

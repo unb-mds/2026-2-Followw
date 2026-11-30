@@ -3,9 +3,16 @@ import type { SubjectClassroom } from '@followw/core/queries/subjects.ts';
 
 import { subjectStatisticsQueryOptions } from '@followw/core/queries/subject-statistics.ts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, expect, test, spyOn } from 'bun:test';
+import {
+    RouterContextProvider,
+    createMemoryHistory,
+    createRootRoute,
+    createRouter
+} from '@tanstack/react-router';
+import { afterEach, expect, test } from 'bun:test';
 
 import { SubjectStatistics } from '#/components/search/SubjectStatistics';
+import { meQueryOptions, type UserProfile } from '#/queries/me';
 
 import { useDom } from '../../helpers/dom';
 import { professorRef } from '../../helpers/professor';
@@ -48,6 +55,22 @@ const data: components['schemas']['SubjectStatistics'] = {
     ]
 };
 
+const user: UserProfile = {
+    name: 'Discente',
+    registration: '1',
+    photo: null,
+    bio: null,
+    unit: null,
+    course: null,
+    entry_semester: '2024.1',
+    integralization: null,
+    workload: null,
+    period_max_workload: null,
+    ira: null,
+    mp: null,
+    level: 'Graduação'
+};
+
 afterEach(async () => {
     await dom.testing.act(async () => {
         dom.testing.cleanup();
@@ -55,15 +78,25 @@ afterEach(async () => {
     });
 });
 
-function render(statistics: components['schemas']['SubjectStatistics']) {
+function render(
+    statistics: components['schemas']['SubjectStatistics'],
+    profile: UserProfile | null = user
+) {
     const client = new QueryClient({
         defaultOptions: { queries: { staleTime: Infinity, retry: false } }
     });
+    client.setQueryData(meQueryOptions.queryKey, profile);
     client.setQueryData(options.queryKey, statistics);
+    const router = createRouter({
+        routeTree: createRootRoute(),
+        history: createMemoryHistory()
+    });
     return dom.testing.render(
-        <QueryClientProvider client={client}>
-            <SubjectStatistics code="FGA0003" classroom={classroom} />
-        </QueryClientProvider>
+        <RouterContextProvider router={router}>
+            <QueryClientProvider client={client}>
+                <SubjectStatistics code="FGA0003" classroom={classroom} />
+            </QueryClientProvider>
+        </RouterContextProvider>
     );
 }
 
@@ -78,17 +111,12 @@ test('consulta usa o codigo e a turma de referencia', () => {
 });
 
 test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada periodo', async () => {
-    const dimensions = spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-        x: 0,
-        y: 0,
-        top: 0,
-        left: 0,
-        right: 320,
-        bottom: 208,
-        width: 320,
-        height: 208,
-        toJSON: () => ({})
-    });
+    // o recharts mede o container por clientWidth/clientHeight, que o happy-dom deixa em 0
+    const size = { clientWidth: 320, clientHeight: 208 };
+    const original = Object.getOwnPropertyDescriptors(HTMLElement.prototype);
+    for (const [key, value] of Object.entries(size)) {
+        Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => value });
+    }
     try {
         const page = render(data);
         const buttons = page.getAllByRole('button');
@@ -127,7 +155,9 @@ test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada pe
             'true'
         );
     } finally {
-        dimensions.mockRestore();
+        for (const key of Object.keys(size)) {
+            Object.defineProperty(HTMLElement.prototype, key, original[key]);
+        }
     }
 });
 
@@ -140,4 +170,13 @@ test('sem dados mostra a mensagem em vez de botoes e grafico', () => {
     ).toBeTruthy();
     expect(page.queryAllByRole('button')).toHaveLength(0);
     expect(page.container.querySelector('svg')).toBeNull();
+});
+
+test('sem login pede para entrar em vez de mostrar as estatisticas', () => {
+    const page = render(data, null);
+    const link = page.getByRole('link', { name: 'Faça login' });
+    expect(link.getAttribute('href')).toBe('/login');
+    expect(page.getByText(/para ver as estatísticas anteriores/)).toBeTruthy();
+    expect(page.queryAllByRole('button')).toHaveLength(0);
+    expect(page.queryByText('Carregando estatísticas...')).toBeNull();
 });

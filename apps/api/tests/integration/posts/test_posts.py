@@ -81,13 +81,13 @@ def test_openapi_documenta_cache_nas_noticias_de_turma(api):
     assert {"401", "502"} <= route["responses"].keys()
     assert any(p["name"] == "Cache-Control" for p in route["parameters"])
     schema = route["responses"]["200"]["content"]["application/json"]["schema"]
-    assert schema["items"]["$ref"] == "#/components/schemas/ClassroomPostView"
+    assert schema["items"]["$ref"] == "#/components/schemas/ClassroomPost"
     assert "404" in paths["/classrooms/{classroom_id}/posts"]["get"]["responses"]
     detail = paths["/classrooms/{classroom_id}/posts/{post_id}"]["get"]
     assert {"401", "404", "422", "502"} <= detail["responses"].keys()
     assert (
         detail["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
-        == "#/components/schemas/ClassroomPostView"
+        == "#/components/schemas/ClassroomPost"
     )
 
 
@@ -149,10 +149,9 @@ def test_posts_unificam_categorias_e_material_referencia_topico(
     for post in (topic, material, assessment):
         detail = client.get(f"/classrooms/123/posts/{post.id}")
         assert detail.status_code == 200
-        assert detail.json()["is_read"] is False
-        assert {
-            k: v for k, v in detail.json().items() if k != "is_read"
-        } == post.model_copy(update={"classroom_sigaa_id": 123}).model_dump(mode="json")
+        assert detail.json() == post.model_copy(
+            update={"classroom_sigaa_id": 123}
+        ).model_dump(mode="json")
     assert fetch.await_count == 1
     assert (
         client.get("/classrooms/123/posts?type=material").json()[0]["topic_id"]

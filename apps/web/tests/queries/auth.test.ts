@@ -20,6 +20,7 @@ import {
     startSession,
     useLogin,
     useLogout,
+    useSessionEndedElsewhere,
     useSessionRefresh
 } from '#/queries/auth.ts';
 import { meQueryOptions } from '#/queries/me.ts';
@@ -286,10 +287,12 @@ describe('hooks de sessão', () => {
         expect(queryClient.getQueryData(classroomsQueryOptions.queryKey)).toEqual([]);
     });
 
-    test('logout encerra na API, limpa a conta e avisa quem chamou', async () => {
+    test('logout encerra na API, avisa quem chamou antes de limpar a conta', async () => {
         const reset = spyOn(posthog, 'reset').mockImplementation(noop);
-        let saiu = false;
-        const { result, queryClient } = renderHook(() => useLogout(() => (saiu = true)));
+        let contaAoSair: unknown;
+        const { result, queryClient } = renderHook(() =>
+            useLogout(() => (contaAoSair = queryClient.getQueryData(meQueryOptions.queryKey)))
+        );
         queryClient.setQueryData(classroomsQueryOptions.queryKey, []);
 
         await dom.testing.act(() => result.current.mutateAsync({}));
@@ -298,7 +301,7 @@ describe('hooks de sessão', () => {
         expect(queryClient.getQueryData(meQueryOptions.queryKey)).toBeNull();
         expect(queryClient.getQueryState(classroomsQueryOptions.queryKey)).toBeUndefined();
         expect(reset).toHaveBeenCalledTimes(1);
-        expect(saiu).toBe(true);
+        expect(contaAoSair).toEqual(user);
         reset.mockRestore();
     });
 
@@ -356,6 +359,53 @@ describe('hooks de sessão', () => {
         onlineManager.setOnline(false);
         renderHook(() => useSessionRefresh(), '251000004');
 
+        expect(requests).toHaveLength(0);
+    });
+
+    test('avisa as outras abas para descartarem a conta', async () => {
+        const otherTab = new BroadcastChannel('followw:session');
+        const received = new Promise((resolve) => {
+            otherTab.addEventListener('message', (event) => resolve(event.data), { once: true });
+        });
+        const { queryClient } = getContext();
+        queryClient.setQueryData(meQueryOptions.queryKey, user);
+        await clearSession(queryClient);
+        expect(await received).toBe('ended');
+        otherTab.close();
+    });
+
+    test('sem sessão ativa não ecoa o aviso para as outras abas', async () => {
+        const otherTab = new BroadcastChannel('followw:session');
+        let received = false;
+        otherTab.addEventListener('message', () => (received = true));
+        const { queryClient } = getContext();
+        queryClient.setQueryData(meQueryOptions.queryKey, null);
+        await clearSession(queryClient);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(received).toBe(false);
+        otherTab.close();
+    });
+
+    test('sessão encerrada em outra aba é encerrada nesta também', async () => {
+        const reset = spyOn(posthog, 'reset').mockImplementation(noop);
+        const { queryClient } = renderHook(() => useSessionEndedElsewhere());
+        queryClient.setQueryData(classroomsQueryOptions.queryKey, []);
+        const otherTab = new BroadcastChannel('followw:session');
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- BroadcastChannel não tem origem
+        otherTab.postMessage('ended');
+        otherTab.close();
+
+        await dom.testing.waitFor(() =>
+            expect(queryClient.getQueryData(meQueryOptions.queryKey)).toBeNull()
+        );
+        expect(queryClient.getQueryState(classroomsQueryOptions.queryKey)).toBeUndefined();
+        expect(requests).toHaveLength(0);
+        expect(reset).toHaveBeenCalledTimes(1);
+        reset.mockRestore();
+    });
+
+    test('página de exclusão não consulta nem renova o perfil em segundo plano', () => {
+        renderHook(() => useSessionRefresh(false), '251000007');
         expect(requests).toHaveLength(0);
     });
 });

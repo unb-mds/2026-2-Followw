@@ -936,7 +936,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ClassroomPostView"
+                    "$ref": "#/components/schemas/ClassroomPost"
                   },
                   "title": "Response Get Classroom Posts Classrooms  Classroom Id  Posts Get"
                 }
@@ -1040,7 +1040,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ClassroomPostView"
+                  "$ref": "#/components/schemas/ClassroomPost"
                 }
               }
             }
@@ -1083,158 +1083,6 @@
             "OAuthBearer": []
           }
         ]
-      }
-    },
-    "/classrooms/{classroom_id}/posts/{post_id}/read": {
-      "put": {
-        "tags": [
-          "Classrooms"
-        ],
-        "summary": "Confirmar a leitura de uma postagem",
-        "description": "Operação individual, idempotente e sem corpo. Consultar ou atualizar uma postagem não altera sua leitura.",
-        "operationId": "mark_post_read_classrooms__classroom_id__posts__post_id__read_put",
-        "parameters": [
-          {
-            "name": "classroom_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "`id` da turma no Followw ou seu `sigaa_id`.",
-              "title": "Classroom Id"
-            },
-            "description": "`id` da turma no Followw ou seu `sigaa_id`."
-          },
-          {
-            "name": "post_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^(news:[1-9][0-9]*|assessment:[1-9][0-9]*|topic:[a-f0-9]{64}|material:[a-f0-9]{64})$",
-              "description": "ID do post na listagem da turma.",
-              "title": "Post Id"
-            },
-            "description": "ID do post na listagem da turma."
-          },
-          {
-            "name": "Cache-Control",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
-              "title": "Cache-Control"
-            },
-            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "401": {
-            "description": "Credenciais ausentes ou inválidas."
-          },
-          "502": {
-            "description": "SIGAA indisponível."
-          },
-          "404": {
-            "description": "Turma ou post não encontrado."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Classrooms"
-        ],
-        "summary": "Marcar uma postagem como não lida",
-        "description": "Remove somente a leitura do usuário autenticado; repetir a operação não altera o resultado.",
-        "operationId": "mark_post_unread_classrooms__classroom_id__posts__post_id__read_delete",
-        "parameters": [
-          {
-            "name": "classroom_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "`id` da turma no Followw ou seu `sigaa_id`.",
-              "title": "Classroom Id"
-            },
-            "description": "`id` da turma no Followw ou seu `sigaa_id`."
-          },
-          {
-            "name": "post_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^(news:[1-9][0-9]*|assessment:[1-9][0-9]*|topic:[a-f0-9]{64}|material:[a-f0-9]{64})$",
-              "description": "ID do post na listagem da turma.",
-              "title": "Post Id"
-            },
-            "description": "ID do post na listagem da turma."
-          },
-          {
-            "name": "Cache-Control",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
-              "title": "Cache-Control"
-            },
-            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "401": {
-            "description": "Credenciais ausentes ou inválidas."
-          },
-          "502": {
-            "description": "SIGAA indisponível."
-          },
-          "404": {
-            "description": "Turma ou post não encontrado."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/classrooms": {
@@ -2652,7 +2500,7 @@
           "Public Subjects"
         ],
         "summary": "Consultar estatísticas anteriores da matéria",
-        "description": "Médias simples por turma de semestres anteriores com o mesmo conjunto de docentes. A cobertura depende dos dados coletados.",
+        "description": "Médias simples por turma de semestres anteriores com o mesmo conjunto de docentes. A cobertura depende dos dados coletados. Exige login.",
         "operationId": "subject_statistics_public_subjects__code__statistics_get",
         "parameters": [
           {
@@ -2698,6 +2546,9 @@
               }
             }
           },
+          "401": {
+            "description": "Sem sessão."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2707,77 +2558,20 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "O aplicativo não possui a permissão exigida."
           }
-        }
-      }
-    },
-    "/public/subjects/recommendations": {
-      "get": {
-        "tags": [
-          "Public Subjects"
-        ],
-        "summary": "Recomendar matérias para o aluno autenticado",
-        "operationId": "subject_recommendations_public_subjects_recommendations_get",
-        "parameters": [
+        },
+        "x-oauth-scope": "classrooms:read",
+        "security": [
           {
-            "name": "available",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "Somente turmas com vaga; o ranking já considera os pré-requisitos.",
-              "default": false,
-              "title": "Available"
-            },
-            "description": "Somente turmas com vaga; o ranking já considera os pré-requisitos."
+            "FollowwCookie": []
           },
           {
-            "name": "Cache-Control",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
-              "title": "Cache-Control"
-            },
-            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
+            "OAuthBearer": []
           }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CatalogSubject"
-                  },
-                  "title": "Response Subject Recommendations Public Subjects Recommendations Get"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Sessão inválida ao buscar recomendações."
-          },
-          "422": {
-            "description": "Dados insuficientes para recomendar matérias."
-          },
-          "502": {
-            "description": "SIGAA indisponível ao consultar o histórico."
-          },
-          "503": {
-            "description": "Histórico em atualização."
-          }
-        }
+        ]
       }
     },
     "/public/subjects": {
@@ -3108,6 +2902,27 @@
         ]
       }
     },
+    "/me/data": {
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Excluir dados pessoais do Followw",
+        "description": "Confere a senha no SIGAA antes de excluir e encerra a sessão.",
+        "operationId": "erase_account_data_me_data_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -3176,6 +2991,149 @@
             "OAuthBearer": []
           }
         ]
+      }
+    },
+    "/me/subjects": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Consultar matérias concluídas",
+        "description": "Aprovadas nas turmas ou cumpridas no histórico, pelo código da matéria.",
+        "operationId": "get_subjects_me_subjects_get",
+        "parameters": [
+          {
+            "name": "Cache-Control",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
+              "title": "Cache-Control"
+            },
+            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/CompletedSubject"
+                  },
+                  "title": "Response Get Subjects Me Subjects Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O aplicativo não possui a permissão exigida."
+          }
+        },
+        "x-oauth-scope": "transcript:read",
+        "security": [
+          {
+            "FollowwCookie": []
+          },
+          {
+            "OAuthBearer": []
+          }
+        ]
+      }
+    },
+    "/me/subjects/recommendations": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Recomendar matérias para o aluno autenticado",
+        "operationId": "get_recommendations_me_subjects_recommendations_get",
+        "parameters": [
+          {
+            "name": "available",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Somente turmas com vaga; o ranking já considera os pré-requisitos.",
+              "default": false,
+              "title": "Available"
+            },
+            "description": "Somente turmas com vaga; o ranking já considera os pré-requisitos."
+          },
+          {
+            "name": "Cache-Control",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
+              "title": "Cache-Control"
+            },
+            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogSubject"
+                  },
+                  "title": "Response Get Recommendations Me Subjects Recommendations Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ao buscar recomendações."
+          },
+          "422": {
+            "description": "Dados insuficientes para recomendar matérias."
+          },
+          "502": {
+            "description": "SIGAA indisponível ao consultar o histórico."
+          },
+          "503": {
+            "description": "Histórico em atualização."
+          }
+        }
       }
     },
     "/me/ru-statement": {
@@ -3601,7 +3559,7 @@
         "tags": [
           "Posts"
         ],
-        "summary": "Consultar notícias recentes e próximas avaliações das turmas atuais",
+        "summary": "Consultar notícias das turmas atuais",
         "description": "Até cinco notícias e todas as avaliações futuras, nessa ordem (`post.type`). updating indica atualização pendente. Com OAuth, `classroom` omite `grade` sem `grades:read`.",
         "operationId": "get_posts_posts_get",
         "parameters": [
@@ -3851,12 +3809,6 @@
           "type": "array"
         },
         "type": "array"
-      },
-      "CatalogSearchText": {
-        "type": "string",
-        "maxLength": 32,
-        "minLength": 1,
-        "pattern": "^[^\\x00-\\x1f\\x7f]+$"
       },
       "CatalogSubject": {
         "properties": {
@@ -4147,7 +4099,7 @@
         ],
         "title": "ClassroomMembers"
       },
-      "ClassroomPostView": {
+      "ClassroomPost": {
         "properties": {
           "id": {
             "type": "string",
@@ -4303,21 +4255,15 @@
             "type": "array",
             "title": "Attachments",
             "default": []
-          },
-          "is_read": {
-            "type": "boolean",
-            "title": "Is Read",
-            "description": "O usuário confirmou a leitura da postagem."
           }
         },
         "type": "object",
         "required": [
           "id",
           "type",
-          "title",
-          "is_read"
+          "title"
         ],
-        "title": "ClassroomPostView"
+        "title": "ClassroomPost"
       },
       "ClassroomProgress": {
         "properties": {
@@ -4430,6 +4376,34 @@
         ],
         "title": "ClassroomTeachingPlan"
       },
+      "ClockTime": {
+        "type": "string",
+        "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+      },
+      "CompletedSubject": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SubjectStatus"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "hours"
+        ],
+        "title": "CompletedSubject"
+      },
       "CourseCurriculum": {
         "properties": {
           "sigaa_id": {
@@ -4462,6 +4436,61 @@
               }
             ],
             "title": "Shift"
+          },
+          "total_workload": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Workload"
+          },
+          "required_workload": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Workload"
+          },
+          "optional_min_workload": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optional Min Workload"
+          },
+          "complementary_min_workload": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complementary Min Workload"
+          },
+          "elective_max_workload": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elective Max Workload"
           },
           "course_id": {
             "type": "integer",
@@ -4517,6 +4546,11 @@
           "valid_from",
           "matrix",
           "shift",
+          "total_workload",
+          "required_workload",
+          "optional_min_workload",
+          "complementary_min_workload",
+          "elective_max_workload",
           "course_id",
           "entry_semester",
           "periods",
@@ -4776,7 +4810,7 @@
             "$ref": "#/components/schemas/ParticipantClassroom"
           },
           "post": {
-            "$ref": "#/components/schemas/ClassroomPostView"
+            "$ref": "#/components/schemas/ClassroomPost"
           }
         },
         "type": "object",
@@ -5711,6 +5745,11 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "last_access_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Access At"
+          },
           "expires_at": {
             "type": "string",
             "format": "date-time",
@@ -5727,6 +5766,7 @@
           "confidential",
           "scopes",
           "created_at",
+          "last_access_at",
           "expires_at"
         ],
         "title": "OAuthGrantView"
@@ -7007,6 +7047,14 @@
         ],
         "title": "SubjectStatistics"
       },
+      "SubjectStatus": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "fulfilled"
+        ],
+        "title": "SubjectStatus"
+      },
       "TaughtDiscipline": {
         "properties": {
           "semester": {
@@ -7300,13 +7348,6 @@
               }
             ],
             "title": "Curriculum Subject Codes"
-          },
-          "completed_subjects": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Completed Subjects"
           },
           "integralization": {
             "anyOf": [
@@ -7723,7 +7764,7 @@
       "requires": "classrooms:read"
     },
     "grades:read": {
-      "label": "Ler menções das turmas autorizadas, IRA e MP",
+      "label": "Ler menções de todas as turmas, IRA e MP",
       "trust_level": "high",
       "requires": "classrooms:read"
     },
@@ -7743,7 +7784,7 @@
       "requires": "classrooms.frequency:read"
     },
     "classrooms.posts:read": {
-      "label": "Ler posts e baixar materiais das turmas autorizadas",
+      "label": "Ler posts e baixar materiais de todas as turmas",
       "trust_level": "medium",
       "requires": "classrooms:read"
     },

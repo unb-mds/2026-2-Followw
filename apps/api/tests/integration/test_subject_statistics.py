@@ -4,12 +4,13 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sigaa_client import StudentSituation
+from sigaa_client import Credentials, StudentSituation
 
 from api.db.main import get_database
 from api.db.models import Classroom, ClassroomProfessor, Professor, Subject
 from api.modules.public_subjects import statistics
 from api.modules.public_subjects.router import router
+from api.sigaa import get_sigaa_connection
 
 
 def _link(session, classroom, *professors):
@@ -44,6 +45,7 @@ def statistics_client(monkeypatch):
     app = FastAPI()
     app.include_router(router, prefix="/public/subjects")
     app.dependency_overrides[get_database] = Database
+    app.dependency_overrides[get_sigaa_connection] = lambda: None
     with TestClient(app) as client:
         yield client, repository
 
@@ -133,8 +135,23 @@ def test_parametros_invalidos_nao_consultam_o_banco(statistics_client, params):
     repository.classroom_professors.assert_not_awaited()
 
 
+def test_sem_login_retorna_401_sem_consultar_o_banco(api):
+    response = api.get(
+        "/public/subjects/FGA0003/statistics",
+        params={"semester": "2026.2", "number": "01"},
+    )
+    assert response.status_code == 401
+
+
+@pytest.fixture
+def logado(client, cookies):
+    credentials = Credentials(registration="251000000", password="senha")
+    client.cookies.update(cookies(refresh=credentials))
+    return client
+
+
 def test_consulta_real_exclui_outros_componentes_e_semestres_atuais_e_futuros(
-    client, database
+    logado, database
 ):
     with database.begin() as session:
         session.add_all(
@@ -156,7 +173,7 @@ def test_consulta_real_exclui_outros_componentes_e_semestres_atuais_e_futuros(
         session.add_all([ana, *classrooms])
         for classroom in classrooms:
             _link(session, classroom, ana)
-    result = _get(client).json()
+    result = _get(logado).json()
     assert result["overall"]["classrooms"] == 1
     assert result["overall"]["shares"] == _shares(80)
     assert [item["semester"] for item in result["semesters"]] == ["2026.1"]
@@ -164,7 +181,7 @@ def test_consulta_real_exclui_outros_componentes_e_semestres_atuais_e_futuros(
 
 @pytest.mark.parametrize("team", [["Ana"], ["Ana", "João"]])
 def test_consulta_real_compara_os_docentes_vinculados_sem_misturar_equipes(
-    client, database, team
+    logado, database, team
 ):
     with database.begin() as session:
         session.add(Subject(code="FGA0003", name="Matéria"))
@@ -185,7 +202,7 @@ def test_consulta_real_compara_os_docentes_vinculados_sem_misturar_equipes(
         _link(session, previous, *professors)
         _link(session, different, *professors, people["Outro"])
 
-    response = _get(client)
+    response = _get(logado)
     assert response.status_code == 200
     assert response.json()["overall"] == {
         "semester": None,

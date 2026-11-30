@@ -211,16 +211,15 @@ def rank(
     curriculum: dict[str, Component],
     completed: set[str],
     enrolled: set[str],
-    unresolved: set[str],
     unit_id: int | None,
 ) -> list[Recommendation]:
     """As ofertadas que o aluno pode cursar, da mais à menos prioritária.
 
-    Para o próximo semestre, em andamento e sem menção contam como concluídas.
+    Para o próximo semestre, as em andamento contam como concluídas.
     Fora da matriz é módulo livre, então sem matriz nada é recomendado.
     """
     catalog = scoped_catalog(catalog, curriculum.keys() | completed)
-    assumed = completed | enrolled | unresolved
+    assumed = completed | enrolled
     done = assumed | {
         code
         for code, subject in catalog.items()

@@ -5,16 +5,12 @@ from uuid import UUID
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict
-from sigaa_client import DashboardPost, PostType
+from sigaa_client import ClassroomPost, DashboardPost, PostType
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api import academic_calendar
 from api.cache import Freshness, freshness
 from api.db.models import ClassroomPosts, OwnLink, User
-from api.modules.classrooms.post_reading import (
-    ClassroomPostView,
-    PostReadingRepository,
-)
 from api.modules.classrooms.repository import ClassroomRepository, PostsRepository
 from api.modules.classrooms.service import (
     ClassroomServiceDep,
@@ -56,7 +52,7 @@ class FeedPost(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     classroom: ParticipantClassroom
-    post: ClassroomPostView
+    post: ClassroomPost
 
 
 class PostsFeed(BaseModel):
@@ -157,9 +153,6 @@ class ClassroomPostsService:
             posts = await PostsRepository(session).latest_feed(
                 by_id.keys(), academic_calendar.today(), FEED_NEWS_LIMIT
             )
-            read_ids = await PostReadingRepository(session).read_ids(
-                user_id, [post.id for post in posts]
-            )
             user = await session.get_one(User, user_id)
             items = [
                 FeedPost(
@@ -167,7 +160,6 @@ class ClassroomPostsService:
                     post=_to_post(
                         post,
                         by_id[post.classroom_id].row.classroom.sigaa_id,
-                        is_read=post.id in read_ids,
                         detail=True,
                     ),
                 )
@@ -184,52 +176,36 @@ class ClassroomPostsService:
             self._sync.schedule(sync_dashboard_posts, None)
         return PostsFeed(items=items, updating=updating)
 
-    async def list_posts(self, classroom_id: str) -> list[ClassroomPostView]:
+    async def list_posts(self, classroom_id: str) -> list[ClassroomPost]:
         link = await self._classrooms.get_link(classroom_id)
 
-        async def load(session: AsyncSession) -> Cached[list[ClassroomPostView]] | None:
+        async def load(session: AsyncSession) -> Cached[list[ClassroomPost]] | None:
             classroom = await ClassroomRepository(session).get(link.row.classroom_id)
             if classroom is None or classroom.posts_synced_at is None:
                 return None
             posts = await PostsRepository(session).list_by_classroom(
                 link.row.classroom_id
             )
-            read_ids = await PostReadingRepository(session).read_ids(
-                link.row.user_id, [post.id for post in posts]
-            )
             return Cached(
-                [
-                    _to_post(item, classroom.sigaa_id, is_read=item.id in read_ids)
-                    for item in posts
-                ],
+                [_to_post(item, classroom.sigaa_id) for item in posts],
                 classroom.posts_synced_at,
                 posts_freshness(link, classroom.posts_synced_at),
             )
 
         return await self._sync.resolve(sync_posts, link, load)
 
-    async def get_post(self, classroom_id: str, post_id: str) -> ClassroomPostView:
+    async def get_post(self, classroom_id: str, post_id: str) -> ClassroomPost:
         link = await self._classrooms.get_link(classroom_id)
 
-        async def view(
-            session: AsyncSession, item: ClassroomPosts
-        ) -> ClassroomPostView:
-            read_ids = await PostReadingRepository(session).read_ids(
-                link.row.user_id, [item.id]
-            )
-            return _to_post(
-                item,
-                link.row.classroom.sigaa_id,
-                is_read=item.id in read_ids,
-                detail=True,
-            )
+        def view(item: ClassroomPosts) -> ClassroomPost:
+            return _to_post(item, link.row.classroom.sigaa_id, detail=True)
 
-        async def load_news(session: AsyncSession) -> Cached[ClassroomPostView] | None:
+        async def load_news(session: AsyncSession) -> Cached[ClassroomPost] | None:
             item = await PostsRepository(session).get(link.row.classroom_id, post_id)
             if item is None or item.content_synced_at is None:
                 return None
             return Cached(
-                await view(session, item),
+                view(item),
                 item.content_synced_at,
                 post_detail_freshness(link, post_id, item.content_synced_at),
             )
@@ -242,7 +218,7 @@ class ClassroomPostsService:
 
         assessment = is_assessment(post_id)
 
-        async def load(session: AsyncSession) -> Cached[ClassroomPostView] | None:
+        async def load(session: AsyncSession) -> Cached[ClassroomPost] | None:
             classroom = await ClassroomRepository(session).get(link.row.classroom_id)
             if classroom is None or classroom.posts_synced_at is None:
                 return None
@@ -255,7 +231,7 @@ class ClassroomPostsService:
                 else item.content_synced_at or classroom.posts_synced_at
             )
             return Cached(
-                await view(session, item),
+                view(item),
                 synced_at,
                 post_detail_freshness(link, post_id, synced_at),
             )
@@ -264,32 +240,15 @@ class ClassroomPostsService:
             sync_posts, link, load, immutable=not assessment
         )
 
-    async def mark_read(self, classroom_id: str, post_id: str, read: bool) -> None:
-        link = await self._classrooms.get_link(classroom_id)
-
-        async def write(session: AsyncSession) -> None:
-            post = await PostsRepository(session).get(link.row.classroom_id, post_id)
-            if post is None:
-                raise HTTPException(404, "Classroom post not found")
-            repository = PostReadingRepository(session)
-            if read:
-                await repository.mark(link.row.user_id, post)
-            else:
-                await repository.unmark(link.row.user_id, post.id)
-
-        await self._sync.db.write(write)
-
 
 def _to_post(
     item: ClassroomPosts,
     classroom_sigaa_id: int | None,
     *,
-    is_read: bool = False,
     detail: bool = False,
-) -> ClassroomPostView:
+) -> ClassroomPost:
     include_content = detail or item.type != PostType.NEWS
-    return ClassroomPostView(
-        is_read=is_read,
+    return ClassroomPost(
         id=item.source_id,
         type=item.type,
         sigaa_id=item.sigaa_id,

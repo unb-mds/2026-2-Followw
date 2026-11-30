@@ -256,30 +256,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/classrooms/{classroom_id}/posts/{post_id}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Confirmar a leitura de uma postagem
-         * @description Operação individual, idempotente e sem corpo. Consultar ou atualizar uma postagem não altera sua leitura.
-         */
-        put: operations["mark_post_read_classrooms__classroom_id__posts__post_id__read_put"];
-        post?: never;
-        /**
-         * Marcar uma postagem como não lida
-         * @description Remove somente a leitura do usuário autenticado; repetir a operação não altera o resultado.
-         */
-        delete: operations["mark_post_unread_classrooms__classroom_id__posts__post_id__read_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/classrooms": {
         parameters: {
             query?: never;
@@ -562,23 +538,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/subjects/recommendations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Recomendar matérias para o aluno autenticado */
-        get: operations["subject_recommendations_public_subjects_recommendations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/public/subjects/{code}/statistics": {
         parameters: {
             query?: never;
@@ -588,7 +547,7 @@ export interface paths {
         };
         /**
          * Consultar estatísticas anteriores da matéria
-         * @description Médias simples por turma de semestres anteriores com o mesmo conjunto de docentes. A cobertura depende dos dados coletados.
+         * @description Médias simples por turma de semestres anteriores com o mesmo conjunto de docentes. A cobertura depende dos dados coletados. Exige login.
          */
         get: operations["subject_statistics_public_subjects__code__statistics_get"];
         put?: never;
@@ -639,6 +598,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Excluir dados pessoais do Followw
+         * @description Confere a senha no SIGAA antes de excluir e encerra a sessão.
+         */
+        delete: operations["erase_account_data_me_data_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -651,6 +630,43 @@ export interface paths {
          * @description Com OAuth, retorna nome, matrícula, foto e curso. grades:read acrescenta IRA e MP.
          */
         get: operations["get_me_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar matérias concluídas
+         * @description Aprovadas nas turmas ou cumpridas no histórico, pelo código da matéria.
+         */
+        get: operations["get_subjects_me_subjects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/subjects/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recomendar matérias para o aluno autenticado */
+        get: operations["get_recommendations_me_subjects_recommendations_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -884,7 +900,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Consultar notícias recentes e próximas avaliações das turmas atuais
+         * Consultar notícias das turmas atuais
          * @description Até cinco notícias e todas as avaliações futuras, nessa ordem (`post.type`). updating indica atualização pendente. Com OAuth, `classroom` omite `grade` sem `grades:read`.
          */
         get: operations["get_posts_posts_get"];
@@ -1025,8 +1041,8 @@ export interface components {
             /** Professors */
             professors: components["schemas"]["ProfessorRef"][];
         };
-        /** ClassroomPostView */
-        ClassroomPostView: {
+        /** ClassroomPost */
+        ClassroomPost: {
             /** Id */
             id: string;
             type: components["schemas"]["PostType"];
@@ -1060,11 +1076,6 @@ export interface components {
              * @default []
              */
             attachments: components["schemas"]["NewsAttachment"][];
-            /**
-             * Is Read
-             * @description O usuário confirmou a leitura da postagem.
-             */
-            is_read: boolean;
         };
         /**
          * ClassroomProgress
@@ -1101,6 +1112,12 @@ export interface components {
             complementary_references: components["schemas"]["TeachingPlanReference"][];
         };
         ClockTime: string;
+        /** CompletedSubject */
+        CompletedSubject: {
+            status: components["schemas"]["SubjectStatus"];
+            /** Hours */
+            hours: number | null;
+        };
         /** CourseCurriculum */
         CourseCurriculum: {
             /** Sigaa Id */
@@ -1113,6 +1130,16 @@ export interface components {
             matrix: string;
             /** Shift */
             shift: ("D" | "N") | null;
+            /** Total Workload */
+            total_workload: number | null;
+            /** Required Workload */
+            required_workload: number | null;
+            /** Optional Min Workload */
+            optional_min_workload: number | null;
+            /** Complementary Min Workload */
+            complementary_min_workload: number | null;
+            /** Elective Max Workload */
+            elective_max_workload: number | null;
             /** Course Id */
             course_id: number;
             /** Entry Semester */
@@ -1201,7 +1228,7 @@ export interface components {
         /** FeedPost */
         FeedPost: {
             classroom: components["schemas"]["ParticipantClassroom"];
-            post: components["schemas"]["ClassroomPostView"];
+            post: components["schemas"]["ClassroomPost"];
         };
         /**
          * FrequencyStatus
@@ -2027,6 +2054,11 @@ export interface components {
             /** Semesters */
             semesters: components["schemas"]["StatisticsPeriod"][];
         };
+        /**
+         * SubjectStatus
+         * @enum {string}
+         */
+        SubjectStatus: "approved" | "fulfilled";
         /** TaughtDiscipline */
         TaughtDiscipline: {
             /** Semester */
@@ -2128,8 +2160,6 @@ export interface components {
             entry_semester: string | null;
             /** Curriculum Subject Codes */
             curriculum_subject_codes?: string[] | null;
-            /** Completed Subjects */
-            completed_subjects?: string[];
             /** Integralization */
             integralization: number | null;
             workload: components["schemas"]["Workload"] | null;
@@ -2955,7 +2985,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClassroomPostView"][];
+                    "application/json": components["schemas"]["ClassroomPost"][];
                 };
             };
             /** @description Credenciais ausentes ou inválidas. */
@@ -3034,7 +3064,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClassroomPostView"];
+                    "application/json": components["schemas"]["ClassroomPost"];
                 };
             };
             /** @description Credenciais ausentes ou inválidas. */
@@ -3083,118 +3113,6 @@ export interface operations {
             };
             /** @description Post ainda não disponível no cache. */
             504: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    mark_post_read_classrooms__classroom_id__posts__post_id__read_put: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
-                "Cache-Control"?: string | null;
-            };
-            path: {
-                /** @description `id` da turma no Followw ou seu `sigaa_id`. */
-                classroom_id: string;
-                /** @description ID do post na listagem da turma. */
-                post_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Credenciais ausentes ou inválidas. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Turma ou post não encontrado. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description SIGAA indisponível. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    mark_post_unread_classrooms__classroom_id__posts__post_id__read_delete: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
-                "Cache-Control"?: string | null;
-            };
-            path: {
-                /** @description `id` da turma no Followw ou seu `sigaa_id`. */
-                classroom_id: string;
-                /** @description ID do post na listagem da turma. */
-                post_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Credenciais ausentes ou inválidas. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Turma ou post não encontrado. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description SIGAA indisponível. */
-            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3969,60 +3887,6 @@ export interface operations {
             };
         };
     };
-    subject_recommendations_public_subjects_recommendations_get: {
-        parameters: {
-            query?: {
-                /** @description Somente turmas com vaga; o ranking já considera os pré-requisitos. */
-                available?: boolean;
-            };
-            header?: {
-                /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
-                "Cache-Control"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogSubject"][];
-                };
-            };
-            /** @description Sessão inválida ao buscar recomendações. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Dados insuficientes para recomendar matérias. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description SIGAA indisponível ao consultar o histórico. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Histórico em atualização. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     subject_statistics_public_subjects__code__statistics_get: {
         parameters: {
             query: {
@@ -4045,6 +3909,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SubjectStatistics"];
                 };
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O aplicativo não possui a permissão exigida. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4183,6 +4061,38 @@ export interface operations {
             };
         };
     };
+    erase_account_data_me_data_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_me_me_get: {
         parameters: {
             query?: never;
@@ -4229,6 +4139,115 @@ export interface operations {
             };
             /** @description SIGAA indisponível. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_subjects_me_subjects_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
+                "Cache-Control"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["CompletedSubject"];
+                    };
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O aplicativo não possui a permissão exigida. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_recommendations_me_subjects_recommendations_get: {
+        parameters: {
+            query?: {
+                /** @description Somente turmas com vaga; o ranking já considera os pré-requisitos. */
+                available?: boolean;
+            };
+            header?: {
+                /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
+                "Cache-Control"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogSubject"][];
+                };
+            };
+            /** @description Sessão inválida ao buscar recomendações. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dados insuficientes para recomendar matérias. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível ao consultar o histórico. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Histórico em atualização. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

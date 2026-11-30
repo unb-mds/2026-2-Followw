@@ -269,7 +269,7 @@ function createSearchPageFixture() {
                         )
                     );
                 }
-                if (url.pathname.endsWith('/public/subjects/recommendations'))
+                if (url.pathname.endsWith('/me/subjects/recommendations'))
                     return Response.json(fixture.recommended);
                 if (url.searchParams.has('kind'))
                     return Response.json(paged(fixture.electiveOffer, page));

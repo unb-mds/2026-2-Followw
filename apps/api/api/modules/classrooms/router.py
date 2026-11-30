@@ -4,7 +4,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import AfterValidator, BaseModel, Field
-from sigaa_client import ClassroomTeachingPlan, MaterialFile, PostType, StatisticsShare
+from sigaa_client import (
+    ClassroomPost,
+    ClassroomTeachingPlan,
+    MaterialFile,
+    PostType,
+    StatisticsShare,
+)
 
 from api.cache import NoStore, no_store
 from api.db.enums import LessonStatus
@@ -15,7 +21,6 @@ from api.modules.classrooms.frequency import (
     FrequencyServiceDep,
 )
 from api.modules.classrooms.lessons import ClassroomFrequencyView
-from api.modules.classrooms.post_reading import ClassroomPostView
 from api.modules.classrooms.posts import ClassroomPostsServiceDep
 from api.modules.classrooms.service import (
     ClassroomMembers,
@@ -120,7 +125,7 @@ async def get_classroom_teaching_plan(
 @router.get(
     "/{classroom_id}/posts",
     openapi_extra=oauth(Scope.POSTS),
-    response_model=list[ClassroomPostView],
+    response_model=list[ClassroomPost],
     summary="Consultar posts de uma turma",
     description="Notícias, tópicos, materiais e avaliações. Materiais se vinculam ao tópico por topic_id; texto e anexos das notícias ficam no detalhe.",
     responses={
@@ -136,7 +141,7 @@ async def get_classroom_posts(
         PostType | None,
         Query(alias="type", description="Categoria do post."),
     ] = None,
-) -> list[ClassroomPostView]:
+) -> list[ClassroomPost]:
     posts = await service.list_posts(classroom_id)
     return [post for post in posts if post_type is None or post.type == post_type]
 
@@ -144,7 +149,7 @@ async def get_classroom_posts(
 @router.get(
     "/{classroom_id}/posts/{post_id}",
     openapi_extra=oauth(Scope.POSTS),
-    response_model=ClassroomPostView,
+    response_model=ClassroomPost,
     summary="Consultar um post da turma",
     description="Notícias incluem texto em Markdown e anexos; avaliações não incluem notas individuais.",
     responses={
@@ -158,48 +163,8 @@ async def get_classroom_post(
     service: ClassroomPostsServiceDep,
     classroom_id: ClassroomId,
     post_id: PostId,
-) -> ClassroomPostView:
+) -> ClassroomPost:
     return await service.get_post(classroom_id, post_id)
-
-
-@router.put(
-    "/{classroom_id}/posts/{post_id}/read",
-    status_code=204,
-    summary="Confirmar a leitura de uma postagem",
-    description="Operação individual, idempotente e sem corpo. Consultar ou atualizar uma postagem não altera sua leitura.",
-    responses={
-        **CLASSROOM_ERRORS,
-        404: {"description": "Turma ou post não encontrado."},
-    },
-)
-async def mark_post_read(
-    service: ClassroomPostsServiceDep,
-    response: Response,
-    classroom_id: ClassroomId,
-    post_id: PostId,
-) -> None:
-    await service.mark_read(classroom_id, post_id, True)
-    no_store(response)
-
-
-@router.delete(
-    "/{classroom_id}/posts/{post_id}/read",
-    status_code=204,
-    summary="Marcar uma postagem como não lida",
-    description="Remove somente a leitura do usuário autenticado; repetir a operação não altera o resultado.",
-    responses={
-        **CLASSROOM_ERRORS,
-        404: {"description": "Turma ou post não encontrado."},
-    },
-)
-async def mark_post_unread(
-    service: ClassroomPostsServiceDep,
-    response: Response,
-    classroom_id: ClassroomId,
-    post_id: PostId,
-) -> None:
-    await service.mark_read(classroom_id, post_id, False)
-    no_store(response)
 
 
 @router.get(

@@ -5,6 +5,7 @@ import type { Middleware } from 'openapi-fetch';
 import { getCurrentSemester } from '@followw/core/calendar.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
+import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
 import { courseQueryOptions } from '@followw/core/queries/courses.ts';
 import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
 import { toApiError } from '@followw/core/queries/errors.ts';
@@ -243,6 +244,7 @@ describe('fluxograma integrado', () => {
                 grade: null
             }
         ]);
+        client.setQueryData(completedSubjectsQueryOptions.queryKey, {});
         middleware = {
             onRequest: () => Response.json({ detail: 'Indisponível' }, { status: 503 })
         };
@@ -540,6 +542,20 @@ describe('fluxograma integrado', () => {
         expect(page.queryByRole('list', { name: 'Legenda dos estados acadêmicos' })).toBeNull();
         expect(page.queryByText(/Período atual indisponível/)).toBeNull();
     });
+    test('matéria cumprida no histórico aparece como concluída sem turma', async () => {
+        width = 1200;
+        client.setQueryData(completedSubjectsQueryOptions.queryKey, {
+            A: { status: 'fulfilled', hours: 60 }
+        });
+        client.setQueryData(allClassroomsQueryOptions.queryKey, []);
+        const page = await renderPage('/cursos/42');
+        await page.findByRole('button', { name: /A, Base, Concluída/ });
+    });
+    test('falha das matérias concluídas mantém matriz e estado desconhecido', async () => {
+        client.removeQueries({ queryKey: completedSubjectsQueryOptions.queryKey });
+        const page = await renderPage();
+        await page.findByRole('button', { name: /A, Base, Histórico indisponível/ });
+    });
     describe('outro curso com aluno logado', () => {
         beforeEach(() => {
             width = 1200;
@@ -555,6 +571,38 @@ describe('fluxograma integrado', () => {
             const page = await renderPage('/cursos/99');
             await page.findByRole('button', { name: /A, Base, Em curso/ });
         });
+        test.each([390, 1200])(
+            'exibe a integralização no resumo antes do download em %i px',
+            async (screenWidth) => {
+                width = screenWidth;
+                client.setQueryData(
+                    curriculumQueryOptions(99, getCurrentSemester()!.semester).queryKey,
+                    {
+                        ...matrix,
+                        course_id: 99,
+                        total_workload: 240,
+                        required_workload: 120,
+                        optional_min_workload: 120,
+                        complementary_min_workload: 0,
+                        elective_max_workload: 60
+                    }
+                );
+                client.setQueryData(completedSubjectsQueryOptions.queryKey, {
+                    A: { status: 'approved', hours: 60 }
+                });
+                const page = await renderPage('/cursos/99');
+                await page.findByRole('button', { name: /A, Base, Concluída/ });
+                const summary = page.getByRole('region', { name: 'Informações do curso' });
+                const progress = await testing
+                    .within(summary)
+                    .findByText('Integralização estimada: 60h de 240h (25%)');
+                const download = page.getByRole('button', { name: 'Baixar fluxograma' });
+                expect(
+                    progress.compareDocumentPosition(download) &
+                        browser.Node.DOCUMENT_POSITION_FOLLOWING
+                ).toBeTruthy();
+            }
+        );
         test('não calcula atraso', async () => {
             const page = await renderPage('/cursos/99');
             await page.findByRole('button', { name: /A, Base, Em curso/ });

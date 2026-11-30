@@ -5,7 +5,6 @@ from sigaa_client import (
 from sigaa_client import UserLevel as SigaaUserLevel
 from sigaa_client import UserProfile as SigaaUserProfile
 
-from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.me.repository import UserRepository
 from api.modules.recommendations.service import _rank, _student
 
@@ -31,8 +30,8 @@ def ranked(scene, async_database):
         async with async_database() as session:
             user = await UserRepository(session).get_by_registration("251000000")
             student = await _student(session, user)
-            reference = await ClassroomRepository(session).offer_semester()
-            return await _rank(session, student, reference)
+            _, items = await _rank(session, student)
+            return items
 
     return run
 

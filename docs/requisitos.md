@@ -268,8 +268,8 @@ inscrito, histórico letivo, controle de frequência, avisos dos professores e a
 - Links externos presentes nas notícias devem abrir obrigatoriamente em nova aba
   (`target="_blank" rel="noopener noreferrer"`).
 - Notícias consultadas anteriormente devem permanecer legíveis em modo offline.
-- A API deve permitir confirmar e desfazer a leitura de cada post por usuário, pelo endpoint `PUT`
-  ou `DELETE /classrooms/{id}/posts/{post_id}/read`, e informar `is_read` na resposta.
+- As notícias já vistas devem ficar salvas no próprio dispositivo, sem sincronizar entre
+  dispositivos.
 
 #### 2.5: Agenda Diária e Calendário Acadêmico
 
@@ -373,19 +373,18 @@ analisar concorrência de vagas, pré-requisitos, quadro de professores e recome
 - **US42:** Como estudante autenticado, quero recomendações que excluam disciplinas já cursadas ou
   em andamento, inclusive equivalentes, permitindo repetição somente com reprovação confirmada.
 
-- **RF16 — Exclusão de Disciplinas Cursadas e Equivalências
-  (`GET /public/subjects/recommendations`):** O sistema deve excluir aprovações, matrículas atuais e
-  tentativas sem resultado, considerando as expressões de equivalência do catálogo.
+- **RF16 — Exclusão de Disciplinas Cursadas e Equivalências (`GET /me/subjects/recommendations`):**
+  O sistema deve excluir aprovações, matrículas atuais e tentativas sem resultado, considerando as
+  expressões de equivalência do catálogo.
 
 **Critérios de Aceitação:**
 
-- A falta de menção após a consolidação não deve ser interpretada como reprovação.
-- Vínculos trancados ou indeferidos não contam como tentativa sem resultado.
-- MI, II ou SR permitem repetir somente sem aprovação, matrícula atual ou outra tentativa incerta.
+- Só aprovações (SS/MS/MM) e componentes cumpridos no histórico contam como concluídos; a falta de
+  menção após a consolidação conta como matéria não cursada.
+- Vínculos trancados ou indeferidos não contam como tentativa.
+- Matrículas em andamento, inclusive encerradas antes da consolidação, liberam pré/correquisitos.
 - Equivalências devem respeitar grupos E/OU e sua direção, sem inferir reciprocidade ou
   transitividade.
-- Tentativas sem menção devem presumir aprovação no ranking, liberar pré/correquisitos diretos e por
-  equivalência e contar como concluídas no fluxo, sem alterar a menção armazenada.
 
 #### 3.4: Catálogo Público de Docentes da UnB
 
@@ -680,14 +679,14 @@ O desenvolvimento do Followw UnB é conduzido de forma incremental através de s
 ### Evolução posterior
 
 - Busca de cursos, docentes e estágios; visualização de fluxos e montagem de grade com exportação.
-- Simulação de IRA e MP, agenda semanal e confirmação de leitura de posts pela API.
+- Simulação de IRA e MP e agenda semanal.
 - Consulta de plano de ensino e download de materiais das turmas.
 - Edição de foto e bio no SIGAA por `PATCH /me/profile`, com normalização de JPEG/PNG de até 4 MB,
   limite de 16 milhões de pixels e cotas de edição por IP e matrícula. Omitir a bio a preserva;
   enviar uma string vazia a limpa. A remoção de foto é uma requisição separada.
 - Acesso delegado por escopos OAuth e renovação de autorizações existentes com DPoP em
-  `POST /oauth/token`; cadastro no portal de desenvolvedores, consentimento com PKCE S256
-  e revogação de acessos nas configurações.
+  `POST /oauth/token`; cadastro no portal de desenvolvedores, consentimento com PKCE S256 e
+  revogação de acessos nas configurações.
 
 O desenvolvimento atual segue rolling release. As seções R1 e R2 acima são registros históricos; o
 comportamento atual é descrito nos requisitos e nos documentos técnicos.

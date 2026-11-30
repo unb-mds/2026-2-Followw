@@ -1,6 +1,7 @@
 import { flowTarget } from '@followw/core/lib/curriculum/target.ts';
 import { titleCase } from '@followw/core/lib/profile.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
+import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
 import { courseQueryOptions } from '@followw/core/queries/courses.ts';
 import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
@@ -44,7 +45,10 @@ export const Route = createFileRoute('/_app/cursos/$id')({
                 loadQuery(queryClient, curriculumQueryOptions(courseId, entrySemester)).catch(noop),
             loggedIn &&
                 entrySemester &&
-                loadQuery(queryClient, allClassroomsQueryOptions).catch(noop)
+                loadQuery(queryClient, allClassroomsQueryOptions).catch(noop),
+            loggedIn &&
+                entrySemester &&
+                loadQuery(queryClient, completedSubjectsQueryOptions).catch(noop)
         ]);
         return { courseName: course?.name };
     },
@@ -82,7 +86,6 @@ function FlowContent({
     course,
     entrySemester,
     currentPeriod,
-    completedSubjects,
     subject,
     desktop,
     isPending,
@@ -94,7 +97,6 @@ function FlowContent({
     course: UserProfile['course'] | undefined;
     entrySemester?: string | null;
     currentPeriod: number | null;
-    completedSubjects?: string[];
     subject?: string | null;
     desktop: boolean | null;
     isPending: boolean;
@@ -125,7 +127,6 @@ function FlowContent({
             courseId={course.id}
             courseName={course.name}
             entrySemester={entrySemester}
-            completedSubjects={completedSubjects}
             currentPeriod={currentPeriod}
             selected={subject ?? undefined}
             ownCourse={ownCourse}
@@ -150,7 +151,13 @@ function FlowPage() {
         <div ref={ref} className="flex min-h-0 flex-1 flex-col">
             <div className="shrink-0 px-4 pb-5 lg:px-6">
                 <FlowHeader />
-                {course && <CourseSummary course={course} entrySemester={entrySemester} />}
+                {course && (
+                    <CourseSummary
+                        course={course}
+                        entrySemester={entrySemester}
+                        estimate={loggedIn && !ownCourse}
+                    />
+                )}
             </div>
             <FlowContent
                 ownCourse={ownCourse}
@@ -158,7 +165,6 @@ function FlowPage() {
                 course={course}
                 entrySemester={entrySemester}
                 currentPeriod={currentPeriod}
-                completedSubjects={user?.completed_subjects}
                 subject={subject}
                 desktop={desktop}
                 isPending={listed.isPending}

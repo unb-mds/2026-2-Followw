@@ -15,8 +15,7 @@ const post: ClassroomPost = {
     id: 'topic:abc',
     type: 'topic',
     title: 'Aula',
-    attachments: [],
-    is_read: false
+    attachments: []
 };
 
 describe('postagens da turma', () => {

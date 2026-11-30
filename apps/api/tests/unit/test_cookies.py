@@ -29,6 +29,7 @@ from api.crypto import derive_key
 SENHA = "S3nh@-Muito-Secreta"
 CREDENCIAIS = Credentials(registration="251000000", password=SecretStr(SENHA))
 SEGREDOS = (SENHA, "251000000", "app14~TOKEN1")
+INICIO = datetime(2026, 11, 28, 12, 30, 15, 123456, tzinfo=UTC)
 
 
 def _request(**cookies: str) -> Request:
@@ -101,17 +102,18 @@ def test_access_cookie_sem_login_e_descartado():
 
 def test_refresh_cookie_devolve_as_credenciais(ler_cookies):
     response = Response()
-    set_refresh_cookie(response, CREDENCIAIS, "sessao")
+    set_refresh_cookie(response, CREDENCIAIS, "sessao", INICIO)
 
     lidas = read_refresh_cookie(_request(**_cookies(response, ler_cookies)))
 
     assert lidas is not None
     assert lidas.credentials == CREDENCIAIS
     assert lidas.session_id == "sessao"
+    assert lidas.started_at == INICIO
     assert lidas.credentials.password.get_secret_value() == SENHA
 
 
-def test_refresh_cookie_antigo_sem_session_id_continua_valido():
+def test_refresh_cookie_antigo_continua_valido():
     token = encrypt_cookie(REFRESH_COOKIE_NAME, _refresh_claims())
 
     lida = read_refresh_cookie(_request(**{REFRESH_COOKIE_NAME: token}))
@@ -119,12 +121,13 @@ def test_refresh_cookie_antigo_sem_session_id_continua_valido():
     assert lida is not None
     assert lida.credentials == CREDENCIAIS
     assert lida.session_id
+    assert lida.started_at == datetime.min.replace(tzinfo=UTC)
 
 
 def test_cookies_sao_jwe_compacto_com_aes_gcm(ler_cookies):
     response = Response()
     set_access_cookie(response, "app14~TOKEN1", CREDENCIAIS.registration)
-    set_refresh_cookie(response, CREDENCIAIS, "sessao")
+    set_refresh_cookie(response, CREDENCIAIS, "sessao", INICIO)
 
     for token in _cookies(response, ler_cookies).values():
         partes = token.split(".")
@@ -143,7 +146,7 @@ def test_cookies_sao_jwe_compacto_com_aes_gcm(ler_cookies):
 def test_nenhum_segredo_fica_legivel_no_cookie(ler_cookies):
     response = Response()
     set_access_cookie(response, "app14~TOKEN1", CREDENCIAIS.registration)
-    set_refresh_cookie(response, CREDENCIAIS, "sessao")
+    set_refresh_cookie(response, CREDENCIAIS, "sessao", INICIO)
 
     for token in _cookies(response, ler_cookies).values():
         visivel = _visivel(token)
@@ -163,7 +166,7 @@ def test_mesmo_payload_gera_cookies_diferentes():
 def test_cookie_carrega_exp_do_lado_de_dentro(ler_cookies):
     response = Response()
     set_access_cookie(response, "app14~TOKEN1", CREDENCIAIS.registration)
-    set_refresh_cookie(response, CREDENCIAIS, "sessao")
+    set_refresh_cookie(response, CREDENCIAIS, "sessao", INICIO)
 
     jar = _cookies(response, ler_cookies)
     exp = {nome: decrypt_cookie(nome, token)["exp"] for nome, token in jar.items()}

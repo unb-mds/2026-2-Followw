@@ -74,14 +74,14 @@ def test_oferta_e_em_andamento_contam_como_concluidas(scene):
 
 
 @pytest.mark.parametrize("closed", [False, True])
-def test_encerrada_sem_mencao_libera_seguinte_mesmo_apos_consolidacao(
+def test_encerrada_sem_mencao_so_libera_seguinte_antes_da_consolidacao(
     scene, monkeypatch, closed
 ):
     monkeypatch.setattr(academic_calendar, "grades_closed", lambda semester: closed)
     scene.subject("A")
     scene.subject("B", prerequisites=[["A"]])
     scene.history("A")
-    assert codes(scene.get()) == ["B"]
+    assert codes(scene.get()) == (["A"] if closed else ["B"])
 
 
 def test_so_vinculos_proprios_de_aluno_e_isolamento_entre_usuarios(scene):
@@ -110,20 +110,18 @@ def test_requisitos_e_ou_com_em_andamento_e_equivalencia(scene):
 
 
 @pytest.mark.parametrize("grade", [Grade.MI, Grade.II, Grade.SR])
-def test_so_recomenda_repeticao_com_reprovacao_confirmada(scene, grade):
+def test_reprovacao_ou_sem_mencao_consolidada_permitem_repetir(scene, grade):
     scene.subject("FAILED")
     scene.subject("UNKNOWN")
     scene.history("FAILED", grade=grade)
     scene.history("UNKNOWN", term="2020.1")
-    assert codes(scene.get()) == ["FAILED"]
+    assert codes(scene.get()) == ["FAILED", "UNKNOWN"]
 
 
-def test_reprovacao_antiga_nao_libera_materia_em_curso_ou_sem_resultado(scene):
-    for code in ("CURRENT", "UNKNOWN"):
-        scene.subject(code)
-        scene.history(code, grade=Grade.MI, term="2025.1")
+def test_reprovacao_antiga_nao_libera_materia_em_curso(scene):
+    scene.subject("CURRENT")
+    scene.history("CURRENT", grade=Grade.MI, term="2025.1")
     scene.history("CURRENT", enrolled=True, term="2026.2")
-    scene.history("UNKNOWN", term="2026.1")
     assert scene.get() == []
 
 
@@ -144,7 +142,7 @@ def test_grupo_de_equivalencia_vazio_nao_conclui_a_materia(scene):
     assert set(codes(scene.get())) == {"A", "B"}
 
 
-def test_equivalencia_sem_resultado_exclui_repeticao_e_libera_requisito(
+def test_equivalencia_sem_mencao_consolidada_nao_conclui_nem_libera_requisito(
     scene, monkeypatch
 ):
     monkeypatch.setattr(academic_calendar, "grades_closed", lambda semester: True)
@@ -152,24 +150,18 @@ def test_equivalencia_sem_resultado_exclui_repeticao_e_libera_requisito(
     scene.subject("B", equivalences=[["A"]])
     scene.subject("C", prerequisites=[["B"]])
     scene.subject("D", corequisites=[["B"]])
-    assert codes(scene.get()) == ["C", "D"]
+    assert codes(scene.get()) == ["B", "D"]
 
 
-def test_sem_mencao_respeita_grupos_e_ou_dos_requisitos(scene, monkeypatch):
-    monkeypatch.setattr(academic_calendar, "grades_closed", lambda semester: True)
-    scene.history("A", term="2020.1")
-    scene.subject("B", prerequisites=[["A", "MISSING"]])
-    scene.subject("C", prerequisites=[["MISSING"], ["A"]])
-    assert codes(scene.get()) == ["C"]
-
-
-async def test_sem_mencao_conta_como_concluida_no_fluxo(scene, ranked, monkeypatch):
+async def test_sem_mencao_consolidada_nao_conta_como_concluida_no_fluxo(
+    scene, ranked, monkeypatch
+):
     monkeypatch.setattr(academic_calendar, "grades_closed", lambda semester: True)
     scene.subject("A", kind="required", period=1)
     scene.subject("B", kind="required", period=2, prerequisites=[["A"]])
     scene.history("A", term="2020.1")
-    assert codes(scene.get()) == ["B"]
-    assert points(await ranked(), "B")["target_period"] == 25
+    assert codes(scene.get()) == ["A"]
+    assert points(await ranked(), "A")["target_period"] == 25
 
 
 def test_equivalencia_de_materia_em_curso_exclui_repeticao(scene):

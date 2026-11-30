@@ -80,8 +80,7 @@ test('intercala avaliações das turmas matriculadas com o calendário e limita 
         classroom_sigaa_id: 101,
         starts_on: today,
         title: 'Prova final',
-        attachments: [],
-        is_read: false
+        attachments: []
     };
     const feed = (posts: Partial<FeedPost['post']>[]) => ({
         items: posts.map((post): FeedPost => ({ classroom, post: { ...assessment, ...post } })),

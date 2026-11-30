@@ -129,18 +129,24 @@ describe('rota de curso (/cursos/$id)', () => {
         });
         expect(keys).toEqual([['get', '/me']]);
     });
-    test('falha do histórico não bloqueia o carregamento da matriz', async () => {
-        const keys: unknown[] = [];
+    test('falha das turmas ou das concluídas não bloqueia o carregamento da matriz', async () => {
+        const paths: unknown[] = [];
         await runLoader(Route, {
             params: { id: 42 },
             context: {
                 queryClient: fakeQueryClient((key) => {
-                    keys.push(key);
-                    if (key[1] === '/classrooms') throw new Error('Sem conexão');
+                    paths.push(key[1]);
+                    if (key[1] === '/classrooms' || key[1] === '/me/subjects')
+                        throw new Error('Sem conexão');
                     return key[1] === '/me' ? { course: { id: 42 }, entry_semester: '2024.2' } : [];
                 })
             }
         });
-        expect(keys).toHaveLength(3);
+        expect(paths).toEqual([
+            '/me',
+            '/public/courses/{course_id}/curriculum',
+            '/classrooms',
+            '/me/subjects'
+        ]);
     });
 });

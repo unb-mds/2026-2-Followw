@@ -1,3 +1,4 @@
+import type { CompletedSubject, CompletedSubjects } from '../../src/queries/completed-subjects.ts';
 import type { CourseCurriculum, CurriculumSubject } from '../../src/queries/curriculum.ts';
 
 type Codes = string[][] | null;
@@ -11,10 +12,20 @@ const REQUIREMENTS = [
 ] as const;
 export type RawSubject = Omit<CurriculumSubject, (typeof REQUIREMENTS)[number]> &
     Partial<Record<(typeof REQUIREMENTS)[number], Codes>>;
-export interface RawCurriculum extends Omit<
-    CourseCurriculum,
-    'periods' | 'complementary' | 'degree' | 'modality'
-> {
+const WORKLOADS = [
+    'total_workload',
+    'required_workload',
+    'optional_min_workload',
+    'complementary_min_workload',
+    'elective_max_workload'
+] as const;
+export interface RawCurriculum
+    extends
+        Omit<
+            CourseCurriculum,
+            'periods' | 'complementary' | 'degree' | 'modality' | (typeof WORKLOADS)[number]
+        >,
+        Partial<Pick<CourseCurriculum, (typeof WORKLOADS)[number]>> {
     periods: { period: number; subjects: RawSubject[] }[];
     complementary?: RawSubject[];
     degree?: string | null;
@@ -53,6 +64,11 @@ export function curriculum(
     return {
         degree: null,
         modality: null,
+        total_workload: null,
+        required_workload: null,
+        optional_min_workload: null,
+        complementary_min_workload: null,
+        elective_max_workload: null,
         ...rest,
         periods: periods.map(({ period, subjects }) => ({
             period,
@@ -60,4 +76,17 @@ export function curriculum(
         })),
         complementary: complementary.map(subject)
     };
+}
+
+/** Matérias concluídas como o `/me/subjects` devolve: código -> status e carga. */
+export function completed(
+    status: CompletedSubject['status'],
+    ...codes: (string | [string, number | null])[]
+): CompletedSubjects {
+    return Object.fromEntries(
+        codes.map((item) => {
+            const [code, hours] = typeof item === 'string' ? [item, 60] : item;
+            return [code, { status, hours }];
+        })
+    );
 }

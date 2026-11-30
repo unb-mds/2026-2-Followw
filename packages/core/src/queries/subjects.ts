@@ -4,7 +4,6 @@ import type { components, operations } from './schema.gen.ts';
 
 import { scheduleConflictFinder } from '../lib/planned-schedule.ts';
 import { api } from './api.ts';
-import { finalGrade } from './classrooms.ts';
 
 export type CatalogSubject = components['schemas']['CatalogSubject'];
 export type SubjectPage = components['schemas']['SubjectPage'];
@@ -42,7 +41,6 @@ export function displayedRequirements(subject: RequirementFields) {
 
 export const SEARCH_MIN_LENGTH = 3;
 export const SEARCH_MAX_LENGTH = 32;
-const APPROVED = new Set(['SS', 'MS', 'MM']);
 
 /** Texto válido da busca; fora dos limites mantém o anterior. */
 export function searchText(q: string, previous: string | null = null): string | null {
@@ -53,16 +51,6 @@ export function searchText(q: string, previous: string | null = null): string | 
 
 export const subjectsQueryOptions = (query: SubjectsQuery) =>
     api.queryOptions('get', '/public/subjects', { params: { query } });
-
-/** Aprovadas nas turmas mais as cumpridas (CUMP) no histórico do perfil. */
-export function approvedCodes(
-    history: Classroom[],
-    completed: readonly string[] | undefined
-): Set<string> {
-    const approved = new Set(completed);
-    for (const c of history) if (APPROVED.has(finalGrade(c) ?? '')) approved.add(c.subject.code);
-    return approved;
-}
 
 export function takenCodes(history: Classroom[], approved: Set<string>): Set<string> {
     const taken = new Set(approved);

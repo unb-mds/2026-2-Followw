@@ -1,44 +1,43 @@
-from typing import NamedTuple
+from typing import Annotated, NamedTuple
 from uuid import UUID
 
-from fastapi import HTTPException
+from fastapi import Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api import academic_calendar
 from api.cache import Freshness
-from api.db.enums import ClassroomStatus, UserLevel
-from api.db.models import OwnLink, User
+from api.db.enums import UserLevel
+from api.db.models import User
 from api.modules.classrooms.repository import ClassroomRepository
-from api.modules.classrooms.service import (
-    ClassroomService,
-    grades_freshness,
-    sync_grades,
-)
 from api.modules.me.profile import profile_freshness, sync_profile
 from api.modules.me.repository import UserRepository
-from api.modules.me.transcript import TranscriptRepository
+from api.modules.me.subjects import completed_subjects
+from api.modules.me.subjects_repository import SubjectsRepository
+from api.modules.public_subjects.repository import (
+    SubjectCatalogRepository,
+    SubjectCriteria,
+)
+from api.modules.public_subjects.service import (
+    CatalogSubject,
+    SubjectRecommendation,
+    catalog_subjects,
+)
 from api.modules.recommendations.ranking import (
     Component,
     Recommendation,
     rank,
 )
 from api.modules.recommendations.repository import (
-    WITHOUT_ATTEMPT,
     RecommendationRepository,
+    in_progress,
 )
 from api.schemas import normalize
-from api.sync import Cached, Sync
+from api.sync import Cached, SyncDep
 
 
 class Ranking(NamedTuple):
     semester: str | None
     items: list[Recommendation]
     curriculum: dict[str, Component]
-
-
-def past_grades_freshness() -> Freshness:
-    # Sem turma atual não há menção nova a esperar.
-    return Freshness.FROZEN
 
 
 class Student(NamedTuple):
@@ -48,10 +47,16 @@ class Student(NamedTuple):
 
 
 class RecommendationService:
-    def __init__(self, sync: Sync) -> None:
+    def __init__(self, sync: SyncDep) -> None:
         self._sync = sync
 
-    async def recommend(self) -> Ranking:
+    async def recommend(self, *, available: bool = False) -> list[CatalogSubject]:
+        ranking = await self._ranking()
+        return await self._sync.db.read(
+            lambda session: _recommended(session, ranking, available)
+        )
+
+    async def _ranking(self) -> Ranking:
         """As matérias da oferta mais recente, ordenadas para o próximo semestre do aluno."""
         registration = self._sync.registration
 
@@ -79,36 +84,14 @@ class RecommendationService:
             )
         if student is None:
             raise HTTPException(422, "Matriz curricular do aluno não identificada.")
-        await ClassroomService(self._sync).list_links("all")
-        reference, links = await self._sync.db.read(
-            lambda session: _history(session, student.user_id)
-        )
-        if links:
-
-            async def load(session: AsyncSession) -> Cached[bool] | None:
-                current = await ClassroomRepository(session).list_student_links(
-                    student.user_id, reference
-                )
-                user = await session.get(User, student.user_id)
-                if not current:
-                    if user is None or user.classrooms_synced_at is None:
-                        return None
-                    return Cached(
-                        True, user.classrooms_synced_at, past_grades_freshness()
-                    )
-                if user is None or user.grades_synced_at is None:
-                    return None
-                return Cached(
-                    True,
-                    user.grades_synced_at,
-                    grades_freshness(user.grades_synced_at),
-                )
-
-            await self._sync.resolve(sync_grades, None, load)
-        items = await self._sync.db.read(
-            lambda session: _rank(session, student, reference)
+        await completed_subjects(self._sync, student.user_id)
+        reference, items = await self._sync.db.read(
+            lambda session: _rank(session, student)
         )
         return Ranking(reference, items, student.curriculum)
+
+
+RecommendationServiceDep = Annotated[RecommendationService, Depends()]
 
 
 async def _student(session: AsyncSession, user: User) -> Student | None:
@@ -122,29 +105,11 @@ async def _student(session: AsyncSession, user: User) -> Student | None:
     )
 
 
-async def _history(
-    session: AsyncSession, user_id: UUID
-) -> tuple[str | None, list[OwnLink]]:
-    """O semestre da oferta e os vínculos de aluno até ele."""
-    repository = ClassroomRepository(session)
-    reference = await repository.offer_semester()
-    return reference, await repository.list_student_links(user_id, reference)
-
-
-def _in_progress(link: OwnLink) -> bool:
-    """Cursando, ou encerrada com a menção ainda por consolidar."""
-    row = link.row
-    return row.status == ClassroomStatus.CURSANDO or (
-        row.status == ClassroomStatus.CONCLUIDO
-        and row.grade is None
-        and not academic_calendar.grades_closed(row.classroom.semester)
-    )
-
-
 async def _rank(
-    session: AsyncSession, student: Student, reference: str | None
-) -> list[Recommendation]:
+    session: AsyncSession, student: Student
+) -> tuple[str | None, list[Recommendation]]:
     classrooms = ClassroomRepository(session)
+    reference = await classrooms.offer_semester()
     links = await classrooms.list_student_links(student.user_id, reference)
     user = await session.get(User, student.user_id)
     if links and (user is None or user.grades_synced_at is None):
@@ -153,17 +118,12 @@ async def _rank(
         )
     curriculum = student.curriculum
     if not curriculum:
-        return []
-    completed = {
-        normalize(link.row.classroom.subject_code)
-        for link in links
-        if link.row.grade and link.row.grade.approved
-    }
-    completed |= await TranscriptRepository(session).completed(student.user_id)
+        return reference, []
+    completed = set(await SubjectsRepository(session).completed(student.user_id, links))
     enrolled = {
         normalize(link.row.classroom.subject_code)
         for link in links
-        if _in_progress(link)
+        if in_progress(link)
     }
     # Fora da matriz é módulo livre: só os componentes dela importam.
     offered = curriculum.keys() & {
@@ -179,16 +139,43 @@ async def _rank(
         for code in group
     }
     catalog.update(await subjects.catalog(requirements - catalog.keys()))
-    return rank(
+    return reference, rank(
         catalog=catalog,
         offered=offered & catalog.keys(),
         curriculum=curriculum,
         completed=completed,
         enrolled=enrolled - completed,
-        unresolved={
-            normalize(link.row.classroom.subject_code)
-            for link in links
-            if link.row.grade is None and link.row.status not in WITHOUT_ATTEMPT
-        },
         unit_id=student.unit_id,
     )
+
+
+async def _recommended(
+    session: AsyncSession, ranking: Ranking, available: bool
+) -> list[CatalogSubject]:
+    """As recomendadas; o ranking já cuida dos requisitos, `available` só tira as cheias."""
+    if not ranking.items:
+        return []
+    repository = SubjectCatalogRepository(session)
+    order = {item.code: index for index, item in enumerate(ranking.items)}
+    semester = ranking.semester or await repository.latest_semester()
+    subjects = await repository.list_subjects(
+        SubjectCriteria(
+            semester=semester,
+            codes=set(order),
+            offered=True,
+            available=available,
+        )
+    )
+    subjects.sort(key=lambda subject: order[normalize(subject.code)])
+    return [
+        subject.model_copy(
+            update={
+                "recommendation": SubjectRecommendation.model_validate(
+                    ranking.items[order[normalize(subject.code)]], from_attributes=True
+                )
+            }
+        )
+        for subject in await catalog_subjects(
+            session, ranking.curriculum, subjects, semester
+        )
+    ]

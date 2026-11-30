@@ -6,7 +6,8 @@ import {
     Outlet,
     Scripts,
     createRootRouteWithContext,
-    isNotFound
+    isNotFound,
+    useRouterState
 } from '@tanstack/react-router';
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router';
 import { useEffect } from 'react';
@@ -19,7 +20,7 @@ import { useOfflineSupport } from '#/integrations/offline/use-offline-support';
 import PostHogProvider from '#/integrations/posthog/provider';
 import { reloadOnPreloadError } from '#/lib/chunk-reload';
 import { themeScript } from '#/lib/theme';
-import { useSessionRefresh } from '#/queries/auth';
+import { useSessionEndedElsewhere, useSessionRefresh } from '#/queries/auth';
 import { seedAnonymousProfile } from '#/queries/me';
 import appCss from '#/styles.css?url';
 
@@ -60,10 +61,14 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 });
 
 function RootComponent() {
-    useSessionRefresh();
+    const syncEnabled = useRouterState({
+        select: (state) => state.location.pathname.replace(/\/+$/, '') !== '/excluir-conta'
+    });
+    useSessionRefresh(syncEnabled);
+    useSessionEndedElsewhere();
     useEffect(() => reloadOnPreloadError(), []);
     useEffect(() => initializeInstallSupport(), []);
-    const restoring = useOfflineSupport();
+    const restoring = useOfflineSupport(syncEnabled);
 
     return (
         <IsRestoringProvider value={restoring}>

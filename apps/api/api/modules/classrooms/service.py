@@ -223,21 +223,10 @@ class ClassroomService:
 
     async def list_links(self, semester: str | None = None) -> list[OwnLink]:
         """Os vínculos da lista de turmas, na ordem em que ela é exibida."""
-
-        async def load(session: AsyncSession) -> Cached[list[OwnLink]] | None:
-            user = await _user(self._sync.registration, session)
-            if user is None or user.classrooms_synced_at is None:
-                return None
-            return Cached(
-                await ClassroomRepository(session).list_by_user_id(user.id),
-                user.classrooms_synced_at,
-                classrooms_freshness(user.classrooms_synced_at),
-            )
-
         history_allowed = self._sync.access.allows(Scope.HISTORY)
         if semester == "all" and not history_allowed:
             raise insufficient_scope()
-        links = await self._sync.resolve(sync_classrooms, None, load)
+        links = await self.sync_links()
         if semester is not None and not history_allowed:
             current_semesters = {
                 link.row.classroom.semester for link in links if link.row.current
@@ -253,10 +242,24 @@ class ClassroomService:
                 link.row.classroom.number,
             )
         )
-
         return sorted(
             selected, key=lambda link: link.row.classroom.semester, reverse=True
         )
+
+    async def sync_links(self) -> list[OwnLink]:
+        """Todos os vínculos, sem checar escopo: quem chama decide o que expõe."""
+
+        async def load(session: AsyncSession) -> Cached[list[OwnLink]] | None:
+            user = await _user(self._sync.registration, session)
+            if user is None or user.classrooms_synced_at is None:
+                return None
+            return Cached(
+                await ClassroomRepository(session).list_by_user_id(user.id),
+                user.classrooms_synced_at,
+                classrooms_freshness(user.classrooms_synced_at),
+            )
+
+        return await self._sync.resolve(sync_classrooms, None, load)
 
     async def list_members(self, classroom_id: str) -> ClassroomMembers:
         link = await self.get_link(classroom_id)
