@@ -64,6 +64,12 @@
         ]
       },
       {
+        "tab": "OAuth",
+        "pages": [
+          "oauth"
+        ]
+      },
+      {
         "tab": "Referência da API",
         "openapi": "mintlify/openapi.json"
       }
