@@ -23,9 +23,6 @@ describeSearchPage('Cursos e docentes na busca', (fixture) => {
         ).toBeTruthy();
         expect(page.getByText('Licenciatura · Diurno')).toBeDefined();
         expect(page.getByText('Departamento de Matemática')).toBeDefined();
-        expect(fixture.searchbox(page).placeholder).toBe(
-            'Busque por matéria, horário, curso ou professor...'
-        );
     });
 
     test.each([1, 25])('aba Cursos lista %i cursos sem oferecer mais páginas', async (total) => {

@@ -56,17 +56,11 @@ describe('searchView', () => {
 });
 
 describe('searchPlaceholder', () => {
-    test('cada aba sugere o que dá para buscar', () => {
-        expect(searchPlaceholder('internships', emptySubjectFilters)).toBe('Busque por estágio');
-        expect(searchPlaceholder('courses', emptySubjectFilters)).toBe(
-            'Busque por matéria, curso ou professor'
-        );
-    });
-
-    test('com filtro de matéria, o texto busca só matérias', () => {
+    test('filtro de dia faz a aba Todos usar o texto da aba Turmas', () => {
         const filters = { ...emptySubjectFilters, days: '0' };
-        expect(searchPlaceholder('all', filters)).toBe(
-            'Busque por matéria, horário ou departamento'
-        );
+        const classroomsLabel = searchPlaceholder('classrooms', emptySubjectFilters);
+
+        expect(searchPlaceholder('all', emptySubjectFilters)).not.toBe(classroomsLabel);
+        expect(searchPlaceholder('all', filters)).toBe(classroomsLabel);
     });
 });

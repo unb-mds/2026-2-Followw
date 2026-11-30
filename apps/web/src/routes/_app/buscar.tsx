@@ -128,8 +128,9 @@ function BuscarPage() {
             >
                 {!view && (
                     <p className="py-8 text-center text-sm text-muted-foreground">
-                        Busque por matéria, departamento ou código de horário do SIGAA, como 24M34.
-                        Para selecionar horários, abra o filtro de matérias.
+                        Busque turmas por matéria, departamento ou código de horário do SIGAA, como
+                        24M34. Para escolher os dias da semana ou a hora de início, abra os filtros
+                        de matérias.
                     </p>
                 )}
                 {subjects && !user && text && view?.kind !== 'curriculum-login' && (
