@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 from contextlib import suppress
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import uuid4
 
@@ -33,11 +34,13 @@ class SigaaConnection:
         *,
         response: Response | None = None,
         session_id: str | None = None,
+        started_at: datetime | None = None,
         access: AccessPolicy = FULL_ACCESS,
     ) -> None:
         self.credentials = credentials
         # Uma conexão sem sessão anterior abre uma nova sessão web.
         self.session_id = session_id or str(uuid4())
+        self.started_at = started_at or datetime.now(UTC)
         self.access = access
         self._session_token = session_token
         self._response = response
@@ -85,7 +88,9 @@ class SigaaConnection:
         self._session_token = token
         # Se a chamada ao SIGAA falhar, o handler do erro descarta estes cookies.
         if self._response is not None:
-            set_refresh_cookie(self._response, self.credentials, self.session_id)
+            set_refresh_cookie(
+                self._response, self.credentials, self.session_id, self.started_at
+            )
             set_access_cookie(self._response, token, self.registration)
 
 
@@ -98,6 +103,7 @@ def _cookie_connection(request: Request, response: Response) -> SigaaConnection 
         read_access_cookie(request, session.credentials.registration),
         response=response,
         session_id=session.session_id,
+        started_at=session.started_at,
     )
 
 

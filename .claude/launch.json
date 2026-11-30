@@ -6,6 +6,12 @@
             "runtimeExecutable": "bun",
             "runtimeArgs": ["--cwd", "apps/web", "dev"],
             "port": 3000
+        },
+        {
+            "name": "api",
+            "runtimeExecutable": "bun",
+            "runtimeArgs": ["run", "dev:api"],
+            "port": 8000
         }
     ]
 }

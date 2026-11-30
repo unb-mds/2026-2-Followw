@@ -3,8 +3,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, SecretStr
 
-from api.cookies import WebSession, read_refresh_cookie
+from api.cookies import WebSession
 from api.db.main import DatabaseDep
+from api.modules.auth.session import web_session
 from api.modules.oauth.authorization import Consent, decide_consent, prepare_consent
 from api.modules.oauth.clients import MAX_URI_LENGTH
 from api.modules.oauth.protocol import (
@@ -19,14 +20,16 @@ from api.modules.oauth.tokens import MAX_TOKEN_LENGTH
 router = APIRouter(route_class=ProtocolRoute)
 
 
-async def web_session(request: Request) -> WebSession:
-    session = read_refresh_cookie(request)
-    if session is None or "authorization" in request.headers:
-        raise HTTPException(401, "Sessão web necessária.", headers=PRIVATE_HEADERS)
-    return session
+async def _consent_session(request: Request) -> WebSession:
+    try:
+        return await web_session(request)
+    except HTTPException:
+        raise HTTPException(
+            401, "Sessão web necessária.", headers=PRIVATE_HEADERS
+        ) from None
 
 
-WebSessionDep = Annotated[WebSession, Depends(web_session)]
+ConsentSessionDep = Annotated[WebSession, Depends(_consent_session)]
 
 
 class AuthorizationRequest(BaseModel):
@@ -74,7 +77,7 @@ class AuthorizationRedirect(BaseModel):
 )
 async def get_authorization(
     params: Annotated[AuthorizationRequest, Query()],
-    session: WebSessionDep,
+    session: ConsentSessionDep,
     db: DatabaseDep,
 ) -> AuthorizationDetails:
     try:
@@ -111,7 +114,7 @@ async def get_authorization(
 )
 async def post_authorization(
     body: AuthorizationDecision,
-    session: WebSessionDep,
+    session: ConsentSessionDep,
     db: DatabaseDep,
 ) -> AuthorizationRedirect:
     redirect_uri = await decide_consent(

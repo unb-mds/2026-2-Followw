@@ -25,10 +25,42 @@ function clearUserData(queryClient: QueryClient) {
     return cleared;
 }
 
-export function clearSession(queryClient: QueryClient) {
+// um canal só por aba: ele não recebe as próprias mensagens
+let sessionChannel: BroadcastChannel | undefined;
+
+function getSessionChannel() {
+    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return undefined;
+    sessionChannel ??= new BroadcastChannel('followw:session');
+    return sessionChannel;
+}
+
+/** Por padrão avisa as outras abas só se havia sessão: os 401 seguintes não ecoam entre elas. */
+export function clearSession(
+    queryClient: QueryClient,
+    { notifyTabs }: { notifyTabs?: boolean } = {}
+) {
+    const notify = notifyTabs ?? Boolean(queryClient.getQueryData(meQueryOptions.queryKey));
     const cleared = clearUserData(queryClient);
     queryClient.setQueryData(meQueryOptions.queryKey, null);
+    // senão outra aba aberta regrava o cache offline da conta que saiu
+    if (notify) getSessionChannel()?.postMessage('ended');
     return cleared;
+}
+
+/** Encerra a sessão nesta aba quando outra sai ou exclui os dados. */
+export function useSessionEndedElsewhere() {
+    const queryClient = useQueryClient();
+    const posthog = usePostHog();
+    useEffect(() => {
+        const channel = getSessionChannel();
+        if (!channel) return undefined;
+        const end = () => {
+            posthog.reset();
+            void clearSession(queryClient, { notifyTabs: false });
+        };
+        channel.addEventListener('message', end);
+        return () => channel.removeEventListener('message', end);
+    }, [queryClient, posthog]);
 }
 
 /** O login deu certo, mas o /me seguinte não levou os cookies que ele gravou. */
@@ -65,30 +97,39 @@ export function useLogin() {
     });
 }
 
-export function useLogout(onLoggedOut?: () => void) {
+/** Saída pedida pela pessoa. `onEnded` roda antes de o cache sumir: a tela seguinte não aparece sem conta. */
+function useSessionEnd(onEnded?: () => void) {
     const queryClient = useQueryClient();
     const posthog = usePostHog();
-    return api.useMutation('delete', '/auth/sigaa', {
+    return {
         onMutate: async () => {
             sessionRefresh?.abort();
             await queryClient.cancelQueries();
         },
         onSuccess: () => {
-            const cleared = clearSession(queryClient);
+            onEnded?.();
             posthog.reset();
-            onLoggedOut?.();
-            return cleared;
+            return clearSession(queryClient);
         }
-    });
+    };
 }
 
-export function useSessionRefresh() {
+export function useLogout(onLoggedOut?: () => void) {
+    return api.useMutation('delete', '/auth/sigaa', useSessionEnd(onLoggedOut));
+}
+
+/** Exclui os dados da conta; a API também encerra a sessão. */
+export function useDeleteAccountData(onDeleted: () => void) {
+    return api.useMutation('delete', '/me/data', useSessionEnd(onDeleted));
+}
+
+export function useSessionRefresh(enabled = true) {
     const queryClient = useQueryClient();
-    const { data: user } = useQuery(meQueryOptions);
+    const { data: user } = useQuery({ ...meQueryOptions, enabled });
     const online = useOnline();
 
     useEffect(() => {
-        if (!user || !online || refreshedRegistration === user.registration) return;
+        if (!enabled || !user || !online || refreshedRegistration === user.registration) return;
         refreshedRegistration = user.registration;
         const controller = new AbortController();
         sessionRefresh = controller;
@@ -101,5 +142,5 @@ export function useSessionRefresh() {
             .finally(() => {
                 if (sessionRefresh === controller) sessionRefresh = undefined;
             });
-    }, [user, online, queryClient]);
+    }, [enabled, user, online, queryClient]);
 }

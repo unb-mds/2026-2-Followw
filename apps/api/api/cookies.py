@@ -5,7 +5,7 @@ from fastapi import Request, Response
 from joserfc import jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import OctKey
-from pydantic import BaseModel, ValidationError
+from pydantic import AwareDatetime, BaseModel, ValidationError
 from sigaa_client import Credentials
 
 from api.core.config import settings
@@ -37,13 +37,22 @@ def read_access_cookie(request: Request, registration: str) -> str | None:
     return payload.get("session_token")
 
 
+# Cookies emitidos antes do início da sessão ficam com a menor data.
+_UNKNOWN_START = datetime.min.replace(tzinfo=UTC)
+
+
 class WebSession(BaseModel):
     credentials: Credentials
     session_id: str
+    # Quando o login abriu a sessão.
+    started_at: AwareDatetime
 
 
 def set_refresh_cookie(
-    response: Response, credentials: Credentials, session_id: str
+    response: Response,
+    credentials: Credentials,
+    session_id: str,
+    started_at: datetime,
 ) -> None:
     _set_cookie(
         response,
@@ -52,6 +61,7 @@ def set_refresh_cookie(
             "registration": credentials.registration,
             "password": credentials.password.get_secret_value(),
             "session_id": session_id,
+            "started_at": started_at.isoformat(),
         },
         settings.refresh_token_expire_minutes,
     )
@@ -67,6 +77,7 @@ def read_refresh_cookie(request: Request) -> WebSession | None:
                 "credentials": payload,
                 # Cookies emitidos antes do session_id ganham um na próxima gravação.
                 "session_id": payload.get("session_id") or str(uuid4()),
+                "started_at": payload.get("started_at") or _UNKNOWN_START,
             }
         )
     except ValidationError:

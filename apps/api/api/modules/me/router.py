@@ -18,6 +18,8 @@ from api.cache import CacheControl, NoStore, no_store
 from api.db.main import DatabaseDep
 from api.downloads import attachment
 from api.errors import SIGAA_ERRORS
+from api.modules.auth.session import WebSessionDep, end_web_session
+from api.modules.me.deletion import delete_account_data
 from api.modules.me.edit import edit_profile
 from api.modules.me.internships import (
     InternshipDetail,
@@ -39,10 +41,28 @@ from api.modules.oauth.redaction import json_response
 from api.modules.oauth.scopes import Scope, oauth
 from api.modules.public_subjects.service import CatalogSubject
 from api.modules.recommendations.service import RecommendationServiceDep
-from api.rate_limit import limit_profile_edits
+from api.rate_limit import limit_profile_edits, limit_registration
 from api.sigaa import SigaaClientDep, SigaaConnection, SigaaConnectionDep
 
 router = APIRouter()
+
+
+@router.delete(
+    "/data",
+    status_code=204,
+    summary="Excluir dados pessoais do Followw",
+    description="Confere a senha no SIGAA antes de excluir e encerra a sessão.",
+    responses=SIGAA_ERRORS,
+    dependencies=[NoStore],
+)
+async def erase_account_data(
+    request: Request, response: Response, session: WebSessionDep, db: DatabaseDep
+) -> None:
+    await limit_registration(session.credentials.registration)
+    await delete_account_data(db, session.credentials)
+    await end_web_session(request, response)
+
+
 _DOCUMENT_ERRORS = {
     **SIGAA_ERRORS,
     422: {"description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."},

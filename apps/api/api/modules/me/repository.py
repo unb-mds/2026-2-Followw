@@ -32,7 +32,8 @@ class UserRepository:
             )
         )
         if for_update:
-            statement = statement.with_for_update(of=User)
+            # FOR NO KEY UPDATE: não barra as FKs que outros syncs gravam para ele.
+            statement = statement.with_for_update(of=User, key_share=True)
         return await self._session.scalar(statement)
 
     async def register(self, registration: str) -> None:

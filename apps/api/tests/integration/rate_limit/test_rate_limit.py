@@ -134,6 +134,30 @@ def test_login_limita_tentativas_por_matricula_de_qualquer_ip(
     assert "251000000" not in str([call.request.content for call in redis.calls])
 
 
+def test_exclusao_de_dados_usa_as_cotas_de_login_do_ip_e_da_matricula(
+    redis, sigaa, cookies, monkeypatch
+):
+    client = TestClient(app)
+    assert client.delete("/me/data").status_code == 401
+    assert client.delete("/me/data").status_code == 429
+    assert client.post("/auth/sigaa", json={}).status_code == 429
+
+    monkeypatch.setattr(settings, "rate_limit_login_requests", 10)
+    other_ip = TestClient(app, client=("203.0.113.9", 50000))
+    other_ip.cookies.update(
+        cookies(refresh=Credentials(registration="251000000", password="errada123"))
+    )
+    assert other_ip.delete("/me/data").status_code == 401
+    other_ip.cookies.update(
+        cookies(refresh=Credentials(registration="251000000", password="errada123"))
+    )
+    assert other_ip.delete("/me/data").status_code == 401
+    other_ip.cookies.update(
+        cookies(refresh=Credentials(registration="251000000", password="errada123"))
+    )
+    assert other_ip.delete("/me/data").status_code == 429
+
+
 def test_cors_funciona_quando_a_cota_esgota_e_preflight_nao_consulta_redis(redis):
     client = TestClient(app)
     for _ in range(2):

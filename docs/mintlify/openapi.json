@@ -2902,6 +2902,27 @@
         ]
       }
     },
+    "/me/data": {
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Excluir dados pessoais do Followw",
+        "description": "Confere a senha no SIGAA antes de excluir e encerra a sessão.",
+        "operationId": "erase_account_data_me_data_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [

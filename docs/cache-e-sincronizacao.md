@@ -29,7 +29,7 @@ TTL (`None`), o dado **nunca vence** sozinho.
 | Participantes da turma          | 48 h (12h durante o período de matrícula) | turma                   | semestre passado: sem TTL                          |
 | Estatísticas da turma           | sem TTL                                   | turma                   | Revalidada com `no-cache`                          |
 | Plano de ensino                 | sem TTL                                   | turma                   | Revalidável pelo cliente; ausência também é salva  |
-| Menções do relatório             | 24 h                                      | usuário                 | Sync da conta; não congela após consolidação       |
+| Menções do relatório            | 24 h                                      | usuário                 | Sync da conta; não congela após consolidação       |
 | Frequência da turma             | 24 h                                      | vínculo usuário × turma | Turma de semestre passado: sem TTL                 |
 | Lista de posts da turma         | 24 h                                      | turma                   | Turma de semestre passado: sem TTL                 |
 | Verificação da home do SIGAA    | 1 h                                       | usuário                 | Agenda sync das turmas com novidades não salvas    |
@@ -150,6 +150,20 @@ Não passa pelo `Sync`: o cardápio é público e vem do site da UnB, sem login.
 O front tem outra camada, independente: o TanStack Query persiste os dados da API por 14 dias para o
 modo offline. Veja [offline.md](offline.md).
 
+## Exclusão dos dados pessoais
+
+`DELETE /me/data` aceita só a sessão dos cookies e conta nas cotas de login (do IP e da matrícula).
+Confere a senha num login próprio no SIGAA e, numa única transação, limpa os dados acadêmicos e
+preferências, preserva o cadastro compartilhado e revoga autorizações OAuth, inclusive os
+aplicativos criados pelo usuário. A trava da conta é `FOR NO KEY UPDATE`, que não barra as FKs
+gravadas pelo sync dos colegas. `user_data_deletions` registra a data da última exclusão, e o cookie
+guarda quando o login abriu a sessão.
+
+A exclusão não encerra sessões de outros dispositivos nem descarta jobs em andamento. Depois do
+sucesso, a API encerra a sessão deste dispositivo no SIGAA e o front limpa os dados locais, avisando
+as outras abas pelo `BroadcastChannel`. A página `/excluir-conta` lê nome e matrícula do `/me`, sem
+renovar a sessão nem preparar o modo offline.
+
 ## Posts das turmas
 
 `ClassroomPosts` (`classroom_posts`) reúne notícias, tópicos de aula, materiais e agenda de
@@ -184,7 +198,7 @@ retorna `null` se a origem não disponibiliza plano; essa ausência também fica
 
 ## OAuth e validade imutável
 
-Chamadas OAuth validam a autorização e os escopos antes de servir o cache e seguem as mesmas
-regras de sincronização da web. Permissões também limitam os campos retornados e o acesso a
-semestres passados. Conteúdos tratados como imutáveis pelo motor só são revalidados com `no-cache`;
-`max-age` não os força. Isso difere de `FROZEN`, que impede até a revalidação com `no-cache`.
+Chamadas OAuth validam a autorização e os escopos antes de servir o cache e seguem as mesmas regras
+de sincronização da web. Permissões também limitam os campos retornados e o acesso a semestres
+passados. Conteúdos tratados como imutáveis pelo motor só são revalidados com `no-cache`; `max-age`
+não os força. Isso difere de `FROZEN`, que impede até a revalidação com `no-cache`.

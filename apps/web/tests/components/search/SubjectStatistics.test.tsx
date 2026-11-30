@@ -9,7 +9,7 @@ import {
     createRootRoute,
     createRouter
 } from '@tanstack/react-router';
-import { afterEach, expect, test, spyOn } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
 import { SubjectStatistics } from '#/components/search/SubjectStatistics';
 import { meQueryOptions, type UserProfile } from '#/queries/me';
@@ -111,17 +111,12 @@ test('consulta usa o codigo e a turma de referencia', () => {
 });
 
 test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada periodo', async () => {
-    const dimensions = spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-        x: 0,
-        y: 0,
-        top: 0,
-        left: 0,
-        right: 320,
-        bottom: 208,
-        width: 320,
-        height: 208,
-        toJSON: () => ({})
-    });
+    // o recharts mede o container por clientWidth/clientHeight, que o happy-dom deixa em 0
+    const size = { clientWidth: 320, clientHeight: 208 };
+    const original = Object.getOwnPropertyDescriptors(HTMLElement.prototype);
+    for (const [key, value] of Object.entries(size)) {
+        Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => value });
+    }
     try {
         const page = render(data);
         const buttons = page.getAllByRole('button');
@@ -160,7 +155,9 @@ test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada pe
             'true'
         );
     } finally {
-        dimensions.mockRestore();
+        for (const key of Object.keys(size)) {
+            Object.defineProperty(HTMLElement.prototype, key, original[key]);
+        }
     }
 });
 
