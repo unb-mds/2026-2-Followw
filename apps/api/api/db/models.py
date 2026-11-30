@@ -183,7 +183,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     entry_semester: Mapped[str | None] = mapped_column()
     integralization: Mapped[int | None] = mapped_column(SmallInteger)
-    workload: Mapped[dict[str, int] | None] = mapped_column(JSONB)
+    workload: Mapped[dict[str, int] | None] = mapped_column(JSONB(none_as_null=True))
     ira: Mapped[float | None] = mapped_column()
     mp: Mapped[float | None] = mapped_column()
     level: Mapped[UserLevel | None] = mapped_column(_enum(UserLevel, "user_level"))
@@ -487,7 +487,14 @@ class RestaurantMenu(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     campus: Mapped[str] = mapped_column()
     date: Mapped[dt.date] = mapped_column()
-    breakfast: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB)
-    lunch: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB)
-    dinner: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB)
+    # Refeição sem cardápio é SQL NULL, não JSON `null`.
+    breakfast: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
+    lunch: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
+    dinner: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

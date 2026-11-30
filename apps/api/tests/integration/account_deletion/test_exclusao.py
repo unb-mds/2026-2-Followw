@@ -57,6 +57,10 @@ def test_apaga_dados_privados_e_preserva_cadastro_compartilhado(
             "transcript_synced_at",
         ):
             assert getattr(user, field) is None, field
+        # NULL do SQL, não `null` do JSON: o ORM leria os dois como None.
+        assert session.scalar(
+            select(User.id).where(User.id == user.id, User.workload.is_(None))
+        )
         assert user.settings == {}
         assert session.get(UserDataDeletion, user.id) is not None
         shared = session.get(ClassroomParticipant, conta.shared)
