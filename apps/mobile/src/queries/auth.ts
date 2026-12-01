@@ -81,13 +81,36 @@ export function useLogout(onLoggedOut?: () => void) {
     });
 }
 
-export function useSessionRefresh() {
+/** Exclui os dados da conta; a API também encerra a sessão. `onDeleted` roda antes de o cache sumir. */
+export function useDeleteAccountData(onDeleted: () => void) {
     const queryClient = useQueryClient();
-    const { data: user } = useQuery(meQueryOptions);
+    const analytics = useAnalytics();
+    return api.useMutation('delete', '/me/data', {
+        onMutate: async () => {
+            sessionRefresh?.abort();
+            await queryClient.cancelQueries();
+        },
+        onSuccess: () => {
+            onDeleted();
+            analytics.reset();
+            clearSession(queryClient);
+        }
+    });
+}
+
+export function useSessionRefresh(enabled = true) {
+    const queryClient = useQueryClient();
+    const { data: user } = useQuery({ ...meQueryOptions, enabled });
     const { isConnected } = useNetworkState();
 
     useEffect(() => {
-        if (!user || isConnected === false || refreshedRegistration === user.registration) return;
+        if (
+            !enabled ||
+            !user ||
+            isConnected === false ||
+            refreshedRegistration === user.registration
+        )
+            return;
         refreshedRegistration = user.registration;
         const controller = new AbortController();
         sessionRefresh = controller;
@@ -100,5 +123,5 @@ export function useSessionRefresh() {
             .finally(() => {
                 if (sessionRefresh === controller) sessionRefresh = undefined;
             });
-    }, [user, isConnected, queryClient]);
+    }, [enabled, user, isConnected, queryClient]);
 }
