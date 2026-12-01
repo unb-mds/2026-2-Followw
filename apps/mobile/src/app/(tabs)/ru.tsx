@@ -19,7 +19,7 @@ import {
     CAMPUS_LABELS,
     CAMPUS_OPTIONS,
     campusOf,
-    menuQueryOptions
+    weeklyMenuQueryOptions
 } from '@followw/core/queries/restaurant.ts';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -31,6 +31,7 @@ import { BackToTodayBar } from '@/components/BackToTodayBar';
 import { HeaderBar, HeaderToggle } from '@/components/HeaderBar';
 import { LinesSkeleton, LoadingSkeleton, repeat } from '@/components/LoadingSkeleton';
 import { MealDetails } from '@/components/ru/MealDetails';
+import { MenuEmptyState } from '@/components/ru/MenuEmptyState';
 import { RestaurantAccount } from '@/components/ru/RestaurantAccount';
 import { Screen } from '@/components/Screen';
 import { ShareButton } from '@/components/ShareButton';
@@ -80,6 +81,11 @@ export default function RUPage() {
     };
     const select = (change: Partial<RestaurantSelection>) => setChosen({ ...chosen, ...change });
     const { date: selectedDate, meal: selectedMeal, campus } = selection;
+    const defaults: RestaurantSelection = {
+        date: opening.date,
+        meal: opening.meal.key,
+        campus: campusOf(user?.unit?.code)
+    };
 
     // dia e refeição vindos de um link (início): aplica uma vez e limpa da rota
     const link = params.date || params.meal ? `${params.date}|${params.meal}` : null;
@@ -103,10 +109,10 @@ export default function RUPage() {
         if (cardRequested && !userPending) router.setParams({ carteirinha: undefined });
     }, [cardRequested, userPending, router]);
 
-    const menuOptions = menuQueryOptions({ date: selectedDate, campus });
-    const { data, isPending, isLoadingError, refetch } = useQuery(menuOptions);
+    const menuOptions = weeklyMenuQueryOptions({ date: selectedDate, campus });
+    const { data: weekMenus, isPending, isLoadingError, refetch } = useQuery(menuOptions);
     const failureMessage = useFailureMessage('O site do RU não respondeu.');
-    const menu = data?.[0];
+    const menu = weekMenus?.find((item) => item.date === selectedDate);
     const meal = MEALS.find((item) => item.key === selectedMeal) ?? MEALS[1];
     const menuDirection = useSlideDirection(
         `${selectedDate}-${MEALS.findIndex((item) => item.key === selectedMeal)}`
@@ -277,32 +283,15 @@ export default function RUPage() {
                                         </Text>
                                     )}
                                     {!isLoadingError && (
-                                        <View className="items-center gap-3 py-4">
-                                            <View className="size-12 items-center justify-center rounded-full bg-muted">
-                                                <Icon as={UtensilsCrossed} className="size-6" />
-                                            </View>
-                                            <View className="items-center gap-1">
-                                                <Text className="font-semibold text-foreground">
-                                                    Cardápio não publicado
-                                                </Text>
-                                                <Text className="text-center text-sm text-muted-foreground">
-                                                    Ainda não há pratos divulgados para esta
-                                                    refeição.
-                                                </Text>
-                                            </View>
-                                            {(selectedDate !== opening.date ||
-                                                selectedMeal !== opening.meal.key) && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onPress={() =>
-                                                        setChosen({ campus: chosen.campus })
-                                                    }
-                                                >
-                                                    <Text>Ver cardápio atual</Text>
-                                                </Button>
-                                            )}
-                                        </View>
+                                        <MenuEmptyState
+                                            menu={menu}
+                                            weekMenus={weekMenus}
+                                            selectedDate={selectedDate}
+                                            campus={campus}
+                                            defaults={defaults}
+                                            meal={meal}
+                                            onSelect={select}
+                                        />
                                     )}
                                 </View>
                             )}
