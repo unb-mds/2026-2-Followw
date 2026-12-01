@@ -1,6 +1,6 @@
 import asyncio
 import inspect
-from collections.abc import AsyncIterator, Awaitable, Callable, Collection
+from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
 from urllib.parse import urlencode, urljoin
@@ -15,6 +15,7 @@ from ..config import (
     LOGOUT_PATH,
     SESSION_COOKIE_NAME,
     SIGAA_BASE_URL,
+    SIGAA_CHARSET,
     SIGAA_COOKIE_DOMAIN,
 )
 from ..exceptions import (
@@ -34,6 +35,7 @@ _CAS_INVALID_CREDENTIALS = "credenciais invalidas"
 
 # Telas para onde o SIGAA joga quem chega sem sessão válida.
 _CAS_LOGIN = httpx.URL(CAS_LOGIN_URL)
+_FORM_CONTENT_TYPE = {"Content-Type": "application/x-www-form-urlencoded"}
 _SIGAA_LOGIN_HOSTS = (httpx.URL(SIGAA_BASE_URL).host, httpx.URL(CAS_SERVICE_URL).host)
 _SIGAA_LOGIN_PATHS = ("/sigaa/logar.do", "/sigaa/verTelaLogin.do")
 
@@ -81,6 +83,7 @@ class Session:
         **kwargs: Any,
     ) -> httpx.Response:
         stale_token = await self.authenticate()
+        kwargs = _encode_form(kwargs)
 
         response = await self._http.request(method, url, **kwargs)
         if not _is_unauthenticated(response):
@@ -115,7 +118,7 @@ class Session:
     ) -> AsyncIterator[httpx.Response]:
         """Segue redirecionamentos só para `allowed_hosts`, validando cada destino."""
         stale_token = await self.authenticate()
-        request = self._http.build_request(method, url, **kwargs)
+        request = self._http.build_request(method, url, **_encode_form(kwargs))
         for _ in range(_MAX_STREAM_REDIRECTS + 1):
             response = await self._http.send(
                 request, stream=True, follow_redirects=False
@@ -228,6 +231,21 @@ class Session:
         result = self._on_session_renewed(token)
         if inspect.isawaitable(result):
             await result
+
+
+def _encode_form(kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Envia o formulário no charset do SIGAA, como o navegador, e não em UTF-8."""
+    data = kwargs.get("data")
+    if not isinstance(data, Mapping) or kwargs.get("files"):
+        return kwargs
+    # Fora do charset, vira `&#8211;`, igual ao navegador.
+    body = urlencode(data, encoding=SIGAA_CHARSET, errors="xmlcharrefreplace")
+    headers = {**_FORM_CONTENT_TYPE, **(kwargs.get("headers") or {})}
+    return {
+        **{key: value for key, value in kwargs.items() if key != "data"},
+        "content": body,
+        "headers": headers,
+    }
 
 
 def _is_unauthenticated(response: httpx.Response) -> bool:

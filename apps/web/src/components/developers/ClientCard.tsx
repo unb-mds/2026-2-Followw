@@ -3,7 +3,7 @@ import type { OAuthClient } from '@followw/core/queries/oauth.ts';
 import { Ellipsis, ExternalLink, KeyRound, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { ConfirmActionDialog } from '#/components/developers/ConfirmActionDialog';
+import { ConfirmActionDialog } from '#/components/ConfirmActionDialog';
 import { CopyField } from '#/components/developers/CopyField';
 import { Badge } from '#/components/ui/badge';
 import { Button } from '#/components/ui/button';

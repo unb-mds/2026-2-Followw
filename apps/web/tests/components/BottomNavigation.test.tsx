@@ -10,8 +10,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { BottomNavigation } from '#/components/BottomNavigation';
 
-async function renderNavigation(pathname: string) {
-    const rootRoute = createRootRoute({ component: BottomNavigation });
+async function renderNavigation(pathname: string, hidden = false) {
+    const rootRoute = createRootRoute({ component: () => <BottomNavigation hidden={hidden} /> });
     const routeTree = rootRoute.addChildren(
         ['/', '/turmas', '/turmas/$id', '/ru', '/buscar', '/perfil'].map((path) =>
             createRoute({ getParentRoute: () => rootRoute, path })
@@ -28,6 +28,15 @@ async function renderNavigation(pathname: string) {
 }
 
 describe('BottomNavigation', () => {
+    test('em telas de detalhe sai da tela por baixo e fica inerte', async () => {
+        const visible = await renderNavigation('/');
+        expect(visible).not.toContain('inert');
+        expect(visible).not.toContain('translateY(120px)');
+        const hidden = await renderNavigation('/turmas/123', true);
+        expect(hidden).toContain('inert');
+        expect(hidden).toContain('translateY(120px)');
+    });
+
     test('oferece apenas ícones com destinos e nomes acessíveis', async () => {
         const markup = await renderNavigation('/');
         const links = [...markup.matchAll(/<a\b([^>]*)>([^]*?)<\/a>/g)].map(

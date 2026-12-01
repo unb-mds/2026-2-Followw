@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 interface PageStateValues {
     // home
@@ -6,6 +6,8 @@ interface PageStateValues {
     date: string | null;
     // ru
     filters: boolean;
+    // avaliação institucional: respostas dadas, de 0 a 100
+    progress: number | null;
 }
 
 type Values = Partial<PageStateValues>;
@@ -38,6 +40,9 @@ export function usePageState<K extends keyof PageStateValues>(key: K, initial: P
     if (!context) throw new Error('usePageState precisa estar dentro de um PageStateProvider');
 
     const [values, setValues] = context;
-    const setValue = (next: PageStateValues[K]) => setValues((prev) => ({ ...prev, [key]: next }));
+    const setValue = useCallback(
+        (next: PageStateValues[K]) => setValues((prev) => ({ ...prev, [key]: next })),
+        [key, setValues]
+    );
     return [values[key] ?? initial, setValue] as const;
 }

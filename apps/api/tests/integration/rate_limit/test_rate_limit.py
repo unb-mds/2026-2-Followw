@@ -6,14 +6,14 @@ from collections import Counter
 import httpx
 import pytest
 import respx
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sigaa_client import Credentials
 
 from api.core.config import Settings, settings
 from api.main import app
-from api.rate_limit import RateLimitMiddleware
+from api.rate_limit import RateLimitMiddleware, limit_evaluation_writes
 from api.redis import redis_client
 
 REDIS_URL = "https://redis.followw.test"
@@ -92,6 +92,19 @@ def test_cotas_sao_compartilhadas_entre_clients_mas_separadas_por_ip(redis):
     assert first.get("/docs").status_code == 429
     assert other_ip.get("/docs").status_code == 200
     assert "203.0.113" not in str([call.request.content for call in redis.calls])
+
+
+def test_gravacao_de_avaliacao_tem_cota_por_matricula(redis):
+    async def run():
+        for _ in range(6):
+            await limit_evaluation_writes("251000000")
+        with pytest.raises(HTTPException) as error:
+            await limit_evaluation_writes("251000000")
+        assert error.value.status_code == 429
+        assert "Retry-After" in error.value.headers
+        await limit_evaluation_writes("251000001")
+
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize("path", ["/auth/sigaa", "/api/auth/sigaa"])

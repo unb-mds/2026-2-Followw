@@ -11,6 +11,7 @@ SESSION_COOKIE_NAME = "JSESSIONID"
 
 PROFILE_EDIT_PATH = "/sigaa/portais/discente/perfil.jsf"
 DASHBOARD_PATH = "/sigaa/portais/discente/discente.jsf"
+INSTITUTIONAL_EVALUATION_QUESTIONNAIRE_PATH = "/sigaa/avaliacao/discente.jsf"
 PORTAL_PATH = "/sigaa/verPortalDiscente.do"
 CLASSROOMS_PATH = "/sigaa/portais/discente/turmas.jsf"
 PARTICIPANTS_PATH = "/sigaa/ava/participantes.jsf"
@@ -28,6 +29,8 @@ PUBLIC_PROFESSOR_PROFILE_PATH = "/sigaa/public/docente/portal.jsf"
 PUBLIC_PROFESSOR_DISCIPLINES_PATH = "/sigaa/public/docente/disciplinas.jsf"
 
 DEFAULT_TIMEOUT = 15
+# Páginas e formulários do SIGAA são ISO-8859-1, sem `accept-charset`.
+SIGAA_CHARSET = "iso-8859-1"
 PARTICIPANTS_TIMEOUT = 60
 
 USER_AGENT = (

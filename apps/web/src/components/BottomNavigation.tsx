@@ -20,7 +20,7 @@ const navItems: NavItem[] = [
     { to: '/perfil', label: 'Perfil', icon: User }
 ];
 
-export const BottomNavigation: React.FC = () => {
+export const BottomNavigation: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
     const location = useLocation();
     const pathname = location.pathname.replace(/(.)\/$/, '$1');
     const activeIndex = navItems.findIndex(
@@ -31,7 +31,11 @@ export const BottomNavigation: React.FC = () => {
     const onRestaurantClick = useRestaurantShortcut(pathname);
 
     return (
-        <nav
+        <m.nav
+            inert={hidden}
+            initial={false}
+            animate={{ y: hidden ? 120 : 0 }}
+            transition={spring}
             className="fixed bottom-5 left-1/2 z-50 w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border bg-card/80 px-1 py-1.5 text-card-foreground shadow-lg backdrop-blur-xl"
             aria-label="Navegação principal do aplicativo"
         >
@@ -82,6 +86,6 @@ export const BottomNavigation: React.FC = () => {
                     );
                 })}
             </div>
-        </nav>
+        </m.nav>
     );
 };

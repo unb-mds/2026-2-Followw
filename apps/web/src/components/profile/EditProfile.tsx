@@ -264,7 +264,7 @@ export function ProfileForm({
                                 rows={4}
                                 placeholder="Escreva um pouco sobre você"
                                 onChange={(e) => setBio(truncateProfileBio(e.target.value))}
-                                className="field-sizing-fixed resize-none"
+                                className="field-sizing-fixed"
                                 maxLength={MAX_PROFILE_BIO_LENGTH}
                             />
                         </div>

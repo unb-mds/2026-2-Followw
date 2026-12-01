@@ -37,15 +37,17 @@ export function searchView(
     return unitQuery ? { kind: 'subjects', query: unitQuery, title: `Matérias da ${unit}` } : null;
 }
 
-const searchLabels: Partial<Record<SearchCategory, string>> = {
-    all: 'Busque por matéria, horário, curso ou professor',
-    classrooms: 'Busque por matéria, horário ou departamento',
+const searchLabels: Record<SearchCategory, string> = {
+    all: 'Busque por matéria, curso ou docente',
+    classrooms: 'Busque por matéria, departamento ou horário',
+    courses: 'Busque por curso',
+    professors: 'Busque por docente',
     internships: 'Busque por estágio'
 };
 
 /** Texto do campo de busca; com filtros de matéria, o texto busca só matérias. */
 export function searchPlaceholder(category: SearchCategory, filters: SubjectFilterParams) {
     return showsSubjects(category) && subjectsQueryFrom(filters, null)
-        ? searchLabels.classrooms!
-        : (searchLabels[category] ?? 'Busque por matéria, curso ou professor');
+        ? searchLabels.classrooms
+        : searchLabels[category];
 }

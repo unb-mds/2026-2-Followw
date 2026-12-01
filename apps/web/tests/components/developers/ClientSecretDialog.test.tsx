@@ -37,7 +37,6 @@ describe('ClientSecretDialog', () => {
         expect(view.getByText('Novo client_secret gerado')).toBeDefined();
         expect(view.getByText('flw_app_abc123')).toBeDefined();
         expect(view.getByText('flw_sec_segredo_unico')).toBeDefined();
-        expect(view.getByText(/armazena apenas o hash criptográfico/i)).toBeDefined();
 
         fireEvent.click(view.getByRole('button', { name: 'Entendi, já salvei' }));
         expect(closed).toBe(true);

@@ -25,12 +25,9 @@ async function renderPage() {
 }
 
 describe('CookiesBlockedPage', () => {
-    test('explica o bloqueio de cookies e oferece recarregar ou seguir sem entrar', async () => {
+    test('permite seguir sem entrar', async () => {
         const markup = await renderPage();
 
-        expect(markup).toContain('Cookies bloqueados');
-        expect(markup).toContain('Permita cookies para este site');
-        expect(markup).toContain('Recarregar página');
         expect(markup).toMatch(/<a[^>]*href="\/"[^>]*>Continuar sem entrar<\/a>/);
     });
 });

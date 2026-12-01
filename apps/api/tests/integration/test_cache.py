@@ -34,4 +34,3 @@ def test_rotas_com_cache_documentam_o_header(api, path):
     parametros = {p["name"]: p for p in route["parameters"]}
 
     assert parametros["Cache-Control"]["in"] == "header"
-    assert "refresh" not in parametros

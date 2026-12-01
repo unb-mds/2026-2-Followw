@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronDown } from 'lucide-react';
 
 import { FollowwLogo } from '#/components/FollowwLogo';
 import { Button, buttonVariants } from '#/components/ui/button';
+import { Progress } from '#/components/ui/progress';
 import { useGoBack } from '#/components/useGoBack';
 import { cn } from '#/lib/shadcn';
 
@@ -15,6 +16,8 @@ interface HeaderBarProps {
     hideOnDesktop?: boolean;
     // fixa sob a topbar ao rolar no desktop
     sticky?: boolean;
+    // barra fina colada na base do header, de 0 a 100
+    progress?: number | null;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
@@ -22,13 +25,15 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     actions,
     showLogo = true,
     hideOnDesktop = false,
-    sticky = false
+    sticky = false,
+    progress = null
 }) => {
     return (
         <header
             className={cn(
-                'mb-2 flex items-center justify-between py-4 pb-2 lg:mb-4 lg:gap-8 lg:pt-2',
+                'flex items-center justify-between py-4 max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 lg:mb-4 lg:gap-8 lg:pt-2 lg:pb-2',
                 hideOnDesktop && 'lg:hidden',
+                progress !== null && 'lg:relative',
                 sticky && 'lg:sticky lg:top-28 lg:z-30 lg:bg-background'
             )}
         >
@@ -37,6 +42,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 {children}
             </div>
             {actions && <div className="flex items-center gap-2">{actions}</div>}
+            {progress !== null && (
+                <Progress
+                    value={progress}
+                    aria-label="Progresso da avaliação"
+                    className="absolute inset-x-0 bottom-0 gap-0 **:data-[slot=progress-track]:h-1 **:data-[slot=progress-track]:rounded-none"
+                />
+            )}
         </header>
     );
 };
@@ -78,13 +90,14 @@ interface BackHeaderProps {
     title: string;
     ariaLabel?: string;
     sticky?: boolean;
+    progress?: number | null;
 }
 
-export function BackHeader({ to, title, ariaLabel = 'Voltar', sticky }: BackHeaderProps) {
+export function BackHeader({ to, title, ariaLabel = 'Voltar', sticky, progress }: BackHeaderProps) {
     const goBack = useGoBack();
 
     return (
-        <HeaderBar showLogo={false} sticky={sticky}>
+        <HeaderBar showLogo={false} sticky={sticky} progress={progress}>
             <Link
                 to={to}
                 aria-label={ariaLabel}

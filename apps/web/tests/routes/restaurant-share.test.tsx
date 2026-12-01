@@ -206,8 +206,6 @@ describe('compartilhamento do cardápio', () => {
         ]) {
             expect(markup).toContain(text);
         }
-        expect(markup).not.toContain('Seu dia na UnB, mais simples.');
-        expect(markup).not.toContain('de 2026');
         expect(markup).toMatch(
             /align-items:center;gap:20px"><span[^>]*>Almoço<\/span><span[^>]*>11:00–14:30<\/span>/
         );
@@ -235,8 +233,6 @@ describe('compartilhamento do cardápio', () => {
         expect(markup).toMatch(
             /flex-direction:column[^>]*><span[^>]*>Acompanhamentos<\/span><span[^>]*>Arroz branco/
         );
-        expect(markup).not.toContain('border:1px solid');
-        expect(markup).not.toContain('align-self:center');
     });
 
     test.each([

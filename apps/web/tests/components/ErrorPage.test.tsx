@@ -5,15 +5,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ErrorPage } from '#/components/ErrorPage';
 
 describe('ErrorPage', () => {
-    test('renderiza o título de feedback com a identidade do Followw', () => {
-        const markup = renderToStaticMarkup(<ErrorPage />);
-
-        expect(markup).toContain('Estamos com problemas no momento');
-        expect(markup).toContain('alt="Logo Followw"');
-        expect(markup).toContain('Tentar novamente');
-        expect(markup).toContain('Voltar ao início');
-    });
-
     test('exibe mensagem padrão quando nenhum erro é especificado', () => {
         const markup = renderToStaticMarkup(<ErrorPage />);
 

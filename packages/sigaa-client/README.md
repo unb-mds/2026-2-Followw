@@ -14,6 +14,7 @@ credentials = Credentials(registration="251000000", password=SecretStr("..."))
 async with SigaaClient(credentials) as client:
     profile = await client.profile.get_profile()
     classrooms = await client.classrooms.list_classrooms()
+    evaluations = await client.institutional_evaluations.list_evaluations()
 
 async with SigaaPublicClient() as client:
     turmas = await client.classrooms.search("gama")
@@ -21,15 +22,52 @@ async with SigaaPublicClient() as client:
     docentes = await client.professors.search("gama")
 ```
 
-| Client              | Login | Módulos                                                                |
-| ------------------- | ----- | ---------------------------------------------------------------------- |
-| `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.restaurant`, `.internships` |
-| `SigaaPublicClient` | não   | `.classrooms`, `.subjects`, `.curricula`, `.professors`                |
+| Client              | Login | Módulos                                                                                              |
+| ------------------- | ----- | ---------------------------------------------------------------------------------------------------- |
+| `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.restaurant`, `.internships`, `.institutional_evaluations` |
+| `SigaaPublicClient` | não   | `.classrooms`, `.subjects`, `.curricula`, `.professors`                                              |
 
 O login é feito sob demanda. O token retornado por `authenticate()` pode ser reutilizado com
 `SigaaClient(session_token=...)`: sem credenciais, uma sessão expirada levanta `SessionExpired`.
 
 Todos os erros derivam de `SigaaError`.
+
+`client.institutional_evaluations.list_evaluations()` lê as avaliações disponíveis no Portal
+Discente. Cada `InstitutionalEvaluation` inclui o ID do SIGAA, semestre, título do formulário,
+perfil entrevistado, modalidade a distância, as datas do período de resposta e `answered`. O SIGAA
+mantém a avaliação respondida na lista e só avisa ao abri-la ("já realizada"), então a lista abre
+cada avaliação para preencher `answered`; `get_questionnaire` levanta
+`InstitutionalEvaluationAlreadyAnswered` nesse caso. `get_questionnaire(evaluation.sigaa_id)` abre o
+questionário de avaliação da docência e retorna instruções em Markdown, perguntas de cada turma e
+docente com as opções de resposta e os campos de comentário, incluindo as respostas do rascunho
+atual.
+
+`list_previous_evaluations()` lista as avaliações já encerradas que o SIGAA permite rever, sem
+`respondent_profile` (`None`). `get_previous_questionnaire(sigaa_id)` abre uma delas somente para
+leitura e retorna o mesmo `InstitutionalQuestionnaire`, com as notas e comentários enviados. As
+avaliações anteriores não podem ser alteradas.
+
+`save_draft(sigaa_id, answers)` grava as alterações e devolve o rascunho reaberto.
+`submit_evaluation(sigaa_id, answers=None)` finaliza o rascunho atual, aplicando as alterações
+informadas, e devolve a mensagem de confirmação do SIGAA. As duas operações preservam os campos
+omitidos de `answers`. Use a chave `question.field` e um `choice.value` para notas, `comment.field`
+para o texto e `comment.instructor_field` com um valor de `comment.instructor_choices` para escolher
+um docente; a opção `Todos` (valor `-1`, que o SIGAA também usa para "Nenhum") vale para a turma
+inteira. Passe `None` como valor para limpar uma nota ou um comentário.
+
+```python
+resource = client.institutional_evaluations
+questionnaire = await resource.get_questionnaire(evaluation.sigaa_id)
+question = questionnaire.targets[0].questions[0]
+draft = await resource.save_draft(evaluation.sigaa_id, {question.field: "10"})
+# Após revisar e responder às demais perguntas:
+confirmation = await resource.submit_evaluation(draft.evaluation.sigaa_id)
+```
+
+Valores inválidos levantam `ValueError` antes de gravar. Uma recusa do SIGAA levanta
+`InstitutionalEvaluationRejected` com o motivo. Quando o resultado da gravação fica incerto,
+`InstitutionalEvaluationWriteUnconfirmed` indica que é preciso consultar o SIGAA antes de tentar
+gravar novamente.
 
 `client.internships.list_internships()` lista as ofertas do mural, incluindo resumos repetidos. Use
 `only_my_course=True` para ver só as do seu curso e `get_internship(vaga.reference)` para abrir o
@@ -108,10 +146,10 @@ ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`.
 retorna os bytes do PDF original da carteirinha estudantil.
 `client.restaurant.get_restaurant_credentials()` usa esse mesmo download para extrair o token do QR
 code e a validade, sem persistir o arquivo. `client.documents.get_transcript_pdf()` baixa o PDF
-original do histórico acadêmico, e `client.documents.get_completed_subjects(registration)` extrai dele os
-códigos com situação CUMP e levanta `SigaaParseError` se o histórico for de outra matrícula. Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos
-levantam `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta
-foto).
+original do histórico acadêmico, e `client.documents.get_completed_subjects(registration)` extrai
+dele os códigos com situação CUMP e levanta `SigaaParseError` se o histórico for de outra matrícula.
+Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
+`DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).
 
 `collect_subjects.py` monta `data/subjects.csv` com os componentes citados nos outros CSVs de
 `data/` (turmas, matrizes, docentes e requisitos). Cada código vem do catálogo público ou, se
@@ -128,12 +166,11 @@ em `apps/api/` para carregar o catálogo no banco local.
 
 ### Plano de ensino
 
-`await client.classrooms.get_classroom_teaching_plan(classroom_id)` retorna
-`ClassroomTeachingPlan` ou `None` quando o SIGAA informa que a turma não possui plano.
-Metodologia, procedimentos de avaliação e atendimento vêm em Markdown; cronograma,
-avaliações e referências preservam a ordem e as repetições da tela. Datas usam `date`,
-textos vazios são `None` e coleções vazias são tuplas. O relatório do programa do componente
-é outra tela e não faz parte desse resultado.
+`await client.classrooms.get_classroom_teaching_plan(classroom_id)` retorna `ClassroomTeachingPlan`
+ou `None` quando o SIGAA informa que a turma não possui plano. Metodologia, procedimentos de
+avaliação e atendimento vêm em Markdown; cronograma, avaliações e referências preservam a ordem e as
+repetições da tela. Datas usam `date`, textos vazios são `None` e coleções vazias são tuplas. O
+relatório do programa do componente é outra tela e não faz parte desse resultado.
 
 ### Posts da turma
 
@@ -148,21 +185,21 @@ a chave do tópico deriva do título e período; editar esses campos produz outr
 preservam o identificador de origem em `sigaa_id`; `url` só é preenchida quando há um link HTTP
 direto. Arquivos que exigem postback não recebem URLs fictícias, e seus bytes não são armazenados.
 `material_kind` (`MaterialKind`) diz o que o material é: `file` (baixável pelo download abaixo),
-`link` (em `url`) ou `action` (ação do SIGAA, como enviar tarefa, só disponível lá).
-Avaliações preservam data e horário (`starts_at` quando preciso, `time_label` para textos como “Hora
-da aula”), sem notas individuais nem datas de publicação inventadas. O vínculo da avaliação ao
-tópico só existe se informado pela origem.
+`link` (em `url`) ou `action` (ação do SIGAA, como enviar tarefa, só disponível lá). Avaliações
+preservam data e horário (`starts_at` quando preciso, `time_label` para textos como “Hora da aula”),
+sem notas individuais nem datas de publicação inventadas. O vínculo da avaliação ao tópico só existe
+se informado pela origem.
 
 Notícias da lista trazem título e dia; use `get_classroom_news` com o `sigaa_id` para texto e
 anexos.
 
-`async with client.classrooms.download_classroom_material(classroom_id, material.id) as file`
-abre um material `file` dos tópicos da Principal. `file.content` entrega os bytes em blocos dentro desse
-contexto. O nome e o tipo estão em `file.filename` e `file.content_type`.
-O ID opaco da postagem identifica o arquivo dentro do tópico, inclusive com nomes repetidos.
-A turma e o formulário são reabertos a cada download e após renovação de sessão. Ausência do
-arquivo levanta `MaterialNotFound`; página de erro ou destino não autorizado, `SigaaParseError`.
-Links externos continuam em `url`; a tela Materiais → Arquivos e o ZIP não são consultados.
+`async with client.classrooms.download_classroom_material(classroom_id, material.id) as file` abre
+um material `file` dos tópicos da Principal. `file.content` entrega os bytes em blocos dentro desse
+contexto. O nome e o tipo estão em `file.filename` e `file.content_type`. O ID opaco da postagem
+identifica o arquivo dentro do tópico, inclusive com nomes repetidos. A turma e o formulário são
+reabertos a cada download e após renovação de sessão. Ausência do arquivo levanta
+`MaterialNotFound`; página de erro ou destino não autorizado, `SigaaParseError`. Links externos
+continuam em `url`; a tela Materiais → Arquivos e o ZIP não são consultados.
 
 `await client.classrooms.list_dashboard_posts()` lê a home do SIGAA e devolve `DashboardPost`: as
 notícias das "Últimas Atualizações" e as avaliações de "Minhas atividades". A home não traz IDs,
@@ -176,8 +213,8 @@ autenticada. Omita `bio` para preservá-la ou passe `""` para limpá-la. Para re
 `remove_photo=True` sem enviar os outros campos. O chamador valida o JPEG antes do envio. O client
 relê o formulário para confirmar a gravação e não repete o POST em caso de falha.
 
-`photo_absence_confirmed` indica que o SIGAA exibiu o avatar padrão. Se a imagem estiver ausente
-no HTML, o valor fica `False` e uma foto já conhecida pode ser preservada.
+`photo_absence_confirmed` indica que o SIGAA exibiu o avatar padrão. Se a imagem estiver ausente no
+HTML, o valor fica `False` e uma foto já conhecida pode ser preservada.
 
 Se o formulário confirmar a edição e a leitura posterior do painel falhar,
 `ProfileReadFailedAfterEdit` carrega a foto e a bio confirmadas.

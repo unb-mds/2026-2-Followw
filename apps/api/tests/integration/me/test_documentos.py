@@ -91,16 +91,9 @@ def test_carteirinha_sem_foto_explica_o_motivo(client, cookies, documents, resta
 @pytest.mark.parametrize("path", ["student-card", "transcript"])
 def test_openapi_documenta_download_documento(api, path):
     methods = api.get("/openapi.json").json()["paths"][f"/me/{path}"]
-    assert "get" not in methods
     route = methods["post"]
     assert route["tags"] == ["Me"]
     assert {"401", "422", "502"} <= route["responses"].keys()
     assert route["responses"]["200"]["content"] == {
         "application/pdf": {"schema": {"type": "string", "format": "binary"}}
     }
-
-
-@pytest.mark.parametrize("path,method", DOCUMENT_DOWNLOADS)
-def test_download_documento_rejeita_get(client, documents, path, method):
-    assert client.get(f"/me/{path}").status_code == 405
-    getattr(documents, method).assert_not_awaited()

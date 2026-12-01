@@ -20,6 +20,8 @@ declare module '@tanstack/react-router' {
         // header da página; sem ele, só o logo
         header?: React.FC;
         presentation?: 'fullscreen';
+        // esconde a navegação inferior no mobile (telas de detalhe)
+        hideNavigation?: boolean;
     }
 }
 
@@ -38,13 +40,16 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     const fullscreen = useMatches({
         select: (matches) => matches.at(-1)?.staticData.presentation === 'fullscreen'
     });
+    const hideNavigation = useMatches({
+        select: (matches) => matches.at(-1)?.staticData.hideNavigation === true
+    });
     return (
         <DesktopContext value={desktop}>
             <div
                 className={
                     fullscreen
                         ? 'flex min-h-dvh flex-col bg-background text-foreground lg:h-dvh lg:overflow-hidden'
-                        : 'flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground lg:overflow-x-clip'
+                        : 'flex min-h-screen flex-col overflow-x-clip bg-background text-foreground'
                 }
             >
                 {desktop && <DesktopNavigation />}
@@ -63,13 +68,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                             variants={page}
                             {...entrance}
                             className={
-                                fullscreen ? 'flex min-h-0 flex-1 flex-col' : 'flex-1 pb-24 lg:pb-0'
+                                fullscreen
+                                    ? 'flex min-h-0 flex-1 flex-col'
+                                    : 'flex-1 pt-2 pb-24 lg:pb-0'
                             }
                         >
                             {children}
                         </m.main>
                     </PageStateProvider>
-                    {!fullscreen && !desktop && <BottomNavigation />}
+                    {!fullscreen && !desktop && <BottomNavigation hidden={hideNavigation} />}
                     <Toaster />
                 </div>
             </div>

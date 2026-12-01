@@ -163,3 +163,9 @@ async def limit_profile_edits(registration: str) -> None:
     result = await _limit("profile-edit-account", registration, 5, 60)
     if result is not None and not result.allowed:
         raise HTTPException(429, "Too many requests", headers=_retry_headers(result))
+
+
+async def limit_evaluation_writes(registration: str) -> None:
+    result = await _limit("evaluation-write-account", registration, 6, 60)
+    if result is not None and not result.allowed:
+        raise HTTPException(429, "Too many requests", headers=_retry_headers(result))

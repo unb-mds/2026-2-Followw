@@ -25,6 +25,10 @@ export class ApiError extends Error {
         return this.status === 404;
     }
 
+    get isConflict(): boolean {
+        return this.status === 409;
+    }
+
     get isTooManyRequests(): boolean {
         return this.status === 429;
     }

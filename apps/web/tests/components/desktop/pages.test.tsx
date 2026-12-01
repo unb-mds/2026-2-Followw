@@ -106,10 +106,11 @@ test.each([1440, 390])(
         const account = view.getByRole('region', { name: 'Conta' });
         expect(dom.testing.within(account).queryByRole('button', { name: /Baixar/ })).toBeNull();
         expect(view.queryByText('Não exigidas')).toBeNull();
-        // o percentual conta a partir de 0 ao montar
-        await dom.testing.waitFor(() =>
-            expect(progress.textContent).toContain('37%+5%1.140h+120h')
-        );
+        const courseProgress = dom.testing.within(progress);
+        expect(courseProgress.getByTitle(/^Integralização do curso: 37%/)).toBeDefined();
+        expect(await courseProgress.findByText('37')).toBeDefined();
+        expect(courseProgress.getByText('+5%')).toBeDefined();
+        expect(courseProgress.getByText('+120h')).toBeDefined();
         expect(view.getByRole('button', { name: 'Baixar histórico acadêmico' })).toBeDefined();
         expect(
             view.getByRole('link', { name: 'Visualizar fluxo acadêmico' }).getAttribute('href')

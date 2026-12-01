@@ -12,6 +12,7 @@ export const Route = createFileRoute('/_app/configuracoes')({
     },
     head: () => ({ meta: [{ title: 'Configurações | Followw' }] }),
     staticData: {
+        hideNavigation: true,
         header: () => <BackHeader to="/perfil" title="Configurações" />
     },
     component: SettingsPage
