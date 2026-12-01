@@ -6,6 +6,7 @@ import type {
 } from '@followw/core/queries/institutional-evaluations.ts';
 
 import {
+    answeredQuestions,
     commentTargets,
     fieldValue,
     targetDetails
@@ -56,15 +57,20 @@ export function EvaluationFields({
         }
     }, [photoKey]);
 
-    const focusPage = useRef<number | null>(null);
+    const arrival = useRef<{ page: number; scrollToTop: boolean } | null>(null);
     useEffect(() => {
-        if (focusPage.current !== page) return;
-        window.scrollTo({ top: 0 });
+        if (arrival.current?.page !== page) return;
+        // Só volta ao topo em página ainda sem respostas; com respostas, mantém a posição.
+        if (arrival.current.scrollToTop) window.scrollTo({ top: 0 });
         heading.current?.focus({ preventScroll: true });
-        focusPage.current = null;
+        arrival.current = null;
     }, [page]);
     function navigate(next: number) {
-        focusPage.current = next;
+        const destination = questionnaire.targets[next];
+        arrival.current = {
+            page: next,
+            scrollToTop: !destination || answeredQuestions(destination, edits) === 0
+        };
         setPage(next);
     }
     // Os indicadores são informativos; em listas longas, a janela acompanha a etapa atual.

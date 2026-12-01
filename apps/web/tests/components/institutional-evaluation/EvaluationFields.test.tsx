@@ -140,7 +140,7 @@ test('mantém opções diferentes da escala prevista em um controle de seleção
     expect(writes[0]?.body.answers).toEqual({ p_Ana_0: 's' });
 });
 
-test('avançar volta ao topo e o resumo não entra na contagem de docentes', async () => {
+test('avançar volta ao topo em página sem respostas e o resumo não entra na contagem de docentes', async () => {
     const { page } = await render();
     const scroll = spyOn(window, 'scrollTo').mockImplementation(() => {});
     try {
@@ -155,6 +155,25 @@ test('avançar volta ao topo e o resumo não entra na contagem de docentes', asy
         expect(page.queryByText('Docente 4 de 4')).toBeNull();
         expect(page.queryByText('Revisão e comentário geral')).toBeNull();
         expect(page.getByRole('heading', { name: 'Resumo da avaliação' })).toBeTruthy();
+    } finally {
+        scroll.mockRestore();
+    }
+});
+
+test('não volta ao topo ao chegar em uma página que já tem respostas', async () => {
+    const { page } = await render();
+    rate(page, 'Pergunta 1', 8);
+    dom.testing.fireEvent.click(page.getByRole('button', { name: 'Próximo docente' }));
+    rate(page, 'Pergunta 1', 3);
+    const scroll = spyOn(window, 'scrollTo').mockImplementation(() => {});
+    try {
+        dom.testing.fireEvent.click(page.getByRole('button', { name: 'Docente anterior' }));
+        expect(page.getByText('Docente 1 de 3')).toBeTruthy();
+        dom.testing.fireEvent.click(page.getByRole('button', { name: 'Próximo docente' }));
+        expect(page.getByText('Docente 2 de 3')).toBeTruthy();
+        expect(scroll).not.toHaveBeenCalled();
+        dom.testing.fireEvent.click(page.getByRole('button', { name: 'Próximo docente' }));
+        expect(scroll).toHaveBeenCalledWith({ top: 0 });
     } finally {
         scroll.mockRestore();
     }

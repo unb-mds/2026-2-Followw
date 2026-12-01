@@ -20,6 +20,26 @@ test('falha ao salvar preserva as edições e não repete a gravação automatic
     expect(writes).toHaveLength(1);
 });
 
+for (const [status, detail] of [
+    [409, 'Avaliação já respondida.'],
+    [404, 'Avaliação indisponível para o discente.']
+] as const) {
+    for (const action of ['Salvar rascunho', 'Enviar avaliação']) {
+        test(`${status} ao usar "${action}" relê o questionário para trocar de tela`, async () => {
+            const run = await render(completed(), () => {
+                throw new ApiError(status, detail);
+            });
+            const { page, writes } = run;
+            rate(page, 'Pergunta 1', 10);
+            if (action === 'Salvar rascunho')
+                dom.testing.fireEvent.click(page.getByRole('button', { name: action }));
+            else await send(page);
+            await dom.testing.waitFor(() => expect(run.checks).toBe(1));
+            expect(writes).toHaveLength(1);
+        });
+    }
+}
+
 test('envio incerto bloqueia nova gravação até consultar a situação no SIGAA', async () => {
     const run = await render(completed(), () => {
         throw new ApiError(502, 'Resultado do envio não confirmado.');

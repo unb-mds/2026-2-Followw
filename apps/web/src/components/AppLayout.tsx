@@ -68,7 +68,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                             variants={page}
                             {...entrance}
                             className={
-                                fullscreen ? 'flex min-h-0 flex-1 flex-col' : 'flex-1 pb-24 lg:pb-0'
+                                fullscreen
+                                    ? 'flex min-h-0 flex-1 flex-col'
+                                    : 'flex-1 pt-2 pb-24 lg:pb-0'
                             }
                         >
                             {children}

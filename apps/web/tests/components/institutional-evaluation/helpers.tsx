@@ -42,6 +42,8 @@ export const evaluationUser: UserProfile = {
 export function setupEvaluationTest() {
     const dom = useDom();
     let EvaluationForm: typeof import('#/components/institutional-evaluation/EvaluationForm').EvaluationForm;
+    let EvaluationHeader: typeof import('#/components/institutional-evaluation/EvaluationHeader').EvaluationHeader;
+    let PageStateProvider: typeof import('#/components/PageState').PageStateProvider;
     let restore: (() => Promise<void>) | undefined;
     let toast: typeof import('#/components/ui/toast').toast;
     let toasts: ReturnType<typeof spyOn>;
@@ -50,6 +52,9 @@ export function setupEvaluationTest() {
         restore = await mockBrowserLayoutEffect();
         ({ toast } = await import('#/components/ui/toast'));
         ({ EvaluationForm } = await import('#/components/institutional-evaluation/EvaluationForm'));
+        ({ EvaluationHeader } =
+            await import('#/components/institutional-evaluation/EvaluationHeader'));
+        ({ PageStateProvider } = await import('#/components/PageState'));
     });
     beforeEach(() => {
         toasts = spyOn(toast, 'add');
@@ -103,14 +108,17 @@ export function setupEvaluationTest() {
         function FormPage() {
             const { data: current } = useSuspenseQuery(options);
             return (
-                <EvaluationForm
-                    questionnaire={current}
-                    classrooms={classrooms()}
-                    onCheck={async () => {
-                        checks++;
-                        return true;
-                    }}
-                />
+                <PageStateProvider page="/avaliacao-institucional/7">
+                    <EvaluationHeader />
+                    <EvaluationForm
+                        questionnaire={current}
+                        classrooms={classrooms()}
+                        onCheck={async () => {
+                            checks++;
+                            return true;
+                        }}
+                    />
+                </PageStateProvider>
             );
         }
         const router = createRouter({
@@ -131,6 +139,7 @@ export function setupEvaluationTest() {
         return {
             page,
             client,
+            router,
             writes,
             get checks() {
                 return checks;

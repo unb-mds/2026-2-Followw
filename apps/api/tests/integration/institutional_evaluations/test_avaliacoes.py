@@ -8,7 +8,6 @@ from sigaa_client import (
     Credentials,
     InstitutionalEvaluation,
     InstitutionalEvaluationAlreadyAnswered,
-    InstitutionalEvaluationRejected,
     InstitutionalQuestionnaire,
 )
 
@@ -80,16 +79,6 @@ def test_envio_exige_login_e_valida_respostas_antes_do_sigaa(api, cookies, evalu
     api.cookies.update(cookies(refresh=CREDENTIALS))
     assert api.post(path, json={"answers": {"p_1_1": 10}}).status_code == 422
     evaluations.submit_evaluation.assert_not_awaited()
-
-
-def test_mostra_motivo_da_recusa_ao_enviar(api, cookies, evaluations):
-    api.cookies.update(cookies(refresh=CREDENTIALS))
-    evaluations.submit_evaluation.side_effect = InstitutionalEvaluationRejected(
-        "Há perguntas obrigatórias sem resposta."
-    )
-    response = api.post(f"{PATH}/{ID}/submit", json={})
-    assert response.status_code == 422
-    assert response.json() == {"detail": "Há perguntas obrigatórias sem resposta."}
 
 
 def test_avaliacao_ja_respondida_retorna_409(api, cookies, evaluations):

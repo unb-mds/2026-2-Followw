@@ -1,7 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import type { components } from './schema.gen.ts';
 
+import { nowInBrasilia } from '../lib/schedule.ts';
 import { api } from './api.ts';
 import { meQueryOptions } from './me.ts';
 
@@ -16,12 +17,29 @@ const privateQuery = {
     refetchOnWindowFocus: false
 };
 
+const DAY = 24 * 60 * 60_000;
+
+// Lista salva no aparelho e sem nova consulta enquanto houver período de resposta em aberto;
+// a situação muda só por ação do aluno (envio) ou ao descobrir que já respondeu.
 export const evaluationsQueryOptions = api.queryOptions(
     'get',
     '/me/institutional-evaluations',
     {},
-    privateQuery
+    {
+        refetchOnWindowFocus: false,
+        staleTime: ({ state }) =>
+            state.data?.some((item) => item.response_ends_on >= nowInBrasilia().date)
+                ? Infinity
+                : DAY
+    }
 );
+
+/** Marca a avaliação como respondida no cache da lista, sem consultar a API. */
+export function markEvaluationAnswered(queryClient: QueryClient, id: number) {
+    queryClient.setQueryData<InstitutionalEvaluation[]>(evaluationsQueryOptions.queryKey, (items) =>
+        items?.map((item) => (item.sigaa_id === id ? { ...item, answered: true } : item))
+    );
+}
 
 export const questionnaireQueryOptions = (evaluationId: number) =>
     api.queryOptions(
@@ -53,11 +71,7 @@ export function useEvaluationActions(id: number) {
         ...writeOptions,
         onSuccess: (_data, _variables, registration) => {
             if (!sameAccount(registration)) return;
-            queryClient.setQueryData<InstitutionalEvaluation[]>(
-                evaluationsQueryOptions.queryKey,
-                (items) => items?.filter((item) => item.sigaa_id !== id)
-            );
-            void queryClient.invalidateQueries({ queryKey: evaluationsQueryOptions.queryKey });
+            markEvaluationAnswered(queryClient, id);
             void queryClient.invalidateQueries({
                 queryKey: questionnaire.queryKey,
                 refetchType: 'none'

@@ -1,14 +1,20 @@
 import { semesterClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
-import { questionnaireQueryOptions } from '@followw/core/queries/institutional-evaluations.ts';
+import {
+    evaluationsQueryOptions,
+    markEvaluationAnswered,
+    questionnaireQueryOptions
+} from '@followw/core/queries/institutional-evaluations.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Link, createFileRoute, notFound, redirect, rootRouteId } from '@tanstack/react-router';
+import { CircleCheck } from 'lucide-react';
+import { useEffect } from 'react';
 
 import { LoginRedirect } from '#/components/auth/LoginRedirect';
 import { ErrorCard, ErrorState } from '#/components/ErrorState';
-import { BackHeader } from '#/components/HeaderBar';
 import { EvaluationForm } from '#/components/institutional-evaluation/EvaluationForm';
+import { EvaluationHeader } from '#/components/institutional-evaluation/EvaluationHeader';
 import { PendingPage } from '#/components/PendingPage';
 import { buttonVariants } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
@@ -34,18 +40,15 @@ export const Route = createFileRoute('/_app/avaliacao-institucional_/$id')({
         });
     },
     head: () => ({ meta: [{ title: 'Questionário da avaliação | Followw' }] }),
-    staticData: { header: QuestionnaireHeader, hideNavigation: true },
+    staticData: { header: EvaluationHeader, hideNavigation: true },
     errorComponent: ErrorState,
     component: QuestionnairePage
 });
 
-function QuestionnaireHeader() {
-    return <BackHeader to="/" title="Avaliação institucional" />;
-}
-
 function QuestionnairePage() {
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const { id } = Route.useParams();
+    const queryClient = useQueryClient();
     const questionnaire = useQuery({ ...questionnaireQueryOptions(id), enabled: Boolean(user) });
 
     const classrooms = useQuery({
@@ -53,26 +56,43 @@ function QuestionnairePage() {
         enabled: Boolean(user && questionnaire.data)
     });
 
+    const answered = questionnaire.error instanceof ApiError && questionnaire.error.isConflict;
+    const unavailable = questionnaire.error instanceof ApiError && questionnaire.error.isNotFound;
+    // o cache da lista dizia que faltava responder: corrige sem nova consulta
+    useEffect(() => {
+        if (answered) markEvaluationAnswered(queryClient, id);
+    }, [answered, queryClient, id]);
+    // avaliação fechada: a lista em cache fica desatualizada e é relida na próxima abertura
+    useEffect(() => {
+        if (unavailable)
+            void queryClient.invalidateQueries({ queryKey: evaluationsQueryOptions.queryKey });
+    }, [unavailable, queryClient]);
+
     if (!user) return <LoginRedirect />;
     if (questionnaire.isPending) return <PendingPage />;
-    if (
-        questionnaire.error instanceof ApiError &&
-        (questionnaire.error.isNotFound || questionnaire.error.isConflict)
-    ) {
+    const backToList = (
+        <Link
+            to="/avaliacao-institucional"
+            search={{ view: 'list' }}
+            className={buttonVariants({ variant: 'outline' })}
+        >
+            Voltar às avaliações
+        </Link>
+    );
+    if (answered) {
+        return (
+            <section className="mx-auto flex min-h-96 max-w-3xl flex-col items-center justify-center gap-4 text-center">
+                <CircleCheck className="size-24 text-primary" aria-hidden="true" />
+                <p className="text-lg font-semibold">Esta avaliação já foi respondida.</p>
+                {backToList}
+            </section>
+        );
+    }
+    if (unavailable) {
         return (
             <Card className="mx-auto max-w-3xl items-start gap-3 p-5">
-                <p className="text-sm">
-                    {questionnaire.error.isConflict
-                        ? 'Esta avaliação já foi respondida.'
-                        : 'Esta avaliação já não está disponível para preenchimento.'}
-                </p>
-                <Link
-                    to="/avaliacao-institucional"
-                    search={{ view: 'list' }}
-                    className={buttonVariants({ variant: 'outline' })}
-                >
-                    Voltar às avaliações
-                </Link>
+                <p className="text-sm">Esta avaliação já não está disponível para preenchimento.</p>
+                {backToList}
             </Card>
         );
     }

@@ -10,10 +10,11 @@ import { ApiError } from '@followw/core/queries/errors.ts';
 import { useEvaluationActions } from '@followw/core/queries/institutional-evaluations.ts';
 import { Link } from '@tanstack/react-router';
 import { CircleCheck, Save, Send } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ConfirmActionDialog } from '#/components/ConfirmActionDialog';
 import { EvaluationFields } from '#/components/institutional-evaluation/EvaluationFields';
+import { usePageState } from '#/components/PageState';
 import { Button, buttonVariants } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
 import { toast } from '#/components/ui/toast';
@@ -26,6 +27,11 @@ function writeError(error: unknown) {
 
 function isUnconfirmed(error: unknown) {
     return !(error instanceof ApiError) || error.isServerError;
+}
+
+// Avaliação respondida ou fechada: a página precisa reler o questionário para trocar de tela.
+function isGone(error: unknown) {
+    return error instanceof ApiError && (error.isNotFound || error.isConflict);
 }
 
 export function EvaluationForm({
@@ -49,8 +55,16 @@ export function EvaluationForm({
     ).length;
     const complete = questions.length > 0 && answered === questions.length;
     const hasEdits = Object.keys(edits).length > 0;
+    const progress =
+        submit.data || questions.length === 0 ? null : (answered / questions.length) * 100;
+    const [, setProgress] = usePageState('progress', null);
+    // o header da página mostra o andamento
+    useEffect(() => {
+        setProgress(progress);
+        return () => setProgress(null);
+    }, [progress, setProgress]);
     const status = hasEdits ? 'Alterações ainda não salvas' : '';
-    useUnsavedChangesWarning(hasEdits && !submit.data);
+    const blocker = useUnsavedChangesWarning(hasEdits && !submit.data);
     const pending = save.isPending || submit.isPending || checking;
     const uncertain = submit.isError && isUnconfirmed(submit.error);
     const disabled = !online || pending || uncertain;
@@ -145,12 +159,14 @@ export function EvaluationForm({
                                             description: 'Suas respostas já estão no SIGAA.'
                                         });
                                     },
-                                    onError: (failure) =>
+                                    onError: (failure) => {
                                         toast.add({
                                             type: 'error',
                                             title: 'Não foi possível salvar o rascunho',
                                             description: writeError(failure)
-                                        })
+                                        });
+                                        if (isGone(failure)) void onCheck();
+                                    }
                                 });
                             }}
                         >
@@ -177,8 +193,24 @@ export function EvaluationForm({
                 disabled={disabled}
                 onConfirm={() => {
                     save.reset();
-                    submit.mutate(request);
+                    submit.mutate(request, {
+                        onError: (failure) => {
+                            if (isGone(failure)) void onCheck();
+                        }
+                    });
                 }}
+            />
+            <ConfirmActionDialog
+                open={blocker.status === 'blocked'}
+                // o diálogo chama onOpenChange antes de onConfirm: adia o reset para o proceed valer
+                onOpenChange={(open) => {
+                    if (!open) queueMicrotask(() => blocker.reset?.());
+                }}
+                title="Sair sem salvar?"
+                description="As respostas que ainda não foram salvas como rascunho serão perdidas."
+                confirmLabel="Sair"
+                destructive
+                onConfirm={() => blocker.proceed?.()}
             />
         </div>
     );

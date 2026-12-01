@@ -102,10 +102,47 @@ test('pede confirmação ao sair do navegador só enquanto há alterações não
     expect(leave()).toBe(false);
 });
 
+test('confirmar a saída libera a navegação interna', async () => {
+    const { page, router } = await render(completed());
+    rate(page, 'Pergunta 1', 10);
+    await dom.testing.act(async () => {
+        router.history.push('/outra');
+    });
+    await page.findByRole('alertdialog');
+    dom.testing.fireEvent.click(page.getByRole('button', { name: 'Sair' }));
+    await dom.testing.waitFor(() => expect(router.history.location.pathname).toBe('/outra'));
+});
+
+test('navega sem confirmação quando não há alterações pendentes', async () => {
+    const { page, router } = await render(completed());
+    await dom.testing.act(async () => {
+        router.history.push('/outra');
+    });
+    expect(page.queryByRole('alertdialog')).toBeNull();
+    await dom.testing.waitFor(() => expect(router.history.location.pathname).toBe('/outra'));
+});
+
 test('não pede confirmação depois de enviar a avaliação', async () => {
     const { page } = await render(completed());
     rate(page, 'Pergunta 1', 10);
     await send(page);
     await page.findByText('Avaliação enviada');
     expect(leave()).toBe(false);
+});
+
+test('o header mostra uma barra fina com o andamento das respostas', async () => {
+    const { page } = await render();
+    const bar = page.getByRole('progressbar', { name: 'Progresso da avaliação' });
+    expect(bar.closest('header')).toBeTruthy();
+    expect(bar.getAttribute('aria-valuenow')).toBe('0');
+    rate(page, 'Pergunta 1', 5);
+    expect(bar.getAttribute('aria-valuenow')).toBe(String((1 / 27) * 100));
+});
+
+test('a barra do header fica cheia com tudo respondido e some após enviar', async () => {
+    const { page } = await render(completed());
+    expect(page.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100');
+    await send(page);
+    await page.findByText('Avaliação enviada');
+    await dom.testing.waitFor(() => expect(page.queryByRole('progressbar')).toBeNull());
 });

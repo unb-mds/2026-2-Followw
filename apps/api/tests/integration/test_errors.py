@@ -1,6 +1,15 @@
 import httpx
 import pytest
-from sigaa_client import AuthenticationFailed, SessionExpired, SigaaParseError
+from sigaa_client import (
+    AuthenticationFailed,
+    InstitutionalEvaluationAlreadyAnswered,
+    InstitutionalEvaluationInvalidAnswer,
+    InstitutionalEvaluationNotFound,
+    InstitutionalEvaluationRejected,
+    InstitutionalEvaluationWriteUnconfirmed,
+    SessionExpired,
+    SigaaParseError,
+)
 
 
 @pytest.mark.parametrize(
@@ -10,6 +19,11 @@ from sigaa_client import AuthenticationFailed, SessionExpired, SigaaParseError
         (SessionExpired(), 502),
         (SigaaParseError("layout mudou"), 502),
         (httpx.ReadTimeout("fora"), 502),
+        (InstitutionalEvaluationNotFound(), 404),
+        (InstitutionalEvaluationAlreadyAnswered(), 409),
+        (InstitutionalEvaluationInvalidAnswer("campo"), 422),
+        (InstitutionalEvaluationRejected("recusada"), 422),
+        (InstitutionalEvaluationWriteUnconfirmed("sem confirmação"), 502),
     ],
 )
 def test_erros_do_sigaa_sao_traduzidos_num_lugar_so(probe_app, error, status):
