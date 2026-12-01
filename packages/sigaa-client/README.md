@@ -34,10 +34,13 @@ Todos os erros derivam de `SigaaError`.
 
 `client.institutional_evaluations.list_evaluations()` lê as avaliações disponíveis no Portal
 Discente. Cada `InstitutionalEvaluation` inclui o ID do SIGAA, semestre, título do formulário,
-perfil entrevistado, modalidade a distância e as datas do período de resposta.
-`get_questionnaire(evaluation.sigaa_id)` abre o questionário de avaliação da docência e retorna
-instruções em Markdown, perguntas de cada turma e docente com as opções de resposta e os campos de
-comentário, incluindo as respostas do rascunho atual.
+perfil entrevistado, modalidade a distância, as datas do período de resposta e `answered`. O SIGAA
+mantém a avaliação respondida na lista e só avisa ao abri-la ("já realizada"), então a lista abre
+cada avaliação para preencher `answered`; `get_questionnaire` levanta
+`InstitutionalEvaluationAlreadyAnswered` nesse caso. `get_questionnaire(evaluation.sigaa_id)` abre o
+questionário de avaliação da docência e retorna instruções em Markdown, perguntas de cada turma e
+docente com as opções de resposta e os campos de comentário, incluindo as respostas do rascunho
+atual.
 
 `list_previous_evaluations()` lista as avaliações já encerradas que o SIGAA permite rever, sem
 `respondent_profile` (`None`). `get_previous_questionnaire(sigaa_id)` abre uma delas somente para

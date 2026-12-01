@@ -32,6 +32,13 @@ LINHA = """
 </tr>
 """
 
+JA_RESPONDIDA = LISTAGEM.format(rows=LINHA).replace(
+    '<div id="conteudo">',
+    '<div id="conteudo"><div id="painel-erros"><ul class="erros">'
+    "<li>Avaliação Institucional já realizada.</li></ul></div>",
+    1,
+)
+
 INTRO = """
 <div id="conteudo">
   <h2>Avaliação Institucional</h2>

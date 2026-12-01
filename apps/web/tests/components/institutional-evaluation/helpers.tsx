@@ -150,6 +150,10 @@ export function setupEvaluationTest() {
         if (!label) throw new Error('Label do "Não se aplica" ausente');
         dom.testing.fireEvent.click(label);
     }
+    async function send(page: Awaited<ReturnType<typeof render>>['page']) {
+        dom.testing.fireEvent.click(page.getByRole('button', { name: 'Enviar avaliação' }));
+        dom.testing.fireEvent.click(await page.findByRole('button', { name: 'Confirmar envio' }));
+    }
     async function toasted(type: 'success' | 'error', title: string) {
         await dom.testing.waitFor(() =>
             expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type, title }))
@@ -157,7 +161,7 @@ export function setupEvaluationTest() {
         return toasts.mock.calls.at(-1)?.[0];
     }
     const saved = () => toasted('success', 'Rascunho salvo');
-    return { dom, render, rate, toggleNotApplicable, saved, toasted };
+    return { dom, render, rate, toggleNotApplicable, send, saved, toasted };
 }
 
 export function controlValue(element: HTMLElement) {

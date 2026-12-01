@@ -1,7 +1,9 @@
 import type { Day } from '@followw/core/lib/schedule.ts';
 import type { ReactNode } from 'react';
 
+import { availableEvaluations } from '@followw/core/lib/institutional-evaluation.ts';
 import { lessonsOn } from '@followw/core/lib/schedule.ts';
+import { evaluationsQueryOptions } from '@followw/core/queries/institutional-evaluations.ts';
 import { weekLessonsQueryOptions } from '@followw/core/queries/lessons.ts';
 import { campusOf, useMenuPreview } from '@followw/core/queries/restaurant.ts';
 import { useQuery } from '@tanstack/react-query';
@@ -26,6 +28,8 @@ interface TodayDashboardProps {
 
 export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashboardProps) {
     const lessons = useQuery({ ...weekLessonsQueryOptions, enabled: Boolean(user) });
+    const evaluations = useQuery({ ...evaluationsQueryOptions, enabled: Boolean(user) });
+    const evaluationOpen = availableEvaluations(evaluations.data ?? [], now.date).length > 0;
     const campus = campusOf(user?.unit?.code);
     const preview = useMenuPreview({ campus, date: day.date, now });
     const selected = lessons.data?.find((item) => item.date === day.date);
@@ -63,7 +67,7 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
                     user && 'lg:col-start-2 lg:row-start-3'
                 )}
             >
-                {user && (
+                {user && evaluationOpen && (
                     <Link
                         to="/avaliacao-institucional"
                         preload={false}

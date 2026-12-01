@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 
 import { completed, setupEvaluationTest } from './helpers';
 
-const { dom, render, rate, toasted } = setupEvaluationTest();
+const { dom, render, rate, send, toasted } = setupEvaluationTest();
 
 test('falha ao salvar preserva as edições e não repete a gravação automaticamente', async () => {
     const { page, writes } = await render(questionnaire(), () => {
@@ -25,7 +25,7 @@ test('envio incerto bloqueia nova gravação até consultar a situação no SIGA
         throw new ApiError(502, 'Resultado do envio não confirmado.');
     });
     const { page, writes } = run;
-    dom.testing.fireEvent.click(page.getByRole('button', { name: 'Enviar avaliação' }));
+    await send(page);
     const check = await page.findByRole('button', { name: 'Consultar situação no SIGAA' });
     expect(page.getByRole('button', { name: 'Enviar avaliação' }).hasAttribute('disabled')).toBe(
         true

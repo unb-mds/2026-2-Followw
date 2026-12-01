@@ -12,6 +12,7 @@ import { Link } from '@tanstack/react-router';
 import { CircleCheck, Save, Send } from 'lucide-react';
 import { useState } from 'react';
 
+import { ConfirmActionDialog } from '#/components/ConfirmActionDialog';
 import { EvaluationFields } from '#/components/institutional-evaluation/EvaluationFields';
 import { Button, buttonVariants } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
@@ -41,6 +42,7 @@ export function EvaluationForm({
     const online = useOnline();
     const [edits, setEdits] = useState<EvaluationAnswers>({});
     const [checking, setChecking] = useState(false);
+    const [confirming, setConfirming] = useState(false);
     const questions = questionnaire.targets.flatMap((target) => target.questions);
     const answered = questions.filter(
         (question) => fieldValue(edits, question.field, question.answer) !== ''
@@ -158,10 +160,7 @@ export function EvaluationForm({
                         <Button
                             type="button"
                             disabled={disabled || !complete}
-                            onClick={() => {
-                                save.reset();
-                                submit.mutate(request);
-                            }}
+                            onClick={() => setConfirming(true)}
                         >
                             <Send aria-hidden="true" />
                             {submit.isPending ? 'Enviando...' : 'Enviar avaliação'}
@@ -169,6 +168,18 @@ export function EvaluationForm({
                     </div>
                 </div>
             </div>
+            <ConfirmActionDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                title="Enviar avaliação?"
+                description="Depois de enviada, a avaliação não poderá mais ser editada."
+                confirmLabel="Confirmar envio"
+                disabled={disabled}
+                onConfirm={() => {
+                    save.reset();
+                    submit.mutate(request);
+                }}
+            />
         </div>
     );
 }

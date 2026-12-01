@@ -55,10 +55,17 @@ function QuestionnairePage() {
 
     if (!user) return <LoginRedirect />;
     if (questionnaire.isPending) return <PendingPage />;
-    if (questionnaire.error instanceof ApiError && questionnaire.error.isNotFound) {
+    if (
+        questionnaire.error instanceof ApiError &&
+        (questionnaire.error.isNotFound || questionnaire.error.isConflict)
+    ) {
         return (
             <Card className="mx-auto max-w-3xl items-start gap-3 p-5">
-                <p className="text-sm">Esta avaliação já não está disponível para preenchimento.</p>
+                <p className="text-sm">
+                    {questionnaire.error.isConflict
+                        ? 'Esta avaliação já foi respondida.'
+                        : 'Esta avaliação já não está disponível para preenchimento.'}
+                </p>
                 <Link
                     to="/avaliacao-institucional"
                     search={{ view: 'list' }}

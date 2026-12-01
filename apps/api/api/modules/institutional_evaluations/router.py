@@ -21,6 +21,7 @@ AnswerField = Annotated[str, StringConstraints(min_length=1)]
 _EVALUATION_ERRORS = {
     **SIGAA_ERRORS,
     404: {"description": "Avaliação indisponível para o discente."},
+    409: {"description": "Avaliação já respondida."},
 }
 _WRITE_ERRORS = {
     **_EVALUATION_ERRORS,

@@ -1,4 +1,6 @@
 import { formatClassroomDate } from '@followw/core/lib/classroom-details.ts';
+import { availableEvaluations } from '@followw/core/lib/institutional-evaluation.ts';
+import { nowInBrasilia } from '@followw/core/lib/schedule.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { evaluationsQueryOptions } from '@followw/core/queries/institutional-evaluations.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
@@ -19,13 +21,14 @@ export const Route = createFileRoute('/_app/avaliacao-institucional')({
     loaderDeps: ({ search }) => ({ view: search.view }),
     loader: async ({ context: { queryClient }, location, deps: { view } }) => {
         await requireUser(queryClient, location.href);
-        const evaluations = await loadQuery(queryClient, evaluationsQueryOptions).catch(
+        const loaded = await loadQuery(queryClient, evaluationsQueryOptions).catch(
             (error: unknown) => {
                 if (error instanceof ApiError && error.isUnauthorized)
                     throw redirect({ to: '/login', search: { returnTo: location.href } });
                 throw error;
             }
         );
+        const evaluations = availableEvaluations(loaded, nowInBrasilia().date);
         if (view !== 'list' && evaluations.length === 1) {
             throw redirect({
                 to: '/avaliacao-institucional/$id',
@@ -51,7 +54,8 @@ function EvaluationsPage() {
 }
 
 function EvaluationList() {
-    const { data: evaluations } = useSuspenseQuery(evaluationsQueryOptions);
+    const { data } = useSuspenseQuery(evaluationsQueryOptions);
+    const evaluations = availableEvaluations(data, nowInBrasilia().date);
     return (
         <section
             aria-label="Avaliações disponíveis"

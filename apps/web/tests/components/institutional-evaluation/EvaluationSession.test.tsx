@@ -8,7 +8,7 @@ import { expect, test } from 'bun:test';
 
 import { completed, evaluationUser, setupEvaluationTest } from './helpers';
 
-const { dom, render, rate, saved } = setupEvaluationTest();
+const { dom, render, rate, send, saved } = setupEvaluationTest();
 
 for (const method of ['PATCH', 'POST']) {
     for (const session of ['logout', 'outra conta']) {
@@ -20,9 +20,7 @@ for (const method of ['PATCH', 'POST']) {
             rate(page, 'Pergunta 1', 10);
             if (method === 'PATCH')
                 dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar rascunho' }));
-            else {
-                dom.testing.fireEvent.click(page.getByRole('button', { name: 'Enviar avaliação' }));
-            }
+            else await send(page);
             await dom.testing.waitFor(() => expect(writes).toHaveLength(1));
             client.removeQueries({ queryKey: options.queryKey });
             client.setQueryData(meQueryOptions.queryKey, null);

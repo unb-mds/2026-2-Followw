@@ -51,7 +51,8 @@ export function questionnaire(): InstitutionalQuestionnaire {
             respondent_profile: 'Graduação',
             distance_learning: false,
             response_starts_on: '2026-11-19',
-            response_ends_on: '2027-01-31'
+            response_ends_on: '2027-01-31',
+            answered: false
         },
         instructions: 'Orientações originais do SIGAA',
         targets: [target(), target('Bia', 20, 'FGA0002'), target('Carlos', 20, 'FGA0002')],

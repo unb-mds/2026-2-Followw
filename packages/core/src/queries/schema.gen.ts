@@ -1284,6 +1284,11 @@ export interface components {
              * Format: date
              */
             response_ends_on: string;
+            /**
+             * Answered
+             * @default false
+             */
+            answered: boolean;
         };
         /** InstitutionalEvaluationChoice */
         InstitutionalEvaluationChoice: {
@@ -4748,6 +4753,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Avaliação já respondida. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -4804,6 +4816,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Avaliação já respondida. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Respostas inválidas ou gravação recusada pelo SIGAA. */
             422: {
                 headers: {
@@ -4853,6 +4872,13 @@ export interface operations {
             };
             /** @description Avaliação indisponível para o discente. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Avaliação já respondida. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

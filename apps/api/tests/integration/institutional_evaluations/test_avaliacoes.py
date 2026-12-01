@@ -7,6 +7,7 @@ from pydantic import SecretStr
 from sigaa_client import (
     Credentials,
     InstitutionalEvaluation,
+    InstitutionalEvaluationAlreadyAnswered,
     InstitutionalEvaluationRejected,
     InstitutionalQuestionnaire,
 )
@@ -89,3 +90,11 @@ def test_mostra_motivo_da_recusa_ao_enviar(api, cookies, evaluations):
     response = api.post(f"{PATH}/{ID}/submit", json={})
     assert response.status_code == 422
     assert response.json() == {"detail": "Há perguntas obrigatórias sem resposta."}
+
+
+def test_avaliacao_ja_respondida_retorna_409(api, cookies, evaluations):
+    api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+    evaluations.get_questionnaire.side_effect = InstitutionalEvaluationAlreadyAnswered()
+    response = api.get(f"{PATH}/{ID}")
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Avaliação já respondida."}

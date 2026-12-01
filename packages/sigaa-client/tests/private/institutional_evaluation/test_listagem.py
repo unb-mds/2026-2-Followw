@@ -6,6 +6,7 @@ import pytest
 
 from sigaa_client import (
     InstitutionalEvaluation,
+    InstitutionalEvaluationAlreadyAnswered,
     SessionRenewed,
     SigaaClient,
     SigaaParseError,
@@ -13,43 +14,78 @@ from sigaa_client import (
 from sigaa_client.config import DASHBOARD_PATH
 from sigaa_client.private.institutional_evaluation import InstitutionalEvaluations
 
-from .fakes import LINHA, LISTAGEM, MENU
+from .fakes import INTRO, JA_RESPONDIDA, LINHA, LISTAGEM, MENU
+
+
+class SigaaLista:
+    def __init__(self, opened: str) -> None:
+        self.opened = opened
+        self.requests: list[tuple[str, str]] = []
+        self.menu_posts: list[dict[str, str]] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append((request.method, request.url.path))
+        match request.method, request.url.path:
+            case "GET", path if path == DASHBOARD_PATH:
+                return httpx.Response(200, text=MENU)
+            case "POST", path if path == DASHBOARD_PATH:
+                self.menu_posts.append(
+                    dict(httpx.QueryParams(request.content.decode()))
+                )
+                return httpx.Response(200, text=LISTAGEM.format(rows=LINHA))
+            case "POST", "/sigaa/avaliacao/calendario/lista.jsf":
+                return httpx.Response(200, text=self.opened)
+            case _:
+                pytest.fail(f"Request inesperado para {request.url.path}")
+
+    def client(self) -> SigaaClient:
+        return SigaaClient(session_token="tok", transport=httpx.MockTransport(self))
+
+
+def _avaliacao(*, answered: bool) -> InstitutionalEvaluation:
+    return InstitutionalEvaluation(
+        sigaa_id=123,
+        semester="2026.2",
+        title="AVALIAÇÃO DOCENTE PELO DISCENTE",
+        respondent_profile="DISCENTE DE GRADUAÇÃO",
+        distance_learning=False,
+        response_starts_on=date(2026, 11, 19),
+        response_ends_on=date(2027, 1, 31),
+        answered=answered,
+    )
 
 
 async def test_lista_avaliacoes_pelo_menu_do_discente():
-    requests = []
-
-    def handle(request):
-        requests.append(request.method)
-        assert request.url.path == DASHBOARD_PATH
-        if request.method == "GET":
-            return httpx.Response(200, text=MENU)
-        assert dict(httpx.QueryParams(request.content.decode())) == {
-            "menu:form_menu_discente": "menu:form_menu_discente",
-            "id": "",
-            "jscook_action": (
-                "menu_form_menu_discente_discente_menu:A]"
-                "#{ calendarioAvaliacaoInstitucionalBean.listar }"
-            ),
-            "javax.faces.ViewState": "VS1",
-        }
-        return httpx.Response(200, text=LISTAGEM.format(rows=LINHA))
-
-    async with SigaaClient(
-        session_token="tok", transport=httpx.MockTransport(handle)
-    ) as client:
+    sigaa = SigaaLista(INTRO)
+    async with sigaa.client() as client:
         assert await client.institutional_evaluations.list_evaluations() == [
-            InstitutionalEvaluation(
-                sigaa_id=123,
-                semester="2026.2",
-                title="AVALIAÇÃO DOCENTE PELO DISCENTE",
-                respondent_profile="DISCENTE DE GRADUAÇÃO",
-                distance_learning=False,
-                response_starts_on=date(2026, 11, 19),
-                response_ends_on=date(2027, 1, 31),
-            )
+            _avaliacao(answered=False)
         ]
-    assert requests == ["GET", "POST"]
+    assert sigaa.menu_posts[0] == {
+        "menu:form_menu_discente": "menu:form_menu_discente",
+        "id": "",
+        "jscook_action": (
+            "menu_form_menu_discente_discente_menu:A]"
+            "#{ calendarioAvaliacaoInstitucionalBean.listar }"
+        ),
+        "javax.faces.ViewState": "VS1",
+    }
+
+
+async def test_avaliacao_que_o_sigaa_diz_ja_realizada_vem_como_respondida():
+    sigaa = SigaaLista(JA_RESPONDIDA)
+    async with sigaa.client() as client:
+        assert await client.institutional_evaluations.list_evaluations() == [
+            _avaliacao(answered=True)
+        ]
+    assert sigaa.requests[-1] == ("POST", "/sigaa/avaliacao/calendario/lista.jsf")
+
+
+async def test_abrir_questionario_de_avaliacao_ja_respondida_gera_erro_proprio():
+    sigaa = SigaaLista(JA_RESPONDIDA)
+    async with sigaa.client() as client:
+        with pytest.raises(InstitutionalEvaluationAlreadyAnswered):
+            await client.institutional_evaluations.get_questionnaire(123)
 
 
 async def test_listagem_vazia_apos_renovacao_rele_o_viewstate():

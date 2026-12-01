@@ -19,6 +19,7 @@ class InstitutionalEvaluation(BaseModel):
     distance_learning: bool
     response_starts_on: date
     response_ends_on: date
+    answered: bool = False
 
 
 class InstitutionalEvaluationChoice(BaseModel):

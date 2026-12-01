@@ -8,6 +8,7 @@ from sigaa_client import (
     AuthenticationFailed,
     ClassroomNotFound,
     DocumentUnavailable,
+    InstitutionalEvaluationAlreadyAnswered,
     InstitutionalEvaluationInvalidAnswer,
     InstitutionalEvaluationNotFound,
     InstitutionalEvaluationRejected,
@@ -67,6 +68,7 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
     InstitutionalEvaluationNotFound: _error(
         404, "Avaliação indisponível para o discente."
     ),
+    InstitutionalEvaluationAlreadyAnswered: _error(409, "Avaliação já respondida."),
     InstitutionalEvaluationInvalidAnswer: _error(422),
     InstitutionalEvaluationRejected: _error(422),
     InstitutionalEvaluationWriteUnconfirmed: _error(

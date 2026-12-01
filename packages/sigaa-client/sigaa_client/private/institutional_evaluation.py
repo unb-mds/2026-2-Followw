@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup, Tag
 
 from ..config import DASHBOARD_PATH
 from ..exceptions import (
+    InstitutionalEvaluationAlreadyAnswered,
     InstitutionalEvaluationNotFound,
     InstitutionalEvaluationWriteUnconfirmed,
     SessionExpired,
@@ -40,6 +41,7 @@ _INTRO_LINK_TEXT = "Preencher Avaliação"
 _SAVE_COMMAND = "Salvar"
 _FINALIZE_COMMAND = "Finalizar"
 _PROFILE_COLUMN = "Perfil Entrevistado"
+_ALREADY_ANSWERED_MESSAGE = "avaliacao institucional ja realizada"
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ class _Listing:
     columns: tuple[str, ...]
     link_id: re.Pattern[str]
     skip_rows_without_link: bool = False
+    answered: bool = False
 
 
 _CURRENT = _Listing(
@@ -80,6 +83,7 @@ _PREVIOUS = _Listing(
     ),
     link_id=re.compile(r":rever"),
     skip_rows_without_link=True,
+    answered=True,
 )
 _LIST_CAPTION = "Lista de Avaliações Institucionais"
 _SEMESTER_RE = re.compile(r"\d{4}\.\d+")
@@ -92,7 +96,12 @@ class InstitutionalEvaluations:
         self._lock = Lock()
 
     async def list_evaluations(self) -> list[InstitutionalEvaluation]:
-        return await self._list(_CURRENT)
+        """Avaliações da lista atual; o SIGAA só revela as respondidas ao abri-las."""
+        async with self._lock:
+            try:
+                return await self._list_current(allow_renewal=True)
+            except SessionRenewed:
+                return await self._list_current(allow_renewal=False)
 
     async def list_previous_evaluations(self) -> list[InstitutionalEvaluation]:
         return await self._list(_PREVIOUS)
@@ -110,6 +119,27 @@ class InstitutionalEvaluations:
                     sigaa_id, allow_renewal=False
                 )
         return parse_questionnaire(page, evaluation)
+
+    async def _list_current(
+        self, *, allow_renewal: bool
+    ) -> list[InstitutionalEvaluation]:
+        page = await self._open_listing(_CURRENT, allow_renewal=allow_renewal)
+        evaluations = [item for item, _ in _parse_evaluations(page, _CURRENT)]
+        return [
+            await self._with_answered(item, allow_renewal=allow_renewal)
+            for item in evaluations
+        ]
+
+    async def _with_answered(
+        self, evaluation: InstitutionalEvaluation, *, allow_renewal: bool
+    ) -> InstitutionalEvaluation:
+        try:
+            await self._follow_evaluation(
+                evaluation.sigaa_id, allow_renewal=allow_renewal
+            )
+        except InstitutionalEvaluationAlreadyAnswered:
+            return evaluation.model_copy(update={"answered": True})
+        return evaluation
 
     async def _list(self, listing: _Listing) -> list[InstitutionalEvaluation]:
         async with self._lock:
@@ -182,14 +212,28 @@ class InstitutionalEvaluations:
         except SessionRenewed:
             return await self._open_questionnaire(sigaa_id, allow_renewal=False)
 
-    async def _open_questionnaire(
+    async def _follow_evaluation(
         self, sigaa_id: int, *, allow_renewal: bool
     ) -> tuple[InstitutionalEvaluation, BeautifulSoup]:
         page = await self._open_listing(_CURRENT, allow_renewal=allow_renewal)
         evaluation, link = _find_evaluation(page, _CURRENT, sigaa_id)
-
         intro = await self._follow_link(
             read_form(page, _LIST_FORM_ID), link, allow_renewal=allow_renewal
+        )
+        if any(
+            _ALREADY_ANSWERED_MESSAGE in lookup_key(clean_text(item))
+            for item in intro.select("#painel-erros li")
+        ):
+            raise InstitutionalEvaluationAlreadyAnswered(
+                "O SIGAA informa que a avaliação já foi respondida."
+            )
+        return evaluation, intro
+
+    async def _open_questionnaire(
+        self, sigaa_id: int, *, allow_renewal: bool
+    ) -> tuple[InstitutionalEvaluation, BeautifulSoup]:
+        evaluation, intro = await self._follow_evaluation(
+            sigaa_id, allow_renewal=allow_renewal
         )
         heading = intro.select_one("#conteudo h2")
         link = next(
@@ -335,5 +379,6 @@ def _parse_evaluation(
         response_ends_on=parse_datetime(
             dates[2], "%d/%m/%Y", "do fim da avaliação institucional"
         ).date(),
+        answered=listing.answered,
     )
     return evaluation, link

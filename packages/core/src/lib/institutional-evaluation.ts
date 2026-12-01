@@ -1,12 +1,21 @@
 import type { Classroom } from '../queries/classrooms.ts';
 import type {
     EvaluationAnswers,
+    InstitutionalEvaluation,
     InstitutionalQuestionnaire
 } from '../queries/institutional-evaluations.ts';
 
 export type EvaluationTarget = InstitutionalQuestionnaire['targets'][number];
 export type EvaluationComment = InstitutionalQuestionnaire['comments'][number];
 export type AnswersChange = (patch: EvaluationAnswers) => void;
+
+/** Avaliações com o período de resposta aberto em `today` (`AAAA-MM-DD`) e ainda sem resposta. */
+export function availableEvaluations(evaluations: InstitutionalEvaluation[], today: string) {
+    return evaluations.filter(
+        (item) =>
+            !item.answered && item.response_starts_on <= today && today <= item.response_ends_on
+    );
+}
 
 export function updateAnswers(
     questionnaire: InstitutionalQuestionnaire,

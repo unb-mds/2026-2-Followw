@@ -53,6 +53,10 @@ class InstitutionalEvaluationNotFound(SigaaError):
     """A avaliação não está na lista disponível para o discente."""
 
 
+class InstitutionalEvaluationAlreadyAnswered(SigaaError):
+    """O SIGAA informou que a avaliação já foi respondida pelo discente."""
+
+
 class InstitutionalEvaluationRejected(SigaaError):
     """O SIGAA informou por que recusou a gravação da avaliação."""
 

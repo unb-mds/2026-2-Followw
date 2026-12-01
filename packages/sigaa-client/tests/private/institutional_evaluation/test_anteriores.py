@@ -52,6 +52,7 @@ async def test_lista_anteriores_pelo_menu_e_ignora_avaliacao_sem_link_de_rever()
                 distance_learning=False,
                 response_starts_on=date(2026, 6, 30),
                 response_ends_on=date(2026, 8, 6),
+                answered=True,
             )
         ]
 
