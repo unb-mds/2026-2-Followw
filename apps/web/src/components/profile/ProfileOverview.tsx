@@ -12,12 +12,16 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, IdCard } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { Ornament } from '#/components/christmas/illustrations';
 import { CourseProgress } from '#/components/profile/CourseProgress';
+import { SectionHeader } from '#/components/SectionHeader';
 import { Card } from '#/components/ui/card';
 import { PersonPhoto } from '#/components/ui/person-photo';
 import { cn } from '#/lib/shadcn';
 
 type UserProfile = components['schemas']['UserProfile'];
+
+const INDEX_TINTS = ['bg-tint-gold', 'bg-tint-mint', 'bg-tint-sky'];
 
 export function ProfileIdentity({
     user,
@@ -28,18 +32,23 @@ export function ProfileIdentity({
 }) {
     const period = coursePeriod(user.entry_semester, getCurrentSemester()?.semester);
     return (
-        <header>
+        <header className="relative isolate overflow-hidden rounded-3xl bg-hero p-5 text-hero-foreground shadow-card lg:p-8">
+            <Ornament className="absolute top-0 right-6 -z-10 h-16 dark:hidden" />
             <div className="flex items-center gap-4 lg:gap-6">
-                <PersonPhoto src={user.photo} size="lg" className="lg:w-32 lg:rounded-2xl" />
+                <PersonPhoto
+                    src={user.photo}
+                    size="lg"
+                    className="rounded-2xl shadow-md ring-4 ring-card lg:w-32"
+                />
                 <div className="flex min-w-0 flex-col gap-4">
                     <div className="flex flex-col gap-1">
-                        <h1 className="text-2xl leading-tight font-semibold tracking-tight text-balance lg:text-3xl">
+                        <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-balance lg:text-3xl">
                             {displayName || titleCase(user.name)}
                         </h1>
                         <RegistrationCopy value={user.registration} />
                     </div>
                     <div className="flex flex-col gap-1">
-                        <p className="text-sm wrap-anywhere text-primary lg:text-lg lg:font-medium">
+                        <p className="text-sm font-bold wrap-anywhere text-hero-foreground lg:text-lg dark:text-primary">
                             {user.course && titleCase(user.course.name)}
                             {period != null && (
                                 <span className="whitespace-nowrap">
@@ -47,7 +56,7 @@ export function ProfileIdentity({
                                 </span>
                             )}
                         </p>
-                        <p className="text-xs font-medium text-muted-foreground lg:text-sm">
+                        <p className="text-xs font-bold text-hero-foreground/70 lg:text-sm dark:text-muted-foreground">
                             {user.level}
                         </p>
                     </div>
@@ -76,17 +85,20 @@ export function AcademicPerformance({
             >
                 {indexes.length > 0 && (
                     <dl className={cn('grid gap-2 lg:gap-4', indexes.length > 1 && 'grid-cols-2')}>
-                        {indexes.map((index) => (
+                        {indexes.map((index, position) => (
                             <div
                                 key={index.label}
-                                className="rounded-2xl border bg-card px-4 py-2 shadow-sm lg:p-5"
+                                className={cn(
+                                    'rounded-3xl px-4 py-3 shadow-card lg:p-5',
+                                    INDEX_TINTS[position % INDEX_TINTS.length]
+                                )}
                             >
-                                <dt className="text-xs font-medium text-muted-foreground">
+                                <dt className="text-xs font-bold text-muted-foreground">
                                     <abbr title={index.description} className="no-underline">
                                         {index.label}
                                     </abbr>
                                 </dt>
-                                <dd className="mt-1 text-2xl font-medium tracking-tight text-primary tabular-nums lg:mt-2 lg:text-4xl">
+                                <dd className="mt-1 text-3xl font-extrabold tracking-tight text-primary tabular-nums lg:mt-2 lg:text-4xl">
                                     {index.value}
                                 </dd>
                             </div>
@@ -124,14 +136,7 @@ export function ProfileSection({
 }) {
     return (
         <section aria-label={title}>
-            <h2
-                className={cn(
-                    'px-1 text-lg font-medium lg:text-xl',
-                    compact ? 'mb-2 lg:mb-4' : 'mb-4'
-                )}
-            >
-                {title}
-            </h2>
+            <SectionHeader title={title} className={compact ? 'mb-3 lg:mb-4' : 'mb-4'} />
             {children}
         </section>
     );
@@ -158,7 +163,7 @@ function Bio({ text }: { text: string }) {
             <p
                 ref={ref}
                 className={cn(
-                    'text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground lg:text-base',
+                    'text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-hero-foreground/80 lg:text-base dark:text-muted-foreground',
                     !expanded && 'line-clamp-3'
                 )}
             >
@@ -169,7 +174,7 @@ function Bio({ text }: { text: string }) {
                     type="button"
                     onClick={() => setExpanded(!expanded)}
                     aria-expanded={expanded}
-                    className="text-sm font-medium text-primary"
+                    className="text-sm font-bold text-hero-foreground underline dark:text-primary"
                 >
                     {expanded ? 'Ler menos' : 'Ler mais'}
                 </button>
@@ -202,7 +207,7 @@ function RegistrationCopy({ value }: { value: string }) {
             title={label}
             className={cn(
                 'inline-flex items-center gap-1 text-sm leading-none tabular-nums lg:gap-1.5 lg:text-base',
-                copied ? 'text-primary' : 'text-muted-foreground'
+                copied ? 'text-primary' : 'text-hero-foreground/80 dark:text-muted-foreground'
             )}
         >
             <Icon aria-hidden="true" className="size-4 shrink-0" />

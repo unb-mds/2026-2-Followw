@@ -12,6 +12,8 @@ import {
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router';
 import { useEffect } from 'react';
 
+import { Garland } from '#/components/christmas/Garland';
+import { Snowfall } from '#/components/christmas/Snowfall';
 import { ErrorPage } from '#/components/ErrorPage';
 import { MotionProvider } from '#/components/Motion';
 import { NotFoundPage } from '#/components/NotFoundPage';
@@ -74,7 +76,9 @@ function RootComponent() {
         <IsRestoringProvider value={restoring}>
             <NuqsAdapter>
                 <MotionProvider>
+                    <Garland />
                     <Outlet />
+                    <Snowfall />
                 </MotionProvider>
             </NuqsAdapter>
         </IsRestoringProvider>

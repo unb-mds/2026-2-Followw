@@ -39,6 +39,7 @@ import { useQueryStates } from 'nuqs';
 import { lazy, Suspense, useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { BackToTodayBar } from '#/components/BackToTodayBar';
+import { Ornament } from '#/components/christmas/illustrations';
 import { useDesktop } from '#/components/DesktopContext';
 import { ErrorState } from '#/components/ErrorState';
 import { HeaderBar, HeaderTitle, HeaderToggle } from '#/components/HeaderBar';
@@ -78,6 +79,8 @@ const RestaurantAccount = lazy(() =>
 );
 
 const MEAL_ICONS = { breakfast: Coffee, lunch: UtensilsCrossed, dinner: Soup };
+const MEAL_TINTS = { breakfast: 'bg-tint-gold', lunch: 'bg-tint-mint', dinner: 'bg-tint-sky' };
+const SECTION_TINTS = ['bg-tint-gold', 'bg-tint-mint', 'bg-tint-sky', 'bg-tint-blush'];
 const MEALS = MEAL_TIMES.map(({ key, label, start, end }) => ({
     key,
     label,
@@ -473,14 +476,17 @@ function RUPage() {
                     </Button>
                 </div>
                 <TabsList
-                    className="w-full group-data-horizontal/tabs:h-auto lg:hidden"
+                    className="w-full gap-2 bg-transparent p-0 group-data-horizontal/tabs:h-auto lg:hidden"
                     aria-label="Escolher refeição"
                 >
                     {MEALS.map((item) => (
                         <TabsTrigger
                             key={item.key}
                             value={item.key}
-                            className="h-auto flex-col gap-1 py-3 text-xs lg:flex-row lg:gap-2 lg:rounded-full lg:py-2"
+                            className={cn(
+                                'h-auto flex-col gap-1.5 rounded-3xl py-3 text-xs font-bold shadow-card lg:flex-row lg:gap-2 lg:rounded-full lg:py-2 data-active:bg-primary data-active:text-primary-foreground',
+                                MEAL_TINTS[item.key]
+                            )}
                         >
                             <item.icon className="size-5" aria-hidden="true" />
                             {item.label}
@@ -646,24 +652,30 @@ function MealDetails({ sections, cascade }: { sections: MenuSection[]; cascade: 
                 </m.div>
             )}
             {others.length > 0 && (
-                <dl className="flex flex-col divide-y divide-foreground/8 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8 lg:grid lg:grid-cols-2 lg:gap-4 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:bg-transparent lg:shadow-none lg:ring-0">
+                <dl className="grid grid-cols-2 gap-3 lg:gap-4">
                     {others.map((section, index) => {
                         const Icon = (section.key && SECTION_ICONS[section.key]) || UtensilsCrossed;
+                        const wide = section.items.join(' ').length > 36;
                         return (
                             <m.div
                                 key={section.name}
                                 custom={offset + index}
                                 variants={rise}
-                                className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-3 px-3 py-2 lg:gap-x-2 lg:gap-y-3 lg:rounded-2xl lg:bg-card lg:p-5 lg:shadow-card lg:ring-1 lg:ring-foreground/8"
+                                className={cn(
+                                    'flex min-w-0 flex-col gap-2 rounded-3xl p-4 shadow-card ring-1 ring-foreground/5 lg:p-5',
+                                    SECTION_TINTS[index % SECTION_TINTS.length],
+                                    wide && 'col-span-2'
+                                )}
                             >
-                                <Icon
-                                    className="row-span-2 size-5 text-primary lg:row-span-1 lg:size-4"
-                                    aria-hidden="true"
-                                />
-                                <dt className="text-xs text-muted-foreground lg:font-medium lg:tracking-wide lg:uppercase">
-                                    {section.name}
-                                </dt>
-                                <dd className="col-start-2 flex flex-col text-sm leading-snug font-medium text-foreground lg:col-span-2 lg:col-start-1 lg:gap-1.5 lg:text-base">
+                                <div className="flex items-center gap-2">
+                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-primary shadow-sm">
+                                        <Icon className="size-4" aria-hidden="true" />
+                                    </span>
+                                    <dt className="text-xs font-extrabold tracking-wide text-muted-foreground uppercase">
+                                        {section.name}
+                                    </dt>
+                                </div>
+                                <dd className="flex flex-col gap-0.5 text-sm leading-snug font-bold text-foreground lg:gap-1.5 lg:text-base">
                                     {section.items.map((item) => (
                                         <p key={item}>{item}</p>
                                     ))}
@@ -680,14 +692,17 @@ function MealDetails({ sections, cascade }: { sections: MenuSection[]; cascade: 
 function MealHighlight({ main, alternatives }: { main: MenuSection; alternatives: MenuSection[] }) {
     return (
         <section aria-label={main.name}>
-            <Card className="bg-primary/5 py-3 ring-primary/30 lg:py-6">
-                <CardContent className="px-3 lg:px-4">
-                    <p className="text-xs font-semibold text-primary">{main.name}</p>
+            <Card className="relative bg-hero py-5 text-hero-foreground ring-0 lg:py-8">
+                <Ornament className="absolute top-0 right-5 h-16 dark:hidden" />
+                <CardContent className="px-5 lg:px-8">
+                    <p className="text-xs font-extrabold tracking-wider uppercase opacity-70">
+                        {main.name}
+                    </p>
                     <div className="mt-1 flex flex-col gap-1">
                         {main.items.map((item) => (
                             <p
                                 key={item}
-                                className="text-lg leading-tight font-bold tracking-tight lg:mt-3 lg:text-3xl lg:font-medium"
+                                className="max-w-4/5 text-2xl leading-tight font-extrabold tracking-tight lg:mt-3 lg:text-4xl"
                             >
                                 {item}
                             </p>
@@ -695,7 +710,7 @@ function MealHighlight({ main, alternatives }: { main: MenuSection; alternatives
                     </div>
 
                     {alternatives.length > 0 && (
-                        <ul className="desktop:*:flex-1 mt-3 flex flex-col gap-2 border-t border-primary/15 pt-3 lg:mt-6 lg:flex-row lg:gap-6 lg:pt-6">
+                        <ul className="desktop:*:flex-1 mt-3 flex flex-col gap-2 border-t border-hero-foreground/15 pt-4 lg:mt-6 lg:flex-row lg:gap-6 lg:pt-6">
                             {alternatives.map((section) => {
                                 const info = section.key ? ALTERNATIVES[section.key] : undefined;
                                 const Icon = info?.icon ?? Leaf;
@@ -704,11 +719,11 @@ function MealHighlight({ main, alternatives }: { main: MenuSection; alternatives
                                         key={section.name}
                                         className="flex items-center gap-2 lg:gap-3"
                                     >
-                                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary lg:size-8">
+                                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-card text-primary lg:size-8">
                                             <Icon className="size-4" aria-hidden="true" />
                                         </span>
                                         <div className="min-w-0">
-                                            <p className="text-xs text-muted-foreground">
+                                            <p className="text-xs font-bold opacity-70">
                                                 {info?.label ?? section.name}
                                             </p>
                                             <p className="text-sm leading-snug font-semibold">

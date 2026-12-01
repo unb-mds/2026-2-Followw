@@ -27,7 +27,7 @@ export function DesktopNavigation() {
     const searching = pathname === '/buscar';
 
     return (
-        <div className="desktop-navigation sticky top-0 z-40 flex h-28 shrink-0 items-center justify-between gap-6 bg-background/95 px-16 backdrop-blur-xl">
+        <div className="desktop-navigation sticky top-0 z-40 flex h-28 shrink-0 items-center justify-between gap-6 bg-background/90 px-16 pt-2 backdrop-blur-xl">
             <div className="flex shrink-0 items-center gap-5">
                 <Link
                     to="/"
@@ -38,7 +38,7 @@ export function DesktopNavigation() {
                 </Link>
                 <nav
                     aria-label="Navegação principal do aplicativo"
-                    className="flex items-center rounded-full border bg-muted/40 p-2 shadow-sm"
+                    className="flex items-center rounded-full border border-card/70 bg-nav p-2 shadow-card"
                 >
                     {items.map(({ to, label, icon: Icon }) => {
                         const active = to === '/' ? pathname === '/' : pathname.startsWith(to);
@@ -50,7 +50,7 @@ export function DesktopNavigation() {
                                 className={cn(
                                     itemClass,
                                     active
-                                        ? 'text-primary hover:bg-transparent'
+                                        ? 'text-nav-active-foreground hover:bg-transparent'
                                         : 'text-muted-foreground'
                                 )}
                                 onClick={to === '/ru' ? onRestaurantClick : undefined}
@@ -59,7 +59,7 @@ export function DesktopNavigation() {
                                     <m.span
                                         layoutId="desktop-navigation-pill"
                                         aria-hidden="true"
-                                        className="absolute inset-0 rounded-full bg-primary/10"
+                                        className="absolute inset-0 rounded-full bg-nav-active shadow-md"
                                         initial={{ opacity: 0 }}
                                         animate={{ opacity: 1 }}
                                         transition={spring}
@@ -84,8 +84,9 @@ export function DesktopNavigation() {
                     to="/perfil"
                     aria-current={profile ? 'page' : undefined}
                     className={cn(
-                        'flex h-14 shrink-0 items-center gap-2 rounded-full border bg-muted/40 px-5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
-                        profile && 'border-primary/30 bg-primary/10 text-primary hover:text-primary'
+                        'flex h-14 shrink-0 items-center gap-2 rounded-full border border-card/70 bg-nav px-5 text-sm font-bold text-muted-foreground shadow-card transition-colors hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+                        profile &&
+                            'bg-nav-active text-nav-active-foreground hover:bg-nav-active hover:text-nav-active-foreground'
                     )}
                 >
                     <User aria-hidden="true" className="size-5" />

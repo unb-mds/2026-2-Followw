@@ -23,6 +23,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { Search, Briefcase } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Snowman } from '#/components/christmas/illustrations';
 import { ErrorState } from '#/components/ErrorState';
 import { HeaderBar, HeaderTitle } from '#/components/HeaderBar';
 import { SchedulePreview } from '#/components/schedule/SchedulePreview';
@@ -112,7 +113,7 @@ function BuscarPage() {
         <div className="search-columns flex flex-col gap-5 lg:grid lg:items-start lg:gap-x-10">
             <div className="desktop-search-field relative lg:fixed">
                 <Search
-                    className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute top-1/2 left-4.5 z-10 size-5 -translate-y-1/2 text-primary"
                     aria-hidden="true"
                 />
                 <Input
@@ -130,7 +131,7 @@ function BuscarPage() {
                     maxLength={SEARCH_MAX_LENGTH}
                     placeholder={`${searchLabel}...`}
                     aria-label={searchLabel}
-                    className="h-11 bg-card pr-12 pl-10 text-sm transition-none lg:h-14 lg:rounded-full lg:border-primary lg:bg-background lg:pl-12 lg:dark:bg-background"
+                    className="h-14 rounded-full border-transparent bg-card pr-14 pl-12 text-sm font-semibold shadow-card transition-none lg:border-primary lg:bg-background lg:pl-12 lg:dark:bg-background"
                 />
                 {subjects && <SubjectFilters />}
             </div>
@@ -148,11 +149,14 @@ function BuscarPage() {
                 className="search-results flex min-w-0 flex-col gap-5 pb-8 lg:col-start-1 lg:row-start-2"
             >
                 {!view && (
-                    <p className="py-8 text-center text-sm text-muted-foreground">
-                        Busque turmas por matéria, departamento ou código de horário do SIGAA, como
-                        24M34. Para escolher os dias da semana ou a hora de início, abra os filtros
-                        de matérias.
-                    </p>
+                    <div className="flex flex-col items-center gap-3 rounded-3xl bg-tint-sky p-6 text-center shadow-card">
+                        <Snowman className="h-28 dark:hidden" />
+                        <p className="text-sm font-semibold text-muted-foreground">
+                            Busque turmas por matéria, departamento ou código de horário do SIGAA,
+                            como 24M34. Para escolher os dias da semana ou a hora de início, abra os
+                            filtros de matérias.
+                        </p>
+                    </div>
                 )}
                 {subjects && !user && text && view?.kind !== 'curriculum-login' && (
                     <p className="text-sm text-muted-foreground">

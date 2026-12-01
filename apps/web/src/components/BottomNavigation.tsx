@@ -36,13 +36,13 @@ export const BottomNavigation: React.FC<{ hidden?: boolean }> = ({ hidden = fals
             initial={false}
             animate={{ y: hidden ? 120 : 0 }}
             transition={spring}
-            className="fixed bottom-5 left-1/2 z-50 w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border bg-card/80 px-1 py-1.5 text-card-foreground shadow-lg backdrop-blur-xl"
+            className="fixed bottom-5 left-1/2 z-50 w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border border-card/70 bg-nav px-1 py-1.5 text-card-foreground shadow-card backdrop-blur-xl"
             aria-label="Navegação principal do aplicativo"
         >
             <div className="relative grid h-11 grid-cols-5">
                 <m.div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 w-1/5 px-1"
+                    className="pointer-events-none absolute inset-y-0 left-0 flex w-1/5 justify-center"
                     initial={false}
                     animate={{
                         x: `${Math.max(activeIndex, 0) * 100}%`,
@@ -50,7 +50,7 @@ export const BottomNavigation: React.FC<{ hidden?: boolean }> = ({ hidden = fals
                     }}
                     transition={spring}
                 >
-                    <div className="h-full rounded-full bg-primary/10 shadow-sm" />
+                    <div className="aspect-square h-full rounded-full bg-nav-active shadow-md" />
                 </m.div>
                 {navItems.map((item, index) => {
                     const isActive = index === activeIndex;
@@ -63,12 +63,12 @@ export const BottomNavigation: React.FC<{ hidden?: boolean }> = ({ hidden = fals
                             onClick={item.to === '/ru' ? onRestaurantClick : undefined}
                             className={cn(
                                 'group relative flex h-full w-full items-center justify-center rounded-full px-1 transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 motion-reduce:transition-none',
-                                isActive ? 'text-primary' : 'text-muted-foreground'
+                                isActive ? 'text-nav-active-foreground' : 'text-muted-foreground'
                             )}
                         >
                             <span
                                 aria-hidden="true"
-                                className="absolute inset-x-1 inset-y-0 rounded-full transition-colors group-hover:bg-muted"
+                                className="absolute inset-x-1 inset-y-0 rounded-full transition-colors group-hover:bg-card/60"
                             />
                             <m.span
                                 className="relative"

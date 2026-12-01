@@ -8,6 +8,7 @@ import { useState, useSyncExternalStore } from 'react';
 
 import { LoginPrivacyInfo } from '#/components/auth/LoginPrivacyInfo';
 import { LoginSubmitButton } from '#/components/auth/LoginSubmitButton';
+import { ChristmasTree, GiftBox, Ornament } from '#/components/christmas/illustrations';
 import { CookiesBlockedPage } from '#/components/CookiesBlockedPage';
 import { ErrorState } from '#/components/ErrorState';
 import { FollowwLogo } from '#/components/FollowwLogo';
@@ -64,18 +65,30 @@ function LoginPage() {
     else if (login.error) error = 'Não foi possível conectar ao SIGAA. Tente novamente.';
 
     return (
-        <main className="flex min-h-dvh w-full flex-col items-center bg-background text-foreground shadow-2xl">
-            <div className="flex w-full flex-col items-center px-10 pt-42">
-                <header className="flex flex-col items-center text-center">
-                    <FollowwLogo className="h-auto w-20 drop-shadow-sm" />
-                    <h1 className="mt-2 text-3xl leading-tight font-extrabold tracking-tight">
-                        Followw
-                    </h1>
-                    <p className="text-xs text-muted-foreground">Universidade de Brasília</p>
-                </header>
+        <main className="flex min-h-dvh w-full flex-col bg-hero text-foreground dark:bg-background">
+            <header className="relative flex flex-col items-center px-10 pt-16 pb-28 text-center text-hero-foreground">
+                <div aria-hidden="true" className="dark:hidden">
+                    <Ornament className="absolute top-0 left-8 h-20" />
+                    <Ornament className="absolute top-0 right-12 h-14" />
+                    <ChristmasTree className="absolute bottom-14 left-3 h-36" />
+                    <GiftBox className="absolute right-4 bottom-12 size-24 rotate-6" />
+                    <GiftBox className="absolute right-24 bottom-12 size-14 -rotate-6" />
+                </div>
+                <FollowwLogo className="relative h-auto w-20 drop-shadow-sm" />
+                <h1 className="relative mt-2 text-4xl leading-tight font-extrabold tracking-tight">
+                    Followw
+                </h1>
+                <p className="relative text-sm font-bold opacity-70">Universidade de Brasília</p>
+            </header>
+
+            <div className="relative -mt-12 flex flex-1 flex-col items-center rounded-t-4xl bg-card px-8 pt-10 shadow-card dark:bg-background">
+                <h2 className="text-2xl font-extrabold tracking-tight">Entre com o SIGAA</h2>
+                <p className="mt-1 text-sm font-semibold text-muted-foreground">
+                    Use sua matrícula e senha da UnB.
+                </p>
 
                 <form
-                    className="mt-11 w-full max-w-90"
+                    className="mt-6 w-full max-w-90"
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (login.isPending || !online) return;
@@ -101,7 +114,7 @@ function LoginPage() {
                         value={registration}
                         onChange={(event) => setRegistration(event.target.value)}
                         placeholder="Matrícula"
-                        className="h-12 rounded-2xl bg-background px-4 shadow-sm"
+                        className="h-12 rounded-full border-transparent bg-muted px-5"
                     />
 
                     <Label htmlFor="password" className="sr-only">
@@ -118,7 +131,7 @@ function LoginPage() {
                             value={password}
                             onChange={(event) => setPassword(event.target.value)}
                             placeholder="Senha do SIGAA"
-                            className="h-12 rounded-2xl bg-background px-4 pr-14 shadow-sm"
+                            className="h-12 rounded-full border-transparent bg-muted px-5 pr-14"
                         />
                         <Button
                             type="button"
@@ -161,23 +174,23 @@ function LoginPage() {
                 </Link>
 
                 <LoginPrivacyInfo />
+                <footer className="mt-auto flex max-w-sm gap-4 px-6 pt-8 pb-6 text-center text-xs text-muted-foreground">
+                    <Link
+                        to="/privacidade"
+                        hash="politica-de-privacidade"
+                        className="block underline underline-offset-4 hover:text-foreground"
+                    >
+                        Política de privacidade
+                    </Link>
+                    <Link
+                        to="/privacidade"
+                        hash="termos-de-uso"
+                        className="block underline underline-offset-4 hover:text-foreground"
+                    >
+                        Termos de uso
+                    </Link>
+                </footer>
             </div>
-            <footer className="mt-auto flex max-w-sm gap-4 px-6 pt-8 pb-6 text-center text-xs text-muted-foreground">
-                <Link
-                    to="/privacidade"
-                    hash="politica-de-privacidade"
-                    className="block underline underline-offset-4 hover:text-foreground"
-                >
-                    Política de privacidade
-                </Link>
-                <Link
-                    to="/privacidade"
-                    hash="termos-de-uso"
-                    className="block underline underline-offset-4 hover:text-foreground"
-                >
-                    Termos de uso
-                </Link>
-            </footer>
         </main>
     );
 }

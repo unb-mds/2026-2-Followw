@@ -3,6 +3,7 @@ import type { ErrorComponentProps } from '@tanstack/react-router';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { RefreshCw } from 'lucide-react';
 
+import { Snowman } from '#/components/christmas/illustrations';
 import { FollowwLogo } from '#/components/FollowwLogo';
 import { Button } from '#/components/ui/button';
 
@@ -33,14 +34,15 @@ export const ErrorPage: React.FC<ErrorPageProps> = ({ error, reset, message, onR
         <main className="flex min-h-dvh w-full flex-col items-center justify-center bg-background px-6 text-foreground">
             <div className="flex w-full max-w-sm flex-col items-center text-center">
                 <FollowwLogo className="size-16 drop-shadow-xs" />
-                <h1 className="mt-6 text-2xl font-bold tracking-tight">
+                <Snowman className="mt-4 h-28 dark:hidden" />
+                <h1 className="mt-4 text-2xl font-extrabold tracking-tight">
                     Estamos com problemas no momento
                 </h1>
                 <p className="mt-2 text-sm text-muted-foreground">{resolvedMessage}</p>
                 <Button
                     type="button"
                     onClick={handleRetry}
-                    className="mt-6 w-full cursor-pointer gap-2"
+                    className="mt-6 h-12 w-full cursor-pointer gap-2 rounded-full"
                     size="lg"
                 >
                     <RefreshCw className="size-4" />

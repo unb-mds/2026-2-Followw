@@ -31,7 +31,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     return (
         <header
             className={cn(
-                'flex items-center justify-between py-4 max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 lg:mb-4 lg:gap-8 lg:pt-2 lg:pb-2',
+                'flex items-center justify-between pt-8 pb-3 max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 lg:mb-4 lg:gap-8 lg:pt-2 lg:pb-2',
                 hideOnDesktop && 'lg:hidden',
                 progress !== null && 'lg:relative',
                 sticky && 'lg:sticky lg:top-28 lg:z-30 lg:bg-background'
@@ -54,7 +54,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 };
 
 export const HeaderTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <h1 className="text-xl leading-none font-bold tracking-tight text-foreground lg:text-2xl lg:font-medium">
+    <h1 className="text-2xl leading-none font-extrabold tracking-tight text-foreground lg:text-3xl">
         {children}
     </h1>
 );

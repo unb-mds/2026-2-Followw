@@ -4,6 +4,7 @@ import { Award, MapIcon, MapPin } from 'lucide-react';
 import { m } from 'motion/react';
 
 import { GradeText } from '#/components/classroom/GradeText';
+import { classTint } from '#/components/home/class-tint';
 import { Badge } from '#/components/ui/badge';
 import { Button } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
@@ -121,7 +122,7 @@ function ClassCardBody({
             <div className="pointer-events-none relative flex items-center gap-2">
                 <h3
                     className={cn(
-                        'min-w-0 flex-1 text-sm leading-snug font-semibold lg:line-clamp-none lg:text-lg lg:font-medium',
+                        'min-w-0 flex-1 text-sm leading-snug font-extrabold lg:line-clamp-none lg:text-lg',
                         compact ? 'line-clamp-1' : 'line-clamp-2',
                         cancelled && 'text-muted-foreground line-through'
                     )}
@@ -236,8 +237,9 @@ export const ClassCard: React.FC<ClassCardProps> = (props) => {
         <Card
             size="sm"
             className={cn(
-                'relative gap-1 px-3 lg:gap-3 lg:px-6 lg:py-4',
-                active && 'bg-primary/5 ring-primary/30',
+                'relative gap-1 px-4 shadow-card ring-0 lg:gap-3 lg:px-6 lg:py-4',
+                classTint(title),
+                active && 'bg-primary/10 ring-1 ring-primary/40',
                 compact && 'gap-0.5 py-2'
             )}
         >

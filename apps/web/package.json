@@ -20,6 +20,7 @@
         "@base-ui/react": "^1.9.0",
         "@followw/core": "workspace:*",
         "@fontsource-variable/dm-sans": "^5.3.0",
+        "@fontsource-variable/nunito": "^5.3.0",
         "@fontsource/dm-sans": "^5.3.0",
         "@posthog/react": "^1.11.3",
         "@tanstack/query-async-storage-persister": "5.108.4",
