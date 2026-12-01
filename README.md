@@ -46,39 +46,26 @@ estudantes. Os calendários e os prazos abaixo usam dezembro de 2026 como refer�
 
 <table>
   <thead>
-    <tr><th align="center">Início</th><th align="center">Calendário de turmas</th><th align="center">Perfil</th></tr>
+    <tr><th align="center">Início</th><th align="center">Frequência</th><th align="center">Perfil</th></tr>
   </thead>
   <tbody>
     <tr>
-      <td align="center" valign="top"><img src="docs/assets/screenshots/inicio-logado.jpg" alt="Início com aulas do dia, prévia do RU, avaliação institucional e progresso do período de aulas" width="260"></td>
-      <td align="center" valign="top"><img src="docs/assets/screenshots/calendario-turmas.jpg" alt="Calendário de uma turma com marcadores de presença e falta" width="260"></td>
-      <td align="center" valign="top"><img src="docs/assets/screenshots/perfil.jpg" alt="Perfil ilustrativo com avatar genérico, índices acadêmicos, progresso e documentos" width="260"></td>
-    </tr>
-    <tr><th align="center">Calendário acadêmico</th><th align="center">Cardápio do RU</th><th align="center">Postagens</th></tr>
-    <tr>
-      <td align="center" valign="top"><img src="docs/assets/screenshots/calendario-academico.jpg" alt="Calendário acadêmico com dias destacados e lista de datas importantes" width="260"></td>
-      <td align="center" valign="top"><img src="docs/assets/screenshots/ru.jpg" alt="Cardápio do RU com prato principal e alternativas vegetarianas" width="260"></td>
-      <td align="center" valign="top"><img src="docs/assets/screenshots/postagens.jpg" alt="Postagens de uma turma com notícias, avaliações, tópicos de aula e materiais" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/inicio-logado.jpg" alt="Início com aulas do dia, prévia do RU, avaliação institucional e progresso do período de aulas" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/frequencia.jpg" alt="Lista de aulas com presenças, faltas e aula ainda não registrada" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/perfil.jpg" alt="Perfil ilustrativo com avatar genérico, índices acadêmicos, progresso e documentos" width="260"></td>
     </tr>
   </tbody>
-</table>
-
-<details>
-<summary>Frequência em lista e resultados de turmas concluídas</summary>
-
-<table>
-  <thead>
-    <tr><th align="center">Frequência em lista</th><th align="center">Resultados da turma</th></tr>
-  </thead>
+  <tbody>
+    <tr><td align="center"><strong>Cardápio RU</strong></td><td align="center"><strong>Postagens</strong></td><td align="center"><strong>Aprovações</strong></td></tr>
+  </tbody>
   <tbody>
     <tr>
-      <td align="center" valign="top"><img src="docs/assets/screenshots/frequencia.jpg" alt="Lista de aulas com presenças, faltas e aula ainda não registrada" width="320"></td>
-      <td align="center" valign="top"><img src="docs/assets/screenshots/estatisticas.jpg" alt="Resultados ilustrativos de uma turma concluída e resumo de frequência" width="320"></td>
+      <td align="center"><img src="docs/assets/screenshots/ru.jpg" alt="Cardápio do RU com prato principal e alternativas vegetarianas" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/postagens.jpg" alt="Postagens de uma turma com notícias, avaliações, tópicos de aula e materiais" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/estatisticas.jpg" alt="Resultados ilustrativos de uma turma concluída e resumo de frequência" width="260"></td>
     </tr>
   </tbody>
 </table>
-
-</details>
 
 <!-- markdownlint-enable MD033 -->
 
@@ -166,9 +153,61 @@ mas sinta-se à vontade para relatar problemas ou sugestões
 
 ## Criadores
 
-[Eliabe](https://github.com/eliabexp) · [Samuka](https://github.com/SamukaToned) ·
-[Diego](https://github.com/diegolxxz) · [Kauã](https://github.com/Mendezalv) ·
-[Gaspar](https://github.com/ed9gaspar) · [Gabriel](https://github.com/gabrielcrzojo) ·
-[Galvão](https://github.com/ratatta-na-nite)
+<!-- markdownlint-disable MD033 -->
+
+<table>
+  <tbody>
+  <tr>
+    <td align="center" width="25%">
+      <a href="https://github.com/eliabexp">
+        <img src="https://avatars.githubusercontent.com/u/74092305?v=4" width="100" alt="Foto de eliabexp no GitHub"/><br>
+        <sub><b>eliabe</b></sub>
+      </a>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/SamukaToned">
+        <img src="https://avatars.githubusercontent.com/u/206484421?v=4" width="100" alt="Foto de SamukaToned no GitHub"/><br>
+        <sub><b>Samuka</b></sub>
+      </a>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/diegolxxz">
+        <img src="https://avatars.githubusercontent.com/u/53051266?v=4" width="100" alt="Foto de diegolxxz no GitHub"/><br>
+        <sub><b>Diego</b></sub>
+      </a>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/Mendezalv">
+        <img src="https://avatars.githubusercontent.com/u/198409500?v=4" width="100" alt="Foto de Mendezalv no GitHub"/><br>
+        <sub><b>Kauã</b></sub>
+      </a>
+    </td>
+  </tr>
+  </tbody>
+  <tbody>
+  <tr>
+    <td align="center" width="25%">
+      <a href="https://github.com/ed9gaspar">
+        <img src="https://avatars.githubusercontent.com/u/316572409?v=4" width="100" alt="Foto de ed9gaspar no GitHub"/><br>
+        <sub><b>Gaspar</b></sub>
+      </a>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/gabrielcrzojo">
+        <img src="https://avatars.githubusercontent.com/u/178046568?v=4" width="100" alt="Foto de gabrielcrzojo no GitHub"/><br>
+        <sub><b>Gabriel</b></sub>
+      </a>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/ratatta-na-nite">
+        <img src="https://avatars.githubusercontent.com/u/210179065?v=4" width="100" alt="Foto de ratatta-na-nite no GitHub"/><br>
+        <sub><b>Galvão</b></sub>
+      </a>
+    </td>
+  </tr>
+  </tbody>
+</table>
+
+<!-- markdownlint-enable MD033 -->
 
 > Squad 5 da matéria Métodos de Desenvolvimento de Software, com a professora Carla Rocha.
