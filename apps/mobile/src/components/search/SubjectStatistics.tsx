@@ -1,7 +1,9 @@
 import type { SubjectClassroom } from '@followw/core/queries/subjects.ts';
 
+import { meQueryOptions } from '@followw/core/queries/me.ts';
 import { subjectStatisticsQueryOptions } from '@followw/core/queries/subject-statistics.ts';
 import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -20,9 +22,14 @@ export function SubjectStatistics({
     code: string;
     classroom: SubjectClassroom;
 }) {
-    const query = useQuery(subjectStatisticsQueryOptions(code, classroom));
+    const router = useRouter();
+    const { data: user } = useQuery(meQueryOptions);
+    const query = useQuery({
+        ...subjectStatisticsQueryOptions(code, classroom),
+        enabled: Boolean(user)
+    });
     const [selected, setSelected] = useState('overall');
-    const data = query.data;
+    const data = user ? query.data : undefined;
     const period =
         selected === 'overall'
             ? data?.overall
@@ -31,7 +38,19 @@ export function SubjectStatistics({
     return (
         <View className="gap-3 rounded-xl border border-border p-4">
             <Text className="text-sm font-semibold">Estatísticas anteriores</Text>
-            {query.isPending && (
+            {user === null && (
+                <Text className="text-sm text-muted-foreground">
+                    <Text
+                        role="link"
+                        className="text-sm font-bold text-primary"
+                        onPress={() => router.push('/login')}
+                    >
+                        Faça login
+                    </Text>{' '}
+                    para ver as estatísticas anteriores.
+                </Text>
+            )}
+            {user !== null && query.isPending && (
                 <LoadingSkeleton label="Carregando estatísticas...">
                     <View className="flex-row gap-2">
                         {repeat(3, () => (

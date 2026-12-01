@@ -60,7 +60,6 @@ const post = (
     type,
     title: `${type === 'news' ? 'Notícia' : 'Avaliação'} ${id}`,
     attachments: [],
-    is_read: false,
     ...extra
 });
 

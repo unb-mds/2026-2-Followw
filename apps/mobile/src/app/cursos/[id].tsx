@@ -50,7 +50,11 @@ export default function CourseFlowScreen() {
             />
             {course && (
                 <View className="pb-5">
-                    <CourseSummary course={course} entrySemester={entrySemester} />
+                    <CourseSummary
+                        course={course}
+                        entrySemester={entrySemester}
+                        estimate={loggedIn && !ownCourse}
+                    />
                 </View>
             )}
         </>
@@ -89,7 +93,6 @@ export default function CourseFlowScreen() {
             courseId={course.id}
             courseName={course.name}
             entrySemester={entrySemester}
-            completedSubjects={user?.completed_subjects}
             currentPeriod={currentPeriod}
             selected={selected}
             ownCourse={ownCourse}
