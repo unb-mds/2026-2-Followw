@@ -15,6 +15,7 @@ from ..utils.jsf import build_link_submit
 from ..utils.parsing import clean_text, lookup_key
 
 _MAX_COMMENT_LENGTH = 600
+_REGISTERED_CONFIRMATION = "avaliacao institucional cadastrado(a) com sucesso!"
 _FINALIZED_RE = re.compile(
     r"\b(?:finalizad|concluid|respondid|preenchid|enviad|realizad|registrad)[ao]s?\b"
 )
@@ -118,7 +119,7 @@ def read_write_confirmation(page: BeautifulSoup) -> str | None:
 
 
 def _confirms_finalization(message: str) -> bool:
-    return (
+    return message == _REGISTERED_CONFIRMATION or (
         ("avaliacao" in message or "resposta" in message)
         and "nao" not in message.split()
         and _FINALIZED_RE.search(message) is not None

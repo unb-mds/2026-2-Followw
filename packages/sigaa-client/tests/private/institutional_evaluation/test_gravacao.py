@@ -120,11 +120,30 @@ async def test_comentario_com_acento_vai_no_charset_do_sigaa():
     assert saved.comments[1].text == comment
 
 
-async def test_finaliza_rascunho_com_postback_proprio_e_retorna_confirmacao():
-    sigaa = SigaaAvaliacao('<ul class="info"><li>Avaliação finalizada.</li></ul>')
+@pytest.mark.parametrize(
+    ("html", "message"),
+    [
+        (
+            '<ul class="info"><li>Avaliação finalizada.</li></ul>',
+            "Avaliação finalizada.",
+        ),
+        (
+            (
+                '<div id="conteudo"><div id="painel-erros"><ul class="info">'
+                "<li>Avaliação Institucional cadastrado(a) com sucesso!</li>"
+                "</ul></div></div>"
+            ),
+            "Avaliação Institucional cadastrado(a) com sucesso!",
+        ),
+    ],
+)
+async def test_finaliza_rascunho_com_postback_proprio_e_retorna_confirmacao(
+    html, message
+):
+    sigaa = SigaaAvaliacao(html)
     async with sigaa.client() as client:
         confirmation = await client.institutional_evaluations.submit_evaluation(123)
-    assert confirmation == "Avaliação finalizada."
+    assert confirmation == message
     assert sigaa.opens == 1
     assert len(sigaa.posts) == 1
     assert sigaa.posts[0]["form:finalizar"] == "form:finalizar"
@@ -172,8 +191,17 @@ async def test_finalizacao_sem_confirmacao_nao_repete_o_envio(timeout):
     assert len(sigaa.posts) == 1
 
 
-async def test_confirmacao_de_rascunho_nao_confirma_finalizacao():
-    sigaa = SigaaAvaliacao('<ul class="info"><li>Rascunho salvo com sucesso.</li></ul>')
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Rascunho salvo com sucesso.",
+        "Rascunho da avaliação cadastrado(a) com sucesso!",
+        "Avaliação Institucional cadastrado(a).",
+        "Avaliação Institucional não cadastrado(a) com sucesso!",
+    ],
+)
+async def test_mensagem_sem_finalizacao_confirmada_nao_confirma_envio(message):
+    sigaa = SigaaAvaliacao(f'<ul class="info"><li>{message}</li></ul>')
     async with sigaa.client() as client:
         with pytest.raises(InstitutionalEvaluationWriteUnconfirmed):
             await client.institutional_evaluations.submit_evaluation(123)
