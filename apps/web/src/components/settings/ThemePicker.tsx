@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
 import { ThemePreview } from '#/components/settings/ThemePreview';
+import { prefersReducedMotion } from '#/lib/motion';
 import { applyTheme, readTheme, saveTheme, subscribeTheme } from '#/lib/theme';
 import { DEFAULT_THEME, THEMES } from '#/themes';
 
@@ -16,8 +17,7 @@ function changeTheme(next: string, origin: HTMLElement) {
         flushSync(() => saveTheme(next));
         applyTheme(next);
     };
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!document.startViewTransition || reduceMotion) return commit();
+    if (!document.startViewTransition || prefersReducedMotion()) return commit();
 
     const rect = origin.getBoundingClientRect();
     const x = rect.left + rect.width / 2;

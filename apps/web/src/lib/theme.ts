@@ -8,7 +8,8 @@ const DARK_QUERY = '(prefers-color-scheme: dark)';
 const THEME_STORAGE_KEY = `${STORAGE_PREFIX}${STORAGE_KEYS.THEME}`;
 
 /** Esquema dos controles do navegador: só o tema escuro pede controles escuros. */
-export const themeColorScheme = (id: string): 'light' | 'dark' => (id === 'dark' ? 'dark' : 'light');
+export const themeColorScheme = (id: string): 'light' | 'dark' =>
+    id === 'dark' ? 'dark' : 'light';
 
 export function isDocumentDark(): boolean {
     const content = document
