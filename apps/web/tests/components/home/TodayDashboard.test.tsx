@@ -48,13 +48,23 @@ function dashboard(profile: UserProfile | null, evaluations: InstitutionalEvalua
     );
 }
 
-test('atalho para avaliação institucional aparece com uma avaliação aberta e não respondida', () => {
-    expect(dashboard(user, [evaluation])).toContain('href="/avaliacao-institucional"');
+test('avaliação pendente aparece dentro de semestre acima da contagem com prazo destacado', () => {
+    const html = dashboard(user, [evaluation]);
+    expect(html).toContain('href="/avaliacao-institucional/7"');
+    expect(html).toContain('Pendente');
+    expect(html).toContain('Responda até');
+    expect(html).toContain('dateTime="2027-01-31"');
+    expect(html).not.toMatch(/<h2[^>]*>Avaliação institucional/);
+    expect(html.indexOf('Avaliação institucional')).toBeLessThan(
+        html.indexOf('Progresso do período de aulas')
+    );
+    expect(html.indexOf('Avaliação institucional')).toBeGreaterThan(
+        html.indexOf('aria-label="Semestre"')
+    );
 });
 
 test.each<{ name: string; evaluations: InstitutionalEvaluation[] }>([
     { name: 'sem avaliações', evaluations: [] },
-    { name: 'respondida', evaluations: [{ ...evaluation, answered: true }] },
     { name: 'encerrada', evaluations: [{ ...evaluation, response_ends_on: '2026-11-27' }] },
     { name: 'ainda não aberta', evaluations: [{ ...evaluation, response_starts_on: '2026-11-29' }] }
 ])('atalho para avaliação institucional não aparece $name', ({ evaluations }) => {
@@ -63,4 +73,13 @@ test.each<{ name: string; evaluations: InstitutionalEvaluation[] }>([
 
 test('atalho para avaliação institucional não aparece sem login', () => {
     expect(dashboard(null, [evaluation])).not.toContain('Avaliação institucional');
+});
+
+test('avaliação respondida continua visível com sua situação', () => {
+    const html = dashboard(user, [{ ...evaluation, answered: true }]);
+    expect(html).toContain('Avaliação institucional');
+    expect(html).toContain('Concluída');
+    expect(html).not.toContain('Respondida');
+    expect(html).toContain('href="/avaliacao-institucional/7"');
+    expect(html).toContain('Ver confirmação de');
 });

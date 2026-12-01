@@ -51,6 +51,8 @@
 }
 
 @theme inline {
+    --text-meal-preview: 1.375rem;
+    --text-meal-preview--line-height: 1.75rem;
     --font-heading: var(--font-sans);
     --font-sans: 'DM Sans Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);

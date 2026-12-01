@@ -1,6 +1,9 @@
+import { evaluationsQueryOptions } from '@followw/core/queries/institutional-evaluations.ts';
+import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'bun:test';
 
 import { Route } from '#/routes/_app/avaliacao-institucional';
+import { Route as QuestionnaireRoute } from '#/routes/_app/avaliacao-institucional_.$id';
 
 import { fakeQueryClient, runLoader } from '../helpers/route';
 
@@ -39,4 +42,33 @@ test.each([
 
 test.each([{ ids: [] }, { ids: [7, 8] }])('exibe a lista para %p', async ({ ids }) => {
     expect(await loadEvaluations(ids)).toBeUndefined();
+});
+
+test('abre a confirmação sem consultar o questionário quando a lista já indica resposta', async () => {
+    const queries: unknown[] = [];
+    const queryClient = fakeQueryClient((key) => {
+        queries.push(key[1]);
+        if (key[1] === '/me') return { registration: '251000000' };
+        throw new Error('Não deve consultar o questionário respondido');
+    });
+    const cache = new QueryClient();
+    cache.setQueryData(evaluationsQueryOptions.queryKey, [
+        {
+            sigaa_id: 7,
+            semester: '2026.2',
+            title: 'Avaliação docente',
+            respondent_profile: null,
+            distance_learning: false,
+            ...open,
+            answered: true
+        }
+    ]);
+    queryClient.getQueryData = cache.getQueryData.bind(cache);
+    await runLoader(QuestionnaireRoute, {
+        context: { queryClient },
+        location: { href: '/avaliacao-institucional/7' },
+        params: { id: 7 }
+    });
+    expect(queries).not.toContain('/me/institutional-evaluations/{evaluation_id}');
+    cache.clear();
 });

@@ -16,7 +16,7 @@ import {
     type MarkLessons
 } from '@followw/core/lib/classroom-details.ts';
 import { nowInBrasilia } from '@followw/core/lib/schedule.ts';
-import { CalendarDays, List } from 'lucide-react';
+import { CalendarDays, Menu } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { LESSON_VIEW } from '#/components/classroom/lesson-utils';
@@ -122,7 +122,7 @@ export function FrequencyContent({
                                 }
                             >
                                 <ToggleGroupItem value="list" aria-label="Lista" title="Lista">
-                                    <List />
+                                    <Menu />
                                 </ToggleGroupItem>
                                 <ToggleGroupItem
                                     value="calendar"

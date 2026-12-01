@@ -46,7 +46,10 @@ describe('PublicInfoSection', () => {
         const markup = await renderSection({ campus: 'Gama', menus: [menu], day: 'Hoje' });
 
         expect(markup).toContain('Campus Gama');
-        expect(markup).toContain('Próxima refeição');
+        expect(markup).not.toContain('Próxima refeição');
+        expect(markup).not.toContain('07:00');
+        expect(markup).not.toContain('09:30');
+        expect(markup).not.toContain('hoje');
         expect(markup).toContain('Café da manhã');
         expect(markup).toContain('Pão com ovos');
         expect(markup).not.toContain('Frango assado');

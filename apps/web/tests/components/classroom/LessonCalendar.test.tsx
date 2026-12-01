@@ -24,7 +24,7 @@ const lessons = [
 ];
 
 describe('LessonCalendar', () => {
-    test('marca cada aula com uma bolinha da cor da situação', () => {
+    test('exibe marcadores de presença e falta no canto superior direito de cada dia', () => {
         const markup = renderToStaticMarkup(
             <LessonCalendar lessons={lessons} onMark={() => {}} pending={false} />
         );
@@ -40,16 +40,54 @@ describe('LessonCalendar', () => {
         expect(markup).toContain('outubro');
     });
 
-    test('pinta de vermelho o número dos feriados', () => {
+    test('aplica um fundo suave verde, vermelho ou neutro nos dias com aula', () => {
+        const markup = renderToStaticMarkup(
+            <LessonCalendar
+                lessons={[
+                    lesson('2026-10-08', 'presente'),
+                    lesson('2026-10-07', 'nao_registrada'),
+                    lesson('2026-10-05', 'falta')
+                ]}
+                onMark={() => {}}
+                pending={false}
+            />
+        );
+        const cell = (iso: string) =>
+            markup.match(new RegExp(`<td[^>]*data-day="${iso}"[^>]*>.*?</td>`))![0];
+        expect(cell('2026-10-08')).toContain('bg-primary/5');
+        expect(cell('2026-10-05')).toContain('bg-destructive/5');
+        expect(cell('2026-10-07')).toContain('bg-muted');
+        expect(cell('2026-10-06')).not.toContain('bg-primary/5');
+        expect(cell('2026-10-06')).not.toContain('bg-destructive/5');
+    });
+
+    test('mantém as células vazias de agosto na grade sem mostrar dias de outros meses', () => {
+        const markup = renderToStaticMarkup(
+            <LessonCalendar
+                lessons={[lesson('2026-08-01', 'presente'), lesson('2026-08-31', 'presente')]}
+                onMark={() => {}}
+                pending={false}
+            />
+        );
+        const blank = markup.match(/<td[^>]*data-day="2026-07-26"[^>]*>.*?<\/td>/)![0];
+        expect(blank).not.toContain('border-r');
+        expect(blank).not.toContain('invisible');
+        expect(blank).toContain('bg-transparent');
+        expect(blank).not.toContain('>26<');
+        expect(blank).not.toContain('Marcar aulas');
+    });
+
+    test('exibe feriados como dias comuns sem destaque ou nome do feriado', () => {
         const markup = renderToStaticMarkup(
             <LessonCalendar lessons={lessons} onMark={() => {}} pending={false} />
         );
         const cell = (iso: string) =>
             markup.match(new RegExp(`<td[^>]*data-day="${iso}"[^>]*>.*?</td>`))![0];
 
-        expect(cell('2026-10-12')).toContain('text-destructive');
-        expect(cell('2026-10-12')).toContain('12 de outubro, Nossa Senhora Aparecida');
-        // ponto facultativo não é feriado
+        expect(cell('2026-10-12')).not.toContain('text-destructive');
+        expect(cell('2026-10-12')).toContain('text-muted-foreground');
+        expect(cell('2026-10-12')).toContain('aria-label="12 de outubro"');
+        expect(markup).not.toContain('Nossa Senhora Aparecida');
         expect(cell('2026-10-30')).not.toContain('text-destructive');
         expect(cell('2026-10-13')).not.toContain('text-destructive');
     });
