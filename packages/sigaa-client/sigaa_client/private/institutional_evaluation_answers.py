@@ -4,7 +4,11 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Tag
 
-from ..config import INSTITUTIONAL_EVALUATION_QUESTIONNAIRE_PATH, SIGAA_BASE_URL
+from ..config import (
+    INSTITUTIONAL_EVALUATION_QUESTIONNAIRE_PATH,
+    SIGAA_BASE_URL,
+    SIGAA_CHARSET,
+)
 from ..exceptions import (
     InstitutionalEvaluationInvalidAnswer,
     InstitutionalEvaluationRejected,
@@ -47,9 +51,12 @@ def normalize_answers(
             )
         value = _normalize_text(value or "")
         if field in comments:
-            if len(value.encode("utf-16-le")) // 2 > _MAX_COMMENT_LENGTH:
+            # no envio, o que está fora do charset vira `&#NNNN;` e conta mais
+            sent = value.encode(SIGAA_CHARSET, "xmlcharrefreplace")
+            if len(sent) > _MAX_COMMENT_LENGTH:
                 raise InstitutionalEvaluationInvalidAnswer(
-                    f"O comentário `{field}` deve ter até 600 caracteres."
+                    f"O comentário `{field}` deve ter até 600 caracteres; "
+                    "emojis e símbolos fora do alfabeto latino ocupam mais espaço."
                 )
         elif field not in options:
             raise InstitutionalEvaluationInvalidAnswer(

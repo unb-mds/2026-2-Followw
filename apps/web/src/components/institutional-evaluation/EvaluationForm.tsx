@@ -98,12 +98,8 @@ export function EvaluationForm({
                         </output>
                     </div>
                 </div>
-                <Link
-                    to="/avaliacao-institucional"
-                    search={{ view: 'list' }}
-                    className={buttonVariants({ variant: 'outline' })}
-                >
-                    Voltar às avaliações
+                <Link to="/" className={buttonVariants({ variant: 'outline' })}>
+                    Voltar para o início
                 </Link>
             </Card>
         );

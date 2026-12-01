@@ -70,13 +70,9 @@ function QuestionnairePage() {
 
     if (!user) return <LoginRedirect />;
     if (questionnaire.isPending) return <PendingPage />;
-    const backToList = (
-        <Link
-            to="/avaliacao-institucional"
-            search={{ view: 'list' }}
-            className={buttonVariants({ variant: 'outline' })}
-        >
-            Voltar às avaliações
+    const backToHome = (
+        <Link to="/" className={buttonVariants({ variant: 'outline' })}>
+            Voltar para o início
         </Link>
     );
     if (answered) {
@@ -84,7 +80,7 @@ function QuestionnairePage() {
             <section className="mx-auto flex min-h-96 max-w-3xl flex-col items-center justify-center gap-4 text-center">
                 <CircleCheck className="size-24 text-primary" aria-hidden="true" />
                 <p className="text-lg font-semibold">Esta avaliação já foi respondida.</p>
-                {backToList}
+                {backToHome}
             </section>
         );
     }
@@ -92,7 +88,7 @@ function QuestionnairePage() {
         return (
             <Card className="mx-auto max-w-3xl items-start gap-3 p-5">
                 <p className="text-sm">Esta avaliação já não está disponível para preenchimento.</p>
-                {backToList}
+                {backToHome}
             </Card>
         );
     }

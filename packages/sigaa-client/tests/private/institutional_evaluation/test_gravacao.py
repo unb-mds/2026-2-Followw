@@ -160,6 +160,8 @@ async def test_finaliza_rascunho_com_postback_proprio_e_retorna_confirmacao(
         ({"opcao_tmd_20": "Carlos"}, "Opção inválida"),
         ({"javax.faces.ViewState": "outro"}, "ausente do questionário"),
         ({"form:comment": "a" * 601}, "até 600 caracteres"),
+        ({"form:comment": "–" * 90}, "até 600 caracteres"),
+        ({"form:comment": "😀" * 70}, "até 600 caracteres"),
     ],
 )
 async def test_resposta_invalida_nao_envia_a_avaliacao(answers, message):
@@ -168,6 +170,20 @@ async def test_resposta_invalida_nao_envia_a_avaliacao(answers, message):
         with pytest.raises(ValueError, match=message):
             await client.institutional_evaluations.save_draft(123, answers)
     assert sigaa.posts == []
+
+
+async def test_comentario_no_limite_apos_a_codificacao_e_aceito():
+    sigaa = SigaaAvaliacao()
+    comment = "é" * 590 + "–"
+    sigaa.on_write = lambda html: html.replace(
+        '<textarea name="form:comment"></textarea>',
+        f'<textarea name="form:comment">{comment}</textarea>',
+    )
+    async with sigaa.client() as client:
+        await client.institutional_evaluations.save_draft(
+            123, {"form:comment": comment}
+        )
+    assert sigaa.posts[0]["form:comment"] == "é" * 590 + "&#8211;"
 
 
 async def test_finalizacao_recusada_repassa_o_motivo_do_sigaa():

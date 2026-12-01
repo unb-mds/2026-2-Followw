@@ -12,6 +12,7 @@ from sigaa_client import (
 
 from api.cache import NoStore
 from api.errors import SIGAA_ERRORS
+from api.rate_limit import limit_evaluation_writes
 from api.sigaa import SigaaClientDep, SigaaConnection, SigaaConnectionDep
 
 router = APIRouter(dependencies=[NoStore])
@@ -74,6 +75,7 @@ async def save_draft(
     body: EvaluationAnswers,
     connection: SigaaConnectionDep,
 ) -> InstitutionalQuestionnaire:
+    await limit_evaluation_writes(connection.registration)
     async with _evaluation_writer(connection) as client:
         return await client.institutional_evaluations.save_draft(
             evaluation_id, body.answers
@@ -90,6 +92,7 @@ async def submit_evaluation(
     body: EvaluationAnswers,
     connection: SigaaConnectionDep,
 ) -> EvaluationSubmission:
+    await limit_evaluation_writes(connection.registration)
     async with _evaluation_writer(connection) as client:
         confirmation = await client.institutional_evaluations.submit_evaluation(
             evaluation_id, body.answers

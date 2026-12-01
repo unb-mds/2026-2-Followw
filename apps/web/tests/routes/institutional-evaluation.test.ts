@@ -6,11 +6,7 @@ import { fakeQueryClient, runLoader } from '../helpers/route';
 
 const open = { response_starts_on: '2000-01-01', response_ends_on: '2999-12-31', answered: false };
 
-function loadEvaluations(
-    ids: readonly number[],
-    view?: 'list',
-    overrides: Partial<typeof open> = {}
-) {
+function loadEvaluations(ids: readonly number[], overrides: Partial<typeof open> = {}) {
     return runLoader(Route, {
         context: {
             queryClient: fakeQueryClient((key) =>
@@ -19,8 +15,7 @@ function loadEvaluations(
                     : ids.map((sigaa_id) => ({ sigaa_id, ...open, ...overrides }))
             )
         },
-        location: { href: '/avaliacao-institucional' },
-        deps: { view }
+        location: { href: '/avaliacao-institucional' }
     });
 }
 
@@ -34,16 +29,12 @@ test('abre direto o questionário quando há uma única avaliação disponível'
     });
 });
 
-test('exibe a lista ao voltar do questionário mesmo com uma única avaliação', async () => {
-    expect(await loadEvaluations([7], 'list')).toBeUndefined();
-});
-
 test.each([
     { name: 'respondida', overrides: { answered: true } },
     { name: 'com o período encerrado', overrides: { response_ends_on: '2000-02-01' } },
     { name: 'com o período ainda não iniciado', overrides: { response_starts_on: '2999-01-01' } }
 ])('não abre direto uma única avaliação $name', async ({ overrides }) => {
-    expect(await loadEvaluations([7], undefined, overrides)).toBeUndefined();
+    expect(await loadEvaluations([7], overrides)).toBeUndefined();
 });
 
 test.each([{ ids: [] }, { ids: [7, 8] }])('exibe a lista para %p', async ({ ids }) => {

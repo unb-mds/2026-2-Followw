@@ -17,9 +17,7 @@ import { meQueryOptions } from '#/queries/me';
 
 export const Route = createFileRoute('/_app/avaliacao-institucional')({
     ssr: false,
-    validateSearch: (search): { view?: 'list' } => (search.view === 'list' ? { view: 'list' } : {}),
-    loaderDeps: ({ search }) => ({ view: search.view }),
-    loader: async ({ context: { queryClient }, location, deps: { view } }) => {
+    loader: async ({ context: { queryClient }, location }) => {
         await requireUser(queryClient, location.href);
         const loaded = await loadQuery(queryClient, evaluationsQueryOptions).catch(
             (error: unknown) => {
@@ -29,7 +27,7 @@ export const Route = createFileRoute('/_app/avaliacao-institucional')({
             }
         );
         const evaluations = availableEvaluations(loaded, nowInBrasilia().date);
-        if (view !== 'list' && evaluations.length === 1) {
+        if (evaluations.length === 1) {
             throw redirect({
                 to: '/avaliacao-institucional/$id',
                 params: { id: evaluations[0].sigaa_id },
