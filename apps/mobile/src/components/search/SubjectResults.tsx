@@ -18,11 +18,13 @@ export function SubjectResults({ query, title }: { query: SubjectsQuery; title: 
         <View aria-busy={result.isFetching} className="gap-5">
             <QueryState
                 query={result}
-                loading="Buscando matérias..."
+                loading={query.recommended ? 'Buscando recomendações...' : 'Buscando matérias...'}
                 error={
                     query.kind?.length && error instanceof ApiError && error.isNotFound
                         ? 'Matriz curricular não encontrada para filtrar por tipo de matéria.'
-                        : 'Não foi possível buscar as matérias.'
+                        : query.recommended
+                          ? 'Não foi possível carregar suas recomendações.'
+                          : 'Não foi possível buscar as matérias.'
                 }
                 stale="Não foi possível atualizar as matérias. Exibindo os dados salvos."
                 skeleton={<TurmaSectionSkeleton title />}
@@ -33,7 +35,11 @@ export function SubjectResults({ query, title }: { query: SubjectsQuery; title: 
                         query={query}
                         title={title}
                         refreshFirst={refresh}
-                        empty="Nenhuma matéria encontrada. Tente mudar a busca."
+                        empty={
+                            query.recommended
+                                ? 'Nenhuma matéria recomendada encontrada. Tente mudar os filtros.'
+                                : 'Nenhuma matéria encontrada. Tente mudar a busca.'
+                        }
                     />
                 )}
             </QueryState>
