@@ -1,38 +1,12 @@
-import functools
-from datetime import date, timedelta
-from pathlib import Path
+from datetime import date
 
 import httpx
 import pytest
 
-from unb_browser import (
-    Campus,
-    DailyMenu,
-    MenuSection,
-    MenuSectionKey,
-    UnbBrowser,
-    UnbParseError,
-)
-from unb_browser.config import RU_MENU_URL
-from unb_browser.restaurant import pdf
-from unb_browser.restaurant.pdf import parse_menu
+from unb_browser import Campus, DailyMenu, UnbBrowser, UnbParseError
+from unb_browser.config import RU_CAMPUS_URLS, RU_MENU_URL
 
-FIXTURES = Path(__file__).parent / "fixtures"
-
-# Café, almoço e jantar de 14/9 a 20/9, com os ícones de alérgenos dentro de
-# retângulos brancos que partem as células.
-DARCY_PDF = (FIXTURES / "cardapio-darcy.pdf").read_bytes()
-# Café e almoço de 14/9 a 18/9, sem jantar.
-FAZENDA_PDF = (FIXTURES / "cardapio-fazenda.pdf").read_bytes()
-
-# O parse é puro e caro: cada PDF passa pelo pdfplumber uma vez por processo.
-_parse_menu = functools.cache(parse_menu)
-
-
-@pytest.fixture(autouse=True)
-def _parse_em_cache(monkeypatch):
-    monkeypatch.setattr("unb_browser.restaurant.resource.parse_menu", _parse_menu)
-
+from .conftest import DARCY_PDF, FAZENDA_PDF
 
 PDFS = {
     "/wp-content/uploads/2026/09/Darcy-Ribeiro-Semana-04-14-9-a-20-9.pdf": DARCY_PDF,
@@ -53,10 +27,22 @@ PAGINA_RU = """
 </main></body></html>
 """
 
+PAGINA_CAMPUS = """
+<html><body><main>
+<h1>Cardápio do Campus</h1>
+<h2>Confira o cardápio da semana:</h2>
+<h3>Últimas Notícias</h3>
+<p><a href="https://unb.br/images/Documentos/Estatuto.pdf">Estatuto</a></p>
+</main></body></html>
+"""
+
 
 class FakeRuSite:
-    def __init__(self, page: str = PAGINA_RU) -> None:
+    def __init__(
+        self, page: str = PAGINA_RU, campus_pages: dict[str, str] | None = None
+    ) -> None:
         self.page = page
+        self.campus_pages = campus_pages or {}
         self.urls: list[str] = []
 
     @property
@@ -64,9 +50,12 @@ class FakeRuSite:
         return httpx.MockTransport(self)
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.urls.append(str(request.url))
-        if str(request.url) == RU_MENU_URL:
+        url = str(request.url)
+        self.urls.append(url)
+        if url == RU_MENU_URL:
             return httpx.Response(200, text=self.page)
+        if url in RU_CAMPUS_URLS.values():
+            return httpx.Response(200, text=self.campus_pages.get(url, PAGINA_CAMPUS))
         if request.url.path in PDFS:
             return httpx.Response(
                 200,
@@ -74,6 +63,10 @@ class FakeRuSite:
                 headers={"content-type": "application/pdf"},
             )
         return httpx.Response(404)
+
+
+def test_todos_os_campi_tem_pagina_dedicada_configurada():
+    assert set(RU_CAMPUS_URLS) == set(Campus)
 
 
 async def test_get_menu_junta_as_semanas_e_a_ultima_publicada_vence():
@@ -85,6 +78,7 @@ async def test_get_menu_junta_as_semanas_e_a_ultima_publicada_vence():
     # 14/9 a 18/9 vêm do PDF da Fazenda (sem jantar); 19/9 e 20/9, só do Darcy.
     assert [m.dinner is None for m in menu] == [True] * 5 + [False] * 2
     assert len(site.urls) == 3
+    assert RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA] not in site.urls
     assert not any("Estatuto" in url for url in site.urls)
 
 
@@ -141,7 +135,7 @@ async def test_periodo_invalido_no_link_e_barulhento(period):
     async with UnbBrowser(transport=site.transport) as browser:
         with pytest.raises(UnbParseError, match="Período"):
             await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
-    assert site.urls == [RU_MENU_URL]
+    assert set(site.urls) == {RU_MENU_URL, RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]}
 
 
 async def test_get_menu_aceita_o_nome_do_campus():
@@ -182,13 +176,122 @@ async def test_get_menu_campus_sem_semanas_publicadas_devolve_vazio():
         menu = await browser.restaurant.get_menu(Campus.GAMA)
 
     assert menu == ()
-    assert site.urls == [RU_MENU_URL]
+    assert set(site.urls) == {RU_MENU_URL, RU_CAMPUS_URLS[Campus.GAMA]}
 
 
 async def test_get_menu_campus_fora_da_pagina_e_barulhento():
     async with UnbBrowser(transport=FakeRuSite().transport) as browser:
         with pytest.raises(UnbParseError, match="Cardápio Planaltina"):
             await browser.restaurant.get_menu(Campus.PLANALTINA)
+
+
+async def test_pagina_central_fora_do_ar_usa_a_pagina_dedicada():
+    dedicada = """
+    <h2>Confira o cardápio da semana:</h2>
+    <a href="/wp-content/uploads/2026/09/Fazenda-Semana-04-14-9-a-20-9.pdf">ISM – 14/9/2026 À 18/9/2026</a>
+    """
+    campus_url = RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]
+    site = FakeRuSite(
+        page="<html><body></body></html>", campus_pages={campus_url: dedicada}
+    )
+    async with UnbBrowser(transport=site.transport) as browser:
+        menu = await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
+
+    assert [day.date.day for day in menu] == list(range(14, 19))
+
+
+async def test_pagina_dedicada_sem_secao_mantem_a_central_desatualizada(monkeypatch):
+    monkeypatch.setattr(
+        "unb_browser.restaurant.resource._today", lambda: date(2026, 9, 21)
+    )
+    campus_url = RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]
+    site = FakeRuSite(
+        campus_pages={campus_url: "<html><body><h1>RU</h1></body></html>"}
+    )
+    async with UnbBrowser(transport=site.transport) as browser:
+        menu = await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
+
+    assert [day.date.day for day in menu] == list(range(14, 21))
+    assert campus_url in site.urls
+
+
+async def test_pagina_central_e_dedicada_quebradas_levantam_o_erro_da_central():
+    campus_url = RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]
+    site = FakeRuSite(
+        page="<html><body></body></html>",
+        campus_pages={campus_url: "<html><body><h1>RU</h1></body></html>"},
+    )
+    async with UnbBrowser(transport=site.transport) as browser:
+        with pytest.raises(UnbParseError, match="Cardápio Fazenda Água Limpa"):
+            await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
+
+
+async def test_pagina_dedicada_vence_pagina_central(monkeypatch):
+    monkeypatch.setattr(
+        "unb_browser.restaurant.resource._today", lambda: date(2026, 9, 21)
+    )
+    central = """
+    <h3>Cardápio Fazenda Água Limpa</h3>
+    <a href="/wp-content/uploads/2026/09/Darcy-Ribeiro-Semana-04-14-9-a-20-9.pdf">ISM – 14/9/2026 À 20/9/2026</a>
+    """
+    dedicada = """
+    <h2>Confira o cardápio da semana:</h2>
+    <a href="/wp-content/uploads/2026/09/Fazenda-Semana-04-14-9-a-20-9.pdf">ISM – 14/9/2026 À 18/9/2026</a>
+    <h3>Últimas Notícias</h3>
+    <a href="https://unb.br/images/Documentos/Estatuto.pdf">Estatuto</a>
+    """
+    campus_url = RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]
+    site = FakeRuSite(page=central, campus_pages={campus_url: dedicada})
+    async with UnbBrowser(transport=site.transport) as browser:
+        menu = await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
+
+    assert [day.date.day for day in menu] == list(range(14, 21))
+    assert all(day.dinner is None for day in menu[:5])
+    assert all(day.dinner for day in menu[5:])
+    assert not any("Estatuto" in url for url in site.urls)
+
+
+async def test_url_repetida_entre_paginas_e_baixada_uma_vez(monkeypatch):
+    monkeypatch.setattr(
+        "unb_browser.restaurant.resource._today", lambda: date(2026, 9, 19)
+    )
+    url = (
+        "http://ru.unb.br/wp-content/uploads/2026/09/Fazenda-Semana-04-14-9-a-20-9.pdf"
+    )
+    campus_url = RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]
+    site = FakeRuSite(
+        page=f'<h3>Cardápio Fazenda Água Limpa</h3><a href="{url}">ISM – 14/9/2026 À 18/9/2026</a>',
+        campus_pages={
+            campus_url: f'<h2>Confira o cardápio da semana:</h2><a href="{url}">ISM – 14/9/2026 À 20/9/2026</a>'
+        },
+    )
+    async with UnbBrowser(transport=site.transport) as browser:
+        menu = await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
+
+    assert len(menu) == 7
+    assert menu[-2:] == (
+        DailyMenu(date=date(2026, 9, 19)),
+        DailyMenu(date=date(2026, 9, 20)),
+    )
+    assert [u for u in site.urls if u.endswith(".pdf")] == [url]
+
+
+async def test_periodo_com_crase_ignora_dias_vazios_quando_pdf_e_de_outra_semana():
+    central = """
+    <h3>Cardápio Fazenda Água Limpa</h3>
+    <a href="/wp-content/uploads/2026/09/Fazenda-Semana-04-14-9-a-20-9.pdf">ISM – 30/11/2026 À 06/12/2026</a>
+    """
+    site = FakeRuSite(page=central)
+    async with UnbBrowser(transport=site.transport) as browser:
+        menu = await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
+
+    assert [day.date for day in menu] == [
+        date(2026, 9, 14),
+        date(2026, 9, 15),
+        date(2026, 9, 16),
+        date(2026, 9, 17),
+        date(2026, 9, 18),
+    ]
 
 
 async def test_get_menu_campus_desconhecido_levanta_value_error():
@@ -228,155 +331,3 @@ async def test_falha_de_rede_no_ru_chega_ao_chamador_como_erro_do_httpx(error):
     async with UnbBrowser(transport=httpx.MockTransport(site)) as browser:
         with pytest.raises(error):
             await browser.restaurant.get_menu(Campus.DARCY_RIBEIRO)
-
-
-def test_celula_partida_pelos_icones_vira_um_item_so():
-    menu = _parse_menu(DARCY_PDF)
-
-    assert menu[0].lunch[3] == MenuSection(
-        key=MenuSectionKey.MAIN_DISH,
-        name="Prato principal padrão",
-        items=("Carne de sol trinchada com cebola roxa",),
-    )
-
-
-def test_cada_pagina_vira_uma_refeicao_com_as_secoes_na_ordem_da_tabela():
-    menu = _parse_menu(DARCY_PDF)
-
-    assert [m.date.day for m in menu] == [14, 15, 16, 17, 18, 19, 20]
-    assert [s.key for s in menu[0].breakfast] == [
-        "drink",
-        "bread",
-        "extra",
-        "spread",
-        "complement",
-        "complement_vegetarian",
-        "complement_vegan",
-        "fruit",
-    ]
-    assert [s.key for s in menu[0].lunch] == [
-        "salad_1",
-        "salad_2",
-        "salad_dressing",
-        "main_dish",
-        "main_dish_vegetarian",
-        "main_dish_vegan",
-        "side_dish",
-        "accompaniments",
-        "dessert",
-        "drink",
-    ]
-    assert [s.key for s in menu[0].dinner] == [
-        "salad_1",
-        "salad_2",
-        "salad_dressing",
-        "main_dish",
-        "main_dish_vegetarian",
-        "main_dish_vegan",
-        "soup",
-        "toast",
-        "accompaniments",
-        "dessert",
-        "drink",
-    ]
-
-
-def test_celula_mesclada_vale_para_todos_os_dias_e_cada_linha_e_um_item():
-    menu = _parse_menu(DARCY_PDF)
-
-    assert {m.breakfast[0] for m in menu} == {
-        MenuSection(
-            key=MenuSectionKey.DRINK,
-            name="Bebidas",
-            items=("Leite integral OU Bebida de soja", "Café OU chá"),
-        )
-    }
-
-
-def test_celula_vazia_nao_vira_secao():
-    menu = _parse_menu(DARCY_PDF)
-
-    assert menu[0].breakfast[2].items == ("Mingau de aveia",)
-    assert "Opção extra" not in [s.name for s in menu[1].breakfast]
-
-
-def test_refeicao_que_o_campus_nao_serve_vem_none():
-    menu = _parse_menu(FAZENDA_PDF)
-
-    assert [m.date.day for m in menu] == [14, 15, 16, 17, 18]
-    assert all(m.dinner is None for m in menu)
-    assert all(m.breakfast and m.lunch for m in menu)
-    assert menu[-1].lunch[3].items == ("Peixe ao molho branco gratinado",)
-
-
-def test_pdf_invalido_e_barulhento():
-    with pytest.raises(UnbParseError):
-        parse_menu(b"<html>nao e pdf</html>")
-
-
-def test_datas_ligeiramente_abaixo_do_cabecalho_sao_reconhecidas():
-    menu = _parse_menu((FIXTURES / "cardapio-darcy-28-09.pdf").read_bytes())
-    assert len(menu) == 7
-    assert menu[0].date == date(2026, 9, 28)
-    assert menu[-1].date == date(2026, 10, 4)
-    assert all(day.breakfast and day.lunch and day.dinner for day in menu)
-    assert menu[0].breakfast[0].key == MenuSectionKey.DRINK
-    assert "Leite integral ou Bebida de soja" in menu[0].breakfast[0].items
-
-
-def test_datas_em_linha_propria_abaixo_de_composicao_nao_viram_itens():
-    menu = _parse_menu((FIXTURES / "cardapio-darcy-12-10.pdf").read_bytes())
-
-    assert [day.date for day in menu] == [
-        date(2026, 10, 12) + timedelta(days=offset) for offset in range(7)
-    ]
-    assert all(day.breakfast and day.lunch and day.dinner for day in menu)
-    assert menu[0].lunch[0] == MenuSection(
-        key=MenuSectionKey.SALAD_1, name="Salada 1", items=("Alface roxa",)
-    )
-    assert menu[0].lunch[3].items == ("Carne de sol trinchada com cebola roxa",)
-
-
-def test_gama_reconhece_categorias_com_palavras_quebradas_sem_perder_itens():
-    menu = _parse_menu((FIXTURES / "cardapio-gama-28-09.pdf").read_bytes())
-
-    assert [day.date for day in menu] == [
-        date(2026, 9, 28),
-        date(2026, 9, 29),
-        date(2026, 9, 30),
-        date(2026, 10, 1),
-        date(2026, 10, 2),
-    ]
-    for day in menu:
-        for meal in (day.breakfast, day.lunch, day.dinner):
-            assert meal
-            assert all(section.key is not None for section in meal)
-        assert day.lunch[4].key == MenuSectionKey.MAIN_DISH_VEGETARIAN
-        assert day.lunch[4].name == "Prato principal ovolactovegetariano"
-        assert day.lunch[7].key == MenuSectionKey.ACCOMPANIMENTS
-        assert day.lunch[7].name == "Acompanhamentos"
-    assert [day.lunch[4].items for day in menu] == [
-        ("Risoto de espinafre",),
-        ("Croquete de soja com queijo",),
-        ("Isca de soja ao sugo gratinada",),
-        ("Bolinho de lentilha gratinado",),
-        ("Ovos assados ao sugo",),
-    ]
-    assert menu[0].lunch[7].items == ("Arroz branco e integral Feijão carioca",)
-
-
-@pytest.mark.parametrize(
-    "label,key,name",
-    [
-        ("GUAR NIÇÃO", "side_dish", "Guarnição"),
-        ("PANIFICA ÇÃO", "bread", "Panificação"),
-        ("COMPLEMENTO PAD RÃO", "complement", "Complemento padrão"),
-        ("CATEGORIA NOVA", None, "Categoria nova"),
-    ],
-)
-def test_normalizacao_de_categoria_preserva_acentos_e_categorias_desconhecidas(
-    label, key, name
-):
-    assert pdf._section(label, ["Alimento"]) == MenuSection(
-        key=key, name=name, items=("Alimento",)
-    )

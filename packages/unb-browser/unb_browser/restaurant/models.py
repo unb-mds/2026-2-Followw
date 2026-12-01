@@ -4,14 +4,6 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 
-class Campus(StrEnum):
-    DARCY_RIBEIRO = "Darcy Ribeiro"
-    CEILANDIA = "Ceilândia"
-    GAMA = "Gama"
-    PLANALTINA = "Planaltina"
-    FAZENDA_AGUA_LIMPA = "Fazenda Água Limpa"
-
-
 class MenuSectionKey(StrEnum):
     DRINK = "drink"
     BREAD = "bread"

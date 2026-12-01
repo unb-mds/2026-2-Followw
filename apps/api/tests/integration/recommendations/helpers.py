@@ -17,7 +17,7 @@ NOW = datetime.now(UTC)
 
 
 CATALOG_URL = "/public/subjects"
-URL = "/me/subjects/recommendations"
+RECOMMENDED = {"recommended": True}
 
 
 class Scenario:
@@ -138,11 +138,16 @@ class Scenario:
             session.flush()
             return row.id
 
+    def request(self, params=None, **kwargs):
+        return self.client.get(
+            CATALOG_URL, params={**RECOMMENDED, **(params or {})}, **kwargs
+        )
+
     def get(self, **kwargs):
-        response = self.client.get(URL, **kwargs)
+        response = self.request(**kwargs)
         assert response.status_code == 200, response.text
         assert response.headers["cache-control"] == "no-store"
-        result = response.json()
+        result = response.json()["items"]
         for item in result:
             assert set(item["recommendation"]) == {"reasons"}
             assert all(set(r) == {"code", "value"} for r in reasons(item))

@@ -2,8 +2,8 @@ import { dehydrate, hydrate, QueryClient } from '@tanstack/react-query';
 import { describe, expect, test } from 'bun:test';
 
 import { PERSIST_MAX_AGE, shouldPersistQuery } from '../../../src/queries/persist.ts';
-import { recommendationsQueryOptions } from '../../../src/queries/recommendations.ts';
 import { credentialsQueryOptions } from '../../../src/queries/restaurant-account.ts';
+import { subjectsQueryOptions } from '../../../src/queries/subjects.ts';
 
 const queryAt = (updatedAt: number) => {
     const client = new QueryClient();
@@ -31,12 +31,15 @@ describe('shouldPersistQuery', () => {
 
     test('consultas com `meta.persist: false` ficam só na memória', () => {
         const client = new QueryClient();
-        client.getQueryCache().build(client, recommendationsQueryOptions());
-        client.setQueryData(recommendationsQueryOptions().queryKey, { items: [] });
-        client.setQueryData(['get', '/public/subjects'], []);
+        const recommended = subjectsQueryOptions({ recommended: true });
+        const common = subjectsQueryOptions({ unit: 'FCTE' });
+        for (const options of [recommended, common]) {
+            client.getQueryCache().build(client, options);
+            client.setQueryData(options.queryKey, { items: [] });
+        }
         const find = (queryKey: readonly unknown[]) => client.getQueryCache().find({ queryKey })!;
-        expect(shouldPersistQuery(find(recommendationsQueryOptions().queryKey))).toBe(false);
-        expect(shouldPersistQuery(find(['get', '/public/subjects']))).toBe(true);
+        expect(shouldPersistQuery(find(recommended.queryKey))).toBe(false);
+        expect(shouldPersistQuery(find(common.queryKey))).toBe(true);
     });
 
     test('restaura a última carteirinha mesmo depois de uma atualização falhar', async () => {

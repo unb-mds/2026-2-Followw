@@ -8,6 +8,7 @@ import { meQueryOptions } from '#/queries/me';
 
 import {
     describeSearchPage,
+    electiveStudent,
     noProfessors,
     noStatistics,
     paged,
@@ -151,7 +152,7 @@ describeSearchPage('Resultados da busca', (fixture) => {
         expect(page.getByText('Nenhuma matéria encontrada. Tente mudar a busca.')).toBeDefined();
     });
 
-    test('recomendações continuam em Todos e Turmas e não aparecem nas outras categorias', async () => {
+    test('recomendadas continuam em Todos e Turmas e não aparecem nas outras categorias', async () => {
         const user: components['schemas']['UserProfile'] = {
             name: 'Discente',
             registration: '1',
@@ -177,16 +178,36 @@ describeSearchPage('Resultados da busca', (fixture) => {
         await page.findByText('Cálculo 1');
         expect(page.getByText('Cálculo 9')).toBeDefined();
         fixture.testing.fireEvent.click(page.getByRole('button', { name: 'Turmas' }));
-        await page.findByRole('region', { name: 'Matérias recomendadas' });
+        await page.findByRole('heading', { name: 'Matérias recomendadas' });
         fixture.testing.fireEvent.click(page.getByRole('button', { name: 'Cursos' }));
         await fixture.testing.waitFor(() =>
-            expect(page.queryByRole('region', { name: 'Matérias recomendadas' })).toBeNull()
+            expect(page.queryByRole('heading', { name: 'Matérias recomendadas' })).toBeNull()
         );
         await page.findByText('Nenhum curso cadastrado.');
         fixture.testing.fireEvent.click(page.getByRole('button', { name: 'Docentes' }));
         await page.findByRole('region', { name: 'Docentes' });
         expect(page.queryByText('Cálculo 1')).toBeNull();
         expect(fixture.requests.every((url) => !url.searchParams.has('q'))).toBe(true);
+    });
+
+    test('filtros de matéria mantêm a lista das recomendadas do aluno de graduação', async () => {
+        fixture.client.setQueryData(meQueryOptions.queryKey, electiveStudent);
+        const classrooms = [{ number: '01', semester: '2026.2', professors: [] }];
+        fixture.recommended = [{ code: 'MAT0025', name: 'Cálculo 1', classrooms }];
+        fixture.scheduleResults.set('calculo', [
+            { code: 'MAT0025', name: 'Cálculo 1', classrooms },
+            { code: 'MAT0099', name: 'Cálculo 99', classrooms }
+        ]);
+        const page = fixture.renderPage('?days=1&hours=60');
+        await page.findByText('Cálculo 1');
+        await page.findByRole('heading', { name: 'Matérias recomendadas' });
+        expect(Object.fromEntries(fixture.requests[0].searchParams)).toEqual({
+            recommended: 'true',
+            offered: 'true',
+            days: '1',
+            hours: '60'
+        });
+        expect(page.queryByText('Cálculo 99')).toBeNull();
     });
 
     test('falha na busca única mostra um só carregamento e um só erro em Todos', async () => {

@@ -14,10 +14,8 @@ import { Window } from 'happy-dom';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import {
-    RecommendationReasons,
-    RecommendationsSection
-} from '#/components/search/RecommendationsSection';
+import { RecommendationReasons } from '#/components/search/RecommendationWhy';
+import { SubjectResults } from '#/components/search/SubjectResults';
 import { meQueryOptions } from '#/queries/me';
 let testing: typeof import('@testing-library/react/pure');
 let browser: Window;
@@ -108,20 +106,29 @@ const result: CatalogSubject[] = [
     }
 ];
 
-describe('seção de recomendações', () => {
+const subjectPage = (items: CatalogSubject[], number = 1) => ({
+    items: items.slice((number - 1) * 25, number * 25),
+    total: items.length,
+    page: number,
+    page_size: 25
+});
+
+const query = { recommended: true, offered: true } as const;
+
+describe('resultados das recomendadas', () => {
     let client: QueryClient;
     let middleware: Middleware;
-    let response: () => Response | Promise<Response>;
+    let response: (url: URL) => Response | Promise<Response>;
     let requests: Request[];
     beforeEach(() => {
         client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         client.setQueryData(meQueryOptions.queryKey, null);
         requests = [];
-        response = () => Response.json(result);
+        response = () => Response.json(subjectPage(result));
         middleware = {
             onRequest: ({ request }) => {
                 requests.push(request);
-                return response();
+                return response(new URL(request.url));
             }
         };
         apiClient.use(middleware);
@@ -132,12 +139,12 @@ describe('seção de recomendações', () => {
         apiClient.eject(middleware);
     });
     const renderSection = async (
-        props: React.ComponentProps<typeof RecommendationsSection> = { available: false }
+        params: React.ComponentProps<typeof SubjectResults>['query'] = query
     ) => {
         const root = createRootRoute({
             component: () => (
                 <NuqsTestingAdapter>
-                    <RecommendationsSection {...props} />
+                    <SubjectResults query={params} title="Matérias recomendadas" />
                 </NuqsTestingAdapter>
             )
         });
@@ -152,14 +159,17 @@ describe('seção de recomendações', () => {
             </QueryClientProvider>
         );
     };
-    test('busca as matérias sem filtros e exibe motivos e turmas nos detalhes', async () => {
+    test('busca as recomendadas e exibe motivos e turmas nos detalhes', async () => {
         const page = await renderSection();
         await testing.waitFor(() =>
             expect(page.getByRole('button', { name: /FGA0001/ })).toBeDefined()
         );
         const request = new URL(requests[0].url);
-        expect(request.pathname.endsWith('/me/subjects/recommendations')).toBe(true);
-        expect([...request.searchParams]).toEqual([]);
+        expect(request.pathname.endsWith('/public/subjects')).toBe(true);
+        expect(Object.fromEntries(request.searchParams)).toEqual({
+            recommended: 'true',
+            offered: 'true'
+        });
         expect(page.getByRole('button', { name: /FGA0001/ }).textContent).toContain('2 turmas');
         expect(page.getByRole('button', { name: /FGA0001/ }).textContent).toContain('Obrigatória');
         expect(page.queryByText('104 pontos')).toBeNull();
@@ -192,29 +202,30 @@ describe('seção de recomendações', () => {
         await testing.waitFor(() =>
             expect(classrooms[0].getAttribute('aria-expanded')).toBe('true')
         );
-        const subjects = requests.filter(({ url }) => url.endsWith('/me/subjects/recommendations'));
-        expect(subjects).toHaveLength(1);
     });
     test('com available pede só as disponíveis à API', async () => {
-        const page = await renderSection({ available: true });
+        const page = await renderSection({ ...query, available: true });
         await testing.waitFor(() =>
             expect(page.getByRole('button', { name: /FGA0001/ })).toBeDefined()
         );
         expect(new URL(requests[0].url).searchParams.get('available')).toBe('true');
     });
-    test('exibe 25 recomendações e carrega mais sob demanda', async () => {
-        response = () =>
-            Response.json(
-                Array.from({ length: 30 }, (_, index) => ({
-                    ...result[0],
-                    code: `FGA${String(index).padStart(4, '0')}`
-                }))
-            );
+    test('exibe 25 recomendadas e pede a página seguinte ao servidor', async () => {
+        const all = Array.from({ length: 30 }, (_, index) => ({
+            ...result[0],
+            code: `FGA${String(index).padStart(4, '0')}`
+        }));
+        response = (url) =>
+            Response.json(subjectPage(all, Number(url.searchParams.get('page') ?? 1)));
         const page = await renderSection();
         const items = () => page.container.querySelectorAll('[data-slot="accordion-item"]');
         await testing.waitFor(() => expect(items()).toHaveLength(25));
         testing.fireEvent.click(page.getByRole('button', { name: 'Mostrar mais' }));
-        expect(items()).toHaveLength(30);
+        await testing.waitFor(() => expect(items()).toHaveLength(30));
+        expect(requests.map((request) => new URL(request.url).searchParams.get('page'))).toEqual([
+            null,
+            '2'
+        ]);
         expect(page.queryByRole('button', { name: 'Mostrar mais' })).toBeNull();
     });
     test('erro inicial permite tentar novamente', async () => {
@@ -223,7 +234,7 @@ describe('seção de recomendações', () => {
         await testing.waitFor(() =>
             expect(page.getByText('Não foi possível carregar suas recomendações.')).toBeDefined()
         );
-        response = () => Response.json(result);
+        response = () => Response.json(subjectPage(result));
         testing.fireEvent.click(page.getByRole('button', { name: 'Tentar novamente' }));
         await testing.waitFor(() =>
             expect(page.getByRole('button', { name: /FGA0001/ })).toBeDefined()
@@ -239,10 +250,10 @@ describe('seção de recomendações', () => {
         await testing.waitFor(() =>
             expect(page.getByText('Buscando recomendações...')).toBeDefined()
         );
-        expect(page.queryByText(/Nenhuma matéria da oferta/)).toBeNull();
-        await testing.act(async () => resolve(Response.json([])));
+        expect(page.queryByText(/Nenhuma matéria recomendada/)).toBeNull();
+        await testing.act(async () => resolve(Response.json(subjectPage([]))));
         await testing.waitFor(() =>
-            expect(page.getByText(/Nenhuma matéria da oferta/)).toBeDefined()
+            expect(page.getByText(/Nenhuma matéria recomendada/)).toBeDefined()
         );
     });
 });

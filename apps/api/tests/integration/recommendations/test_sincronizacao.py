@@ -22,7 +22,6 @@ from api.db.models import (
 
 from .helpers import (
     NOW,
-    URL,
     codes,
 )
 
@@ -53,12 +52,9 @@ def test_only_if_cached_sem_historico_e_falha_na_origem(scene, stub_sigaa):
     scene.subject("A")
     scene.history("B")
     scene.user(grades_synced_at=None)
-    assert (
-        scene.client.get(URL, headers={"Cache-Control": "only-if-cached"}).status_code
-        == 504
-    )
+    assert scene.request(headers={"Cache-Control": "only-if-cached"}).status_code == 504
     stub_sigaa.classrooms.list_grades.side_effect = httpx.ConnectError("offline")
-    assert scene.client.get(URL).status_code == 502
+    assert scene.request().status_code == 502
 
 
 def test_mencoes_vencidas_com_swr_e_no_cache(scene, stub_sigaa, qstash):
@@ -109,10 +105,7 @@ def test_perfil_ausente_sincroniza_e_falhas(scene, stub_sigaa):
     scene.subject("A")
     with scene.db.begin() as session:
         session.get(User, scene.user_id).profile_synced_at = None
-    assert (
-        scene.client.get(URL, headers={"Cache-Control": "only-if-cached"}).status_code
-        == 504
-    )
+    assert scene.request(headers={"Cache-Control": "only-if-cached"}).status_code == 504
     scene.get()
     stub_sigaa.profile.get_profile.assert_awaited_once()
 
@@ -124,10 +117,7 @@ def test_perfil_vencido_sem_matriz_sincroniza_antes_do_422(scene, stub_sigaa, qs
     profile.return_value = profile.return_value.model_copy(
         update={"entry_semester": "2025.1"}
     )
-    assert (
-        scene.client.get(URL, headers={"Cache-Control": "only-if-cached"}).status_code
-        == 504
-    )
+    assert scene.request(headers={"Cache-Control": "only-if-cached"}).status_code == 504
     profile.assert_not_awaited()
     assert codes(scene.get()) == ["A"]
     profile.assert_awaited_once()
@@ -136,7 +126,7 @@ def test_perfil_vencido_sem_matriz_sincroniza_antes_do_422(scene, stub_sigaa, qs
     )
     # Perfil em dia sem matriz responde 422 sem ir ao SIGAA.
     scene.user(curriculum_id=None)
-    assert scene.client.get(URL).status_code == 422
+    assert scene.request().status_code == 422
     profile.assert_awaited_once()
 
 
@@ -200,5 +190,5 @@ def test_historico_novo_apos_resolver_mencoes_pede_nova_tentativa(scene, monkeyp
         return result
 
     monkeypatch.setattr(Sync, "resolve", resolve_with_concurrent_history)
-    response = scene.client.get(URL)
+    response = scene.request()
     assert response.status_code == 503

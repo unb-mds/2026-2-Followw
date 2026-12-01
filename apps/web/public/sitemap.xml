@@ -6,4 +6,16 @@
     <url>
         <loc>https://followw.app/ru</loc>
     </url>
+    <url>
+        <loc>https://followw.app/ru?campus=Gama</loc>
+    </url>
+    <url>
+        <loc>https://followw.app/ru?campus=Ceilandia</loc>
+    </url>
+    <url>
+        <loc>https://followw.app/ru?campus=Planaltina</loc>
+    </url>
+    <url>
+        <loc>https://followw.app/ru?campus=Fazenda</loc>
+    </url>
 </urlset>

@@ -3,7 +3,7 @@ import type { Middleware } from 'openapi-fetch';
 import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
-import { recommendationsQueryOptions } from '@followw/core/queries/recommendations.ts';
+import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { afterAll, afterEach, beforeAll, expect, mock, test } from 'bun:test';
 import { useLayoutEffect } from 'react';
 
@@ -228,10 +228,10 @@ test('clique na busca exibe o campo antes das turmas e mantÃ©m o mesmo campo apÃ
         }
     });
     const recommendations = page.client.query({
-        ...recommendationsQueryOptions(),
+        ...subjectsQueryOptions({ recommended: true, offered: true }),
         queryFn: async () => {
             await gate;
-            return [];
+            return { items: [], total: 0, page: 1, page_size: 25 };
         }
     });
     const target = Object.values(page.router.routesById).find(

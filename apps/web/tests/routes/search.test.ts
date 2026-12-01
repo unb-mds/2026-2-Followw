@@ -28,7 +28,7 @@ const loadWith = async (user: User | null, searchStr = '') => {
 };
 
 describe('loader da busca de turmas', () => {
-    test('libera a página enquanto o histórico e as recomendações ainda carregam', async () => {
+    test('libera a página enquanto o histórico e as recomendadas ainda carregam', async () => {
         const keys: QueryKey[] = [];
         const { promise, resolve } = Promise.withResolvers<never[]>();
         const queryClient = fakeQueryClient((key) => {
@@ -41,11 +41,7 @@ describe('loader da busca de turmas', () => {
         environmentManager.setIsServer(() => false);
         try {
             await runLoader(Route, { location: { searchStr: '' }, context: { queryClient } });
-            expect(keys.map((key) => key[1])).toEqual([
-                '/me',
-                '/classrooms',
-                '/me/subjects/recommendations'
-            ]);
+            expect(keys.map((key) => key[1])).toEqual(['/me', '/classrooms', '/public/subjects']);
         } finally {
             resolve([]);
             environmentManager.setIsServer(() => wasServer);
@@ -125,12 +121,17 @@ describe('recomendações somente na busca', () => {
     };
     test('graduação sem texto e filtros carrega recomendações em vez da lista da unidade', async () => {
         const keys = await loadWith(student);
-        expect(keys.map((key) => key[1])).toEqual([
-            '/me',
-            '/classrooms',
-            '/me/subjects/recommendations'
-        ]);
-        expect(keys[2][2]).toEqual({});
+        expect(keys.map((key) => key[1])).toEqual(['/me', '/classrooms', '/public/subjects']);
+        expect(keys[2][2]).toEqual({ params: { query: { recommended: true, offered: true } } });
+    });
+    test('filtros de matéria continuam sobre as recomendadas', async () => {
+        const keys = await loadWith(student, '?kind=optional&hideUnavailable=true');
+        expect(keys.map((key) => key[1])).toEqual(['/me', '/classrooms', '/public/subjects']);
+        expect(keys[2][2]).toEqual({
+            params: {
+                query: { recommended: true, offered: true, available: true, kind: ['optional'] }
+            }
+        });
     });
     test('pesquisa usa a busca única em vez das recomendações', async () => {
         const keys = await loadWith(student, '?q=calculo');

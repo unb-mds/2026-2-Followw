@@ -1,15 +1,19 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { MenuSection } from '../../src/queries/restaurant.ts';
+import type { DailyMenu, MenuSection } from '../../src/queries/restaurant.ts';
 
 import {
     cardIsExpired,
     currentOrNextMeal,
+    emptyMenuReason,
+    fallbackMenuSelection,
     formatMenuDay,
     groupSalads,
+    hasAnyMeal,
     highlightMenu,
     entryDescription,
     insufficientMealBalance,
+    offeredMeals,
     renameSections,
     restaurantSharePath,
     statementEntries
@@ -202,5 +206,133 @@ describe('entryDescription', () => {
     test('tira o prefixo do grupo', () => {
         expect(entryDescription('Grupo 2 Almoço')).toBe('Almoço');
         expect(entryDescription('Crédito')).toBe('Crédito');
+    });
+});
+
+function dayMenu(
+    date: string,
+    meals: Partial<Record<'breakfast' | 'lunch' | 'dinner', MenuSection[] | null>> = {}
+): DailyMenu {
+    return { date, breakfast: null, lunch: null, dinner: null, ...meals };
+}
+
+describe('offeredMeals', () => {
+    test('respeita a grade oficial de funcionamento de cada campus', () => {
+        // 2026-11-30 = segunda, 2026-12-05 = sábado, 2026-12-06 = domingo
+        expect(offeredMeals('Darcy', '2026-12-06')).toEqual(['breakfast', 'lunch', 'dinner']);
+        expect(offeredMeals('Planaltina', '2026-12-06')).toEqual(['breakfast', 'lunch', 'dinner']);
+        expect(offeredMeals('Gama', '2026-11-30')).toEqual(['breakfast', 'lunch', 'dinner']);
+        expect(offeredMeals('Gama', '2026-12-05')).toEqual([]);
+        expect(offeredMeals('Gama', '2026-12-06')).toEqual([]);
+        expect(offeredMeals('Ceilandia', '2026-11-30')).toEqual(['breakfast', 'lunch', 'dinner']);
+        expect(offeredMeals('Ceilandia', '2026-12-05')).toEqual(['breakfast', 'lunch']);
+        expect(offeredMeals('Ceilandia', '2026-12-06')).toEqual([]);
+        expect(offeredMeals('Fazenda', '2026-11-30')).toEqual(['breakfast', 'lunch']);
+        expect(offeredMeals('Fazenda', '2026-12-05')).toEqual([]);
+        expect(offeredMeals('Fazenda', '2026-12-06')).toEqual([]);
+    });
+});
+
+describe('emptyMenuReason', () => {
+    const lunch = [section('main_dish')];
+
+    test('diferencia regra fixa do campus, ausência pontual no PDF e não publicado', () => {
+        expect(emptyMenuReason(undefined, 'Fazenda', '2026-12-06', 'lunch')).toBe('campus_closed');
+        expect(emptyMenuReason(undefined, 'Fazenda', '2026-11-30', 'dinner')).toBe(
+            'meal_not_offered'
+        );
+        expect(emptyMenuReason(undefined, 'Ceilandia', '2026-12-05', 'dinner')).toBe(
+            'meal_not_offered'
+        );
+        expect(emptyMenuReason(undefined, 'Fazenda', '2026-11-30', 'lunch')).toBe('unpublished');
+        expect(emptyMenuReason(dayMenu('2026-12-02'), 'Fazenda', '2026-12-02', 'lunch')).toBe(
+            'closed_day'
+        );
+        expect(
+            emptyMenuReason(dayMenu('2026-12-01', { lunch }), 'Darcy', '2026-12-01', 'dinner')
+        ).toBe('meal_unavailable');
+        expect(hasAnyMeal(dayMenu('2026-12-01', { lunch }))).toBe(true);
+    });
+});
+
+describe('fallbackMenuSelection', () => {
+    const lunch = [section('main_dish')];
+    const week = [
+        dayMenu('2026-11-30', { lunch }),
+        dayMenu('2026-12-01', { lunch }),
+        dayMenu('2026-12-04', { lunch }),
+        dayMenu('2026-12-06')
+    ];
+
+    test('volta para hoje preservando refeição disponível quando hoje tem cardápio', () => {
+        expect(
+            fallbackMenuSelection(
+                week,
+                '2026-12-06',
+                { date: '2026-12-01', meal: 'dinner' },
+                'Fazenda'
+            )
+        ).toEqual({
+            date: '2026-12-01',
+            meal: 'lunch'
+        });
+    });
+
+    test('volta para hoje adaptando refeição não ofertada quando usuário está na próxima semana', () => {
+        expect(
+            fallbackMenuSelection(
+                [],
+                '2026-12-07',
+                { date: '2026-12-01', meal: 'dinner' },
+                'Fazenda'
+            )
+        ).toEqual({
+            date: '2026-12-01',
+            meal: 'lunch'
+        });
+    });
+
+    test('não volta para hoje quando hoje também é dia fechado no campus', () => {
+        expect(
+            fallbackMenuSelection(
+                [],
+                '2026-12-07',
+                { date: '2026-12-06', meal: 'lunch' },
+                'Fazenda'
+            )
+        ).toBeNull();
+    });
+
+    test('escolhe o dia publicado mais próximo quando hoje também não tem refeições', () => {
+        expect(
+            fallbackMenuSelection(
+                week,
+                '2026-12-06',
+                { date: '2026-12-06', meal: 'dinner' },
+                'Fazenda'
+            )
+        ).toEqual({
+            date: '2026-12-04',
+            meal: 'lunch'
+        });
+    });
+
+    test('retorna null quando já está no destino ou não há nenhum dia publicado na semana', () => {
+        expect(
+            fallbackMenuSelection(
+                week,
+                '2026-12-04',
+                { date: '2026-12-06', meal: 'lunch' },
+                'Fazenda'
+            )
+        ).toBeNull();
+        expect(
+            fallbackMenuSelection(
+                [],
+                '2026-12-01',
+                { date: '2026-12-01', meal: 'lunch' },
+                'Fazenda'
+            )
+        ).toBeNull();
     });
 });

@@ -54,9 +54,9 @@ export const Route = createFileRoute('/_app/')({
     head: () => ({
         ...publicPageHead({
             path: '/',
-            title: 'Followw UnB — SIGAA, cardápio do RU e busca',
+            title: 'Followw UnB – Seu novo app para o SIGAA',
             description:
-                'App independente para estudantes da UnB. Consulte o cardápio do RU e busque disciplinas, cursos e docentes. Entre com o SIGAA para ver suas turmas e horários.'
+                'Acompanhe turmas, horários e postagens do SIGAA UnB no Followw. Busque disciplinas, cursos e docentes ou consulte o cardápio RU UnB por campus, sem login.'
         }),
         scripts: [
             {

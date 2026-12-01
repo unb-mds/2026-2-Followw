@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Connections } from '#/components/curriculum/Connections';
 import { SubjectCard } from '#/components/curriculum/SubjectCard';
 import { Button } from '#/components/ui/button';
+import { prefersReducedMotion } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 import { useWidth } from '#/lib/width';
 
@@ -81,7 +82,7 @@ function Canvas({
         const initial = centered.current === null;
         ref.current.scrollTo({
             left: column.x - width / 2,
-            behavior: initial ? 'instant' : 'smooth'
+            behavior: initial || prefersReducedMotion() ? 'instant' : 'smooth'
         });
         if (initial) centered.current = page.index;
         else target.current = page.index;

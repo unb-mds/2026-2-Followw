@@ -1,7 +1,7 @@
-from typing import Annotated, NamedTuple
+from typing import NamedTuple
 from uuid import UUID
 
-from fastapi import Depends, HTTPException
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cache import Freshness
@@ -12,15 +12,6 @@ from api.modules.me.profile import profile_freshness, sync_profile
 from api.modules.me.repository import UserRepository
 from api.modules.me.subjects import completed_subjects
 from api.modules.me.subjects_repository import SubjectsRepository
-from api.modules.public_subjects.repository import (
-    SubjectCatalogRepository,
-    SubjectCriteria,
-)
-from api.modules.public_subjects.service import (
-    CatalogSubject,
-    SubjectRecommendation,
-    catalog_subjects,
-)
 from api.modules.recommendations.ranking import (
     Component,
     Recommendation,
@@ -31,7 +22,7 @@ from api.modules.recommendations.repository import (
     in_progress,
 )
 from api.schemas import normalize
-from api.sync import Cached, SyncDep
+from api.sync import Cached, Sync
 
 
 class Ranking(NamedTuple):
@@ -47,16 +38,10 @@ class Student(NamedTuple):
 
 
 class RecommendationService:
-    def __init__(self, sync: SyncDep) -> None:
+    def __init__(self, sync: Sync) -> None:
         self._sync = sync
 
-    async def recommend(self, *, available: bool = False) -> list[CatalogSubject]:
-        ranking = await self._ranking()
-        return await self._sync.db.read(
-            lambda session: _recommended(session, ranking, available)
-        )
-
-    async def _ranking(self) -> Ranking:
+    async def ranking(self) -> Ranking:
         """As matérias da oferta mais recente, ordenadas para o próximo semestre do aluno."""
         registration = self._sync.registration
 
@@ -89,9 +74,6 @@ class RecommendationService:
             lambda session: _rank(session, student)
         )
         return Ranking(reference, items, student.curriculum)
-
-
-RecommendationServiceDep = Annotated[RecommendationService, Depends()]
 
 
 async def _student(session: AsyncSession, user: User) -> Student | None:
@@ -147,35 +129,3 @@ async def _rank(
         enrolled=enrolled - completed,
         unit_id=student.unit_id,
     )
-
-
-async def _recommended(
-    session: AsyncSession, ranking: Ranking, available: bool
-) -> list[CatalogSubject]:
-    """As recomendadas; o ranking já cuida dos requisitos, `available` só tira as cheias."""
-    if not ranking.items:
-        return []
-    repository = SubjectCatalogRepository(session)
-    order = {item.code: index for index, item in enumerate(ranking.items)}
-    semester = ranking.semester or await repository.latest_semester()
-    subjects = await repository.list_subjects(
-        SubjectCriteria(
-            semester=semester,
-            codes=set(order),
-            offered=True,
-            available=available,
-        )
-    )
-    subjects.sort(key=lambda subject: order[normalize(subject.code)])
-    return [
-        subject.model_copy(
-            update={
-                "recommendation": SubjectRecommendation.model_validate(
-                    ranking.items[order[normalize(subject.code)]], from_attributes=True
-                )
-            }
-        )
-        for subject in await catalog_subjects(
-            session, ranking.curriculum, subjects, semester
-        )
-    ]

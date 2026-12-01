@@ -108,6 +108,7 @@
 
 :root,
 [data-theme='light'] {
+    color-scheme: light;
     --background: oklch(1 0 0);
     --foreground: oklch(0% 0 0);
     --card: oklch(1 0 0);
@@ -126,7 +127,7 @@
     --warning: oklch(0.65 0.15 75);
     --success: oklch(0.56 0.15 150);
     --info: oklch(0.4 0.15 262);
-    --forecast: #2759ba;
+    --forecast: oklch(0.487 0.163 261.9);
     --forecast-foreground: var(--forecast);
     --flow-1: oklch(0.55 0.11 168);
     --flow-2: oklch(0.55 0.13 240);
@@ -143,6 +144,7 @@
 }
 
 [data-theme='dark'] {
+    color-scheme: dark;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
@@ -294,10 +296,44 @@ body {
     }
 }
 
+.offscreen-professor-item {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 4.5rem;
+}
+
+.offscreen-course-item {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 8rem;
+}
+
+.offscreen-member-item {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 6.5rem;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
+}
+
+@media (forced-colors: active) {
+    :focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+
+    [data-slot='card'],
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'] {
+        border: 1px solid CanvasText;
+    }
+
+    nav a[aria-current='page'],
+    button[aria-pressed='true'] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
 }
 
 .not-found-photo {

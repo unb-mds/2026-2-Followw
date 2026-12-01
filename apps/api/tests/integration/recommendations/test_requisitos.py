@@ -10,7 +10,7 @@ from api.db.models import (
 
 from .helpers import (
     CATALOG_URL,
-    URL,
+    RECOMMENDED,
 )
 
 
@@ -118,7 +118,7 @@ def test_sem_curriculo_identificado_os_requisitos_completos_continuam_disponivei
 
 
 def test_recomendacoes_exigem_login(api):
-    assert api.get(URL).status_code == 401
+    assert api.get(CATALOG_URL, params=RECOMMENDED).status_code == 401
 
 
 def test_filtros_mantem_a_busca_comum(scene, stub_sigaa):

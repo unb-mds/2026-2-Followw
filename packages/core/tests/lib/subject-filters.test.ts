@@ -41,9 +41,23 @@ describe('consulta de matérias pelos filtros', () => {
     });
 
     test('consulta da unidade existe mesmo sem filtros', () => {
-        expect(subjectsQueryFrom(emptySubjectFilters, null, 'FCTE')).toEqual({
+        expect(subjectsQueryFrom(emptySubjectFilters, null, { unit: 'FCTE' })).toEqual({
             unit: 'FCTE',
             offered: true
+        });
+    });
+
+    test('recomendadas existem sem filtros e combinam com os demais', () => {
+        expect(subjectsQueryFrom(emptySubjectFilters, null, { recommended: true })).toEqual({
+            recommended: true,
+            offered: true
+        });
+        const filters = { ...emptySubjectFilters, hours: [60 as const], hideUnavailable: true };
+        expect(subjectsQueryFrom(filters, null, { recommended: true })).toEqual({
+            recommended: true,
+            offered: true,
+            available: true,
+            hours: [60]
         });
     });
 });

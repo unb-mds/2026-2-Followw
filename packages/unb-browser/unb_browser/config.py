@@ -1,4 +1,14 @@
+from .campus import Campus
+
 RU_MENU_URL = "https://ru.unb.br/cardapio-refeitorio/"
+
+RU_CAMPUS_URLS: dict[Campus, str] = {
+    Campus.DARCY_RIBEIRO: "https://ru.unb.br/cardapio/",
+    Campus.CEILANDIA: "https://ru.unb.br/cardapio-ceilandia/",
+    Campus.GAMA: "https://ru.unb.br/cardapio-gama/",
+    Campus.PLANALTINA: "https://ru.unb.br/cardapio-planaltina/",
+    Campus.FAZENDA_AGUA_LIMPA: "https://ru.unb.br/cardapio-fazenda-agua-limpa/",
+}
 
 DEFAULT_TIMEOUT = 30
 

@@ -1,5 +1,5 @@
 import type { RestaurantSelection } from '@followw/core/lib/restaurant.ts';
-import type { Campus, DailyMenu } from '@followw/core/queries/restaurant.ts';
+import type { Campus } from '@followw/core/queries/restaurant.ts';
 import type { inferParserType } from 'nuqs/server';
 
 import {
@@ -74,29 +74,27 @@ export function restaurantSelection(
     };
 }
 
-export const isDefaultSelection = (selection: RestaurantSelection, defaults: RestaurantSelection) =>
-    selection.date === defaults.date &&
-    selection.meal === defaults.meal &&
-    selection.campus === defaults.campus;
-
-// Sem o cardápio em mãos (navegação no client), a página continua indexável.
-const mealPublished = (menus: DailyMenu[] | undefined, { date, meal }: RestaurantSelection) =>
-    !menus || Boolean(menus.find((menu) => menu.date === date)?.[meal]?.length);
-
-export function restaurantPageHead(
-    selection: RestaurantSelection,
-    { filtered = true, menus }: { filtered?: boolean; menus?: DailyMenu[] } = {}
-) {
+export function restaurantPageHead(selection: RestaurantSelection, search: RestaurantSearch) {
     const meal = MEAL_TIMES.find(({ key }) => key === selection.meal)!;
     const date = selection.date.split('-').toReversed().join('/');
+    const filtered = Boolean(search.date || search.meal);
+    const campus = search.campus && search.campus !== 'Darcy' ? CAMPUS_LABELS[search.campus] : null;
+    const params = new URLSearchParams();
+    if (search.date) params.set('date', search.date);
+    if (search.meal) params.set('meal', search.meal);
+    if (search.campus && (filtered || campus)) params.set('campus', search.campus);
     return publicPageHead({
         path: '/ru',
-        search: filtered ? restaurantSharePath(selection).split('?')[1] : undefined,
-        index: !filtered || mealPublished(menus, selection),
+        search: params.toString(),
+        index: !filtered,
         title: filtered
             ? `${meal.label} do RU · ${date} | Followw UnB`
-            : 'Cardápio do RU UnB | Followw UnB',
-        description: `Cardápio do RU UnB — ${CAMPUS_LABELS[selection.campus]}, ${date}, ${meal.start}–${meal.end}. Consulte o cardápio completo no Followw.`,
+            : `Cardápio RU UnB${campus ? ` – ${campus}` : ''} | Followw`,
+        description: filtered
+            ? `${meal.label} no RU da UnB, campus ${CAMPUS_LABELS[selection.campus]}, em ${date}, das ${meal.start} às ${meal.end}.`
+            : campus
+              ? `Veja o cardápio do dia e da semana no Restaurante Universitário da UnB, campus ${campus}. Consulte as refeições publicadas e os horários.`
+              : 'Confira o cardápio de hoje e da semana no RU da UnB. Veja pratos e horários de café da manhã, almoço e jantar em Darcy Ribeiro, Gama e nos demais campi.',
         image: {
             path: restaurantSharePath(selection, '/share/ru.png'),
             alt: `${meal.label} do RU — ${CAMPUS_LABELS[selection.campus]} — ${date}`

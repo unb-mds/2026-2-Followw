@@ -44,10 +44,15 @@ async def subject_statistics(
     summary="Buscar matérias com suas turmas",
     description="Página de matérias e ofertas do catálogo do Followw.",
     responses={
+        401: {"description": "Sem sessão ao pedir as recomendadas."},
         404: {
             "description": "Matriz curricular não encontrada ao filtrar pelo tipo de matéria."
         },
-        422: {"description": "Filtros inválidos."},
+        422: {
+            "description": "Filtros inválidos ou dados insuficientes para recomendar matérias."
+        },
+        502: {"description": "SIGAA indisponível ao consultar o histórico."},
+        503: {"description": "Histórico em atualização."},
     },
 )
 async def search_subjects(

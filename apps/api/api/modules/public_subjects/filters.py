@@ -46,6 +46,10 @@ class SubjectFilters(BaseModel):
         False,
         description="Somente turmas com vaga e, para o aluno autenticado, matérias com pré-requisitos cumpridos ou em andamento.",
     )
+    recommended: bool = Field(
+        False,
+        description="Somente as matérias recomendadas ao aluno de graduação autenticado, da mais à menos prioritária, com os motivos em `recommendation`. Combina com os demais filtros. Exige login.",
+    )
     page: int = Field(1, ge=1)
 
     @model_validator(mode="after")
@@ -60,6 +64,7 @@ class SubjectFilters(BaseModel):
             self.kind,
             self.offered,
             self.available,
+            self.recommended,
         )
         if not any(criteria):
             raise ValueError("Informe `q`, `code`, `unit` ou algum filtro.")

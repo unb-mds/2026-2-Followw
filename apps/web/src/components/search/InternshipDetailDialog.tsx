@@ -42,7 +42,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                 <DialogTitle className="text-xl leading-snug font-bold">
                     {titleCase(detail.title)}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
+                <DialogDescription className="text-sm text-muted-foreground">
                     Publicado de {formatInternshipDate(detail.published_from)} até{' '}
                     {formatInternshipDate(detail.published_until)}
                 </DialogDescription>
@@ -54,12 +54,12 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                     <Building2 className="size-4 text-primary" aria-hidden="true" />
                     <span>{titleCase(detail.grantor.name)}</span>
                 </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     <span>CNPJ: {detail.grantor.cnpj || 'Não informado'}</span>
                     <span>Convênio: {detail.grantor.agreement_type}</span>
                 </div>
                 {detail.grantor.responsibles.length > 0 && (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                         Responsáveis: {detail.grantor.responsibles.join(', ')}
                     </p>
                 )}
@@ -68,8 +68,8 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
             {/* Remuneração e Vagas */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="flex flex-col gap-1 rounded-xl border p-3">
-                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Wallet className="size-3.5 text-primary" aria-hidden="true" />
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <Wallet className="size-4 text-primary" aria-hidden="true" />
                         Bolsa
                     </span>
                     <span className="text-sm font-semibold text-foreground">
@@ -77,8 +77,8 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                     </span>
                 </div>
                 <div className="flex flex-col gap-1 rounded-xl border p-3">
-                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Briefcase className="size-3.5 text-primary" aria-hidden="true" />
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <Briefcase className="size-4 text-primary" aria-hidden="true" />
                         Aux. Transporte
                     </span>
                     <span className="text-sm font-semibold text-foreground">
@@ -88,8 +88,8 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                     </span>
                 </div>
                 <div className="flex flex-col gap-1 rounded-xl border p-3">
-                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Users className="size-3.5 text-primary" aria-hidden="true" />
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <Users className="size-4 text-primary" aria-hidden="true" />
                         Vagas
                     </span>
                     <span className="text-sm font-semibold text-foreground">
@@ -101,11 +101,11 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
             {/* Cursos Elegíveis */}
             {detail.courses.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <h4 className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                        <GraduationCap className="size-3.5 text-primary" aria-hidden="true" />
+                    <h4 className="flex items-center gap-1.5 text-sm font-semibold tracking-wider text-muted-foreground uppercase">
+                        <GraduationCap className="size-4 text-primary" aria-hidden="true" />
                         Cursos Elegíveis ({detail.courses.length})
                     </h4>
-                    <ul className="flex flex-col gap-1 text-xs">
+                    <ul className="flex flex-col gap-1 text-sm">
                         {detail.courses.map((course) => (
                             <li key={`${course.name}-${course.degree}-${course.unit}`}>
                                 {titleCase(course.name)}
@@ -119,7 +119,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
             {/* Descrição Detalhada */}
             {detail.description && (
                 <div className="flex flex-col gap-2">
-                    <h4 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                    <h4 className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
                         Descrição da Vaga
                     </h4>
                     <div className="rounded-xl border bg-card p-4">
@@ -131,7 +131,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
             {/* Anexo de Edital / Arquivo */}
             {detail.attachment && (
                 <div className="flex flex-col gap-2">
-                    <h4 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                    <h4 className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
                         Edital / Anexo
                     </h4>
                     <a
@@ -172,7 +172,7 @@ export function InternshipDetailDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+            <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-xl">
                 {isLoading ? (
                     <DialogHeader className="pr-8">
                         <DialogTitle>{titleCase(summary?.title ?? 'Detalhes da vaga')}</DialogTitle>

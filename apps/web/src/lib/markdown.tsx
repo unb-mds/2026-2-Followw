@@ -7,7 +7,11 @@ import { cn } from '#/lib/shadcn';
 
 const components: Components = {
     img: ({ src, alt, title }) =>
-        src ? <img src={src} alt={alt} title={title} /> : <span>{alt}</span>,
+        src ? (
+            <img src={src} alt={alt} title={title} loading="lazy" decoding="async" />
+        ) : (
+            <span>{alt}</span>
+        ),
     a: ({ href, children, title }) => {
         const external = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href ?? '');
         return (
