@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { FollowwLogo } from '@/components/FollowwLogo';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { Turn } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -14,17 +15,26 @@ interface HeaderBarProps {
     // ações alinhadas à direita
     actions?: React.ReactNode;
     showLogo?: boolean;
+    // barra fina colada na base do header, de 0 a 100
+    progress?: number | null;
 }
 
 /** Header das páginas do web: logo e título à esquerda, ações à direita; rola com o conteúdo. */
-export function HeaderBar({ children, actions, showLogo = true }: HeaderBarProps) {
+export function HeaderBar({ children, actions, showLogo = true, progress = null }: HeaderBarProps) {
     return (
-        <View className="mb-2 flex-row items-center justify-between pt-4 pb-2">
+        <View className="relative mb-2 flex-row items-center justify-between pt-4 pb-2">
             <View className="shrink flex-row items-center gap-2">
                 {showLogo && <FollowwLogo size={40} />}
                 {children}
             </View>
             {actions && <View className="flex-row items-center gap-2">{actions}</View>}
+            {progress !== null && (
+                <Progress
+                    value={progress}
+                    accessibilityLabel="Progresso da avaliação"
+                    className="absolute inset-x-0 bottom-0 h-1 rounded-none"
+                />
+            )}
         </View>
     );
 }
@@ -74,12 +84,19 @@ interface BackHeaderProps {
     title: string;
     ariaLabel?: string;
     actions?: React.ReactNode;
+    progress?: number | null;
 }
 
-export function BackHeader({ to, title, ariaLabel = 'Voltar', actions }: BackHeaderProps) {
+export function BackHeader({
+    to,
+    title,
+    ariaLabel = 'Voltar',
+    actions,
+    progress
+}: BackHeaderProps) {
     const router = useRouter();
     return (
-        <HeaderBar showLogo={false} actions={actions}>
+        <HeaderBar showLogo={false} actions={actions} progress={progress}>
             <Button
                 variant="ghost"
                 size="icon"

@@ -1,6 +1,8 @@
 import { getActiveSemester } from '@followw/core/calendar.ts';
+import { availableEvaluations } from '@followw/core/lib/institutional-evaluation.ts';
 import { lessonsOn, nowInBrasilia, weekDays } from '@followw/core/lib/schedule.ts';
 import { semesterClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
+import { evaluationsQueryOptions } from '@followw/core/queries/institutional-evaluations.ts';
 import { weekLessonsQueryOptions } from '@followw/core/queries/lessons.ts';
 import { meQueryOptions } from '@followw/core/queries/me.ts';
 import { latestPostsQueryOptions } from '@followw/core/queries/posts.ts';
@@ -16,6 +18,7 @@ import { View } from 'react-native';
 
 import { BackToTodayBar } from '@/components/BackToTodayBar';
 import { HeaderBar, HeaderToggle } from '@/components/HeaderBar';
+import { EvaluationLink } from '@/components/home/EvaluationLink';
 import { NewsNotifications } from '@/components/home/NewsNotifications';
 import { PublicInfoSection } from '@/components/home/PublicInfoSection';
 import { SemesterSection } from '@/components/home/SemesterSection';
@@ -58,6 +61,8 @@ export default function HomeScreen() {
     const user = me.data;
     const semester = getActiveSemester(now.date);
     const lessons = useQuery({ ...weekLessonsQueryOptions, enabled: Boolean(user) });
+    const evaluations = useQuery({ ...evaluationsQueryOptions, enabled: Boolean(user) });
+    const evaluationOpen = availableEvaluations(evaluations.data ?? [], now.date).length > 0;
     const campus = campusOf(user?.unit?.code);
     const preview = useMenuPreview({ campus, date: selectedDay.date, now });
     const selected = lessons.data?.find((item) => item.date === selectedDay.date);
@@ -121,6 +126,7 @@ export default function HomeScreen() {
                             now={now}
                         />
                     </View>
+                    {user && evaluationOpen && <EvaluationLink />}
                     <PublicInfoSection
                         campus={campus}
                         menus={preview.menus}

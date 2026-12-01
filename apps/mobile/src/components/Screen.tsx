@@ -1,4 +1,4 @@
-import { ScrollView, type ScrollViewProps, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, type ScrollViewProps, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ interface ScreenProps extends ScrollViewProps {
     fullscreen?: boolean;
     // habilita o pull-to-refresh; veja `refreshQuery` do core
     onRefreshData?: RefreshFn;
+    ref?: React.Ref<ScrollViewInstance>;
 }
 
 /** Página rolável no layout do web: coluna de até 2xl, header, aviso de offline e espaço para a barra. */

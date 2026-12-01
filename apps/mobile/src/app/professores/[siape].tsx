@@ -34,6 +34,7 @@ export default function ProfessorScreen() {
 
     return (
         <Screen
+            fullscreen
             header={
                 <BackHeader
                     to="/buscar"
