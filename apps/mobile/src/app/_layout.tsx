@@ -9,7 +9,7 @@ import {
 import { PERSIST_MAX_AGE, shouldPersistQuery } from '@followw/core/queries/persist.ts';
 import { PortalHost } from '@rn-primitives/portal';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { Stack, ThemeProvider, usePathname } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -66,8 +66,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-    // renovar a sessão salvaria de volta os dados que a exclusão acabou de apagar
-    useSessionRefresh(usePathname() !== '/excluir-conta');
+    useSessionRefresh();
     const theme = useNavigationTheme();
     return (
         <ThemeProvider value={theme}>

@@ -9,7 +9,6 @@ import { BackHeader } from '@/components/HeaderBar';
 import { Screen } from '@/components/Screen';
 import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { ConnectedApps } from '@/components/settings/ConnectedApps';
-import { DeleteAccountLink } from '@/components/settings/DeleteAccountLink';
 
 export { ErrorState as ErrorBoundary } from '@/components/ErrorState';
 
@@ -25,7 +24,6 @@ export default function SettingsScreen() {
             <View className="gap-6 pb-6">
                 <AppearanceSection />
                 {me.data && <ConnectedApps />}
-                <DeleteAccountLink />
             </View>
         </Screen>
     );
