@@ -145,3 +145,92 @@ export function statementEntries(statement: RestaurantStatement) {
 
 export const entryDescription = (description: string) =>
     description.replace(/^grupo\s*\d+\s+/i, '');
+
+export type EmptyMenuReason =
+    | 'campus_closed'
+    | 'meal_not_offered'
+    | 'closed_day'
+    | 'meal_unavailable'
+    | 'unpublished';
+
+const ALL_MEALS: readonly MealKey[] = ['breakfast', 'lunch', 'dinner'];
+const DAY_MEALS: readonly MealKey[] = ['breakfast', 'lunch'];
+
+// Horários oficiais de https://ru.unb.br/unidades/ (0 = domingo ... 6 = sábado).
+export function offeredMeals(campus: Campus, date: string): readonly MealKey[] {
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    if (campus === 'Ceilandia') {
+        if (weekday === 0) return [];
+        return weekday === 6 ? DAY_MEALS : ALL_MEALS;
+    }
+    if (campus === 'Gama') return weekday === 0 || weekday === 6 ? [] : ALL_MEALS;
+    if (campus === 'Fazenda') return weekday === 0 || weekday === 6 ? [] : DAY_MEALS;
+    return ALL_MEALS;
+}
+
+export function hasAnyMeal(menu: DailyMenu | undefined): boolean {
+    if (!menu) return false;
+    return Boolean(menu.breakfast?.length || menu.lunch?.length || menu.dinner?.length);
+}
+
+export function emptyMenuReason(
+    menu: DailyMenu | undefined,
+    campus: Campus,
+    date: string,
+    meal: MealKey
+): EmptyMenuReason {
+    const offered = offeredMeals(campus, date);
+    if (offered.length === 0) return 'campus_closed';
+    if (!offered.includes(meal)) return 'meal_not_offered';
+    if (!menu) return 'unpublished';
+    return hasAnyMeal(menu) ? 'meal_unavailable' : 'closed_day';
+}
+
+const MEAL_FALLBACK_ORDER: readonly MealKey[] = ['lunch', 'breakfast', 'dinner'];
+
+function pickTargetMenu(
+    menus: readonly DailyMenu[],
+    selectedDate: string,
+    today: string,
+    campus: Campus
+): { date: string; menu?: DailyMenu } | null {
+    const todayMenu = menus.find((menu) => menu.date === today);
+    if (todayMenu && hasAnyMeal(todayMenu)) return { date: today, menu: todayMenu };
+
+    const sameWeek = weekDays(selectedDate, 7)[0].date === weekDays(today, 7)[0].date;
+    if (!todayMenu && !sameWeek && offeredMeals(campus, today).length > 0) {
+        return { date: today };
+    }
+
+    const available = menus.filter(hasAnyMeal);
+    if (available.length === 0) return null;
+
+    const nearest = available.reduce((best, candidate) => {
+        const diff =
+            Math.abs(daysFrom(today, candidate.date)) - Math.abs(daysFrom(today, best.date));
+        if (diff !== 0) return diff < 0 ? candidate : best;
+        return candidate.date > best.date ? candidate : best;
+    });
+    return { date: nearest.date, menu: nearest };
+}
+
+export function fallbackMenuSelection(
+    weekMenus: readonly DailyMenu[] | undefined,
+    selectedDate: string,
+    defaults: { date: string; meal: MealKey },
+    campus: Campus
+): { date: string; meal: MealKey } | null {
+    const target = pickTargetMenu(weekMenus ?? [], selectedDate, defaults.date, campus);
+    if (!target || target.date === selectedDate) return null;
+
+    const offered = offeredMeals(campus, target.date);
+    const preferred = defaults.meal;
+    const meal = target.menu
+        ? target.menu[preferred]?.length
+            ? preferred
+            : (MEAL_FALLBACK_ORDER.find((key) => Boolean(target.menu?.[key]?.length)) ?? preferred)
+        : offered.includes(preferred)
+          ? preferred
+          : (MEAL_FALLBACK_ORDER.find((key) => offered.includes(key)) ?? preferred);
+    return { date: target.date, meal };
+}

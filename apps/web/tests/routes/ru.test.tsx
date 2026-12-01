@@ -1,5 +1,5 @@
 import { weekDays } from '@followw/core/lib/schedule.ts';
-import { menuQueryOptions } from '@followw/core/queries/restaurant.ts';
+import { type DailyMenu, menuQueryOptions } from '@followw/core/queries/restaurant.ts';
 import { QueryClient, QueryClientProvider, environmentManager } from '@tanstack/react-query';
 import {
     Outlet,
@@ -203,4 +203,91 @@ test('header do RU renderiza enquanto o loader ainda carrega', async () => {
         </QueryClientProvider>
     );
     expect(html).toContain('Cardápio');
+});
+
+async function renderRu(
+    url: string,
+    menus: DailyMenu[],
+    campus: 'Fazenda' | 'Ceilandia' = 'Fazenda'
+) {
+    const parsed = new URL(url, 'https://followw.app');
+    const date = parsed.searchParams.get('date') ?? '2026-10-20';
+    const client = new QueryClient();
+    client.setQueryData(meQueryOptions.queryKey, null);
+    client.setQueryData(menuQueryOptions({ campus, date }).queryKey, menus);
+    const router = createRouter({
+        routeTree,
+        context: { queryClient: client },
+        history: createMemoryHistory({ initialEntries: [url] }),
+        origin: 'https://followw.app',
+        isServer: false
+    });
+    await router.load();
+    return renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+            <NuqsTestingAdapter searchParams={parsed.search}>
+                <RouterProvider router={router} />
+            </NuqsTestingAdapter>
+        </QueryClientProvider>
+    );
+}
+
+describe('estados vazios da página /ru', () => {
+    const week: DailyMenu[] = [
+        {
+            date: '2026-10-20',
+            breakfast: null,
+            lunch: [{ key: 'main_dish', name: 'Prato principal padrão', items: ['Frango'] }],
+            dinner: null
+        },
+        { date: '2026-10-21', breakfast: null, lunch: null, dinner: null },
+        { date: '2026-10-25', breakfast: null, lunch: null, dinner: null }
+    ];
+
+    test('exibe regra fixa de fim de semana quando Fazenda não abre no domingo', async () => {
+        const html = await renderRu('/ru?campus=Fazenda&date=2026-10-25&meal=lunch', week);
+        expect(html).toContain('Sem refeições aos fins de semana');
+        expect(html).toContain('Este campus não abre aos fins de semana.');
+        expect(html).toContain('Ver cardápio');
+    });
+
+    test('exibe regra fixa de domingo quando Ceilândia não abre no domingo', async () => {
+        const html = await renderRu(
+            '/ru?campus=Ceilandia&date=2026-10-25&meal=lunch',
+            [],
+            'Ceilandia'
+        );
+        expect(html).toContain('Sem refeições aos domingos');
+        expect(html).toContain('Este campus não abre aos domingos.');
+    });
+
+    test('exibe regra fixa "Este campus não oferece jantar." sem botão na Fazenda', async () => {
+        const html = await renderRu('/ru?campus=Fazenda&date=2026-10-20&meal=dinner', week);
+        expect(html).toContain('Sem jantar neste campus');
+        expect(html).toContain('Este campus não oferece jantar.');
+        expect(html).not.toContain('Ver cardápio atual');
+        expect(html).not.toContain('Ver cardápio disponível');
+    });
+
+    test('exibe regra fixa de sábado sem jantar em Ceilândia', async () => {
+        const html = await renderRu(
+            '/ru?campus=Ceilandia&date=2026-10-24&meal=dinner',
+            [],
+            'Ceilandia'
+        );
+        expect(html).toContain('Sem jantar aos sábados');
+        expect(html).toContain('Este campus não oferece jantar aos sábados.');
+    });
+
+    test('exibe "Sem refeições neste dia" quando dia útil publicado vem sem refeições', async () => {
+        const html = await renderRu('/ru?campus=Fazenda&date=2026-10-21&meal=lunch', week);
+        expect(html).toContain('Sem refeições neste dia');
+        expect(html).toContain('Este campus não tem atendimento nesta data.');
+    });
+
+    test('exibe "Cardápio não publicado" quando dia útil normal não consta na resposta', async () => {
+        const html = await renderRu('/ru?campus=Fazenda&date=2026-10-26&meal=lunch', []);
+        expect(html).toContain('Cardápio não publicado');
+        expect(html).toContain('Ver cardápio atual');
+    });
 });
