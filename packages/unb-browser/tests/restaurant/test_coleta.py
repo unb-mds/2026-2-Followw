@@ -77,7 +77,8 @@ async def test_get_menu_junta_as_semanas_e_a_ultima_publicada_vence():
     assert [m.date.day for m in menu] == [14, 15, 16, 17, 18, 19, 20]
     # 14/9 a 18/9 vêm do PDF da Fazenda (sem jantar); 19/9 e 20/9, só do Darcy.
     assert [m.dinner is None for m in menu] == [True] * 5 + [False] * 2
-    assert len(site.urls) == 4
+    assert len(site.urls) == 3
+    assert RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA] not in site.urls
     assert not any("Estatuto" in url for url in site.urls)
 
 
@@ -143,7 +144,7 @@ async def test_get_menu_aceita_o_nome_do_campus():
         menu = await browser.restaurant.get_menu("Darcy Ribeiro")
 
     assert menu[0].date == date(2026, 9, 14)
-    assert len(site.urls) == 3
+    assert len(site.urls) == 2
 
 
 async def test_get_menu_devolve_json():
@@ -184,17 +185,51 @@ async def test_get_menu_campus_fora_da_pagina_e_barulhento():
             await browser.restaurant.get_menu(Campus.PLANALTINA)
 
 
-async def test_pagina_dedicada_sem_secao_e_barulhenta():
+async def test_pagina_central_fora_do_ar_usa_a_pagina_dedicada():
+    dedicada = """
+    <h2>Confira o cardápio da semana:</h2>
+    <a href="/wp-content/uploads/2026/09/Fazenda-Semana-04-14-9-a-20-9.pdf">ISM – 14/9/2026 À 18/9/2026</a>
+    """
+    campus_url = RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]
+    site = FakeRuSite(
+        page="<html><body></body></html>", campus_pages={campus_url: dedicada}
+    )
+    async with UnbBrowser(transport=site.transport) as browser:
+        menu = await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
+
+    assert [day.date.day for day in menu] == list(range(14, 19))
+
+
+async def test_pagina_dedicada_sem_secao_mantem_a_central_desatualizada(monkeypatch):
+    monkeypatch.setattr(
+        "unb_browser.restaurant.resource._today", lambda: date(2026, 9, 21)
+    )
     campus_url = RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]
     site = FakeRuSite(
         campus_pages={campus_url: "<html><body><h1>RU</h1></body></html>"}
     )
     async with UnbBrowser(transport=site.transport) as browser:
-        with pytest.raises(UnbParseError, match="Confira o cardápio da semana"):
+        menu = await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
+
+    assert [day.date.day for day in menu] == list(range(14, 21))
+    assert campus_url in site.urls
+
+
+async def test_pagina_central_e_dedicada_quebradas_levantam_o_erro_da_central():
+    campus_url = RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]
+    site = FakeRuSite(
+        page="<html><body></body></html>",
+        campus_pages={campus_url: "<html><body><h1>RU</h1></body></html>"},
+    )
+    async with UnbBrowser(transport=site.transport) as browser:
+        with pytest.raises(UnbParseError, match="Cardápio Fazenda Água Limpa"):
             await browser.restaurant.get_menu(Campus.FAZENDA_AGUA_LIMPA)
 
 
-async def test_pagina_dedicada_vence_pagina_central():
+async def test_pagina_dedicada_vence_pagina_central(monkeypatch):
+    monkeypatch.setattr(
+        "unb_browser.restaurant.resource._today", lambda: date(2026, 9, 21)
+    )
     central = """
     <h3>Cardápio Fazenda Água Limpa</h3>
     <a href="/wp-content/uploads/2026/09/Darcy-Ribeiro-Semana-04-14-9-a-20-9.pdf">ISM – 14/9/2026 À 20/9/2026</a>
@@ -216,7 +251,10 @@ async def test_pagina_dedicada_vence_pagina_central():
     assert not any("Estatuto" in url for url in site.urls)
 
 
-async def test_url_repetida_entre_paginas_e_baixada_uma_vez():
+async def test_url_repetida_entre_paginas_e_baixada_uma_vez(monkeypatch):
+    monkeypatch.setattr(
+        "unb_browser.restaurant.resource._today", lambda: date(2026, 9, 19)
+    )
     url = (
         "http://ru.unb.br/wp-content/uploads/2026/09/Fazenda-Semana-04-14-9-a-20-9.pdf"
     )

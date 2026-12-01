@@ -74,11 +74,6 @@ export function restaurantSelection(
     };
 }
 
-export const isDefaultSelection = (selection: RestaurantSelection, defaults: RestaurantSelection) =>
-    selection.date === defaults.date &&
-    selection.meal === defaults.meal &&
-    selection.campus === defaults.campus;
-
 // Sem o cardápio em mãos (navegação no client), a página continua indexável.
 const mealPublished = (menus: DailyMenu[] | undefined, { date, meal }: RestaurantSelection) =>
     !menus || Boolean(menus.find((menu) => menu.date === date)?.[meal]?.length);

@@ -16,7 +16,9 @@ async with UnbBrowser() as browser:
 ```
 
 - **Cardápio:** traz todos os dias do período informado nos links do campus. Cada dia tem
-  `breakfast`, `lunch` e `dinner`, com as seções do PDF; refeição que não é servida vem `null`.
+  `breakfast`, `lunch` e `dinner`, com as seções do PDF; refeição que não é servida vem `null`. Lê a
+  página central do RU e só recorre à página dedicada do campus se a central falhar ou não cobrir de
+  hoje em diante.
 - **Calendário:** os dados oficiais de 2026 e 2027 ficam em um JSON estático, sem requisição de
   rede.
 

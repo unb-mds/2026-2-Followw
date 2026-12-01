@@ -14,7 +14,7 @@ from sigaa_client import (
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from unb_browser import Campus, DailyMenu, MenuSection, UnbParseError
-from unb_browser.config import RU_CAMPUS_URLS, RU_MENU_URL
+from unb_browser.config import RU_MENU_URL
 from unb_browser.restaurant.pdf import parse_menu
 
 from api.db.models import RestaurantMenu
@@ -52,6 +52,7 @@ def today(monkeypatch):
     monkeypatch.setattr(
         "api.modules.public_restaurant.service.today", lambda: current.value
     )
+    monkeypatch.setattr("unb_browser.restaurant.resource._today", lambda: current.value)
     return current
 
 
@@ -440,9 +441,6 @@ def test_cardapio_do_pdf_real_chega_ao_endpoint_e_ao_cache(client, today):
         page = network.get(RU_MENU_URL).respond(
             200, text=f'<h3>Cardápio Darcy Ribeiro</h3><a href="{pdf_url}">Cardápio</a>'
         )
-        campus_page = network.get(RU_CAMPUS_URLS[Campus.DARCY_RIBEIRO]).respond(
-            200, text="<h2>Confira o cardápio da semana:</h2>"
-        )
         pdf = network.get(pdf_url).respond(
             200, content=(FIXTURES / "cardapio-darcy.pdf").read_bytes()
         )
@@ -452,7 +450,7 @@ def test_cardapio_do_pdf_real_chega_ao_endpoint_e_ao_cache(client, today):
         assert days[0]["date"] == "2026-09-14"
         assert days[0]["breakfast"] and days[0]["lunch"] and days[0]["dinner"]
         assert client.get("/public/restaurant").json() == days
-        assert page.call_count == campus_page.call_count == pdf.call_count == 1
+        assert page.call_count == pdf.call_count == 1
 
 
 @pytest.mark.parametrize(
@@ -476,9 +474,6 @@ def test_fim_de_semana_do_pdf_real_fica_em_cache_por_cinco_dias(
             200,
             text=f'<h3>Cardápio Fazenda Água Limpa</h3><a href="{pdf_url}">'
             "ISM – 14/9/2026 A 20/9/2026</a>",
-        )
-        campus_page = network.get(RU_CAMPUS_URLS[Campus.FAZENDA_AGUA_LIMPA]).respond(
-            200, text="<h2>Confira o cardápio da semana:</h2>"
         )
         pdf = network.get(pdf_url).respond(
             200, content=(FIXTURES / "cardapio-fazenda.pdf").read_bytes()
@@ -512,10 +507,10 @@ def test_fim_de_semana_do_pdf_real_fica_em_cache_por_cinco_dias(
             _age_cache(database, hours)
             cached = client.get("/public/restaurant", params=query)
             assert cached.json() == expected
-        assert page.call_count == campus_page.call_count == pdf.call_count == 1
+        assert page.call_count == pdf.call_count == 1
         _age_cache(database, 121)
         assert client.get("/public/restaurant", params=query).json() == expected
-        assert page.call_count == campus_page.call_count == pdf.call_count == 2
+        assert page.call_count == pdf.call_count == 2
 
 
 @pytest.mark.parametrize(

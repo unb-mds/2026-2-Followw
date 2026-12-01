@@ -100,7 +100,12 @@ function BuscarPage() {
                     aria-hidden="true"
                 />
                 <Input
+                    name="q"
                     type="search"
+                    enterKeyHint="search"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     value={q}
                     onChange={(event) => {
                         const value = event.target.value.slice(0, SEARCH_MAX_LENGTH);

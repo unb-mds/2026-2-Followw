@@ -1,4 +1,5 @@
 import functools
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -20,3 +21,10 @@ cached_parse_menu = functools.cache(parse_menu)
 @pytest.fixture(autouse=True)
 def _parse_em_cache(monkeypatch):
     monkeypatch.setattr("unb_browser.restaurant.resource.parse_menu", cached_parse_menu)
+
+
+@pytest.fixture(autouse=True)
+def _hoje(monkeypatch):
+    monkeypatch.setattr(
+        "unb_browser.restaurant.resource._today", lambda: date(2026, 9, 16)
+    )

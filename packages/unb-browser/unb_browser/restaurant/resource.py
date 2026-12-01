@@ -1,17 +1,18 @@
 import asyncio
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import NamedTuple
 from urllib.parse import urljoin
 
 import httpx
 from bs4 import BeautifulSoup
 
+from ..campus import Campus
 from ..config import RU_CAMPUS_URLS, RU_MENU_URL
-from ..exceptions import UnbParseError
+from ..exceptions import UnbBrowserError, UnbParseError
 from ..utils.http import fetch_file, fetch_page
 from ..utils.parsing import lookup_key
-from .models import Campus, DailyMenu
+from .models import DailyMenu
 from .pdf import parse_menu
 
 # Na página central, cada campus é `<h3>Cardápio {campus}</h3>`.
@@ -24,9 +25,16 @@ _DATE_RANGE_RE = re.compile(
 )
 
 
+_BRASILIA = timezone(timedelta(hours=-3))
+
+
 class _MenuLink(NamedTuple):
     url: str
     days: tuple[date, ...]
+
+
+def _today() -> date:
+    return datetime.now(_BRASILIA).date()
 
 
 class Restaurant:
@@ -36,48 +44,57 @@ class Restaurant:
     async def get_menu(self, campus: Campus | str) -> tuple[DailyMenu, ...]:
         """Cardápio de todos os dias publicados para o campus, em ordem de data.
 
-        Custa dois GETs das páginas do RU + um GET por PDF distinto (em paralelo).
+        Custa um GET da página central + um GET por PDF (em paralelo). A página dedicada do
+        campus só é lida se a central falhar ou não cobrir de hoje em diante.
         """
         resolved = Campus(campus)
-        sources = (
-            (RU_MENU_URL, f"{_HEADING_PREFIX} {resolved}"),
-            (RU_CAMPUS_URLS[resolved], _CAMPUS_HEADING),
-        )
-        pages = await asyncio.gather(
-            *(fetch_page(self._http, url) for url, _ in sources)
-        )
-        links = _merge_links(
-            *(
-                _section_links(page, url, heading)
-                for page, (url, heading) in zip(pages, sources, strict=True)
+        parsed: dict[str, tuple[DailyMenu, ...]] = {}
+        days: dict[date, DailyMenu] = {}
+        central_error: UnbBrowserError | httpx.HTTPError | None = None
+        try:
+            days = await self._read_source(
+                RU_MENU_URL, f"{_HEADING_PREFIX} {resolved}", parsed
             )
-        )
+        except (UnbBrowserError, httpx.HTTPError) as error:
+            central_error = error
 
-        pdfs = await asyncio.gather(
-            *(fetch_file(self._http, link.url) for link in links)
-        )
+        if not days or max(days) < _today():
+            try:
+                # A página dedicada vence em caso de datas repetidas.
+                days |= await self._read_source(
+                    RU_CAMPUS_URLS[resolved], _CAMPUS_HEADING, parsed
+                )
+            except UnbBrowserError, httpx.HTTPError:
+                if central_error:
+                    raise central_error from None
+        if not days and central_error:
+            raise central_error
+        return tuple(days[day] for day in sorted(days))
+
+    async def _read_source(
+        self, url: str, heading: str, parsed: dict[str, tuple[DailyMenu, ...]]
+    ) -> dict[date, DailyMenu]:
+        page = await fetch_page(self._http, url)
+        links = _section_links(page, url, heading)
+
+        missing = [
+            u for u in dict.fromkeys(link.url for link in links) if u not in parsed
+        ]
+        pdfs = await asyncio.gather(*(fetch_file(self._http, u) for u in missing))
         # Parse de PDF é CPU-bound: fora do event loop.
         weeks = await asyncio.gather(
             *(asyncio.to_thread(parse_menu, pdf) for pdf in pdfs)
         )
+        parsed.update(zip(missing, weeks, strict=True))
 
-        # Página dedicada vem por último e vence em caso de datas repetidas.
         days = {}
-        for link, week in zip(links, weeks, strict=True):
+        for link in links:
+            week = parsed[link.url]
             link_days = set(link.days)
             if any(menu.date in link_days for menu in week):
                 days.update({day: DailyMenu(date=day) for day in link.days})
             days.update({menu.date: menu for menu in week})
-        return tuple(days[day] for day in sorted(days))
-
-
-def _merge_links(*groups: list[_MenuLink]) -> list[_MenuLink]:
-    by_url: dict[str, _MenuLink] = {}
-    for group in groups:
-        for link in group:
-            by_url.pop(link.url, None)
-            by_url[link.url] = link
-    return list(by_url.values())
+        return days
 
 
 def _section_links(

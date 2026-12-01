@@ -3,6 +3,7 @@ import type { GridSemester, PlannedClass } from '@followw/core/lib/planned-sched
 import { describeSchedule } from '@followw/core/lib/schedule.ts';
 
 import { canvasToPng, ellipsize } from '#/lib/canvas';
+import { isDocumentDark } from '#/lib/theme';
 
 const WIDTH = 1200;
 const PADDING = 40;
@@ -27,7 +28,7 @@ export async function createSchedulePng(sections: GridSemester[]): Promise<Blob>
     const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
     const font = (size: number, weight = 400) => (ctx.font = `${weight} ${size}px ${family}`);
     // Cabeçalho da tabela igual ao do modal: invertido no tema claro.
-    const dark = root.dataset.theme === 'dark';
+    const dark = isDocumentDark();
     const header = {
         fill: dark ? '--background' : '--foreground',
         text: dark ? '--foreground' : '--background'

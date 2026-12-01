@@ -85,6 +85,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     return (
         <html lang="pt-BR" suppressHydrationWarning>
             <head>
+                <meta name="color-scheme" content="light dark" />
                 <script dangerouslySetInnerHTML={{ __html: themeScript }} />
                 <HeadContent />
             </head>
