@@ -24,6 +24,7 @@ export default function SimulatorScreen() {
     const me = useQuery(meQueryOptions);
     return (
         <Screen
+            fullscreen
             header={<BackHeader to="/perfil" title="Simulador de IRA e MP" />}
             onRefreshData={(queryClient) => refreshQuery(queryClient, allClassroomsQueryOptions)}
         >

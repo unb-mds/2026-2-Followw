@@ -29,14 +29,19 @@ interface TodayClassesSectionProps {
 }
 
 export function TodayClassesSection(props: TodayClassesSectionProps) {
-    const { loggedIn, noClassReason, isLoadingError, classes } = props;
-    // sem aulas no dia, a seção some
-    if (loggedIn && !noClassReason && !isLoadingError && !classes.length) return null;
-
     return (
         <View>
             <SectionHeader title="Aulas do dia" />
             <TodayClassesContent {...props} />
+        </View>
+    );
+}
+
+function EmptyDay({ description }: { description: string }) {
+    return (
+        <View className="rounded-2xl bg-card p-4">
+            <Text className="font-semibold">Não há aulas hoje</Text>
+            <Text className="text-sm text-muted-foreground">{description}</Text>
         </View>
     );
 }
@@ -53,14 +58,9 @@ function TodayClassesContent({
     const router = useRouter();
 
     if (!loggedIn) return <LoginPromptCard />;
-    if (noClassReason)
-        return (
-            <View className="rounded-2xl bg-card p-4">
-                <Text className="font-semibold">Não há aulas hoje</Text>
-                <Text className="text-sm text-muted-foreground">{noClassReason}</Text>
-            </View>
-        );
+    if (noClassReason) return <EmptyDay description={noClassReason} />;
     if (isLoadingError) return <ErrorCard message={SIGAA_DOWN_MESSAGE} onRetry={onRetry} />;
+    if (!classes.length) return <EmptyDay description="Nenhuma aula agendada para este dia." />;
 
     const timeline = dayTimeline(classes, date ?? now.date, now);
     return (

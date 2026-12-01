@@ -69,6 +69,7 @@ export default function ClassroomScreen() {
 
     return (
         <Screen
+            fullscreen
             header={<BackHeader to="/turmas" title="Minhas Turmas" />}
             onRefreshData={(queryClient) =>
                 Promise.all([

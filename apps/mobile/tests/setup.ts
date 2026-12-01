@@ -54,3 +54,14 @@ jest.mock('react-native-reanimated', () => {
         LinearTransition: chain
     };
 });
+
+// sem o módulo nativo, os gestos viram encadeamentos vazios e o detector só repassa os filhos
+const mockChildren = ({ children }: { children?: unknown }) => children;
+jest.mock('react-native-gesture-handler', () => {
+    const chain: object = new Proxy(() => chain, { get: () => () => chain });
+    return {
+        Gesture: { Tap: () => chain, Pan: () => chain, Race: () => chain },
+        GestureDetector: mockChildren,
+        GestureHandlerRootView: mockChildren
+    };
+});
