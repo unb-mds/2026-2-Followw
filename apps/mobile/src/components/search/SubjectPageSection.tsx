@@ -6,6 +6,7 @@ import { refreshQuery } from '@followw/core/queries/refresh.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { noop, useQueryClient } from '@tanstack/react-query';
 
+import { recommendationWhy } from '@/components/search/RecommendationWhy';
 import { TurmaSection } from '@/components/search/TurmaSection';
 import { useSubjectListing } from '@/components/search/useSubjectListing';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ export function SubjectPageSection({
                     subjects={subjects}
                     currentPeriod={currentPeriod}
                     taken={taken}
+                    footer={query.recommended ? recommendationWhy : undefined}
                     onOpenDetails={({ code }) => {
                         if (placeholder) return;
                         const index = pages.items.findIndex((subject) => subject.code === code);

@@ -28,11 +28,11 @@ import { Text } from '@/components/ui/text';
 function SectionTitle({ icon, children }: { icon?: typeof Briefcase; children: string }) {
     return (
         <View className="flex-row items-center gap-1.5">
-            {icon && <Icon as={icon} className="size-3.5 text-primary" />}
+            {icon && <Icon as={icon} className="size-4 text-primary" />}
             <Text
                 role="heading"
                 aria-level={4}
-                className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                className="text-sm font-semibold tracking-wider text-muted-foreground uppercase"
             >
                 {children}
             </Text>
@@ -44,8 +44,8 @@ function Fact({ icon, label, value }: { icon: typeof Briefcase; label: string; v
     return (
         <View className="gap-1 rounded-xl border border-border p-3">
             <View className="flex-row items-center gap-1.5">
-                <Icon as={icon} className="size-3.5 text-primary" />
-                <Text className="text-xs text-muted-foreground">{label}</Text>
+                <Icon as={icon} className="size-4 text-primary" />
+                <Text className="text-sm text-muted-foreground">{label}</Text>
             </View>
             <Text className="text-sm font-semibold text-foreground">{value}</Text>
         </View>
@@ -69,7 +69,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                 <DialogTitle className="text-xl leading-snug font-bold">
                     {titleCase(detail.title)}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
+                <DialogDescription className="text-sm text-muted-foreground">
                     {`Publicado de ${formatInternshipDate(detail.published_from)} até ${formatInternshipDate(detail.published_until)}`}
                 </DialogDescription>
             </DialogHeader>
@@ -82,15 +82,15 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                     </Text>
                 </View>
                 <View className="flex-row flex-wrap gap-x-4 gap-y-1">
-                    <Text className="text-xs text-muted-foreground">
+                    <Text className="text-sm text-muted-foreground">
                         CNPJ: {detail.grantor.cnpj || 'Não informado'}
                     </Text>
-                    <Text className="text-xs text-muted-foreground">
+                    <Text className="text-sm text-muted-foreground">
                         Convênio: {detail.grantor.agreement_type}
                     </Text>
                 </View>
                 {detail.grantor.responsibles.length > 0 && (
-                    <Text className="text-xs text-muted-foreground">
+                    <Text className="text-sm text-muted-foreground">
                         Responsáveis: {detail.grantor.responsibles.join(', ')}
                     </Text>
                 )}
@@ -127,7 +127,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                         {detail.courses.map((course) => (
                             <Text
                                 key={`${course.name}-${course.degree}-${course.unit}`}
-                                className="text-xs"
+                                className="text-sm"
                             >
                                 {titleCase(course.name)}
                                 {course.degree === 'Licenciatura' && ' · Licenciatura'}

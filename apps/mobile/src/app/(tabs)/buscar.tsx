@@ -11,7 +11,6 @@ import { searchPlaceholder, searchView } from '@followw/core/lib/search-view.ts'
 import { catalogQueryOptions } from '@followw/core/queries/catalog.ts';
 import { internshipsQueryOptions } from '@followw/core/queries/internships.ts';
 import { meQueryOptions } from '@followw/core/queries/me.ts';
-import { recommendationsQueryOptions } from '@followw/core/queries/recommendations.ts';
 import { refreshQuery } from '@followw/core/queries/refresh.ts';
 import { searchQueryOptions } from '@followw/core/queries/search.ts';
 import {
@@ -30,7 +29,6 @@ import { SchedulePreview } from '@/components/schedule/SchedulePreview';
 import { Screen } from '@/components/Screen';
 import { CatalogResults } from '@/components/search/CatalogResults';
 import { InternshipResults } from '@/components/search/InternshipSection';
-import { RecommendationsSection } from '@/components/search/RecommendationsSection';
 import { SearchResults } from '@/components/search/SearchResults';
 import { SubjectFilters } from '@/components/search/SubjectFilters';
 import { SubjectResults } from '@/components/search/SubjectResults';
@@ -93,11 +91,6 @@ export default function SearchScreen() {
                             queryClient,
                             searchQueryOptions(view.text, searchTypes[category], view.available)
                         );
-                    if (view?.kind === 'recommendations')
-                        return refreshQuery(
-                            queryClient,
-                            recommendationsQueryOptions(view.available)
-                        );
                     if (view?.kind === 'catalog')
                         return view.category === 'courses'
                             ? refreshQuery(queryClient, catalogQueryOptions.courses)
@@ -141,8 +134,9 @@ export default function SearchScreen() {
                 <View className="gap-5 pb-8">
                     {!view && (
                         <Text className="py-8 text-center text-sm text-muted-foreground">
-                            Busque por matéria, departamento ou código de horário do SIGAA, como
-                            24M34. Para selecionar horários, abra o filtro de matérias.
+                            Busque turmas por matéria, departamento ou código de horário do SIGAA,
+                            como 24M34. Para escolher os dias da semana ou a hora de início, abra os
+                            filtros de matérias.
                         </Text>
                     )}
                     {subjects &&
@@ -160,9 +154,6 @@ export default function SearchScreen() {
                                 para visualizar seu fluxo.
                             </Text>
                         )}
-                    {view?.kind === 'recommendations' && (
-                        <RecommendationsSection available={view.available} />
-                    )}
                     {view?.kind === 'search' && (
                         <SearchResults
                             key={category}
