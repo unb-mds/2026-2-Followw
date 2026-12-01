@@ -34,6 +34,24 @@ export function fieldValue(edits: EvaluationAnswers, field: string, original: st
     return (Object.hasOwn(edits, field) ? edits[field] : original) ?? '';
 }
 
+type EvaluationQuestion = EvaluationTarget['questions'][number];
+
+// Enunciado sem a numeração da origem e com o docente tratado de forma neutra.
+export function questionPrompt(question: EvaluationQuestion) {
+    return question.prompt
+        .replace(/^\s*(?:\d+(?:\.\d+)+\.?|\d+[.)])\s+/u, '')
+        .replaceAll('A professora / O professor', 'O docente')
+        .replaceAll('da professora / do professor', 'do docente');
+}
+
+// Rótulo da opção escolhida, ou undefined quando não há resposta.
+export function answerLabel(question: EvaluationQuestion, edits: EvaluationAnswers) {
+    const value = fieldValue(edits, question.field, question.answer);
+    return value === ''
+        ? undefined
+        : question.choices.find((choice) => choice.value === value)?.label;
+}
+
 export function answeredQuestions(target: EvaluationTarget, edits: EvaluationAnswers) {
     return target.questions.filter(
         (question) => fieldValue(edits, question.field, question.answer) !== ''
@@ -63,6 +81,10 @@ export function targetDetails(target: EvaluationTarget, classrooms: Classroom[])
         number: classroom?.number,
         label: classroom
             ? `${classroom.subject.code} · Turma ${classroom.number}`
+            : target.classroom_label,
+        // nome da matéria quando a turma é conhecida; senão, o rótulo da origem
+        title: classroom
+            ? `${classroom.subject.name} · Turma ${classroom.number}`
             : target.classroom_label
     };
 }
@@ -97,27 +119,16 @@ export function commentClassroom(comment: EvaluationComment, targets: Evaluation
     return matches.length === 1 ? matches[0]?.[0] : undefined;
 }
 
-export function commentInstructor(comment: EvaluationComment, target: EvaluationTarget) {
-    const choices =
-        comment.instructor_choices?.filter(
-            (choice) => normalize(choice.label) === normalize(target.instructor)
-        ) ?? [];
+// Valor da opção "Todos" do SIGAA, que compartilha o comentário com os docentes da turma.
+export function commentRecipient(comment: EvaluationComment) {
+    const choices = comment.instructor_choices?.filter((choice) => choice.label === 'Todos') ?? [];
     return choices.length === 1 ? choices[0]?.value : undefined;
 }
 
-export function commentTargets(
-    comment: EvaluationComment,
-    targets: EvaluationTarget[],
-    edits: EvaluationAnswers
-) {
+export function commentTargets(comment: EvaluationComment, targets: EvaluationTarget[]) {
     const classroomId = commentClassroom(comment, targets);
     if (classroomId === undefined) return [];
     const group = targets.filter((target) => target.classroom_sigaa_id === classroomId);
     if (!comment.instructor_field) return group.length === 1 ? group : [];
-    const eligible = group.filter((target) => commentInstructor(comment, target) !== undefined);
-    if (!fieldValue(edits, comment.field, comment.text))
-        return eligible.length === group.length ? eligible : [];
-    const recipient = fieldValue(edits, comment.instructor_field, comment.instructor_answer);
-    const owners = eligible.filter((target) => commentInstructor(comment, target) === recipient);
-    return owners.length === 1 ? owners : [];
+    return commentRecipient(comment) === undefined ? [] : group;
 }

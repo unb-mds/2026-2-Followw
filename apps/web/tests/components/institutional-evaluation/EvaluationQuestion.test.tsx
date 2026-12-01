@@ -1,9 +1,12 @@
 import { questionnaire } from '@followw/core/tests/lib/institutional-evaluation/fakes.ts';
 import { expect, test } from 'bun:test';
 
-import { setupEvaluationTest } from './helpers';
+import { setupEvaluationTest, sliderControl } from './helpers';
 
-const { dom, render, rate } = setupEvaluationTest();
+const { dom, render, rate, toggleNotApplicable, saved } = setupEvaluationTest();
+
+const valuetext = (page: Awaited<ReturnType<typeof render>>['page'], prompt = 'Pergunta 1') =>
+    page.getByRole('slider', { name: prompt }).getAttribute('aria-valuetext');
 
 test('remove apenas a numeração inicial do enunciado e preserva as opções e campos da origem', async () => {
     const data = questionnaire();
@@ -13,89 +16,100 @@ test('remove apenas a numeração inicial do enunciado e preserva as opções e 
     const { page, writes } = await render(data);
     expect(page.queryByText('1.1.1. O conteúdo foi relevante?')).toBeNull();
     expect(page.queryByText('2) O plano de ensino foi apresentado?')).toBeNull();
-    expect(page.getByText('O conteúdo foi relevante?')).toBeTruthy();
-    expect(page.getByText('O plano de ensino foi apresentado?')).toBeTruthy();
-    expect(page.getByText('2026 foi o ano desta disciplina?')).toBeTruthy();
+    expect(page.getByRole('slider', { name: 'O conteúdo foi relevante?' })).toBeTruthy();
+    expect(page.getByRole('slider', { name: 'O plano de ensino foi apresentado?' })).toBeTruthy();
+    expect(page.getByRole('slider', { name: '2026 foi o ano desta disciplina?' })).toBeTruthy();
     rate(page, 'O conteúdo foi relevante?', 10);
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar rascunho' }));
-    await page.findByText('Rascunho salvo no SIGAA');
+    await saved();
     expect(writes[0]?.body.answers).toEqual({ p_Ana_0: '10' });
 });
 
-test('mostra o índice de cada pergunta com dois dígitos', async () => {
-    const { page } = await render();
-    expect(page.getByText('01')).toBeTruthy();
-    expect(page.getByText('09')).toBeTruthy();
+test('troca "A professora / O professor" e "da professora / do professor" por "docente" no enunciado', async () => {
+    const data = questionnaire();
+    data.targets[0].questions[0].prompt =
+        'A professora / O professor ministrou conteúdos relevantes nesse componente curricular';
+    data.targets[0].questions[1].prompt = 'O plano da professora / do professor foi apresentado?';
+    const { page } = await render(data);
+    expect(page.queryByText(/professora \/ O?o? ?professor/i)).toBeNull();
+    expect(page.getByRole('slider', { name: 'O plano do docente foi apresentado?' })).toBeTruthy();
+    expect(
+        page.getByRole('slider', {
+            name: 'O docente ministrou conteúdos relevantes nesse componente curricular'
+        })
+    ).toBeTruthy();
 });
 
-test('escolher o rosto marca a menor nota da faixa e oferece as demais', async () => {
+test('mostra o número da pergunta e as legendas nas pontas da escala', async () => {
     const { page } = await render();
-    expect(page.queryByText('Qual nota?')).toBeNull();
-    dom.testing.fireEvent.click(page.getByRole('button', { name: 'Ótimo: Pergunta 1' }));
-    expect(page.getByLabelText('Resposta: Pergunta 1').textContent).toBe('Nota 9');
-    expect(page.getByText('Qual nota?')).toBeTruthy();
-    expect(
-        page.getByRole('button', { name: 'Nota 9: Pergunta 1' }).getAttribute('aria-pressed')
-    ).toBe('true');
-    dom.testing.fireEvent.click(page.getByRole('button', { name: 'Nota 10: Pergunta 1' }));
-    expect(page.getByLabelText('Resposta: Pergunta 1').textContent).toBe('Nota 10');
-    expect(
-        page.getByRole('button', { name: 'Ótimo: Pergunta 1' }).getAttribute('aria-pressed')
-    ).toBe('true');
-    expect(
-        page.getByRole('button', { name: 'Nota 9: Pergunta 1' }).getAttribute('aria-pressed')
-    ).toBe('false');
+    expect(page.getAllByText('Discordo totalmente')).toHaveLength(9);
+    expect(page.getAllByText('Concordo totalmente')).toHaveLength(9);
+    expect(page.getByText('1', { selector: 'span' })).toBeTruthy();
+    expect(page.getByText('9', { selector: 'span' })).toBeTruthy();
+});
+
+test('a nota escolhida aparece à direita do slider e a escala tem um ponto por step', async () => {
+    const { page } = await render();
+    const slider = page.getByRole('slider', { name: 'Pergunta 1' });
+    const root = slider.closest('[data-slot="slider"]');
+    expect(root?.querySelectorAll('[data-slot="slider-mark"]')).toHaveLength(11);
+    const note = root?.parentElement?.parentElement?.lastElementChild;
+    expect(note?.textContent).toBe('–');
+    rate(page, 'Pergunta 1', 7);
+    expect(note?.textContent).toBe('7');
+    expect(valuetext(page)).toBe('Nota 7 de 10');
     expect(page.getByText('1 de 27 respostas')).toBeTruthy();
 });
 
-test('cada rosto cobre uma faixa da escala de 0 a 10', async () => {
+test('N/A desabilita o slider e devolve a nota anterior ao desmarcar', async () => {
     const { page } = await render();
-    const faixas = {
-        Péssimo: [0, 1, 2],
-        Ruim: [3, 4],
-        Regular: [5, 6],
-        Bom: [7, 8],
-        Ótimo: [9, 10]
-    };
-    for (const [rosto, notas] of Object.entries(faixas)) {
-        dom.testing.fireEvent.click(page.getByRole('button', { name: `${rosto}: Pergunta 1` }));
-        for (const nota of notas) {
-            dom.testing.fireEvent.click(
-                page.getByRole('button', { name: `Nota ${nota}: Pergunta 1` })
-            );
-            expect(
-                page
-                    .getByRole('button', { name: `${rosto}: Pergunta 1` })
-                    .getAttribute('aria-pressed')
-            ).toBe('true');
-        }
-    }
+    const slider = page.getByRole('slider', { name: 'Pergunta 1' });
+    rate(page, 'Pergunta 1', 4);
+    const na = page.getByRole('checkbox', { name: 'Não se aplica: Pergunta 1' });
+    toggleNotApplicable(page, 'Pergunta 1');
+    expect(na.getAttribute('aria-checked')).toBe('true');
+    expect(valuetext(page)).toBe('Não se aplica');
+    expect(slider.hasAttribute('disabled')).toBe(true);
+    expect(slider.getAttribute('aria-valuenow') ?? slider.getAttribute('value')).toBe('4');
+    toggleNotApplicable(page, 'Pergunta 1');
+    expect(na.getAttribute('aria-checked')).toBe('false');
+    expect(slider.hasAttribute('disabled')).toBe(false);
+    expect(valuetext(page)).toBe('Nota 4 de 10');
 });
 
-test('clicar de novo no rosto selecionado desmarca a resposta', async () => {
+test('N/A sem nota anterior volta a ficar sem resposta ao desmarcar', async () => {
     const { page } = await render();
-    const rosto = page.getByRole('button', { name: 'Bom: Pergunta 1' });
-    dom.testing.fireEvent.click(rosto);
-    dom.testing.fireEvent.click(rosto);
-    expect(page.getByLabelText('Resposta: Pergunta 1').textContent).toBe('Sem resposta');
-    expect(page.queryByText('Qual nota?')).toBeNull();
-});
-
-test('N/A e limpar mantêm os estados distintos e escondem as notas', async () => {
-    const { page } = await render();
-    rate(page, 'Pergunta 1', 7);
-    const na = page.getByRole('button', { name: 'N/A — Não se aplica: Pergunta 1' });
-    dom.testing.fireEvent.click(na);
-    expect(na.getAttribute('aria-pressed')).toBe('true');
-    expect(page.getByLabelText('Resposta: Pergunta 1').textContent).toBe('N/A');
-    expect(page.queryByText('Qual nota?')).toBeNull();
-    expect(page.getByRole('button', { name: 'Bom: Pergunta 1' }).getAttribute('aria-pressed')).toBe(
-        'false'
-    );
-    dom.testing.fireEvent.click(na);
-    expect(na.getAttribute('aria-pressed')).toBe('false');
-    rate(page, 'Pergunta 1', 3);
-    dom.testing.fireEvent.click(page.getByRole('button', { name: 'Limpar resposta: Pergunta 1' }));
-    expect(page.getByLabelText('Resposta: Pergunta 1').textContent).toBe('Sem resposta');
+    toggleNotApplicable(page, 'Pergunta 1');
+    toggleNotApplicable(page, 'Pergunta 1');
+    expect(valuetext(page)).toBe('Sem resposta');
     expect(page.getByText('0 de 27 respostas')).toBeTruthy();
+});
+
+test('limpar apaga a resposta e também a nota guardada antes do N/A', async () => {
+    const { page } = await render();
+    rate(page, 'Pergunta 1', 6);
+    toggleNotApplicable(page, 'Pergunta 1');
+    dom.testing.fireEvent.click(page.getByRole('button', { name: 'Limpar resposta: Pergunta 1' }));
+    expect(valuetext(page)).toBe('Sem resposta');
+    expect(page.queryByRole('button', { name: 'Limpar resposta: Pergunta 1' })).toBeNull();
+    toggleNotApplicable(page, 'Pergunta 1');
+    toggleNotApplicable(page, 'Pergunta 1');
+    expect(valuetext(page)).toBe('Sem resposta');
+    expect(page.getByText('0 de 27 respostas')).toBeTruthy();
+});
+
+test('um clique explícito no zero responde a pergunta vazia e é ignorado com N/A marcado', async () => {
+    const { page } = await render();
+    const control = sliderControl(page.getByRole('slider', { name: 'Pergunta 1' }));
+    dom.testing.fireEvent.pointerDown(control, { button: 0, clientX: 0, pointerId: 1 });
+    dom.testing.fireEvent.pointerCancel(document, { clientX: 0, pointerId: 1 });
+    expect(valuetext(page)).toBe('Sem resposta');
+    dom.testing.fireEvent.pointerDown(control, { button: 0, clientX: 0, pointerId: 2 });
+    dom.testing.fireEvent.pointerUp(document, { clientX: 0, pointerId: 2 });
+    dom.testing.fireEvent.click(control, { detail: 1 });
+    expect(valuetext(page)).toBe('Nota 0 de 10');
+    expect(page.getByText('1 de 27 respostas')).toBeTruthy();
+    toggleNotApplicable(page, 'Pergunta 1');
+    dom.testing.fireEvent.click(control, { detail: 1 });
+    expect(valuetext(page)).toBe('Não se aplica');
 });

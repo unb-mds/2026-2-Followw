@@ -18,6 +18,7 @@ _QUESTIONNAIRE_TITLE = "Questionário da Avaliação da Docência pelo Aluno"
 _CLASSROOM_LINK_SELECTOR = 'a[onclick^="PainelTurma.show("]'
 _CLASSROOM_ID_RE = re.compile(r"PainelTurma\.show\((\d+)\)")
 _INSTRUCTOR_PREFIX_RE = re.compile(r"^\d+\s*-\s*")
+_ALL_INSTRUCTORS = "Todos"
 
 
 def parse_questionnaire(
@@ -136,6 +137,15 @@ def _read_choices(select: Tag) -> tuple[InstitutionalEvaluationChoice, ...]:
     )
 
 
+def _read_recipients(select: Tag) -> tuple[InstitutionalEvaluationChoice, ...]:
+    # No SIGAA, "Nenhum" e "Todos" compartilham o valor -1: fica só "Todos", a resposta padrão.
+    recipients: dict[str, InstitutionalEvaluationChoice] = {}
+    for choice in _read_choices(select):
+        if choice.value not in recipients or choice.label == _ALL_INSTRUCTORS:
+            recipients[choice.value] = choice
+    return tuple(recipients.values())
+
+
 def _field_name(field: Tag) -> str:
     name = str(field.get("name", "")).strip()
     if not name:
@@ -169,7 +179,9 @@ def _parse_comments(form: Tag) -> tuple[InstitutionalEvaluationComment, ...]:
                 instructor_answer=(selected_value(select) or None)
                 if select is not None
                 else None,
-                instructor_choices=_read_choices(select) if select is not None else (),
+                instructor_choices=_read_recipients(select)
+                if select is not None
+                else (),
             )
         )
     return tuple(comments)

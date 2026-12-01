@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import {
     answeredQuestions,
     commentClassroom,
-    commentInstructor,
+    commentRecipient,
     commentTargets,
     fieldValue,
     targetDetails
@@ -38,31 +38,32 @@ test('não escolhe turma por posição quando código e docentes são ambíguos'
         target('Carlos', 30, 'FGA0002')
     ];
     expect(commentClassroom(comment(), targets)).toBeUndefined();
-    expect(commentTargets(comment(), targets, {})).toEqual([]);
+    expect(commentTargets(comment(), targets)).toEqual([]);
 });
 
-test('comentário preenchido aparece somente para o destinatário e apagar libera os dois docentes', () => {
+test('comentário da turma é compartilhado entre todos os docentes, com ou sem texto', () => {
     const { targets } = questionnaire();
-    const item = comment({ text: 'Comentário salvo', instructor_answer: '20' });
-    expect(commentTargets(item, targets, {})).toEqual([targets[1]]);
-    expect(commentTargets(item, targets, { obs_20: null })).toEqual(targets.slice(1));
-    expect(commentTargets(item, targets, { opcao_20: '21' })).toEqual([targets[2]]);
-});
-
-test('comentário sem destinatário ou com destinatário desconhecido permanece para o resumo', () => {
-    const { targets } = questionnaire();
-    for (const instructor_answer of [null, '-1', 'desconhecido']) {
-        expect(
-            commentTargets(comment({ text: 'Texto preservado', instructor_answer }), targets, {})
-        ).toEqual([]);
+    for (const text of [null, 'Comentário salvo']) {
+        for (const instructor_answer of [null, '-1', '20', 'desconhecido']) {
+            expect(commentTargets(comment({ text, instructor_answer }), targets)).toEqual(
+                targets.slice(1)
+            );
+        }
     }
 });
 
-test('não atribui comentário a docente sem opção única na origem', () => {
+test('comentário sem a opção Todos na origem permanece para o resumo', () => {
     const item = comment();
-    item.instructor_choices.push({ value: '99', label: 'Bia' });
-    expect(commentInstructor(item, target('Bia'))).toBeUndefined();
-    expect(commentTargets(item, questionnaire().targets, {})).toEqual([]);
+    item.instructor_choices = item.instructor_choices.filter((choice) => choice.label !== 'Todos');
+    expect(commentRecipient(item)).toBeUndefined();
+    expect(commentTargets(item, questionnaire().targets)).toEqual([]);
+});
+
+test('não escolhe o destinatário quando a opção Todos é ambígua', () => {
+    const item = comment();
+    item.instructor_choices.push({ value: '99', label: 'Todos' });
+    expect(commentRecipient(item)).toBeUndefined();
+    expect(commentRecipient(comment())).toBe('-1');
 });
 
 test('busca foto e matéria pelo ID da turma e nome único do docente', () => {
@@ -71,10 +72,12 @@ test('busca foto e matéria pelo ID da turma e nome único do docente', () => {
         photo: '/ana.jpg',
         subject: 'Algoritmos',
         code: 'FGA0001',
-        number: '01'
+        number: '01',
+        title: 'Algoritmos · Turma 01'
     });
     data[0].professors.push({ siape: null, email: null, name: 'ANA', photo: '/outra.jpg' });
     expect(targetDetails(target(), data).photo).toBeUndefined();
     expect(targetDetails(target('Ana', 99), data).photo).toBeUndefined();
     expect(targetDetails(target(), []).label).toBe('FGA0001 - T01');
+    expect(targetDetails(target(), []).title).toBe('FGA0001 - T01');
 });

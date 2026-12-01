@@ -1,3 +1,5 @@
+from urllib.parse import parse_qsl
+
 import httpx
 import pytest
 
@@ -10,6 +12,7 @@ from sigaa_client import (
 from sigaa_client.config import (
     DASHBOARD_PATH,
     INSTITUTIONAL_EVALUATION_QUESTIONNAIRE_PATH,
+    SIGAA_CHARSET,
 )
 
 from .fakes import INTRO, LINHA, LISTAGEM, MENU, QUESTIONARIO
@@ -21,6 +24,7 @@ class SigaaAvaliacao:
         self.timeout = timeout
         self.questionnaire = QUESTIONARIO
         self.posts: list[dict[str, str]] = []
+        self.bodies: list[bytes] = []
         self.opens = 0
         self.on_write = None
 
@@ -36,7 +40,16 @@ class SigaaAvaliacao:
                 self.opens += 1
                 return httpx.Response(200, text=self.questionnaire)
             case "POST", path if path == INSTITUTIONAL_EVALUATION_QUESTIONNAIRE_PATH:
-                self.posts.append(dict(httpx.QueryParams(request.content.decode())))
+                self.bodies.append(request.content)
+                self.posts.append(
+                    dict(
+                        parse_qsl(
+                            request.content.decode(),
+                            keep_blank_values=True,
+                            encoding=SIGAA_CHARSET,
+                        )
+                    )
+                )
                 if self.timeout:
                     raise httpx.ReadTimeout("tempo esgotado", request=request)
                 if self.on_write:
@@ -86,6 +99,25 @@ async def test_salva_e_reabre_rascunho_preservando_campos_nao_editados():
     assert saved.targets[0].questions[0].answer == "-1"
     assert saved.targets[1].questions[0].answer is None
     assert saved.comments[1].text == "Novo comentário"
+
+
+async def test_comentario_com_acento_vai_no_charset_do_sigaa():
+    sigaa = SigaaAvaliacao()
+    comment = "Ótima aula, explicação clara – nota 10 😀"
+    sigaa.on_write = lambda html: html.replace(
+        '<textarea name="form:comment"></textarea>',
+        f'<textarea name="form:comment">{comment}</textarea>',
+    )
+    async with sigaa.client() as client:
+        saved = await client.institutional_evaluations.save_draft(
+            123, {"form:comment": comment}
+        )
+    assert b"%D3tima+aula%2C+explica%E7%E3o+clara" in sigaa.bodies[-1]
+    assert b"%26%238211%3B" in sigaa.bodies[-1]
+    assert sigaa.posts[0]["form:comment"] == (
+        "Ótima aula, explicação clara &#8211; nota 10 &#128512;"
+    )
+    assert saved.comments[1].text == comment
 
 
 async def test_finaliza_rascunho_com_postback_proprio_e_retorna_confirmacao():

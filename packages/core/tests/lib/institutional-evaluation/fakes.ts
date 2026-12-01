@@ -34,7 +34,7 @@ export function comment(overrides: Partial<EvaluationComment> = {}): EvaluationC
         instructor_field: 'opcao_20',
         instructor_answer: '-1',
         instructor_choices: [
-            { value: '-1', label: 'Nenhum' },
+            { value: '-1', label: 'Todos' },
             { value: '20', label: 'Bia' },
             { value: '21', label: 'Carlos' }
         ],

@@ -75,9 +75,10 @@ async def test_ler_questionario_associa_perguntas_as_turmas_e_docentes():
         questionnaire.targets[0].questions[0].prompt
         == "O plano de ensino foi apresentado."
     )
-    assert tuple(
-        choice.label for choice in questionnaire.comments[0].instructor_choices
-    ) == ("Nenhum", "Bia", "Carlos")
+    assert [
+        (choice.label, choice.value)
+        for choice in questionnaire.comments[0].instructor_choices
+    ] == [("Todos", "-1"), ("Bia", "20"), ("Carlos", "21")]
     assert questionnaire.comments[1].label == "Comentários gerais"
     assert questionnaire.comments[0].text == "Texto de rascunho"
     assert questionnaire.comments[0].instructor_answer == "20"

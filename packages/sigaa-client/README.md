@@ -49,7 +49,8 @@ avaliações anteriores não podem ser alteradas.
 informadas, e devolve a mensagem de confirmação do SIGAA. As duas operações preservam os campos
 omitidos de `answers`. Use a chave `question.field` e um `choice.value` para notas, `comment.field`
 para o texto e `comment.instructor_field` com um valor de `comment.instructor_choices` para escolher
-um docente. Passe `None` como valor para limpar uma nota ou um comentário.
+um docente; a opção `Todos` (valor `-1`, que o SIGAA também usa para "Nenhum") vale para a turma
+inteira. Passe `None` como valor para limpar uma nota ou um comentário.
 
 ```python
 resource = client.institutional_evaluations

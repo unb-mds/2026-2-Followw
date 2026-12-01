@@ -4,7 +4,6 @@ import type {
     InstitutionalQuestionnaire
 } from '@followw/core/queries/institutional-evaluations.ts';
 
-import { formatClassroomDate } from '@followw/core/lib/classroom-details.ts';
 import { fieldValue, updateAnswers } from '@followw/core/lib/institutional-evaluation.ts';
 import { useOnline } from '@followw/core/lib/online.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
@@ -14,22 +13,12 @@ import { CircleCheck, Save, Send } from 'lucide-react';
 import { useState } from 'react';
 
 import { EvaluationFields } from '#/components/institutional-evaluation/EvaluationFields';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger
-} from '#/components/ui/alert-dialog';
 import { Button, buttonVariants } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
-import { Progress } from '#/components/ui/progress';
+import { toast } from '#/components/ui/toast';
+import { useUnsavedChangesWarning } from '#/lib/unsaved-changes';
 
-function writeError(error: Error) {
+function writeError(error: unknown) {
     if (error instanceof ApiError && typeof error.detail === 'string') return error.detail;
     return 'Não foi possível confirmar a gravação no SIGAA.';
 }
@@ -51,13 +40,15 @@ export function EvaluationForm({
     const { save, submit } = useEvaluationActions(evaluation.sigaa_id);
     const online = useOnline();
     const [edits, setEdits] = useState<EvaluationAnswers>({});
-    const [confirm, setConfirm] = useState(false);
     const [checking, setChecking] = useState(false);
     const questions = questionnaire.targets.flatMap((target) => target.questions);
     const answered = questions.filter(
         (question) => fieldValue(edits, question.field, question.answer) !== ''
     ).length;
+    const complete = questions.length > 0 && answered === questions.length;
     const hasEdits = Object.keys(edits).length > 0;
+    const status = hasEdits ? 'Alterações ainda não salvas' : '';
+    useUnsavedChangesWarning(hasEdits && !submit.data);
     const pending = save.isPending || submit.isPending || checking;
     const uncertain = submit.isError && isUnconfirmed(submit.error);
     const disabled = !online || pending || uncertain;
@@ -102,28 +93,9 @@ export function EvaluationForm({
         );
     }
 
-    const error = submit.error ?? save.error;
+    const error = submit.error;
     return (
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
-            <Card className="gap-3 p-4 sm:p-5">
-                <div className="flex flex-col gap-1">
-                    <h2 className="text-lg font-semibold">{evaluation.title}</h2>
-                    <p className="text-sm text-muted-foreground">
-                        {evaluation.semester} · Até{' '}
-                        {formatClassroomDate(evaluation.response_ends_on)}
-                    </p>
-                </div>
-                <div className="flex flex-col gap-2">
-                    <p className="text-sm font-medium">
-                        {answered} de {questions.length} respostas
-                    </p>
-                    <Progress
-                        value={questions.length ? (answered / questions.length) * 100 : 0}
-                        aria-label="Progresso das respostas"
-                    />
-                </div>
-            </Card>
-
             <EvaluationFields
                 questionnaire={questionnaire}
                 classrooms={classrooms}
@@ -149,59 +121,51 @@ export function EvaluationForm({
                     </Button>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <output className="text-sm text-muted-foreground">
-                        {hasEdits
-                            ? 'Alterações ainda não salvas'
-                            : save.isSuccess
-                              ? 'Rascunho salvo no SIGAA'
-                              : ''}
+                    <output className="flex w-full flex-col text-sm text-muted-foreground sm:w-auto">
+                        <span className="font-medium text-foreground">
+                            {answered} de {questions.length} respostas
+                        </span>
+                        {status && <span>{status}</span>}
                     </output>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="ml-auto flex flex-wrap justify-end gap-2">
                         <Button
                             type="button"
                             variant="outline"
                             disabled={disabled || !hasEdits}
                             onClick={() => {
                                 submit.reset();
-                                save.mutate(request, { onSuccess: () => setEdits({}) });
+                                save.mutate(request, {
+                                    onSuccess: () => {
+                                        setEdits({});
+                                        toast.add({
+                                            type: 'success',
+                                            title: 'Rascunho salvo',
+                                            description: 'Suas respostas já estão no SIGAA.'
+                                        });
+                                    },
+                                    onError: (failure) =>
+                                        toast.add({
+                                            type: 'error',
+                                            title: 'Não foi possível salvar o rascunho',
+                                            description: writeError(failure)
+                                        })
+                                });
                             }}
                         >
                             <Save aria-hidden="true" />
                             {save.isPending ? 'Salvando...' : 'Salvar rascunho'}
                         </Button>
-                        <AlertDialog open={confirm} onOpenChange={setConfirm}>
-                            <AlertDialogTrigger
-                                disabled={disabled}
-                                render={<Button type="button" />}
-                            >
-                                <Send aria-hidden="true" />
-                                {submit.isPending ? 'Enviando...' : 'Enviar avaliação'}
-                            </AlertDialogTrigger>
-                            <AlertDialogContent size="sm">
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>Enviar avaliação?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Você respondeu {answered} de {questions.length} perguntas.
-                                        Ao confirmar, o SIGAA receberá suas respostas para finalizar
-                                        a avaliação.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Continuar editando</AlertDialogCancel>
-                                    <AlertDialogAction
-                                        type="button"
-                                        disabled={disabled}
-                                        onClick={() => {
-                                            setConfirm(false);
-                                            save.reset();
-                                            submit.mutate(request);
-                                        }}
-                                    >
-                                        Confirmar envio
-                                    </AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+                        <Button
+                            type="button"
+                            disabled={disabled || !complete}
+                            onClick={() => {
+                                save.reset();
+                                submit.mutate(request);
+                            }}
+                        >
+                            <Send aria-hidden="true" />
+                            {submit.isPending ? 'Enviando...' : 'Enviar avaliação'}
+                        </Button>
                     </div>
                 </div>
             </div>

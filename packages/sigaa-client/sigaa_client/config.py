@@ -29,6 +29,8 @@ PUBLIC_PROFESSOR_PROFILE_PATH = "/sigaa/public/docente/portal.jsf"
 PUBLIC_PROFESSOR_DISCIPLINES_PATH = "/sigaa/public/docente/disciplinas.jsf"
 
 DEFAULT_TIMEOUT = 15
+# Páginas e formulários do SIGAA são ISO-8859-1, sem `accept-charset`.
+SIGAA_CHARSET = "iso-8859-1"
 PARTICIPANTS_TIMEOUT = 60
 
 USER_AGENT = (

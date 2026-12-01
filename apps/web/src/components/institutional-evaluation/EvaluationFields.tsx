@@ -17,7 +17,6 @@ import { EvaluationComment } from '#/components/institutional-evaluation/Evaluat
 import { EvaluationQuestion } from '#/components/institutional-evaluation/EvaluationQuestion';
 import { EvaluationSummary } from '#/components/institutional-evaluation/EvaluationSummary';
 import { Button } from '#/components/ui/button';
-import { Card } from '#/components/ui/card';
 import { PersonPhoto } from '#/components/ui/person-photo';
 import { cn } from '#/lib/shadcn';
 
@@ -43,12 +42,24 @@ export function EvaluationFields({
     const details = target ? targetDetails(target, classrooms) : undefined;
     const comments = questionnaire.comments.map((comment) => ({
         comment,
-        targets: commentTargets(comment, questionnaire.targets, edits)
+        targets: commentTargets(comment, questionnaire.targets)
     }));
+
+    // Baixa as fotos de todos os docentes de antemão, para a troca de página não esperar a rede.
+    const photoKey = questionnaire.targets
+        .map((item) => targetDetails(item, classrooms).photo)
+        .filter(Boolean)
+        .join('\n');
+    useEffect(() => {
+        for (const src of photoKey.split('\n')) {
+            if (src) document.createElement('img').src = src;
+        }
+    }, [photoKey]);
+
     const focusPage = useRef<number | null>(null);
     useEffect(() => {
         if (focusPage.current !== page) return;
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        window.scrollTo({ top: 0 });
         heading.current?.focus({ preventScroll: true });
         focusPage.current = null;
     }, [page]);
@@ -60,7 +71,7 @@ export function EvaluationFields({
     const start = Math.max(0, Math.min(page - 3, total - 6));
     const positions = Array.from({ length: Math.min(total + 1, 7) }, (_, index) => start + index);
     return (
-        <Card as="section" aria-label="Preenchimento da avaliação" className="gap-5 p-4 sm:p-5">
+        <section aria-label="Preenchimento da avaliação" className="flex flex-col gap-5">
             <header
                 ref={heading}
                 tabIndex={-1}
@@ -179,6 +190,6 @@ export function EvaluationFields({
                     <ArrowRight className="size-5" aria-hidden="true" />
                 </Button>
             </nav>
-        </Card>
+        </section>
     );
 }

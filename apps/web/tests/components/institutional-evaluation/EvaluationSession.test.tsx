@@ -6,14 +6,14 @@ import { meQueryOptions, type UserProfile } from '@followw/core/queries/me.ts';
 import { questionnaire } from '@followw/core/tests/lib/institutional-evaluation/fakes.ts';
 import { expect, test } from 'bun:test';
 
-import { evaluationUser, setupEvaluationTest } from './helpers';
+import { completed, evaluationUser, setupEvaluationTest } from './helpers';
 
-const { dom, render, rate } = setupEvaluationTest();
+const { dom, render, rate, saved } = setupEvaluationTest();
 
 for (const method of ['PATCH', 'POST']) {
     for (const session of ['logout', 'outra conta']) {
         test(`${method} pendente não repõe dados da conta anterior após ${session}`, async () => {
-            const data = questionnaire();
+            const data = completed();
             const pending = Promise.withResolvers<Response>();
             const { page, client, writes } = await render(data, () => pending.promise);
             const options = questionnaireQueryOptions(data.evaluation.sigaa_id);
@@ -22,10 +22,6 @@ for (const method of ['PATCH', 'POST']) {
                 dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar rascunho' }));
             else {
                 dom.testing.fireEvent.click(page.getByRole('button', { name: 'Enviar avaliação' }));
-                const dialog = await page.findByRole('alertdialog');
-                dom.testing.fireEvent.click(
-                    dom.testing.within(dialog).getByRole('button', { name: 'Confirmar envio' })
-                );
             }
             await dom.testing.waitFor(() => expect(writes).toHaveLength(1));
             client.removeQueries({ queryKey: options.queryKey });
@@ -42,9 +38,8 @@ for (const method of ['PATCH', 'POST']) {
             pending.resolve(
                 Response.json(method === 'PATCH' ? data : { confirmation: 'Envio confirmado.' })
             );
-            await page.findByText(
-                method === 'PATCH' ? 'Rascunho salvo no SIGAA' : 'Avaliação enviada'
-            );
+            if (method === 'PATCH') await saved();
+            else await page.findByText('Avaliação enviada');
             expect(client.getQueryData(options.queryKey)).toEqual(
                 session === 'outra conta' ? other : undefined
             );

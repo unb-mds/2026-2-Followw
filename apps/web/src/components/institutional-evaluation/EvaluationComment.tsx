@@ -5,7 +5,7 @@ import type {
 } from '@followw/core/lib/institutional-evaluation.ts';
 import type { EvaluationAnswers } from '@followw/core/queries/institutional-evaluations.ts';
 
-import { commentInstructor, fieldValue } from '@followw/core/lib/institutional-evaluation.ts';
+import { commentRecipient, fieldValue } from '@followw/core/lib/institutional-evaluation.ts';
 import { useId } from 'react';
 
 import {
@@ -36,12 +36,9 @@ export function EvaluationComment({
     const general = !target && comment.label === 'Comentários gerais';
     function change(text: string) {
         const patch: EvaluationAnswers = { [comment.field]: text };
-        if (target && instructorField) {
-            const recipient = text
-                ? commentInstructor(comment, target)
-                : comment.instructor_choices?.find((choice) => choice.label === 'Nenhum')?.value;
-            if (recipient !== undefined) patch[instructorField] = recipient;
-        }
+        const recipient = commentRecipient(comment);
+        if (target && instructorField && recipient !== undefined)
+            patch[instructorField] = recipient;
         onChange(patch);
     }
     return (
@@ -55,7 +52,7 @@ export function EvaluationComment({
             {target && (
                 <p id={`${id}-hint`} className="text-xs leading-relaxed text-muted-foreground">
                     {instructorField
-                        ? `Esta turma permite um comentário, direcionado a ${target.instructor}. Para comentar sobre outro docente, apague este texto.`
+                        ? 'Este comentário será compartilhado para todos os docentes da turma.'
                         : `Este comentário será direcionado a ${target.instructor}.`}
                 </p>
             )}

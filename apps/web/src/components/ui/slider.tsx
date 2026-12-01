@@ -5,10 +5,15 @@ import { cn } from '#/lib/shadcn';
 function Slider({
     className,
     thumbProps,
+    marks = false,
     ...props
 }: SliderPrimitive.Root.Props<number> & {
     thumbProps?: SliderPrimitive.Thumb.Props;
+    // pontos em cada step da escala
+    marks?: boolean;
 }) {
+    const { min = 0, max = 100, step = 1 } = props;
+    const steps = marks ? Math.floor((max - min) / step) : -1;
     return (
         <SliderPrimitive.Root
             data-slot="slider"
@@ -30,6 +35,15 @@ function Slider({
                         data-slot="slider-indicator"
                         className="h-full rounded-full bg-primary"
                     />
+                    {Array.from({ length: steps + 1 }, (_, index) => (
+                        <span
+                            key={index}
+                            aria-hidden="true"
+                            data-slot="slider-mark"
+                            className="absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/25"
+                            style={{ left: `${(index / steps) * 100}%` }}
+                        />
+                    ))}
                     <SliderPrimitive.Thumb
                         data-slot="slider-thumb"
                         className="size-4 rounded-full border border-primary bg-background shadow-sm outline-none transition-shadow has-focus-visible:ring-3 has-focus-visible:ring-ring/50"

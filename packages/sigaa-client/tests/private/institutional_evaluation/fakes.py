@@ -77,7 +77,7 @@ QUESTIONARIO = """
     </div>
     <div id="comentario">
       <table><tr><td><input type="checkbox">FGA0002 - Bia, Carlos
-        <div><select name="opcao_tmd_20"><option value="-1">Nenhum</option><option value="20" selected>Bia</option><option value="21">Carlos</option></select>
+        <div><select name="opcao_tmd_20"><option value="-1">Nenhum</option><option value="20" selected>Bia</option><option value="21">Carlos</option><option value="-1">Todos</option></select>
         <textarea name="obs_tmd_20">Texto de rascunho</textarea></div>
       </td></tr></table>
       <h5>Comentários gerais</h5><textarea name="form:comment"></textarea>
