@@ -91,7 +91,13 @@ describe('indexação das páginas', () => {
     test('sitemap contém apenas as páginas públicas com os mesmos canonicals', async () => {
         const sitemap = await Bun.file(new URL('../../public/sitemap.xml', import.meta.url)).text();
         const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
-        expect(urls).toEqual(publicRoutes.map(({ url }) => url));
+        expect(urls).toEqual([
+            ...publicRoutes.map(({ url }) => url),
+            'https://followw.app/ru?campus=Gama',
+            'https://followw.app/ru?campus=Ceilandia',
+            'https://followw.app/ru?campus=Planaltina',
+            'https://followw.app/ru?campus=Fazenda'
+        ]);
         const robots = await Bun.file(new URL('../../public/robots.txt', import.meta.url)).text();
         expect(robots).toContain('Sitemap: https://followw.app/sitemap.xml');
         expect(robots).not.toMatch(/Disallow: \/(?:assets|login|perfil|turmas)/);

@@ -153,7 +153,7 @@ describe('compartilhamento do cardápio', () => {
     test('o link e a canônica não levam tema', () => {
         expect(restaurantSharePath(selection)).not.toContain('theme');
         expect(loadRestaurantSearch({ theme: 'dark' })).toEqual(EMPTY);
-        expect(restaurantPageHead(selection).links[0].href).toBe(
+        expect(restaurantPageHead(selection, selection).links[0].href).toBe(
             'https://followw.app/ru?date=2026-10-19&meal=lunch&campus=Gama'
         );
         const markup = renderToStaticMarkup(
@@ -163,7 +163,7 @@ describe('compartilhamento do cardápio', () => {
     });
 
     test('os metadados apontam para uma imagem PNG do mesmo dia, refeição e campus', () => {
-        const head = restaurantPageHead(selection);
+        const head = restaurantPageHead(selection, selection);
         const image = new URL(
             head.meta.find((tag) => 'property' in tag && tag.property === 'og:image')!.content!
         );

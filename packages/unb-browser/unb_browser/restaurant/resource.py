@@ -53,7 +53,7 @@ class Restaurant:
         central_error: UnbBrowserError | httpx.HTTPError | None = None
         try:
             days = await self._read_source(
-                RU_MENU_URL, f"{_HEADING_PREFIX} {resolved}", parsed
+                RU_MENU_URL, f"{_HEADING_PREFIX} {resolved}", parsed, ("h3",)
             )
         except (UnbBrowserError, httpx.HTTPError) as error:
             central_error = error
@@ -62,7 +62,7 @@ class Restaurant:
             try:
                 # A página dedicada vence em caso de datas repetidas.
                 days |= await self._read_source(
-                    RU_CAMPUS_URLS[resolved], _CAMPUS_HEADING, parsed
+                    RU_CAMPUS_URLS[resolved], _CAMPUS_HEADING, parsed, _HEADING_TAGS
                 )
             except UnbBrowserError, httpx.HTTPError:
                 if central_error:
@@ -72,10 +72,14 @@ class Restaurant:
         return tuple(days[day] for day in sorted(days))
 
     async def _read_source(
-        self, url: str, heading: str, parsed: dict[str, tuple[DailyMenu, ...]]
+        self,
+        url: str,
+        heading: str,
+        parsed: dict[str, tuple[DailyMenu, ...]],
+        heading_tags: tuple[str, ...],
     ) -> dict[date, DailyMenu]:
         page = await fetch_page(self._http, url)
-        links = _section_links(page, url, heading)
+        links = _section_links(page, url, heading, heading_tags)
 
         missing = [
             u for u in dict.fromkeys(link.url for link in links) if u not in parsed
@@ -101,12 +105,13 @@ def _section_links(
     page: BeautifulSoup,
     base_url: str,
     heading: str,
+    heading_tags: tuple[str, ...],
 ) -> list[_MenuLink]:
     target = lookup_key(heading).rstrip(":")
     found = in_section = False
     links = []
 
-    for node in page.find_all([*_HEADING_TAGS, "a"]):
+    for node in page.find_all([*heading_tags, "a"]):
         if node.name != "a":
             in_section = lookup_key(node.get_text()).rstrip(":") == target
             found = found or in_section

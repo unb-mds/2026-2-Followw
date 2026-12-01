@@ -55,6 +55,8 @@ export function saveTheme(theme: Theme): void {
 
 export function applyTheme(theme: Theme): void {
     const content = themeColorScheme(theme);
+    const dark = isDarkTheme(theme, window.matchMedia(DARK_QUERY).matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
     if (meta) {
         meta.content = content;
@@ -72,9 +74,13 @@ export const themeScript = `(() => {
         let theme;
         try { theme = JSON.parse(localStorage.getItem('${THEME_STORAGE_KEY}')); } catch {}
         const content = theme === 'dark' || theme === 'light' ? theme : 'light dark';
+        const dark = theme === 'dark' || (theme !== 'light' && media.matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         const meta = document.querySelector('meta[name="color-scheme"]');
         if (meta) meta.content = content;
     };
+    const media = matchMedia('${DARK_QUERY}');
+    media.addEventListener('change', apply);
     apply();
     addEventListener('storage', (event) => {
         if (event.key === null || event.key === '${THEME_STORAGE_KEY}') apply();

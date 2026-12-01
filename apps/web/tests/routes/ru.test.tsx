@@ -57,34 +57,40 @@ describe('loader do RU', () => {
     );
 
     test.each([
-        ['publicada', [{ date: '2026-10-25', dinner: [{ items: ['Sopa'] }] }], 'index, follow'],
-        [
-            'não publicada',
-            [{ date: '2026-10-25', lunch: [{ items: ['Arroz'] }] }],
-            'noindex, follow'
-        ],
-        ['fora do cache', undefined, 'index, follow']
+        ['Darcy', 'https://followw.app/ru'],
+        ['Gama', 'https://followw.app/ru?campus=Gama']
     ] as const)(
-        'mantém a prévia da refeição %s e decide a indexação pelo cardápio em cache',
-        async (_, menus, robots) => {
-            const search = { date: '2026-10-25', meal: 'dinner', campus: 'Gama' } as const;
-            const searchStr = `?${new URLSearchParams(search)}`;
-            const queryClient = new QueryClient();
-            if (menus) queryClient.setQueryData(menuQueryOptions(search).queryKey, menus);
+        'o campus %s aponta para uma canônica sem data nem refeição',
+        async (campus, href) => {
             const head = await callRoute(Route.options.head, {
-                match: { search, context: { queryClient } }
+                match: { search: { campus }, context: { queryClient: new QueryClient() } }
             });
-            expect(head?.meta).toContainEqual({ name: 'robots', content: robots });
-            expect(head?.links).toContainEqual({
-                rel: 'canonical',
-                href: `https://followw.app/ru${searchStr}`
-            });
-            expect(head?.meta).toContainEqual({
-                property: 'og:url',
-                content: `https://followw.app/ru${searchStr}`
-            });
+            expect(head?.links).toContainEqual({ rel: 'canonical', href });
+            expect(head?.meta).toContainEqual({ name: 'robots', content: 'index, follow' });
         }
     );
+
+    test.each([
+        ['publicada', [{ date: '2026-10-25', dinner: [{ items: ['Sopa'] }] }]],
+        ['fora do cache', undefined]
+    ] as const)('mantém a prévia da refeição %s sem indexar o link com data', async (_, menus) => {
+        const search = { date: '2026-10-25', meal: 'dinner', campus: 'Gama' } as const;
+        const searchStr = `?${new URLSearchParams(search)}`;
+        const queryClient = new QueryClient();
+        if (menus) queryClient.setQueryData(menuQueryOptions(search).queryKey, menus);
+        const head = await callRoute(Route.options.head, {
+            match: { search, context: { queryClient } }
+        });
+        expect(head?.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' });
+        expect(head?.links).toContainEqual({
+            rel: 'canonical',
+            href: `https://followw.app/ru${searchStr}`
+        });
+        expect(head?.meta).toContainEqual({
+            property: 'og:url',
+            content: `https://followw.app/ru${searchStr}`
+        });
+    });
 
     test('o cardápio atual é indexável mesmo sem refeição publicada', async () => {
         const queryClient = new QueryClient();

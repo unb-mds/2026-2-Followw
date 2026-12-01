@@ -112,14 +112,7 @@ export const Route = createFileRoute('/_app/ru')({
     head: ({ loaderData, match }) => {
         const search = match?.search ?? {};
         const selection = restaurantSelection(search, loaderData?.defaults);
-        // no SSR, o loader já deixou no cache o cardápio que decide a indexação
-        const menus = match?.context.queryClient.getQueryData<DailyMenu[]>(
-            menuQueryOptions(selection).queryKey
-        );
-        return restaurantPageHead(selection, {
-            filtered: Boolean(search.date || search.meal || search.campus),
-            menus
-        });
+        return restaurantPageHead(selection, search);
     },
     staticData: { header: RUHeader },
     errorComponent: ErrorState,
