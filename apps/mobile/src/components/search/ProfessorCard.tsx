@@ -18,7 +18,7 @@ export function ProfessorCard({ professor }: { professor: ProfessorItem }) {
             onPress={() =>
                 router.push({
                     pathname: '/professores/[siape]',
-                    params: { siape: String(professor.siape) }
+                    params: { siape: professor.siape }
                 })
             }
             className="flex-row items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-card p-3 shadow-sm shadow-black/5 active:border-primary/40"
