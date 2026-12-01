@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { GreetingHero } from '#/components/home/GreetingHero';
+import { GreetingHero } from '#/themes/christmas/GreetingHero';
 
 import { renderWithRouter } from '../../helpers/router';
 

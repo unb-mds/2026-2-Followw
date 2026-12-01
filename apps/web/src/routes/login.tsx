@@ -8,7 +8,6 @@ import { useState, useSyncExternalStore } from 'react';
 
 import { LoginPrivacyInfo } from '#/components/auth/LoginPrivacyInfo';
 import { LoginSubmitButton } from '#/components/auth/LoginSubmitButton';
-import { ChristmasTree, GiftBox, Ornament } from '#/components/christmas/illustrations';
 import { CookiesBlockedPage } from '#/components/CookiesBlockedPage';
 import { ErrorState } from '#/components/ErrorState';
 import { FollowwLogo } from '#/components/FollowwLogo';
@@ -20,6 +19,7 @@ import { DEFAULT_LOGIN_RETURN, loginParsers, validateLoginSearch } from '#/lib/l
 import { cn } from '#/lib/shadcn';
 import { SessionNotStoredError, useLogin } from '#/queries/auth';
 import { meQueryOptions } from '#/queries/me';
+import { ThemeSlot } from '#/themes/ThemeSlot';
 
 export const Route = createFileRoute('/login')({
     validateSearch: validateLoginSearch,
@@ -65,30 +65,22 @@ function LoginPage() {
     else if (login.error) error = 'Não foi possível conectar ao SIGAA. Tente novamente.';
 
     return (
-        <main className="flex min-h-dvh w-full flex-col bg-hero text-foreground dark:bg-background">
-            <header className="relative flex flex-col items-center px-10 pt-16 pb-28 text-center text-hero-foreground">
-                <div aria-hidden="true" className="dark:hidden">
-                    <Ornament className="absolute top-0 left-8 h-20" />
-                    <Ornament className="absolute top-0 right-12 h-14" />
-                    <ChristmasTree className="absolute bottom-14 left-3 h-36" />
-                    <GiftBox className="absolute right-4 bottom-12 size-24 rotate-6" />
-                    <GiftBox className="absolute right-24 bottom-12 size-14 -rotate-6" />
-                </div>
-                <FollowwLogo className="relative h-auto w-20 drop-shadow-sm" />
-                <h1 className="relative mt-2 text-4xl leading-tight font-extrabold tracking-tight">
+        <main className="ui-login flex min-h-dvh w-full flex-col items-center bg-background text-foreground shadow-2xl">
+            <header className="ui-login-hero flex w-full flex-col items-center px-10 pt-42 text-center">
+                <ThemeSlot name="login-hero" />
+                <FollowwLogo className="h-auto w-20 drop-shadow-sm" />
+                <h1 className="ui-login-title mt-2 text-3xl leading-tight font-extrabold tracking-tight">
                     Followw
                 </h1>
-                <p className="relative text-sm font-bold opacity-70">Universidade de Brasília</p>
+                <p className="ui-login-subtitle text-xs text-muted-foreground">
+                    Universidade de Brasília
+                </p>
             </header>
 
-            <div className="relative -mt-12 flex flex-1 flex-col items-center rounded-t-4xl bg-card px-8 pt-10 shadow-card dark:bg-background">
-                <h2 className="text-2xl font-extrabold tracking-tight">Entre com o SIGAA</h2>
-                <p className="mt-1 text-sm font-semibold text-muted-foreground">
-                    Use sua matrícula e senha da UnB.
-                </p>
-
+            <div className="ui-login-sheet flex w-full flex-1 flex-col items-center px-10">
+                <ThemeSlot name="login-heading" />
                 <form
-                    className="mt-6 w-full max-w-90"
+                    className="ui-login-form mt-11 w-full max-w-90"
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (login.isPending || !online) return;
@@ -114,7 +106,7 @@ function LoginPage() {
                         value={registration}
                         onChange={(event) => setRegistration(event.target.value)}
                         placeholder="Matrícula"
-                        className="h-12 rounded-full border-transparent bg-muted px-5"
+                        className="ui-login-input h-12 rounded-2xl bg-background px-4 shadow-sm"
                     />
 
                     <Label htmlFor="password" className="sr-only">
@@ -131,7 +123,7 @@ function LoginPage() {
                             value={password}
                             onChange={(event) => setPassword(event.target.value)}
                             placeholder="Senha do SIGAA"
-                            className="h-12 rounded-full border-transparent bg-muted px-5 pr-14"
+                            className="ui-login-input h-12 rounded-2xl bg-background px-4 pr-14 shadow-sm"
                         />
                         <Button
                             type="button"

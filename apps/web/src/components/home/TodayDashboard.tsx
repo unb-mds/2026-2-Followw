@@ -8,12 +8,11 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { UserProfile } from '#/queries/me';
 
-import { GreetingHero } from '#/components/home/GreetingHero';
-import { daySummary, firstName } from '#/components/home/hero-summary';
 import { PublicInfoSection } from '#/components/home/PublicInfoSection';
 import { SemesterSection } from '#/components/home/SemesterSection';
 import { TodayClassesSection } from '#/components/home/TodayClassesSection';
 import { cn } from '#/lib/shadcn';
+import { ThemeSlot } from '#/themes/ThemeSlot';
 
 interface TodayDashboardProps {
     user: UserProfile | null;
@@ -33,12 +32,10 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
 
     return (
         <div className="flex flex-col gap-6 lg:gap-8">
-            {user && (
-                <GreetingHero
-                    name={firstName(user.name)}
-                    summary={daySummary(classes, day.date === now.date, label)}
-                />
-            )}
+            <ThemeSlot
+                name="home-top"
+                props={{ user, classes, isToday: day.date === now.date, label }}
+            />
             <div
                 className={cn(
                     'home-columns flex flex-col gap-6 lg:grid lg:items-start lg:gap-x-10 lg:gap-y-0 lg:pt-5',

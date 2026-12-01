@@ -18,7 +18,7 @@ const FLAKES = Array.from({ length: 18 }, (_, index) => ({
 export const Snowfall: React.FC = () => (
     <div
         aria-hidden="true"
-        className="snowfall pointer-events-none fixed inset-0 z-45 overflow-hidden motion-reduce:hidden dark:hidden"
+        className="snowfall pointer-events-none fixed inset-0 z-45 overflow-hidden motion-reduce:hidden"
     >
         {FLAKES.map((flake) => (
             <Snowflake

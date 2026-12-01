@@ -1,0 +1,442 @@
+/*
+ * Tema de natal. Tudo dele fica nesta pasta: tokens, estilos dos ganchos `ui-*` e animações.
+ * Para remover, apague a pasta, a linha do registro (themes/index.ts) e o @import do styles.css.
+ */
+@import '@fontsource-variable/nunito';
+
+@theme inline {
+    --color-tint-gold: var(--tint-gold);
+    --color-tint-mint: var(--tint-mint);
+    --color-tint-sky: var(--tint-sky);
+    --color-tint-blush: var(--tint-blush);
+    --color-hero: var(--hero);
+    --color-hero-foreground: var(--hero-foreground);
+    --color-holly: var(--holly);
+    --color-gold: var(--gold);
+    --color-nav: var(--nav);
+    --color-nav-active: var(--nav-active);
+    --color-nav-active-foreground: var(--nav-active-foreground);
+}
+
+/* a especificidade extra vence o :root do styles.css, que vem depois deste import */
+:root[data-theme='christmas'],
+[data-theme='christmas']:not(:root) {
+    color-scheme: light;
+    --font-body: 'Nunito Variable', sans-serif;
+    --background: oklch(0.968 0.018 245);
+    --foreground: oklch(0.25 0.085 272);
+    --card: oklch(1 0 0);
+    --card-foreground: var(--foreground);
+    --popover: oklch(1 0 0);
+    --popover-foreground: var(--foreground);
+    --primary: oklch(0.56 0.215 25);
+    --primary-foreground: oklch(0.99 0.01 25);
+    --secondary: oklch(0.925 0.04 272);
+    --secondary-foreground: var(--foreground);
+    --muted: oklch(0.94 0.025 250);
+    --muted-foreground: oklch(0.5 0.045 268);
+    --accent: oklch(0.94 0.035 20);
+    --accent-foreground: var(--foreground);
+    --destructive: oklch(0.48 0.2 15);
+    --warning: oklch(0.62 0.15 70);
+    --success: oklch(0.5 0.13 150);
+    --info: oklch(0.4 0.15 262);
+    --forecast: #2759ba;
+    --forecast-foreground: var(--forecast);
+    --tint-gold: oklch(0.945 0.07 90);
+    --tint-mint: oklch(0.935 0.06 160);
+    --tint-sky: oklch(0.925 0.045 230);
+    --tint-blush: oklch(0.925 0.05 25);
+    --hero: oklch(0.74 0.1 272);
+    --hero-foreground: oklch(0.22 0.09 272);
+    --holly: oklch(0.55 0.13 150);
+    --gold: oklch(0.84 0.15 85);
+    --nav: oklch(0.93 0.045 15 / 85%);
+    --nav-active: var(--primary);
+    --nav-active-foreground: var(--primary-foreground);
+    --flow-1: oklch(0.52 0.13 150);
+    --flow-2: oklch(0.55 0.13 240);
+    --flow-3: oklch(0.55 0.15 300);
+    --flow-4: oklch(0.56 0.2 25);
+    --flow-5: oklch(0.62 0.13 75);
+    --flow-6: oklch(0.58 0.15 135);
+    --flow-7: oklch(0.6 0.15 40);
+    --border: oklch(0.9 0.025 255);
+    --input: oklch(0.9 0.025 255);
+    --ring: oklch(0.68 0.15 25);
+    --radius: 1rem;
+    --card-shadow: 0 2px 4px oklch(0.4 0.1 265 / 5%), 0 14px 28px -10px oklch(0.45 0.12 265 / 20%);
+}
+
+/* estilos dos ganchos `ui-*` e dos componentes base, só com o tema ativo */
+[data-theme='christmas'] {
+    ::selection {
+        background: color-mix(in oklch, var(--primary) 25%, transparent);
+    }
+
+    .theme-slot[data-theme-slot='christmas'] {
+        display: contents;
+    }
+
+    /* cores pastel, numeradas para os componentes não conhecerem o tema */
+    .ui-tint-1 {
+        background-color: var(--tint-gold);
+    }
+    .ui-tint-2 {
+        background-color: var(--tint-mint);
+    }
+    .ui-tint-3 {
+        background-color: var(--tint-sky);
+    }
+    .ui-tint-4 {
+        background-color: var(--tint-blush);
+    }
+
+    /* componentes base */
+    [data-slot='button']:is(
+        [data-variant='default'],
+        [data-variant='outline'],
+        [data-variant='secondary']
+    ) {
+        @apply font-bold;
+    }
+    [data-slot='button'][data-variant='outline'] {
+        @apply bg-card;
+        &:hover,
+        &[aria-expanded='true'] {
+            @apply bg-muted;
+        }
+    }
+    [data-slot='badge'] {
+        @apply h-5 px-2.5 font-bold;
+    }
+    [data-slot='card-title'] {
+        @apply font-extrabold;
+    }
+    :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+        @apply rounded-3xl shadow-card;
+    }
+    :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer']) {
+        @apply rounded-b-3xl;
+    }
+    [data-slot='dialog-title'] {
+        @apply text-lg font-extrabold;
+    }
+    :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='textarea']) {
+        @apply bg-card;
+    }
+    [data-slot='popover-content'] {
+        @apply rounded-2xl;
+    }
+    [data-slot='progress-track']:not(header *) {
+        @apply h-2;
+    }
+    [data-slot='tabs-list'] {
+        @apply rounded-full;
+    }
+    [data-slot='tabs-trigger'] {
+        @apply rounded-full font-bold;
+    }
+
+    /* cabeçalhos */
+    .ui-page-header {
+        @apply max-lg:pt-8 max-lg:pb-3;
+    }
+    .ui-page-title {
+        @apply text-2xl font-extrabold lg:text-3xl;
+    }
+    .ui-section-header {
+        @apply items-end;
+    }
+    .ui-section-title {
+        @apply px-0 text-2xl leading-none font-extrabold;
+        &::after {
+            content: '';
+            @apply mt-1.5 block h-1.5 w-10 rounded-full;
+            background: repeating-linear-gradient(
+                -45deg,
+                var(--primary) 0 5px,
+                var(--card) 5px 10px
+            );
+        }
+    }
+    .ui-section-action {
+        @apply bg-secondary font-bold text-secondary-foreground hover:no-underline;
+    }
+    .ui-tabfilter {
+        @apply gap-2 px-1 py-2;
+    }
+    .ui-tabfilter-item {
+        @apply rounded-full bg-card font-bold shadow-sm;
+        &:hover {
+            @apply bg-card;
+        }
+        &[aria-pressed='true'] {
+            @apply text-primary-foreground;
+        }
+    }
+    .ui-tabfilter-active {
+        @apply bg-primary shadow-md;
+    }
+
+    /* navegação */
+    .ui-bottom-nav {
+        @apply border-card/70 bg-nav shadow-card;
+    }
+    .ui-bottom-nav-indicator {
+        @apply flex justify-center px-0;
+    }
+    .ui-bottom-nav-pill {
+        @apply aspect-square bg-nav-active shadow-md;
+    }
+    .ui-bottom-nav-item[aria-current='page'] {
+        @apply text-nav-active-foreground;
+    }
+    .ui-bottom-nav-item:hover .ui-bottom-nav-hover {
+        @apply bg-card/60;
+    }
+    .desktop-navigation {
+        @apply bg-background/90 pt-2;
+    }
+    .ui-desktop-nav-list {
+        @apply border-card/70 bg-nav shadow-card;
+    }
+    .ui-desktop-nav-item[aria-current='page'] {
+        @apply text-nav-active-foreground;
+    }
+    .ui-desktop-nav-pill {
+        @apply bg-nav-active shadow-md;
+    }
+    .ui-desktop-nav-profile {
+        @apply border-card/70 bg-nav font-bold shadow-card;
+        &:hover {
+            @apply bg-card;
+        }
+        &[aria-current='page'],
+        &[aria-current='page']:hover {
+            @apply bg-nav-active text-nav-active-foreground;
+        }
+    }
+
+    /* páginas de erro */
+    .ui-error-title {
+        @apply mt-0 font-extrabold;
+    }
+    .ui-error-action {
+        @apply h-12 rounded-full;
+    }
+
+    /* home */
+    .ui-hero {
+        @apply relative isolate rounded-3xl bg-hero py-5 pb-12 text-hero-foreground ring-0 lg:py-8 lg:pb-14;
+        > [data-slot='card-content'] {
+            @apply px-5 lg:px-8;
+        }
+    }
+    .ui-hero-icon {
+        @apply hidden;
+    }
+    .ui-hero-body {
+        @apply max-w-3/5 flex-none;
+    }
+    .ui-hero-title {
+        @apply text-2xl leading-tight font-extrabold text-inherit lg:text-4xl;
+        &::before {
+            content: 'Boas festas';
+            @apply mb-1 block text-xs font-extrabold tracking-wider uppercase opacity-70;
+        }
+    }
+    .ui-hero-text {
+        @apply text-sm font-semibold text-inherit opacity-80 lg:text-base;
+    }
+    .ui-info-card {
+        @apply ring-0;
+    }
+    .ui-info-label {
+        @apply font-extrabold;
+    }
+    .ui-next-meal {
+        @apply grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-0.5;
+    }
+    .ui-next-meal-meta {
+        display: contents;
+        > h3 {
+            @apply col-start-2 font-bold;
+        }
+    }
+    .ui-next-meal-icon {
+        @apply row-span-2 size-12 rounded-full bg-card p-3 text-primary shadow-sm;
+    }
+    .ui-next-meal-dish {
+        @apply col-start-2 text-xl leading-tight font-extrabold lg:text-2xl;
+    }
+    .ui-eval-link {
+        @apply min-h-16 rounded-3xl border-0 p-3 pr-4 font-bold shadow-card;
+    }
+    .ui-eval-link-icon {
+        @apply size-10 rounded-full bg-card p-2.5 text-holly;
+    }
+    .ui-class-card {
+        @apply ring-0 max-lg:px-4;
+        &.ui-active {
+            @apply bg-primary/10 ring-1 ring-primary/40;
+        }
+    }
+    .ui-class-title {
+        @apply font-extrabold;
+    }
+
+    /* cardápio do RU */
+    .ui-meal-tabs {
+        @apply gap-2 bg-transparent p-0;
+    }
+    .ui-meal-tab {
+        @apply gap-1.5 rounded-3xl font-bold shadow-card;
+        &[data-active] {
+            @apply bg-primary text-primary-foreground;
+        }
+    }
+    .ui-meal-sections {
+        @apply grid grid-cols-2 gap-3 overflow-visible rounded-none bg-transparent shadow-none ring-0 lg:gap-4;
+        > * {
+            @apply border-0;
+        }
+    }
+    .ui-meal-section {
+        @apply gap-2 rounded-3xl p-4 shadow-card ring-1 ring-foreground/5 lg:p-5;
+        &.ui-wide {
+            @apply col-span-2;
+        }
+    }
+    .ui-meal-section-icon {
+        @apply row-span-1 size-9 rounded-full bg-card p-2 text-primary shadow-sm;
+    }
+    .ui-meal-section-name {
+        @apply font-extrabold tracking-wide uppercase;
+    }
+    .ui-meal-section-items {
+        @apply col-span-2 col-start-1 gap-0.5 font-bold lg:gap-1.5;
+    }
+    .ui-meal-highlight {
+        @apply relative bg-hero py-5 text-hero-foreground ring-0 lg:py-8;
+        > [data-slot='card-content'] {
+            @apply px-5 lg:px-8;
+        }
+    }
+    .ui-meal-highlight-label {
+        @apply font-extrabold tracking-wider text-inherit uppercase opacity-70;
+    }
+    .ui-meal-highlight-dish {
+        @apply max-w-4/5 text-2xl font-extrabold lg:text-4xl;
+    }
+    .ui-meal-highlight-alts {
+        @apply border-hero-foreground/15 pt-4 lg:pt-6;
+    }
+    .ui-meal-highlight-alt-icon {
+        @apply rounded-full bg-card;
+    }
+    .ui-meal-highlight-alt-label {
+        @apply font-bold text-inherit opacity-70;
+    }
+
+    /* perfil */
+    .ui-profile-identity {
+        @apply relative isolate overflow-hidden rounded-3xl bg-hero p-5 text-hero-foreground shadow-card lg:p-8;
+    }
+    .ui-profile-photo {
+        @apply rounded-2xl shadow-md ring-4 ring-card;
+    }
+    .ui-profile-name {
+        @apply font-extrabold;
+    }
+    .ui-profile-course {
+        @apply font-bold text-hero-foreground;
+    }
+    .ui-profile-level {
+        @apply font-bold text-hero-foreground/70;
+    }
+    .ui-profile-registration,
+    .ui-profile-bio {
+        @apply text-hero-foreground/80;
+    }
+    .ui-profile-bio-toggle {
+        @apply font-bold text-hero-foreground underline;
+    }
+    .ui-index-tile {
+        @apply rounded-3xl border-0 shadow-card max-lg:py-3;
+    }
+    .ui-index-label {
+        @apply font-bold;
+    }
+    .ui-index-value {
+        @apply text-3xl font-extrabold lg:text-4xl;
+    }
+
+    /* busca */
+    .ui-search-input {
+        @apply h-14 rounded-full border-transparent pr-14 pl-12 font-semibold shadow-card lg:border-primary;
+    }
+    .ui-search-icon {
+        @apply left-4.5 z-10 text-primary;
+    }
+    .ui-search-empty {
+        @apply rounded-3xl p-6 shadow-card;
+        > p {
+            @apply py-0 font-semibold;
+        }
+    }
+
+    /* login */
+    .ui-login {
+        @apply bg-hero shadow-none;
+    }
+    .ui-login-hero {
+        @apply relative isolate pt-16 pb-28 text-hero-foreground;
+    }
+    .ui-login-title {
+        @apply text-4xl;
+    }
+    .ui-login-subtitle {
+        @apply text-sm font-bold text-inherit opacity-70;
+    }
+    .ui-login-sheet {
+        @apply relative -mt-12 rounded-t-4xl bg-card px-8 pt-10 shadow-card;
+    }
+    .ui-login-form {
+        @apply mt-6;
+    }
+    .ui-login-input {
+        @apply rounded-full border-transparent bg-muted pl-5;
+    }
+}
+
+.snowflake {
+    animation: snowfall var(--duration) linear var(--delay) infinite;
+    will-change: transform;
+}
+
+@keyframes snowfall {
+    from {
+        transform: translate3d(0, -10vh, 0) rotate(0deg);
+    }
+    to {
+        transform: translate3d(var(--drift), 110vh, 0) rotate(360deg);
+    }
+}
+
+.garland-twinkle {
+    opacity: 0;
+    animation: twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+    50% {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .garland-twinkle {
+        animation: none;
+    }
+}

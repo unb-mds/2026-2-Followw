@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { daySummary, firstName } from '#/components/home/hero-summary';
+import { daySummary, firstName } from '#/themes/christmas/hero-summary';
 
 const aula = (name: string, start: string, status: 'in_progress' | 'next' | 'normal') => ({
     weekday: 1,

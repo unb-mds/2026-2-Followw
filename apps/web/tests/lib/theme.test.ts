@@ -1,17 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { isDarkTheme, readTheme, saveTheme, subscribeTheme, themeScript } from '#/lib/theme';
-
-describe('isDarkTheme', () => {
-    test.each([
-        ['system', true, true],
-        ['system', false, false],
-        ['light', true, false],
-        ['dark', false, true]
-    ] as const)('%s com sistema escuro=%s → %s', (theme, systemDark, expected) => {
-        expect(isDarkTheme(theme, systemDark)).toBe(expected);
-    });
-});
+import { readTheme, saveTheme, subscribeTheme, themeScript } from '#/lib/theme';
+import { DEFAULT_THEME, THEMES } from '#/themes';
 
 describe('preferência salva', () => {
     let originalWindow: typeof globalThis.window | undefined;
@@ -43,8 +33,8 @@ describe('preferência salva', () => {
             });
     });
 
-    test('padrão é system', () => {
-        expect(readTheme()).toBe('system');
+    test('sem escolha salva usa o padrão', () => {
+        expect(readTheme()).toBe('default');
     });
 
     test('salva e lê a preferência na chave lida pelo script do head', () => {
@@ -63,12 +53,21 @@ describe('preferência salva', () => {
         expect(calls).toBe(1);
     });
 
-    test('system remove a preferência e valores inválidos voltam para system', () => {
-        saveTheme('light');
-        saveTheme('system');
+    test('padrão remove a preferência e valores inválidos voltam para o padrão', () => {
+        const seasonal = THEMES.at(-1)!.id;
+        saveTheme(seasonal);
+        expect(readTheme()).toBe(seasonal);
+        saveTheme('default');
         expect(store.has('followw:theme')).toBe(false);
 
         store.set('followw:theme', '"sepia"');
-        expect(readTheme()).toBe('system');
+        expect(readTheme()).toBe('default');
+        store.set('followw:theme', '"system"');
+        expect(readTheme()).toBe('default');
+    });
+
+    test('o script do head conhece todos os temas e o padrão configurado', () => {
+        expect(themeScript).toContain(JSON.stringify(THEMES.map((theme) => theme.id)));
+        expect(themeScript).toContain(JSON.stringify(DEFAULT_THEME));
     });
 });

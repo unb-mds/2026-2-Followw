@@ -56,7 +56,7 @@ export const Garland: React.FC = () => (
     <svg
         aria-hidden="true"
         focusable="false"
-        className="pointer-events-none absolute inset-x-0 top-0 z-50 h-7 w-full dark:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 z-50 h-7 w-full"
     >
         <defs>
             <Layer id="garland-a" colors={BULBS_A} />

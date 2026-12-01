@@ -29,7 +29,7 @@ export function TabFilter<T extends string>({
         <m.fieldset
             layoutScroll
             className={cn(
-                'flex min-w-0 items-center gap-2 overflow-x-auto px-1 py-2 max-md:no-scrollbar',
+                'ui-tabfilter flex min-w-0 items-center gap-1 overflow-x-auto py-1 max-md:no-scrollbar',
                 className
             )}
             aria-label={label}
@@ -41,13 +41,13 @@ export function TabFilter<T extends string>({
                     size={size}
                     aria-pressed={option === value}
                     onClick={() => onChange(option)}
-                    className="relative isolate shrink-0 rounded-full bg-card font-bold shadow-sm aria-pressed:text-primary-foreground aria-pressed:hover:bg-transparent"
+                    className="ui-tabfilter-item relative isolate shrink-0 aria-pressed:text-secondary-foreground aria-pressed:hover:bg-transparent"
                 >
                     {option === value && (
                         <m.span
                             layoutId={id}
                             aria-hidden="true"
-                            className="absolute inset-0 -z-10 rounded-[inherit] bg-primary shadow-md"
+                            className="ui-tabfilter-active absolute inset-0 -z-10 rounded-[inherit] bg-secondary"
                             transition={spring}
                         />
                     )}

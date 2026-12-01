@@ -12,8 +12,6 @@ import {
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router';
 import { useEffect } from 'react';
 
-import { Garland } from '#/components/christmas/Garland';
-import { Snowfall } from '#/components/christmas/Snowfall';
 import { ErrorPage } from '#/components/ErrorPage';
 import { MotionProvider } from '#/components/Motion';
 import { NotFoundPage } from '#/components/NotFoundPage';
@@ -25,6 +23,7 @@ import { themeScript } from '#/lib/theme';
 import { useSessionEndedElsewhere, useSessionRefresh } from '#/queries/auth';
 import { seedAnonymousProfile } from '#/queries/me';
 import appCss from '#/styles.css?url';
+import { ThemeSlot } from '#/themes/ThemeSlot';
 
 interface MyRouterContext {
     queryClient: QueryClient;
@@ -76,9 +75,8 @@ function RootComponent() {
         <IsRestoringProvider value={restoring}>
             <NuqsAdapter>
                 <MotionProvider>
-                    <Garland />
                     <Outlet />
-                    <Snowfall />
+                    <ThemeSlot name="app-overlay" />
                 </MotionProvider>
             </NuqsAdapter>
         </IsRestoringProvider>

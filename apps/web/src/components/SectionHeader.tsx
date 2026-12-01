@@ -17,23 +17,19 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
     className
 }) => {
     return (
-        <div className={cn('mb-3 flex items-end justify-between', className)}>
-            <div className="flex flex-col gap-1.5">
-                <h2 className="text-2xl leading-none font-extrabold tracking-tight text-foreground">
+        <div className={cn('ui-section-header mb-3 flex items-center justify-between', className)}>
+            <div className="flex items-center gap-2.5">
+                <h2 className="ui-section-title text-xl font-bold tracking-tight text-foreground lg:font-medium">
                     {title}
                 </h2>
-                <span
-                    aria-hidden="true"
-                    className="candy-bar h-1.5 w-10 rounded-full dark:hidden"
-                />
             </div>
             {actionLabel && actionTo && (
                 <Link
                     to={actionTo}
                     className={buttonVariants({
-                        variant: 'secondary',
+                        variant: 'link',
                         size: 'sm',
-                        className: 'font-bold'
+                        className: 'ui-section-action'
                     })}
                 >
                     {actionLabel}

@@ -2,7 +2,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/dm-sans';
-@import '@fontsource-variable/nunito';
+@import './themes/christmas/christmas.css';
 
 @source './';
 @source not './routeTree.gen.ts';
@@ -66,17 +66,6 @@
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
-    --color-tint-gold: var(--tint-gold);
-    --color-tint-mint: var(--tint-mint);
-    --color-tint-sky: var(--tint-sky);
-    --color-tint-blush: var(--tint-blush);
-    --color-hero: var(--hero);
-    --color-hero-foreground: var(--hero-foreground);
-    --color-holly: var(--holly);
-    --color-gold: var(--gold);
-    --color-nav: var(--nav);
-    --color-nav-active: var(--nav-active);
-    --color-nav-active-foreground: var(--nav-active-foreground);
     --color-flow-1: var(--flow-1);
     --color-flow-2: var(--flow-2);
     --color-flow-3: var(--flow-3);
@@ -125,55 +114,43 @@
 :root,
 [data-theme='light'] {
     color-scheme: light;
-    --font-body: 'Nunito Variable', sans-serif;
-    --background: oklch(0.968 0.018 245);
-    --foreground: oklch(0.25 0.085 272);
+    --font-body: 'DM Sans Variable', sans-serif;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0% 0 0);
     --card: oklch(1 0 0);
-    --card-foreground: var(--foreground);
+    --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
-    --popover-foreground: var(--foreground);
-    --primary: oklch(0.56 0.215 25);
-    --primary-foreground: oklch(0.99 0.01 25);
-    --secondary: oklch(0.925 0.04 272);
-    --secondary-foreground: var(--foreground);
-    --muted: oklch(0.94 0.025 250);
-    --muted-foreground: oklch(0.5 0.045 268);
-    --accent: oklch(0.94 0.035 20);
-    --accent-foreground: var(--foreground);
-    --destructive: oklch(0.48 0.2 15);
-    --warning: oklch(0.62 0.15 70);
-    --success: oklch(0.5 0.13 150);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.52 0.10959 168.651);
+    --primary-foreground: oklch(0.982 0.018 155.826);
+    --secondary: oklch(0.967 0.001 286.375);
+    --secondary-foreground: oklch(0.21 0.006 285.885);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --warning: oklch(0.65 0.15 75);
+    --success: oklch(0.56 0.15 150);
     --info: oklch(0.4 0.15 262);
     --forecast: oklch(0.487 0.163 261.9);
     --forecast-foreground: var(--forecast);
-    --tint-gold: oklch(0.945 0.07 90);
-    --tint-mint: oklch(0.935 0.06 160);
-    --tint-sky: oklch(0.925 0.045 230);
-    --tint-blush: oklch(0.925 0.05 25);
-    --hero: oklch(0.74 0.1 272);
-    --hero-foreground: oklch(0.22 0.09 272);
-    --holly: oklch(0.55 0.13 150);
-    --gold: oklch(0.84 0.15 85);
-    --nav: oklch(0.93 0.045 15 / 85%);
-    --nav-active: var(--primary);
-    --nav-active-foreground: var(--primary-foreground);
-    --flow-1: oklch(0.52 0.13 150);
+    --flow-1: oklch(0.55 0.11 168);
     --flow-2: oklch(0.55 0.13 240);
     --flow-3: oklch(0.55 0.15 300);
-    --flow-4: oklch(0.56 0.2 25);
+    --flow-4: oklch(0.58 0.15 0);
     --flow-5: oklch(0.62 0.13 75);
     --flow-6: oklch(0.58 0.15 135);
     --flow-7: oklch(0.6 0.15 40);
-    --border: oklch(0.9 0.025 255);
-    --input: oklch(0.9 0.025 255);
-    --ring: oklch(0.68 0.15 25);
-    --radius: 1rem;
-    --card-shadow: 0 2px 4px oklch(0.4 0.1 265 / 5%), 0 14px 28px -10px oklch(0.45 0.12 265 / 20%);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --radius: 0.625rem;
+    --card-shadow: 0 1px 2px oklch(0 0 0 / 4%), 0 4px 16px -4px oklch(0 0 0 / 8%);
 }
 
 [data-theme='dark'] {
     color-scheme: dark;
-    --font-body: 'DM Sans Variable', sans-serif;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
@@ -194,17 +171,6 @@
     --info: oklch(0.58 0.2 262);
     --forecast: var(--info);
     --forecast-foreground: oklch(0.66 0.14 262);
-    --tint-gold: var(--card);
-    --tint-mint: var(--card);
-    --tint-sky: var(--card);
-    --tint-blush: var(--card);
-    --hero: var(--card);
-    --hero-foreground: var(--card-foreground);
-    --holly: var(--success);
-    --gold: var(--warning);
-    --nav: oklch(0.205 0 0 / 80%);
-    --nav-active: color-mix(in oklch, var(--primary) 10%, transparent);
-    --nav-active-foreground: var(--primary);
     --flow-1: oklch(0.7 0.11 168);
     --flow-2: oklch(0.72 0.12 240);
     --flow-3: oklch(0.72 0.13 300);
@@ -215,7 +181,6 @@
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.556 0 0);
-    --radius: 0.625rem;
     --card-shadow: 0 1px 2px oklch(0 0 0 / 30%), 0 4px 16px -4px oklch(0 0 0 / 40%);
 }
 
@@ -412,41 +377,7 @@ body {
     @apply ring-3 ring-ring/50 outline-1 -outline-offset-1 outline-ring ring-inset;
 }
 
-.snowflake {
-    animation: snowfall var(--duration) linear var(--delay) infinite;
-    will-change: transform;
-}
-
-@keyframes snowfall {
-    from {
-        transform: translate3d(0, -10vh, 0) rotate(0deg);
-    }
-    to {
-        transform: translate3d(var(--drift), 110vh, 0) rotate(360deg);
-    }
-}
-
-.garland-twinkle {
-    opacity: 0;
-    animation: twinkle 2.4s ease-in-out infinite;
-}
-
-@keyframes twinkle {
-    50% {
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .garland-twinkle {
-        animation: none;
-    }
-}
-
-::selection {
-    background: color-mix(in oklch, var(--primary) 25%, transparent);
-}
-
-.candy-bar {
-    background: repeating-linear-gradient(-45deg, var(--primary) 0 5px, var(--card) 5px 10px);
+/* Conteúdo que um tema encaixa no app; o CSS do próprio tema o exibe. */
+.theme-slot {
+    display: none;
 }

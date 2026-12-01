@@ -29,6 +29,11 @@ bun generate-api           # gera o schema em packages/core a partir de localhos
 - Cores só pelo `@theme` de `src/styles.css`, nunca hex solto. Sem valores arbitrários
   (`text-[13px]`): use a escala do Tailwind, preferencialmente valores pares.
 - Prefira flex + gap ao space- do tailwind.
+- Temas ficam em `src/themes/` (registro em `index.ts`, `DEFAULT_THEME` define o padrão). Um tema
+  sazonal vive em uma pasta própria (`themes/<id>/`, com CSS, enfeites e slots) e entra no app só
+  pelo registro e por um `@import` no `styles.css`. Componentes compartilhados não citam nenhum
+  tema: expõem ganchos `ui-*` (classes sem estilo, que o CSS do tema usa) e `<ThemeSlot />` para
+  conteúdo extra. Veja `src/themes/README.md`.
 - Carregamento de conteúdo usa `Skeleton` (`#/components/ui/skeleton`) imitando o layout do
   resultado, dentro de `LoadingSkeleton` (`#/components/LoadingSkeleton`) para anunciar o rótulo.
   `LoadingText` (spinner) só onde o layout do resultado é incerto (rota genérica, busca mista,

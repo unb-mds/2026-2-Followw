@@ -32,8 +32,11 @@ function dashboard(profile: UserProfile | null) {
     );
 }
 
-test('logado, o banner saúda pelo primeiro nome', () => {
-    expect(dashboard(user)).toContain('Olá, Discente!');
+test('logado, o banner do tema saúda pelo primeiro nome', () => {
+    const markup = dashboard(user);
+
+    expect(markup).toContain('Olá, Discente!');
+    expect(markup).toMatch(/data-theme-slot="christmas"[^>]*>[^]*Olá, Discente!/);
 });
 
 test('sem login, o banner convida a entrar em vez de saudar', () => {

@@ -4,13 +4,13 @@ import { Award, MapIcon, MapPin } from 'lucide-react';
 import { m } from 'motion/react';
 
 import { GradeText } from '#/components/classroom/GradeText';
-import { classTint } from '#/components/home/class-tint';
 import { Badge } from '#/components/ui/badge';
 import { Button } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
 import { Skeleton } from '#/components/ui/skeleton';
 import { snappy } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
+import { tintClass } from '#/lib/tint';
 
 export type ClassStatus = 'in_progress' | 'next' | 'pending' | 'normal' | 'warning' | 'cancelled';
 
@@ -122,7 +122,7 @@ function ClassCardBody({
             <div className="pointer-events-none relative flex items-center gap-2">
                 <h3
                     className={cn(
-                        'min-w-0 flex-1 text-sm leading-snug font-extrabold lg:line-clamp-none lg:text-lg',
+                        'ui-class-title min-w-0 flex-1 text-sm leading-snug font-semibold lg:line-clamp-none lg:text-lg lg:font-medium',
                         compact ? 'line-clamp-1' : 'line-clamp-2',
                         cancelled && 'text-muted-foreground line-through'
                     )}
@@ -237,9 +237,9 @@ export const ClassCard: React.FC<ClassCardProps> = (props) => {
         <Card
             size="sm"
             className={cn(
-                'relative gap-1 px-4 shadow-card ring-0 lg:gap-3 lg:px-6 lg:py-4',
-                classTint(title),
-                active && 'bg-primary/10 ring-1 ring-primary/40',
+                'ui-class-card relative gap-1 px-3 lg:gap-3 lg:px-6 lg:py-4',
+                tintClass(title),
+                active && 'ui-active bg-primary/5 ring-primary/30',
                 compact && 'gap-0.5 py-2'
             )}
         >
