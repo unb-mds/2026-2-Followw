@@ -25,6 +25,7 @@ from api.modules.recommendations.ranking import (
     subject_kind,
 )
 from api.modules.recommendations.repository import RecommendationRepository
+from api.modules.recommendations.service import Ranking, RecommendationService
 from api.schemas import (
     CatalogRequirements,
     ClassroomOffer,
@@ -97,13 +98,25 @@ class PublicSubjectService:
         self, filters: SubjectFilters, sync: Sync | None = None
     ) -> SubjectPage:
         registration = sync.registration if sync else None
+        ranking = await _ranking(filters, sync)
         return await self._db.read(
-            lambda session: _search(session, filters, registration)
+            lambda session: _search(session, filters, registration, ranking)
         )
 
 
+async def _ranking(filters: SubjectFilters, sync: Sync | None) -> Ranking | None:
+    if not filters.recommended:
+        return None
+    if sync is None:
+        raise HTTPException(401, "Not authenticated")
+    return await RecommendationService(sync).ranking()
+
+
 async def _search(
-    session: AsyncSession, filters: SubjectFilters, registration: str | None
+    session: AsyncSession,
+    filters: SubjectFilters,
+    registration: str | None,
+    ranking: Ranking | None,
 ) -> SubjectPage:
     repository = SubjectCatalogRepository(session)
     students = RecommendationRepository(session)
@@ -117,9 +130,20 @@ async def _search(
         if user and user.curriculum_id
         else None
     )
-    semester = filters.semester or await repository.latest_semester()
+    semester = (
+        filters.semester
+        or (ranking and ranking.semester)
+        or await repository.latest_semester()
+    )
     q, schedules = _text_and_schedules(filters)
     codes, excluded = _kind_scope(curriculum, filters.kind)
+    order = (
+        {item.code: index for index, item in enumerate(ranking.items)}
+        if ranking
+        else None
+    )
+    if order is not None:
+        codes = order.keys() if codes is None else codes & order.keys()
     criteria = SubjectCriteria(
         semester=semester,
         q=q,
@@ -129,14 +153,30 @@ async def _search(
         unit_id=await find_unit_id(session, filters.unit),
         hours=filters.hours or (),
         schedules=schedules,
-        offered=filters.offered,
+        offered=filters.offered or order is not None,
         available=filters.available,
-        done=await students.done(user.id) if filters.available and user else None,
-        priority=_curriculum_priority(curriculum),
+        # O ranking já cuida dos requisitos.
+        done=await students.done(user.id)
+        if filters.available and user and order is None
+        else None,
+        priority=order if order is not None else _curriculum_priority(curriculum),
     )
     subjects, total = await repository.page_subjects(criteria, filters.page)
+    items = await catalog_subjects(session, curriculum, subjects, semester)
+    if ranking and order is not None:
+        items = [
+            item.model_copy(
+                update={
+                    "recommendation": SubjectRecommendation.model_validate(
+                        ranking.items[order[normalize(item.code)]],
+                        from_attributes=True,
+                    )
+                }
+            )
+            for item in items
+        ]
     return SubjectPage(
-        items=await catalog_subjects(session, curriculum, subjects, semester),
+        items=items,
         total=total,
         page=filters.page,
     )

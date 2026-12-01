@@ -10,7 +10,7 @@ describe('tela inicial preservada', () => {
     test.each([
         null,
         { level: 'Graduação', unit: { id: 673, code: 'FCTE', name: 'CAMPUS UNB GAMA' } }
-    ])('não consulta recomendações com perfil %p', async (user) => {
+    ])('não consulta matérias com perfil %p', async (user) => {
         const paths: QueryKey[number][] = [];
         await runLoader(Route, {
             context: {
@@ -21,7 +21,7 @@ describe('tela inicial preservada', () => {
             }
         });
         expect(paths).toContain('/public/restaurant');
-        expect(paths).not.toContain('/me/subjects/recommendations');
+        expect(paths).not.toContain('/public/subjects');
         expect(paths.includes('/lessons')).toBe(Boolean(user));
     });
 });

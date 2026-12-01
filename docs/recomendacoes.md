@@ -1,14 +1,15 @@
 # Recomendações de matérias
 
-`GET /me/subjects/recommendations` devolve as recomendações do aluno de graduação logado. Visitantes
-recebem 401. Usuários fora da graduação ou sem matriz identificada recebem 422.
-`GET /public/subjects` lista os resultados da busca em páginas de 25.
+`GET /public/subjects?recommended=true` lista, em páginas de 25, as recomendações do aluno de
+graduação logado. Visitantes recebem 401. Usuários fora da graduação ou sem matriz identificada
+recebem 422.
 
-A resposta é uma lista de `CatalogSubject`, com as turmas do semestre da oferta, ordenada pelo
-ranking e com `recommendation: {reasons}` em cada matéria. Score e pontos não são expostos: os
-motivos vêm do que mais pesou ao que menos pesou, e o front segue essa ordem. Na busca comum,
-`recommendation` é `null`. Nos critérios acumulativos, `reasons[].value` traz a quantidade medida
-(semestres, matérias ou horas).
+O filtro combina com os demais (`hours`, `days`, `start`, `kind`, `available`, `q`...). A resposta é
+a página de `CatalogSubject` com as turmas do semestre da oferta, ordenada pelo ranking e com
+`recommendation: {reasons}` em cada matéria. Score e pontos não são expostos: os motivos vêm do que
+mais pesou ao que menos pesou, e o front segue essa ordem. Na busca comum, `recommendation` é
+`null`. Nos critérios acumulativos, `reasons[].value` traz a quantidade medida (semestres, matérias
+ou horas). Com `available`, só saem as turmas cheias: o ranking já cuida dos pré-requisitos.
 
 Para quem está logado, cada matéria retornada pela busca ou pelas recomendações traz `kind`:
 `mandatory`, `optional` (inclui complementares) ou `free` (fora da matriz). Na busca comum, a matriz
@@ -17,13 +18,13 @@ Para quem está logado, cada matéria retornada pela busca ou pelas recomendaç�
 Recomendações usam a sessão web por cookies; essa rota pública não aceita OAuth como sessão opcional
 para personalizar os resultados.
 
-A aba de busca exibe as recomendações, seus motivos e turmas para alunos de graduação quando não há
-texto ou filtros aplicados. A pontuação não é persistida no cache offline.
+A aba de busca aplica `recommended` para alunos de graduação enquanto não há texto, com ou sem
+filtros. A pontuação não é persistida no cache offline.
 
 O código fica em `api/modules/recommendations`: `ranking.py` é puro (sem banco ou rede),
 `repository.py` só lê a matriz e o catálogo, e `service.py` sincroniza as fontes, carrega histórico
-e oferta (pelo `ClassroomRepository`) e monta o ranking. O `public_subjects` só anexa o resultado ao
-catálogo.
+e oferta (pelo `ClassroomRepository`) e monta o ranking. O `public_subjects` aplica o ranking como
+filtro e ordem do catálogo.
 
 ## Fontes e inferência
 

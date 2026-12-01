@@ -11,7 +11,6 @@ from api.db.models import (
 )
 
 from .helpers import (
-    URL,
     codes,
     points,
     reasons,
@@ -22,7 +21,7 @@ from .helpers import (
 def test_somente_graduacao(scene):
     with scene.db.begin() as session:
         session.get(User, scene.user_id).level = UserLevel.MESTRADO
-    assert scene.client.get(URL).status_code == 422
+    assert scene.request().status_code == 422
 
 
 async def test_toda_a_oferta_entra_no_ranking_com_historico_vazio(scene, ranked):

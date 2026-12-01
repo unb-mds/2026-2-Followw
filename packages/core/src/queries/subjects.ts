@@ -49,8 +49,14 @@ export function searchText(q: string, previous: string | null = null): string | 
     return text.length < SEARCH_MIN_LENGTH || text.length > SEARCH_MAX_LENGTH ? previous : text;
 }
 
+/** As recomendadas dependem do histórico do momento e não vão para o disco. */
 export const subjectsQueryOptions = (query: SubjectsQuery) =>
-    api.queryOptions('get', '/public/subjects', { params: { query } });
+    api.queryOptions(
+        'get',
+        '/public/subjects',
+        { params: { query } },
+        query.recommended ? { staleTime: 0, gcTime: 60_000, meta: { persist: false } } : undefined
+    );
 
 export function takenCodes(history: Classroom[], approved: Set<string>): Set<string> {
     const taken = new Set(approved);

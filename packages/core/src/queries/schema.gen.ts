@@ -658,23 +658,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/subjects/recommendations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Recomendar matérias para o aluno autenticado */
-        get: operations["get_recommendations_me_subjects_recommendations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/me/ru-statement": {
         parameters: {
             query?: never;
@@ -3963,6 +3946,8 @@ export interface operations {
                 offered?: boolean;
                 /** @description Somente turmas com vaga e, para o aluno autenticado, matérias com pré-requisitos cumpridos ou em andamento. */
                 available?: boolean;
+                /** @description Somente as matérias recomendadas ao aluno de graduação autenticado, da mais à menos prioritária, com os motivos em `recommendation`. Combina com os demais filtros. Exige login. */
+                recommended?: boolean;
                 page?: number;
             };
             header?: {
@@ -3983,6 +3968,13 @@ export interface operations {
                     "application/json": components["schemas"]["SubjectPage"];
                 };
             };
+            /** @description Sem sessão ao pedir as recomendadas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Matriz curricular não encontrada ao filtrar pelo tipo de matéria. */
             404: {
                 headers: {
@@ -3990,8 +3982,22 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Filtros inválidos. */
+            /** @description Filtros inválidos ou dados insuficientes para recomendar matérias. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível ao consultar o histórico. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Histórico em atualização. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4199,60 +4205,6 @@ export interface operations {
             };
             /** @description SIGAA indisponível. */
             502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_recommendations_me_subjects_recommendations_get: {
-        parameters: {
-            query?: {
-                /** @description Somente turmas com vaga; o ranking já considera os pré-requisitos. */
-                available?: boolean;
-            };
-            header?: {
-                /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
-                "Cache-Control"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogSubject"][];
-                };
-            };
-            /** @description Sessão inválida ao buscar recomendações. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Dados insuficientes para recomendar matérias. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description SIGAA indisponível ao consultar o histórico. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Histórico em atualização. */
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };

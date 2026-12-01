@@ -7,12 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://api.followw.app",
-      "description": "Produção"
-    },
-    {
-      "url": "http://localhost:8000",
-      "description": "Desenvolvimento local"
+      "url": "/api"
     }
   ],
   "paths": {
@@ -2773,6 +2768,18 @@
             "description": "Somente turmas com vaga e, para o aluno autenticado, matérias com pré-requisitos cumpridos ou em andamento."
           },
           {
+            "name": "recommended",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Somente as matérias recomendadas ao aluno de graduação autenticado, da mais à menos prioritária, com os motivos em `recommendation`. Combina com os demais filtros. Exige login.",
+              "default": false,
+              "title": "Recommended"
+            },
+            "description": "Somente as matérias recomendadas ao aluno de graduação autenticado, da mais à menos prioritária, com os motivos em `recommendation`. Combina com os demais filtros. Exige login."
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -2813,11 +2820,20 @@
               }
             }
           },
+          "401": {
+            "description": "Sem sessão ao pedir as recomendadas."
+          },
           "404": {
             "description": "Matriz curricular não encontrada ao filtrar pelo tipo de matéria."
           },
           "422": {
-            "description": "Filtros inválidos."
+            "description": "Filtros inválidos ou dados insuficientes para recomendar matérias."
+          },
+          "502": {
+            "description": "SIGAA indisponível ao consultar o histórico."
+          },
+          "503": {
+            "description": "Histórico em atualização."
           }
         }
       }
@@ -3065,75 +3081,6 @@
             "OAuthBearer": []
           }
         ]
-      }
-    },
-    "/me/subjects/recommendations": {
-      "get": {
-        "tags": [
-          "Me"
-        ],
-        "summary": "Recomendar matérias para o aluno autenticado",
-        "operationId": "get_recommendations_me_subjects_recommendations_get",
-        "parameters": [
-          {
-            "name": "available",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "Somente turmas com vaga; o ranking já considera os pré-requisitos.",
-              "default": false,
-              "title": "Available"
-            },
-            "description": "Somente turmas com vaga; o ranking já considera os pré-requisitos."
-          },
-          {
-            "name": "Cache-Control",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
-              "title": "Cache-Control"
-            },
-            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CatalogSubject"
-                  },
-                  "title": "Response Get Recommendations Me Subjects Recommendations Get"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Sessão inválida ao buscar recomendações."
-          },
-          "422": {
-            "description": "Dados insuficientes para recomendar matérias."
-          },
-          "502": {
-            "description": "SIGAA indisponível ao consultar o histórico."
-          },
-          "503": {
-            "description": "Histórico em atualização."
-          }
-        }
       }
     },
     "/me/ru-statement": {
@@ -3552,6 +3499,208 @@
             "OAuthBearer": []
           }
         ]
+      }
+    },
+    "/me/institutional-evaluations": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Listar avaliações institucionais",
+        "operationId": "list_evaluations_me_institutional_evaluations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InstitutionalEvaluation"
+                  },
+                  "type": "array",
+                  "title": "Response List Evaluations Me Institutional Evaluations Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          }
+        }
+      }
+    },
+    "/me/institutional-evaluations/{evaluation_id}": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Consultar questionário e rascunho da avaliação institucional",
+        "operationId": "get_questionnaire_me_institutional_evaluations__evaluation_id__get",
+        "parameters": [
+          {
+            "name": "evaluation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Evaluation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionalQuestionnaire"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "404": {
+            "description": "Avaliação indisponível para o discente."
+          },
+          "409": {
+            "description": "Avaliação já respondida."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/institutional-evaluations/{evaluation_id}/draft": {
+      "patch": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Salvar rascunho da avaliação institucional",
+        "operationId": "save_draft_me_institutional_evaluations__evaluation_id__draft_patch",
+        "parameters": [
+          {
+            "name": "evaluation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Evaluation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationAnswers"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionalQuestionnaire"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "404": {
+            "description": "Avaliação indisponível para o discente."
+          },
+          "409": {
+            "description": "Avaliação já respondida."
+          },
+          "422": {
+            "description": "Respostas inválidas ou gravação recusada pelo SIGAA."
+          }
+        }
+      }
+    },
+    "/me/institutional-evaluations/{evaluation_id}/submit": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Finalizar avaliação institucional",
+        "operationId": "submit_evaluation_me_institutional_evaluations__evaluation_id__submit_post",
+        "parameters": [
+          {
+            "name": "evaluation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Evaluation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationAnswers"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationSubmission"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "404": {
+            "description": "Avaliação indisponível para o discente."
+          },
+          "409": {
+            "description": "Avaliação já respondida."
+          },
+          "422": {
+            "description": "Respostas inválidas ou gravação recusada pelo SIGAA."
+          }
+        }
       }
     },
     "/posts": {
@@ -4804,6 +4953,43 @@
         "title": "DailyMenu",
         "description": "Refeição que o campus não serve (ou não publicou) no dia vem `None`."
       },
+      "EvaluationAnswers": {
+        "properties": {
+          "answers": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "minLength": 1
+            },
+            "type": "object",
+            "title": "Answers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EvaluationAnswers"
+      },
+      "EvaluationSubmission": {
+        "properties": {
+          "confirmation": {
+            "type": "string",
+            "title": "Confirmation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "confirmation"
+        ],
+        "title": "EvaluationSubmission"
+      },
       "FeedPost": {
         "properties": {
           "classroom": {
@@ -4895,6 +5081,252 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InstitutionalEvaluation": {
+        "properties": {
+          "sigaa_id": {
+            "type": "integer",
+            "title": "Sigaa Id"
+          },
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "respondent_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respondent Profile"
+          },
+          "distance_learning": {
+            "type": "boolean",
+            "title": "Distance Learning"
+          },
+          "response_starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Response Starts On"
+          },
+          "response_ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Response Ends On"
+          },
+          "answered": {
+            "type": "boolean",
+            "title": "Answered",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "sigaa_id",
+          "semester",
+          "title",
+          "respondent_profile",
+          "distance_learning",
+          "response_starts_on",
+          "response_ends_on"
+        ],
+        "title": "InstitutionalEvaluation"
+      },
+      "InstitutionalEvaluationChoice": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "InstitutionalEvaluationChoice"
+      },
+      "InstitutionalEvaluationComment": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "instructor_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructor Field"
+          },
+          "instructor_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructor Answer"
+          },
+          "instructor_choices": {
+            "items": {
+              "$ref": "#/components/schemas/InstitutionalEvaluationChoice"
+            },
+            "type": "array",
+            "title": "Instructor Choices",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "field",
+          "text",
+          "instructor_field",
+          "instructor_answer"
+        ],
+        "title": "InstitutionalEvaluationComment"
+      },
+      "InstitutionalEvaluationQuestion": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/InstitutionalEvaluationChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt",
+          "field",
+          "choices",
+          "answer"
+        ],
+        "title": "InstitutionalEvaluationQuestion"
+      },
+      "InstitutionalEvaluationTarget": {
+        "properties": {
+          "classroom_sigaa_id": {
+            "type": "integer",
+            "title": "Classroom Sigaa Id"
+          },
+          "classroom_label": {
+            "type": "string",
+            "title": "Classroom Label"
+          },
+          "instructor": {
+            "type": "string",
+            "title": "Instructor"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/InstitutionalEvaluationQuestion"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "classroom_sigaa_id",
+          "classroom_label",
+          "instructor",
+          "questions"
+        ],
+        "title": "InstitutionalEvaluationTarget"
+      },
+      "InstitutionalQuestionnaire": {
+        "properties": {
+          "evaluation": {
+            "$ref": "#/components/schemas/InstitutionalEvaluation"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/InstitutionalEvaluationTarget"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/InstitutionalEvaluationComment"
+            },
+            "type": "array",
+            "title": "Comments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evaluation",
+          "instructions",
+          "targets",
+          "comments"
+        ],
+        "title": "InstitutionalQuestionnaire"
       },
       "InternshipAttachment": {
         "properties": {

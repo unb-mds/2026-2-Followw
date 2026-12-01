@@ -14,10 +14,29 @@ describe('searchView', () => {
         expect(searchView('all', '', null, null, filters)).toEqual({ kind: 'curriculum-login' });
     });
 
-    test('sem texto, o aluno de graduação vê as recomendações', () => {
+    test('sem texto, o aluno de graduação vê as recomendadas', () => {
         expect(searchView('all', '', null, student, emptySubjectFilters)).toEqual({
-            kind: 'recommendations',
-            available: false
+            kind: 'subjects',
+            query: { recommended: true, offered: true },
+            title: 'Matérias recomendadas'
+        });
+    });
+
+    test('filtros de matéria continuam restringindo as recomendadas', () => {
+        const filters = { ...emptySubjectFilters, kind: ['optional' as const], days: '1' };
+        expect(searchView('classrooms', '', null, student, filters)).toEqual({
+            kind: 'subjects',
+            query: { recommended: true, offered: true, kind: ['optional'], days: '1' },
+            title: 'Matérias recomendadas'
+        });
+    });
+
+    test('com texto, os filtros buscam em toda a oferta', () => {
+        const filters = { ...emptySubjectFilters, days: '1' };
+        expect(searchView('classrooms', 'calculo', 'calculo', student, filters)).toEqual({
+            kind: 'subjects',
+            query: { q: 'calculo', offered: true, days: '1' },
+            title: 'Matérias'
         });
     });
 

@@ -269,10 +269,10 @@ function createSearchPageFixture() {
                         )
                     );
                 }
-                if (url.pathname.endsWith('/me/subjects/recommendations'))
-                    return Response.json(fixture.recommended);
                 if (url.searchParams.has('kind'))
                     return Response.json(paged(fixture.electiveOffer, page));
+                if (url.searchParams.has('recommended'))
+                    return Response.json(paged(fixture.recommended, page));
                 return Response.json(
                     paged((q && fixture.scheduleResults.get(q)) || subjects, page)
                 );

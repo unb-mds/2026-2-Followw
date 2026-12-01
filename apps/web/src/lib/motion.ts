@@ -39,6 +39,9 @@ export function useSlideDirection(order?: string | number) {
     return direction;
 }
 
+export const prefersReducedMotion = () =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const noop = () => () => {};
 
 /** Anima a entrada só do que monta depois da hidratação; o HTML do SSR já chega visível. */

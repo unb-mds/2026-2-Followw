@@ -408,10 +408,11 @@ def test_openapi_so_tem_os_filtros_do_banco(api):
         "kind",
         "offered",
         "available",
+        "recommended",
         "page",
         "Cache-Control",
     }
-    assert set(operation["responses"]) == {"200", "404", "422"}
+    assert set(operation["responses"]) == {"200", "401", "404", "422", "502", "503"}
 
 
 def test_desbloqueia_lista_dependentes_diretos_com_turmas_no_semestre(

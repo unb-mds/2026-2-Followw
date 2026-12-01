@@ -7,7 +7,6 @@ from api.db.models import (
 
 from .helpers import (
     CATALOG_URL,
-    URL,
     codes,
 )
 
@@ -52,7 +51,7 @@ async def test_sem_matriz_recomendacoes_sao_rejeitadas(scene, assign, mode):
     else:
         entry = None
     await assign(entry=entry, course=course)
-    assert scene.client.get(URL).status_code == 422
+    assert scene.request().status_code == 422
 
 
 def test_sem_matriz_a_busca_comum_continua_funcionando(scene, stub_sigaa):

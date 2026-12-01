@@ -57,16 +57,18 @@ export const kindsTitle = (kind: readonly SubjectKind[]) =>
         .map((value) => kindLabels[value])
         .join(' e ') || 'Matérias';
 
-/** A consulta de matérias pelos filtros e pela `unit`; nulo quando nada restringe a oferta. */
+/** A consulta de matérias pelos filtros, `unit` e `recommended`; nula quando nada restringe a oferta. */
 export function subjectsQueryFrom(
     { kind, days, start, hours, hideUnavailable }: SubjectFilterParams,
     text: string | null,
-    unit?: string
+    { unit, recommended }: { unit?: string; recommended?: boolean } = {}
 ): SubjectsQuery | null {
-    if (!kind.length && !days && !start.length && !hours.length && !unit) return null;
+    if (!kind.length && !days && !start.length && !hours.length && !unit && !recommended)
+        return null;
     return {
         q: text ?? undefined,
         unit,
+        recommended: recommended || undefined,
         offered: true,
         available: hideUnavailable || undefined,
         kind: kind.length ? kind : undefined,

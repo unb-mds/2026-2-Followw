@@ -11,7 +11,6 @@ import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { internshipsQueryOptions } from '@followw/core/queries/internships.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
 import { meQueryOptions } from '@followw/core/queries/me.ts';
-import { recommendationsQueryOptions } from '@followw/core/queries/recommendations.ts';
 import { searchQueryOptions } from '@followw/core/queries/search.ts';
 import {
     SEARCH_MAX_LENGTH,
@@ -28,7 +27,6 @@ import { HeaderBar, HeaderTitle } from '#/components/HeaderBar';
 import { SchedulePreview } from '#/components/schedule/SchedulePreview';
 import { CatalogResults } from '#/components/search/CatalogResults';
 import { InternshipResults } from '#/components/search/InternshipSection';
-import { RecommendationsSection } from '#/components/search/RecommendationsSection';
 import { SearchResults } from '#/components/search/SearchResults';
 import { SubjectFilters } from '#/components/search/SubjectFilters';
 import { SubjectResults } from '#/components/search/SubjectResults';
@@ -48,8 +46,6 @@ export const Route = createFileRoute('/_app/buscar')({
             showsSubjects(category) &&
                 user &&
                 loadQuery(queryClient, allClassroomsQueryOptions).catch(noop),
-            view?.kind === 'recommendations' &&
-                loadQuery(queryClient, recommendationsQueryOptions(view.available)).catch(noop),
             view?.kind === 'search' &&
                 loadQuery(
                     queryClient,
@@ -145,9 +141,6 @@ function BuscarPage() {
                         </Link>{' '}
                         para visualizar seu fluxo.
                     </p>
-                )}
-                {view?.kind === 'recommendations' && (
-                    <RecommendationsSection available={view.available} />
                 )}
                 {view?.kind === 'search' && (
                     <SearchResults
