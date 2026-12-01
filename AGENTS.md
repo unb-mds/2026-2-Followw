@@ -61,4 +61,5 @@ uv run ruff format .    # sempre formate ao alterar o código
   - páginas estáticas, como a política de privacidade (`/privacidade`);
   - o portal de desenvolvedores (`/developers`), que o app só abre no navegador;
   - a autorização OAuth de apps de terceiros (`/autorizar`);
+  - a exclusão de conta (`/excluir-conta`);
   - a instalação do PWA (convite e instruções de instalação).
