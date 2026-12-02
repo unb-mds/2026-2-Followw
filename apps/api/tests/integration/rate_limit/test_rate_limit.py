@@ -1,14 +1,13 @@
 import asyncio
 import hmac
-import json
-from collections import Counter
 
-import httpx
 import pytest
-import respx
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from redis import Redis
+from redis.asyncio.client import Pipeline
+from redis.exceptions import ResponseError
 from sigaa_client import Credentials
 
 from api.core.config import Settings, settings
@@ -16,7 +15,6 @@ from api.main import app
 from api.rate_limit import RateLimitMiddleware, limit_evaluation_writes
 from api.redis import redis_client
 
-REDIS_URL = "https://redis.followw.test"
 SECRET = "chave-de-teste-nao-usar-em-producao"
 
 
@@ -32,10 +30,29 @@ def _forwarded(address, timestamp=120):
     }
 
 
+class Store:
+    def __init__(self, url):
+        self.client = Redis.from_url(url)
+
+    def keys(self):
+        return [key.decode() for key in self.client.keys("*")]
+
+    def total(self):
+        return sum(int(self.client.get(key)) for key in self.client.keys("*"))
+
+
+@pytest.fixture(scope="session")
+def redis_server():
+    from testcontainers.community.redis import RedisContainer
+
+    with RedisContainer("redis:8-alpine") as container:
+        host = container.get_container_host_ip()
+        yield f"redis://{host}:{container.get_exposed_port(6379)}"
+
+
 @pytest.fixture
-def redis(monkeypatch):
-    monkeypatch.setattr(settings, "upstash_redis_rest_url", REDIS_URL)
-    monkeypatch.setattr(settings, "upstash_redis_rest_token", "redis-secret")
+def redis(redis_server, monkeypatch):
+    monkeypatch.setattr(settings, "redis_url", redis_server)
     monkeypatch.setattr(settings, "rate_limit_requests", 2)
     monkeypatch.setattr(settings, "rate_limit_login_requests", 1)
     monkeypatch.setattr(settings, "rate_limit_refresh_requests", 1)
@@ -43,28 +60,12 @@ def redis(monkeypatch):
     monkeypatch.setattr(settings, "rate_limit_registration_requests", 2)
     monkeypatch.setattr(settings, "rate_limit_registration_window_seconds", 600)
     monkeypatch.setattr(settings, "rate_limit_secret_key", SECRET)
-    monkeypatch.setattr("upstash_ratelimit.limiter.now_ms", lambda: 120_000)
     monkeypatch.setattr("api.rate_limit.time", lambda: 120)
     monkeypatch.delenv("VERCEL", raising=False)
-    counts = Counter()
-
-    def respond(request):
-        command = json.loads(request.content)
-        assert request.headers["authorization"] == "Bearer redis-secret"
-        assert command[0] == "EVAL"
-        assert command[2] == 1
-        key = command[3]
-        window = (
-            settings.rate_limit_registration_window_seconds
-            if key.split(":")[3] == "registration"
-            else settings.rate_limit_window_seconds
-        )
-        assert command[4:] == [window * 1000, 1]
-        counts[key] += 1
-        return httpx.Response(200, json={"result": counts[key]})
-
-    with respx.mock(assert_all_called=False) as router:
-        yield router.post(REDIS_URL).mock(side_effect=respond)
+    store = Store(redis_server)
+    store.client.flushall()
+    yield store
+    store.client.close()
 
 
 def test_limita_requisicoes_entre_rotas_e_renova_a_janela(redis, monkeypatch):
@@ -78,7 +79,7 @@ def test_limita_requisicoes_entre_rotas_e_renova_a_janela(redis, monkeypatch):
     assert response.headers["retry-after"] == "60"
     assert response.headers["cache-control"] == "no-store"
 
-    monkeypatch.setattr("upstash_ratelimit.limiter.now_ms", lambda: 180_000)
+    monkeypatch.setattr("api.rate_limit.time", lambda: 180)
     assert client.get("/docs").status_code == 200
 
 
@@ -91,7 +92,7 @@ def test_cotas_sao_compartilhadas_entre_clients_mas_separadas_por_ip(redis):
     assert same_ip.get("/docs").status_code == 200
     assert first.get("/docs").status_code == 429
     assert other_ip.get("/docs").status_code == 200
-    assert "203.0.113" not in str([call.request.content for call in redis.calls])
+    assert "203.0.113" not in str(redis.keys())
 
 
 def test_gravacao_de_avaliacao_tem_cota_por_matricula(redis):
@@ -144,7 +145,7 @@ def test_login_limita_tentativas_por_matricula_de_qualquer_ip(
 
     other = {**body, "registration": "251000001"}
     assert second.post("/auth/sigaa", json=other).status_code == 401
-    assert "251000000" not in str([call.request.content for call in redis.calls])
+    assert "251000000" not in str(redis.keys())
 
 
 def test_exclusao_de_dados_usa_as_cotas_de_login_do_ip_e_da_matricula(
@@ -180,7 +181,7 @@ def test_cors_funciona_quando_a_cota_esgota_e_preflight_nao_consulta_redis(redis
     assert response.headers["access-control-allow-origin"] == "https://followw.app"
     assert "Retry-After" in response.headers["access-control-expose-headers"]
 
-    calls = redis.call_count
+    consumed = redis.total()
     preflight = client.options(
         "/me",
         headers={
@@ -189,54 +190,47 @@ def test_cors_funciona_quando_a_cota_esgota_e_preflight_nao_consulta_redis(redis
         },
     )
     assert preflight.status_code == 200
-    assert redis.call_count == calls
+    assert redis.total() == consumed
 
 
 @pytest.mark.parametrize("path", ["/jobs", "/api/jobs", "/jobs/"])
 def test_jobs_nao_consultam_redis_e_continuam_exigindo_assinatura(redis, path):
     response = TestClient(app).post(path, content="nao-e-um-job")
     assert response.status_code == 422
-    assert redis.call_count == 0
+    assert redis.total() == 0
 
 
-@pytest.mark.parametrize(
-    "field", ["upstash_redis_rest_url", "upstash_redis_rest_token"]
-)
-def test_sem_configuracao_redis_a_api_funciona_sem_consulta(redis, monkeypatch, field):
-    monkeypatch.setattr(settings, field, "")
+def test_sem_configuracao_redis_a_api_funciona_sem_consulta(redis, monkeypatch):
+    monkeypatch.setattr(settings, "redis_url", "")
     for _ in range(3):
         assert TestClient(app).get("/docs").status_code == 200
-    assert redis.call_count == 0
+    assert redis.total() == 0
 
 
-@pytest.mark.parametrize(
-    "response",
-    [
-        httpx.Response(401, json={"error": "redis-secret"}),
-        httpx.Response(503, text="indisponivel"),
-        httpx.Response(200, json={"error": "redis-secret"}),
-        httpx.Response(200, json={"result": None}),
-    ],
-)
-def test_falha_redis_libera_requisicao_sem_vazar_segredos(redis, caplog, response):
-    redis.mock(return_value=response)
+def test_redis_fora_do_ar_libera_requisicao_sem_vazar_segredos(
+    redis, monkeypatch, caplog
+):
+    monkeypatch.setattr(settings, "redis_url", "redis://:redis-secret@127.0.0.1:1")
     assert TestClient(app).get("/docs").status_code == 200
-    assert redis.call_count == 1
     assert "rate_limit.unavailable" in caplog.text
     assert "redis-secret" not in caplog.text
 
 
-def test_falha_de_rede_libera_requisicao_sem_retentar(redis):
-    redis.mock(side_effect=httpx.ConnectError("fora do ar"))
+def test_erro_do_redis_libera_requisicao_sem_vazar_segredos(redis, monkeypatch, caplog):
+    async def failing(self, *args, **kwargs):
+        raise ResponseError("redis-secret")
+
+    monkeypatch.setattr(Pipeline, "execute", failing)
     assert TestClient(app).get("/docs").status_code == 200
-    assert redis.call_count == 1
+    assert "rate_limit.unavailable" in caplog.text
+    assert "redis-secret" not in caplog.text
 
 
 def test_timeout_cancela_consulta_e_libera_requisicao(redis, monkeypatch, caplog):
-    async def stalled(request):
+    async def stalled(self, *args, **kwargs):
         await asyncio.Event().wait()
 
-    redis.mock(side_effect=stalled)
+    monkeypatch.setattr(Pipeline, "execute", stalled)
     monkeypatch.setattr(settings, "redis_timeout_seconds", 0.01)
     assert TestClient(app).get("/docs").status_code == 200
     assert '"error_type": "TimeoutError"' in caplog.text
@@ -364,7 +358,7 @@ def test_logout_dentro_da_cota_sai_do_sigaa(redis, sigaa, cookies):
     response = _logged_in(cookies).delete("/auth/sigaa")
     assert response.status_code == 200
     assert sigaa.logouts == 1
-    assert redis.call_count == 1
+    assert redis.total() == 1
 
 
 @pytest.mark.parametrize("path", ["/auth/sigaa", "/api/auth/sigaa", "/auth/sigaa/"])

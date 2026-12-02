@@ -1,6 +1,6 @@
 import asyncio
 
-from upstash_redis.asyncio import Redis
+from redis.asyncio import Redis
 
 from api.core.config import settings
 
@@ -19,20 +19,11 @@ class _StandardLuaRedis(Redis):
 
 def redis_client() -> Redis | None:
     global _client
-    if not settings.upstash_redis_rest_url or not settings.upstash_redis_rest_token:
+    if not settings.redis_url:
         return None
 
     # O pool de conexões é reaproveitado, mas não pode atravessar event loops.
     loop = asyncio.get_running_loop()
     if _client is None or _client[0] is not loop:
-        client_type = _StandardLuaRedis if settings.redis_standard_lua else Redis
-        _client = (
-            loop,
-            client_type(
-                url=settings.upstash_redis_rest_url,
-                token=settings.upstash_redis_rest_token,
-                rest_retries=0,
-                allow_telemetry=False,
-            ),
-        )
+        _client = (loop, Redis.from_url(settings.redis_url))
     return _client[1]

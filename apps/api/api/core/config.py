@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 40
     refresh_token_expire_minutes: int = 60 * 24 * 14  # 14 days
 
-    # URL pública da API, também usada na validação do DPoP.
+    # URL pública da API
     public_url: str
     qstash_url: str | None = None
     qstash_jobs_url: str | None = None
@@ -26,10 +26,7 @@ class Settings(BaseSettings):
     qstash_current_signing_key: str
     qstash_next_signing_key: str
 
-    # REST do Upstash; sem URL ou token, Redis e rate limit ficam desativados.
-    upstash_redis_rest_url: str | None = None
-    upstash_redis_rest_token: str | None = None
-    redis_standard_lua: bool = False
+    redis_url: str | None = None
     redis_timeout_seconds: float = Field(default=1, gt=0, allow_inf_nan=False)
 
     # Cotas por IP em janela fixa; login tem uma cota própria, mais restrita.

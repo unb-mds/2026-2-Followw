@@ -19,12 +19,12 @@ Component_Ext(sigaa_client, "sigaa-client", "Python Package", "Abstração do SI
 Component_Ext(unb_browser, "unb-browser", "Python Package", "Scraper do RU via pdfplumber e calendário estático em JSON")
 
 ContainerDb(db, "PostgreSQL 18+", "Banco de dados relacional")
-System_Ext(redis, "Upstash Redis", "Armazenamento em memória de contadores de requisições")
+System_Ext(redis, "Redis", "Armazenamento em memória de contadores de requisições")
 System_Ext(qstash, "Upstash QStash", "Fila de jobs")
 System_Ext(sigaa, "SIGAA / CAS", "Servidor UnB")
 System_Ext(ru_site, "Site do RU", "PDFs públicos")
 
-Rel(ratelimit, redis, "Consulta e incrementa cotas por IP", "REST / HTTPS")
+Rel(ratelimit, redis, "Consulta e incrementa cotas por IP", "Redis")
 Rel(ratelimit, modules, "Encaminha requisições dentro da cota")
 Rel(modules, session, "Valida e renova a sessão do usuário")
 Rel(modules, oauth, "Valida chamadas delegadas e filtra respostas")

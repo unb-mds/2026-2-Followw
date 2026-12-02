@@ -33,7 +33,7 @@ o mesmo cache da web.
 | **Scraper SIGAA**          | `sigaa-client` (`httpx`, `bs4`, `lxml`, `pypdf`, `zxing-cpp`, `markdownify`) | Abstração que gerencia o ciclo de vida JSF (ViewState, postback), emissão de documentos PDF, leitura de QR Code/código de barras do RU e conversão de HTML para Markdown. |
 | **Sites UnB e calendário** | `unb-browser` (`httpx`, `bs4`, `pdfplumber`)                                 | Extração de cardápios do RU via `pdfplumber` e calendário acadêmico distribuído em JSON local.                                                                            |
 | **Banco de Dados**         | PostgreSQL 18+ (SQLAlchemy assíncrono + `asyncpg`)                           | Armazenamento de cache de turmas, postagens, currículos, disciplinas, cardápios e participantes.                                                                          |
-| **Rate Limit**             | Upstash Redis (SDK REST assíncrono); Redis 8 com proxy REST local            | Cotas distribuídas por IP e matrícula em janela fixa. O cache acadêmico fica no PostgreSQL.                                                                               |
+| **Rate Limit**             | Redis (redis-py assíncrono, qualquer servidor via `REDIS_URL`)                | Cotas distribuídas por IP e matrícula em janela fixa. O cache acadêmico fica no PostgreSQL.                                                                               |
 | **Fila Assíncrona**        | Upstash QStash                                                               | Execução desacoplada de jobs de sincronização via webhooks HTTP autenticados, com _flow control_ e deduplicação.                                                          |
 | **Segurança/Sessão**       | JWE (`AES-256-GCM`) + Fernet + HKDF; OAuth com escopos e DPoP na renovação   | Cookies e tokens cifrados; autorizações OAuth no banco; credenciais de jobs cifradas na fila. Senhas não são gravadas no banco nem nos logs.                              |
 | **Observabilidade**        | Logger JSON (`api/logger.py`) + PostHog (Web)                                | Telemetria de produto no cliente e logs estruturados por evento com `request_id` e `duration_ms` sem exposição de dados sensíveis.                                        |
@@ -122,7 +122,7 @@ suas interações com as bibliotecas do monorepo e dados.
 ### Proteção contra Abuso e Rate Limiting (Redis)
 
 - **Controle de Taxa Distribuído (`api/rate_limit.py`, `api/redis.py`)**: A API aplica limites de
-  requisição em memória via Upstash Redis (REST HTTP em produção e Redis 8 localmente) para conter
+  requisição em memória via Redis (`REDIS_URL`, qualquer servidor compatível) para conter
   abusos e mitigar ataques de força bruta contra o CAS/SIGAA da UnB.
 - **Privacidade e Tolerância a Falhas**: Chaves de limitação usam hashes criptográficos anonimizados
   do IP (sem dados pessoais ou cookies gravados no Redis) e operam em modelo tolerante a falhas
@@ -226,7 +226,7 @@ suas interações com as bibliotecas do monorepo e dados.
 │   │   │   ├── logger.py           # Logs estruturados JSON e middleware de requisição
 │   │   │   ├── main.py             # Ponto de entrada FastAPI, middlewares e registro de rotas
 │   │   │   ├── rate_limit.py       # Middleware de limitação de taxa por janela fixa
-│   │   │   ├── redis.py            # Cliente Upstash Redis assíncrono
+│   │   │   ├── redis.py            # Cliente Redis assíncrono
 │   │   │   ├── schemas.py          # Esquemas Pydantic compartilhados
 │   │   │   └── sigaa.py            # Conexão com o SIGAA da requisição
 │   │   └── tests/                  # unit/ sem Docker; integration/ por feature com PostgreSQL

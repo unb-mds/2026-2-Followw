@@ -1,13 +1,11 @@
 # Redis e rate limit
 
-A API usa os SDKs assíncronos da Upstash para
-[Redis](https://upstash.com/docs/redis/sdks/py/gettingstarted) e
-[rate limit](https://upstash.com/docs/redis/sdks/ratelimit-py/gettingstarted), via HTTP, compatíveis
-com a Vercel. `api/redis.py` cuida da conexão opcional e `api/rate_limit.py` aplica a política antes
-das rotas.
+A API usa o [redis-py](https://redis.readthedocs.io/) assíncrono com qualquer servidor Redis (7 ou
+superior). `api/redis.py` cuida da conexão opcional e `api/rate_limit.py` aplica a política de janela
+fixa antes das rotas.
 
-Configure `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` (obrigatórios para o rate limit). Os
-padrões ficam em `api/core/config.py` e `.env.example`:
+Configure `REDIS_URL` (`redis://` ou `rediss://`, obrigatória para o rate limit; sem ela o rate
+limit fica desativado). Os padrões ficam em `api/core/config.py` e `.env.example`:
 
 - `RATE_LIMIT_REQUESTS=600`: cota geral por IP.
 - `RATE_LIMIT_LOGIN_REQUESTS=30`: cota de `POST /auth/sigaa` por IP.

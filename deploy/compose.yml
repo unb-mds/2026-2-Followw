@@ -1,0 +1,97 @@
+x-api: &api
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+    target: api
+  environment: &api-env
+    ENVIRONMENT: production
+    DATABASE_URL: postgresql+asyncpg://followw:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@db/followw
+    JWT_SECRET_KEY: ${JWT_SECRET_KEY:?defina JWT_SECRET_KEY}
+    OAUTH_SECRET_KEY: ${OAUTH_SECRET_KEY:?defina OAUTH_SECRET_KEY}
+    RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?defina RATE_LIMIT_SECRET_KEY}
+    PUBLIC_URL: ${SERVICE_URL_WEB}/api
+    CORS_ORIGINS: '["${SERVICE_URL_WEB}"]'
+    QSTASH_URL: http://qstash:8080
+    QSTASH_JOBS_URL: http://api:8000/jobs
+    QSTASH_TOKEN: ${QSTASH_TOKEN:?defina QSTASH_TOKEN}
+    QSTASH_CURRENT_SIGNING_KEY: ${QSTASH_CURRENT_SIGNING_KEY:?defina QSTASH_CURRENT_SIGNING_KEY}
+    QSTASH_NEXT_SIGNING_KEY: ${QSTASH_NEXT_SIGNING_KEY:?defina QSTASH_NEXT_SIGNING_KEY}
+    REDIS_URL: redis://redis:6379
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: followw
+      POSTGRES_USER: followw
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, followw, -d, followw]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8
+    restart: unless-stopped
+
+  # Fila em memória: jobs pendentes se perdem ao reiniciar.
+  qstash:
+    image: public.ecr.aws/upstash/qstash@sha256:2d447f3cdbe3d898eaffde21202632e0c20f58cce99c9d64716cc38f451baf32
+    command: [qstash, dev]
+    restart: unless-stopped
+
+  db-init:
+    <<: *api
+    command: [db-init]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+      SERVICE_URL_API_8000: /api
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+      qstash:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - 'import urllib.request as u; u.urlopen(u.Request("http://127.0.0.1:8000/public/subjects?code=MAT0025", headers={"X-Forwarded-Proto": "https"}), timeout=4).close()'
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+      args:
+        VITE_POSTHOG_KEY: ${VITE_POSTHOG_KEY:-}
+        VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-https://us.i.posthog.com}
+    restart: unless-stopped
+    environment:
+      SERVICE_URL_WEB_3000: ''
+      FOLLOWW_SSR_API_ORIGIN: http://api:8000
+      FOLLOWW_TRUST_PROXY: '1'
+      RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?defina RATE_LIMIT_SECRET_KEY}
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
