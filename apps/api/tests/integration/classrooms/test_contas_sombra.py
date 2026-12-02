@@ -66,6 +66,7 @@ async def test_troca_de_curso_une_a_conta_e_a_sombra_da_matricula_nova(
         bio=None,
         unit="FCTE",
         course="ENGENHARIA DE SOFTWARE",
+        degree="Bacharelado",
         shift=None,
         entry_semester=None,
         integralization=None,

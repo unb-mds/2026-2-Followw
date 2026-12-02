@@ -126,6 +126,19 @@ class Internship(BaseModel):
     description: str | None
 
 
+class PublicCourse(BaseModel):
+    """Curso de graduação da lista pública; `unit_code` é o código do cabeçalho do grupo."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sigaa_id: int = Field(gt=0)
+    name: str = Field(min_length=1)
+    degree: str | None = None
+    shift: str | None = None
+    modality: str | None = None
+    unit_code: str = Field(min_length=1)
+
+
 class CurriculumSummary(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -235,6 +248,7 @@ class UserProfile(BaseModel):
     bio: str | None
     unit: str
     course: str
+    degree: str
     shift: CourseShift | None
     entry_semester: str | None
     integralization: int | None

@@ -8,7 +8,13 @@ from .helpers import ANTIGA, ATUAL, _login, _turma
 def _matriz(database, components: list[tuple[str, str, int | None]]) -> None:
     with database.begin() as session:
         user = session.scalar(select(User).where(User.registration == "251000000"))
-        course = Course(name="CURSO DA MATRIZ", shift="DIURNO", unit_id=673)
+        course = Course(
+            name="CURSO DA MATRIZ",
+            shift="DIURNO",
+            unit_id=673,
+            degree="Bacharelado",
+            modality="Presencial",
+        )
         session.add(course)
         session.flush()
         curriculum = Curriculum(

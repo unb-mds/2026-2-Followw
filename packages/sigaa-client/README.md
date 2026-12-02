@@ -29,7 +29,7 @@ async with SigaaPublicClient() as client:
 | Client              | Login | Módulos                                                                                              |
 | ------------------- | ----- | ---------------------------------------------------------------------------------------------------- |
 | `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.restaurant`, `.internships`, `.institutional_evaluations` |
-| `SigaaPublicClient` | não   | `.classrooms`, `.subjects`, `.curricula`, `.professors`                                              |
+| `SigaaPublicClient` | não   | `.classrooms`, `.courses`, `.subjects`, `.curricula`, `.professors`                                  |
 
 O login é feito sob demanda. O token retornado por `authenticate()` pode ser reutilizado com
 `SigaaClient(session_token=...)`: sem credenciais, uma sessão expirada levanta `SessionExpired`.

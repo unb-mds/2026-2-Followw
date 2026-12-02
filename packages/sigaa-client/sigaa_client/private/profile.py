@@ -9,6 +9,7 @@ from ..exceptions import ProfileReadFailedAfterEdit, SessionExpired, SigaaParseE
 from ..models import CurriculumWorkload, UserLevel, UserProfile
 from ..utils.parsing import (
     clean_text,
+    course_degree,
     course_shift,
     lookup_key,
     photo_url,
@@ -81,6 +82,9 @@ class Profile:
         course, unit = split_course(raw_course)
         if unit is None:
             raise SigaaParseError(f"Curso `{raw_course}` não traz a unidade.")
+        degree = course_degree(raw_course)
+        if degree is None:
+            raise SigaaParseError(f"Curso `{raw_course}` não traz o grau.")
 
         image = card.select_one(".foto img[src]")
         source = str(image["src"]).strip() if image is not None else ""
@@ -93,6 +97,7 @@ class Profile:
             bio=_bio(card),
             unit=unit,
             course=course,
+            degree=degree,
             shift=course_shift(raw_course),
             entry_semester=_entry_semester(fields),
             integralization=_integralization(card),

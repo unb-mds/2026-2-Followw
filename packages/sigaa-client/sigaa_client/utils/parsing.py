@@ -47,6 +47,13 @@ def split_course(value: str) -> tuple[str, str | None]:
     return course.strip(), rest.split("-")[0].strip() or None
 
 
+def course_degree(value: str) -> str | None:
+    """`ENGENHARIA DE SOFTWARE/FCTE - Bacharelado - N` -> `Bacharelado`; sem ele, `None`."""
+    _, _, rest = value.partition("/")
+    parts = [part.strip() for part in rest.split(" - ")]
+    return parts[1] or None if len(parts) >= 2 else None
+
+
 def course_shift(value: str) -> CourseShift | None:
     """`ENGENHARIA DE SOFTWARE/FCTE - Bacharelado - N` -> noturno; sem o que vem após a unidade, `None`."""
     _, _, rest = value.partition("/")

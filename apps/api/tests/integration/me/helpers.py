@@ -68,6 +68,7 @@ PERFIL_LIDO = UserProfile(
     bio="Bio.",
     unit="FCTE",
     course="ENGENHARIA DE SOFTWARE",
+    degree="Bacharelado",
     shift=None,
     entry_semester="2025.1",
     integralization=35,

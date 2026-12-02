@@ -8,14 +8,21 @@ from api.db.models import Course
 from api.db.units import unit_ids
 
 DEFAULT_SHIFT = "DIURNO"
+# Sem o dado do perfil (turmas só trazem nome e unidade), o curso criado assume estes.
+DEFAULT_DEGREE = "Bacharelado"
+DEFAULT_MODALITY = "Presencial"
 
 
 async def course_ids(
     session: AsyncSession,
     pairs: Collection[tuple[str | None, str | None]],
     shift: str | None = None,
+    degree: str | None = None,
 ) -> dict[tuple[str, str], int]:
-    """Os ids dos cursos por (nome, código da unidade), criando os que faltam; o `shift` desempata."""
+    """Os ids dos cursos por (nome, código da unidade); o `shift` desempata.
+
+    Os que faltam são criados com `shift` e `degree` do perfil, ou os padrões.
+    """
     wanted = {(name, unit) for name, unit in pairs if name and unit}
     units = await unit_ids(session, {unit for _, unit in wanted})
     keys = {(name, units[unit]): (name, unit) for name, unit in wanted if unit in units}
@@ -36,7 +43,13 @@ async def course_ids(
     for key in keys:
         if not found[key]:
             name, unit_id = key
-            course = Course(name=name, unit_id=unit_id)
+            course = Course(
+                name=name,
+                unit_id=unit_id,
+                shift=shift or DEFAULT_SHIFT,
+                degree=degree or DEFAULT_DEGREE,
+                modality=DEFAULT_MODALITY,
+            )
             session.add(course)
             found[key].append(course)
     await session.flush()

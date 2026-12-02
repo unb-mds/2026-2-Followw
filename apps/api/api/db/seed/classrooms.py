@@ -11,7 +11,7 @@ from api.db.professors import (
     save_classroom_professors,
     save_professors,
 )
-from api.db.seed import DATA_DIR, read_csv, upsert
+from api.db.seed import DATA_DIR, read_csv, required, upsert
 from api.logger import event
 
 CLASSROOMS_CSV = DATA_DIR / "classrooms.csv"
@@ -49,9 +49,9 @@ def read_classrooms(
 
     def parse(row: dict[str, str]) -> Classroom:
         classroom = Classroom(
-            subject_code=row["subject_code"].strip().upper(),
-            number=row["number"].strip(),
-            semester=row["semester"].strip(),
+            subject_code=required(row, "subject_code", path).upper(),
+            number=required(row, "number", path),
+            semester=required(row, "semester", path),
             schedule=row["schedule"].strip() or None,
             room=row["room"].strip() or None,
             vacancies=int(row["vacancies"]) if row["vacancies"] else None,
