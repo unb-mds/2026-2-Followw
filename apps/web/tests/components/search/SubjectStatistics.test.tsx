@@ -9,7 +9,7 @@ import {
     createRootRoute,
     createRouter
 } from '@tanstack/react-router';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 
 import { SubjectStatistics } from '#/components/search/SubjectStatistics';
 import { meQueryOptions, type UserProfile } from '#/queries/me';
@@ -111,12 +111,9 @@ test('consulta usa o codigo e a turma de referencia', () => {
 });
 
 test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada periodo', async () => {
-    // o recharts mede o container por clientWidth/clientHeight, que o happy-dom deixa em 0
-    const size = { clientWidth: 320, clientHeight: 208 };
-    const original = Object.getOwnPropertyDescriptors(HTMLElement.prototype);
-    for (const [key, value] of Object.entries(size)) {
-        Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => value });
-    }
+    const bounds = spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+        new window.DOMRect(0, 0, 320, 208)
+    );
     try {
         const page = render(data);
         const buttons = page.getAllByRole('button');
@@ -136,7 +133,7 @@ test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada pe
         expect(page.queryByText('0%')).toBeNull();
         expect(page.queryByText(/Média simples de/)).toBeNull();
         expect(page.queryByText(/A cobertura pode ser parcial/)).toBeNull();
-        expect(page.container.querySelector('svg')).not.toBeNull();
+        await dom.testing.waitFor(() => expect(page.container.querySelector('svg')).not.toBeNull());
 
         dom.testing.fireEvent.click(page.getByRole('button', { name: '2026.1' }));
         await dom.testing.waitFor(() => expect(page.getByText('90%')).toBeTruthy());
@@ -155,9 +152,7 @@ test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada pe
             'true'
         );
     } finally {
-        for (const key of Object.keys(size)) {
-            Object.defineProperty(HTMLElement.prototype, key, original[key]);
-        }
+        bounds.mockRestore();
     }
 });
 

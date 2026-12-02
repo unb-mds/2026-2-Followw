@@ -4,7 +4,9 @@ import argparse
 import asyncio
 import csv
 import re
+import shutil
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+from contextlib import ExitStack
 from pathlib import Path
 
 import httpx
@@ -149,20 +151,32 @@ async def collect_by_unit[T](
 
 
 def write_csv(*tables: Table) -> None:
-    """Escreve cada CSV num temporário e só troca todos no fim: coleta interrompida não estraga nenhum."""
-    staged: list[tuple[Path, Path]] = []
-    try:
+    """Prepara o lote inteiro e desfaz as trocas anteriores se uma publicação falhar."""
+    with ExitStack() as staging, ExitStack() as rollback:
+        staged = []
         for path, columns, rows in tables:
             path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = path.with_suffix(".tmp")
+            # Reservar cada destino impede que duas coletas intercalem suas trocas.
+            directory = path.with_name(f".{path.name}.coleta")
+            directory.mkdir()
+            staging.callback(shutil.rmtree, directory)
+            temporary = directory / "novo"
             staged.append((temporary, path))
             with temporary.open("w", encoding="utf-8", newline="") as file:
                 writer = csv.DictWriter(file, columns, lineterminator="\n")
                 writer.writeheader()
                 for row in rows:
                     writer.writerow({column: row[column] for column in columns})
-        for temporary, path in staged:
+        for index, (temporary, path) in enumerate(staged):
+            if index == len(staged) - 1:
+                temporary.replace(path)
+                break
+            backup = temporary.with_name("anterior")
+            if path.exists():
+                shutil.copy2(path, backup)
             temporary.replace(path)
-    finally:
-        for temporary, _ in staged:
-            temporary.unlink(missing_ok=True)
+            if backup.exists():
+                rollback.callback(backup.replace, path)
+            else:
+                rollback.callback(path.unlink)
+        rollback.pop_all()

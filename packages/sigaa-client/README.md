@@ -3,6 +3,26 @@
 Biblioteca Python que consulta os portais públicos e autenticados do SIGAA UnB e retorna modelos
 Pydantic.
 
+## Gerar o CSV de turmas
+
+Com o uv instalado, execute na raiz do monorepo:
+
+```sh
+uv sync --all-packages
+uv run python packages/sigaa-client/scripts/collect_classrooms.py
+```
+
+O comando sobrescreve `packages/sigaa-client/data/classrooms.csv` com as turmas do semestre
+selecionado no formulário do SIGAA. Para escolher outro, acrescente `--semester 2026.2`,
+por exemplo. Antes de importar as turmas, atualize o catálogo para incluir os componentes novos:
+
+```sh
+uv run python packages/sigaa-client/scripts/collect_subjects.py
+uv run db-init
+```
+
+Veja as demais opções e coletas no [guia de coletas em lote](../../docs/coletas-sigaa.md).
+
 ## Exemplo de uso
 
 ```python
@@ -91,32 +111,6 @@ a carga obrigatória; os campos `*_min_workload` e `*_max_workload` indicam limi
 período. `min_semesters`, `avg_semesters` e `max_semesters` são prazos de conclusão em semestres.
 Dados ausentes são `None`; os campos completos estão no [modelo Curriculum](sigaa_client/models.py).
 
-```sh
-uv run python packages/sigaa-client/scripts/collect_curricula.py --year 2026
-uv run python packages/sigaa-client/scripts/collect_curricula.py --latest-only
-```
-
-A coleta lê `data/courses.csv` e gera `data/curricula.csv` e `data/curriculum_components.csv`. O
-primeiro contém metadados; o segundo tem uma linha por período da matriz, com códigos separados por
-espaço em `subject_codes`. `kind` distingue obrigatórias (`required`, período positivo), optativas
-(`optional`, período `0`) e complementares (`complementary`, período vazio). Os CSVs se relacionam
-pelo curso e ID da matriz no SIGAA; períodos sem matérias têm `subject_codes` vazio.
-
-A seleção inclui matrizes ativas criadas no ano de referência e nos três anteriores, mais a última
-anterior por turno. Sem revisões recentes, mantém a mais recente; empates são preservados. Quando só
-há matrizes futuras ativas, mantém as mais recentes, sem antecipar sua vigência. Cursos sem matrizes
-ativas não entram na coleta. O ano de criação seleciona o conjunto coletado; consultas por ingresso
-devem respeitar o semestre de vigência em `valid_from`.
-
-`--latest-only` mantém apenas o ano mais recente por turno; `--course ID` faz coleta parcial e exige
-`--output-dir` diferente de `data/`, para não substituir o dataset completo. Os CSVs só são
-substituídos após concluir a coleta de todos os cursos selecionados.
-
-O `uv run db-init` da API valida e importa os CSVs após o seed de cursos, atualizando matrizes e
-substituindo seus componentes na mesma transação. Matrizes ausentes da coleta ficam inativas,
-preservando componentes e vínculos de usuários. Os códigos podem incluir matérias históricas que não
-estão em `subjects`.
-
 `client.subjects.search(unit=None, level=TeachingLevel.GRADUACAO, type=None, code=None, name=None)`
 consulta o catálogo público com filtros combináveis. `unit` aceita `Unit`, ID ou trecho não ambíguo
 do nome; `code` e `name` aceitam trechos. `level` usa `SubjectLevel` (F, G, L, R ou S); `type` usa
@@ -150,19 +144,6 @@ original do histórico acadêmico, e `client.documents.get_completed_subjects(re
 dele os códigos com situação CUMP e levanta `SigaaParseError` se o histórico for de outra matrícula.
 Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
 `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).
-
-`collect_subjects.py` monta `data/subjects.csv` com os componentes citados nos outros CSVs de
-`data/` (turmas, matrizes, docentes e requisitos). Cada código vem do catálogo público ou, se
-inativo, da primeira matriz com detalhes legíveis; os requisitos dos acrescentados são seguidos até
-não aparecer código novo. `unit_id` é a unidade responsável, achada pelo nome em `units.csv`. Por
-padrão, as linhas já gravadas são mantidas e a coleta busca as referências pendentes dos outros CSVs
-e dos requisitos já registrados. `--refresh` coleta tudo de novo, segue os requisitos de todos e
-mantém a linha antiga de quem o SIGAA não devolver. Se o resumo não trouxer uma unidade reconhecida,
-a unidade já registrada é mantida. A falha de um componente não derruba a coleta: ele fica de fora
-(ou com a linha antiga) e é listado no fim. Como a coleta lê os outros CSVs, rode antes
-`collect_classrooms.py`, `collect_curricula.py` e `collect_professors.py`. Da raiz do monorepo:
-`uv run python packages/sigaa-client/scripts/collect_subjects.py`. Depois execute `uv run db-init`
-em `apps/api/` para carregar o catálogo no banco local.
 
 ### Plano de ensino
 

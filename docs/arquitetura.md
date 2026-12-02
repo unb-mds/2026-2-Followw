@@ -173,9 +173,11 @@ suas interações com as bibliotecas do monorepo e dados.
 - **Semeadura de Dados (`api/db/seed/`)**: na inicialização do banco (`db-init`), arquivos CSV
   pré-coletados em `packages/sigaa-client/data/` populam automaticamente unidades acadêmicas
   (`units`), cursos de graduação (`courses`), estruturas curriculares (`curricula`), componentes
-  curriculares (`subjects`) e turmas (`classrooms`).
-- Docentes têm importação própria por `uv run db-seed-professors`; ela não faz parte do seed
-  automático de `db-init`.
+  curriculares (`subjects`) e turmas (`classrooms`). Gere `classrooms.csv` localmente antes de
+  executar o seed.
+- Os perfis docentes são importados à parte com
+  `uv run db-seed-professors packages/sigaa-client/data/professors.csv`, após gerar o CSV local.
+  [Guia de coletas em lote](coletas-sigaa.md).
 - **Congelamento por Calendário Acadêmico (`api/academic_calendar.py`)**: utiliza as datas oficiais
   do período letivo para congelar automaticamente a ressincronização de turmas encerradas (passados
   3 dias do término do semestre, após um último sync consolidado), evitando requisições

@@ -1,15 +1,16 @@
 import argparse
 import asyncio
 import json
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 from sigaa_client import ProfessorDegree, lookup_key
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import load_only
 
 from api.db.models import Professor
-from api.db.search import lookup_sql
 from api.db.seed import read_csv, upsert
 
 _DEGREES = TypeAdapter(list[ProfessorDegree])
@@ -124,25 +125,23 @@ async def seed_professors(
 
 
 async def _adopt_unlisted(session: AsyncSession, professors: list[Professor]) -> None:
-    """Dá o siape ao docente de mesmo nome criado pelas turmas, mantendo os vínculos."""
-    saved = set(await session.scalars(select(Professor.siape)))
-    missing = {
-        lookup_key(item.name): item.siape
-        for item in professors
-        if item.siape not in saved
-    }
-    if not missing:
-        return
-    unlisted = await session.scalars(
-        select(Professor)
-        .where(
-            Professor.siape.is_(None),
-            lookup_sql(Professor.name).in_(missing),
-        )
-        .order_by(Professor.created_at)
+    """Adota por nome apenas quando ele identifica um único docente no CSV e no banco."""
+    catalog_names = Counter(lookup_key(item.name) for item in professors)
+    saved_siapes = set()
+    by_name: defaultdict[str, list[Professor]] = defaultdict(list)
+    existing = await session.scalars(
+        select(Professor).options(load_only(Professor.name, Professor.siape))
     )
-    for professor in unlisted:
-        professor.siape = missing.pop(lookup_key(professor.name), None)
+    for row in existing:
+        by_name[lookup_key(row.name)].append(row)
+        saved_siapes.add(row.siape)
+    for item in professors:
+        name = lookup_key(item.name)
+        if item.siape in saved_siapes or catalog_names[name] != 1:
+            continue
+        matches = by_name[name]
+        if len(matches) == 1 and matches[0].siape is None:
+            matches[0].siape = item.siape
     await session.flush()
 
 

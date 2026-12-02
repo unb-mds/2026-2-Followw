@@ -29,4 +29,4 @@ Períodos obrigatórios vazios retornados pelo SIGAA também são preservados na
 `valid_from` é o semestre de entrada em vigor
 informado pelo SIGAA e deve ser considerado ao selecionar uma matriz por ingresso.
 
-Para atualizar o dataset e carregar o banco, veja os comandos no [README](../README.md).
+Para atualizar o dataset e carregar o banco, siga o [guia de coletas](../../../docs/coletas-sigaa.md).

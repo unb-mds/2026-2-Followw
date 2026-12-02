@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import func, select
 
 from api.db.models import Professor
+from api.db.professors import SeenProfessor, save_professors
 from api.db.seed.professors import read_professors, seed_professors
 
 
@@ -203,3 +204,33 @@ async def test_seed_adota_docente_sem_siape_de_mesmo_nome_e_substituicao_o_prese
         (vista.id, 123, "MARIA", 42),
         (professors[1].id, None, "SÓ NA TURMA", None),
     ]
+
+
+@pytest.mark.parametrize("siapes", [(123, 456), (456, 123)])
+async def test_homonimos_no_csv_preservam_a_identidade_da_turma(
+    async_database, tmp_path, siapes
+):
+    profiles = _files(tmp_path)
+    with profiles.open(encoding="utf-8", newline="") as file:
+        row = next(csv.DictReader(file))
+    _csv(profiles, row.keys(), [dict(row, siape=siape) for siape in siapes])
+
+    async with async_database.begin() as session:
+        vista = Professor(name="María", person_id=42)
+        session.add(vista)
+        await seed_professors(session, profiles)
+        await seed_professors(session, profiles)
+        (reencontrada,) = await save_professors(session, [SeenProfessor(name="Maria")])
+        assert reencontrada.id == vista.id
+        assert vista.siape is None
+        assert set(await session.scalars(select(Professor.siape))) == {None, *siapes}
+
+
+async def test_homonimos_no_banco_nao_recebem_siape_por_nome(async_database, tmp_path):
+    profiles = _files(tmp_path)
+    async with async_database.begin() as session:
+        homonimos = [Professor(name="Maria", person_id=id_) for id_ in (1, 2)]
+        session.add_all(homonimos)
+        await seed_professors(session, profiles)
+        assert all(professor.siape is None for professor in homonimos)
+        assert await session.scalar(select(Professor.id).where(Professor.siape == 123))

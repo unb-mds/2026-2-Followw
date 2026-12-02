@@ -179,6 +179,17 @@ async def test_get_menu_campus_sem_semanas_publicadas_devolve_vazio():
     assert set(site.urls) == {RU_MENU_URL, RU_CAMPUS_URLS[Campus.GAMA]}
 
 
+async def test_timeout_na_dedicada_com_central_vazia_chega_ao_chamador():
+    def responder(request):
+        if str(request.url) == RU_CAMPUS_URLS[Campus.GAMA]:
+            raise httpx.ReadTimeout("Página dedicada indisponível", request=request)
+        return FakeRuSite()(request)
+
+    async with UnbBrowser(transport=httpx.MockTransport(responder)) as browser:
+        with pytest.raises(httpx.ReadTimeout, match="Página dedicada indisponível"):
+            await browser.restaurant.get_menu(Campus.GAMA)
+
+
 async def test_get_menu_campus_fora_da_pagina_e_barulhento():
     async with UnbBrowser(transport=FakeRuSite().transport) as browser:
         with pytest.raises(UnbParseError, match="Cardápio Planaltina"):
