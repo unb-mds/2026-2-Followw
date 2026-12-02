@@ -230,9 +230,9 @@ def main() -> None:
             args.refresh,
         )
     )
-    rows = valid_rows(rows, ("code", "name"), "componentes")
     if not rows:
         raise RuntimeError("Nenhum componente encontrado; nada foi salvo.")
+    rows = valid_rows(rows, ("code", "name"), "componentes")
     write_csv((args.output, COLUMNS, rows))
     print(f"Salvo em {args.output}: {len(rows)} componentes.")
 

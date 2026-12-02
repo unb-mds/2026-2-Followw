@@ -653,16 +653,23 @@ def test_csv_de_cursos_traz_grau_modalidade_e_unidade_pelo_codigo(courses_script
             modality="A Distância",
             unit_code="ICB",
         ),
-        PublicCourse(sigaa_id=1, name="BIOLOGIA", unit_code="ICB"),
+        PublicCourse(
+            sigaa_id=1,
+            name="BIOLOGIA",
+            degree="Bacharelado",
+            shift="NOTURNO",
+            modality="Presencial",
+            unit_code="ICB",
+        ),
     ]
 
     assert courses_script.rows(courses, {"ICB": 455}) == [
         {
             "id": 1,
             "unit_id": 455,
-            "shift": "",
-            "degree": "",
-            "modality": "",
+            "shift": "NOTURNO",
+            "degree": "Bacharelado",
+            "modality": "Presencial",
             "name": "BIOLOGIA",
         },
         {

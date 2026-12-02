@@ -172,6 +172,8 @@ def valid_rows[R: Mapping[str, object]](
     if skipped:
         sample = ", ".join(skipped[:10]) + ("..." if len(skipped) > 10 else "")
         print(f"Ignorados {len(skipped)} {label} sem {'/'.join(required)}: {sample}.")
+    if not kept:
+        raise RuntimeError(f"Nenhum dos {label} está completo; nada foi salvo.")
     return kept
 
 
