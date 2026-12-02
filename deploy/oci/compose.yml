@@ -22,25 +22,13 @@ x-api: &api
     QSTASH_TOKEN: ${QSTASH_TOKEN:?defina QSTASH_TOKEN}
     QSTASH_CURRENT_SIGNING_KEY: ${QSTASH_CURRENT_SIGNING_KEY:?defina QSTASH_CURRENT_SIGNING_KEY}
     QSTASH_NEXT_SIGNING_KEY: ${QSTASH_NEXT_SIGNING_KEY:?defina QSTASH_NEXT_SIGNING_KEY}
-    UPSTASH_REDIS_REST_URL: http://redis-http
-    UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:?defina UPSTASH_REDIS_REST_TOKEN}
-    REDIS_STANDARD_LUA: 'true'
+    REDIS_URL: ${REDIS_URL:-redis://redis:6379}
 
 services:
   redis:
     image: redis:8
     restart: unless-stopped
     logging: *logging
-
-  redis-http:
-    image: hiett/serverless-redis-http@sha256:5b0bb9239fce53abf87b2018a7a0deb9ec7bd900c5360738fe5fbeeb426f9150
-    restart: unless-stopped
-    logging: *logging
-    environment:
-      SRH_MODE: env
-      SRH_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:?defina UPSTASH_REDIS_REST_TOKEN}
-      SRH_CONNECTION_STRING: redis://redis:6379
-    depends_on: [redis]
 
   qstash:
     image: public.ecr.aws/upstash/qstash@sha256:2d447f3cdbe3d898eaffde21202632e0c20f58cce99c9d64716cc38f451baf32
@@ -96,7 +84,7 @@ services:
     depends_on:
       db-init:
         condition: service_completed_successfully
-      redis-http:
+      redis:
         condition: service_started
       qstash:
         condition: service_started

@@ -60,7 +60,6 @@ jobs:
       JWT_SECRET_KEY: segredo-de-sessao-somente-do-teste
       OAUTH_SECRET_KEY: segredo-de-oauth-exclusivo-do-teste
       RATE_LIMIT_SECRET_KEY: segredo-de-limite-somente-do-teste
-      UPSTASH_REDIS_REST_TOKEN: smoke
       RATE_LIMIT_LOGIN_REQUESTS: 3
     steps:
       - uses: actions/checkout@v7
@@ -68,10 +67,12 @@ jobs:
       - name: Validar os arquivos Compose
         run: |
           docker compose config --format json | jq -e '
+            .services.api.environment.REDIS_URL == "redis://redis:6379" and
             any(.services.caddy.ports[]; .published == "443" and .protocol == "udp")
           '
           docker compose -f compose.coolify.yml config --format json | jq -e '
             (.services | keys == ["api", "db-init", "web"]) and
+            .services.api.environment.REDIS_URL == "redis://redis:6379" and
             .networks.backend.external and
             .networks.backend.name == "followw-preview_default" and
             .services.api.labels["traefik.enable"] == "false" and

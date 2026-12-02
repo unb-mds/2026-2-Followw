@@ -2,8 +2,8 @@ import asyncio
 import hmac
 import logging
 import os
-from ipaddress import ip_address, ip_network
 from dataclasses import dataclass
+from ipaddress import ip_address, ip_network
 from math import ceil
 from time import time
 

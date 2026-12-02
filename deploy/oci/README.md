@@ -19,15 +19,17 @@ cp -n .env.example .env
 chmod 600 .env
 ```
 
-Preencha as duas senhas do PostgreSQL e os quatro segredos da aplicação e do Redis REST no `.env`. Gere cada valor com `openssl rand -hex 32`. Em uma VM que já roda o preview, mantenha o volume `followw-preview_postgres-followw` e reutilize a senha de cada conta e as chaves já usadas pelo ambiente. As credenciais predefinidas da fila são do QStash local.
+Preencha as duas senhas do PostgreSQL e os três segredos da aplicação no `.env`. Gere cada valor com `openssl rand -hex 32`. Em uma VM que já roda o preview, mantenha o volume `followw-preview_postgres-followw` e reutilize a senha de cada conta e as chaves já usadas pelo ambiente. As credenciais predefinidas da fila são do QStash local.
 
 ```sh
-docker compose up -d db-prepare redis-http qstash
+docker compose up -d db-prepare redis qstash
 docker compose ps -a
 docker compose logs db-prepare
 ```
 
-Depois que `db-prepare` sair com código zero, configure o recurso **Followw Oracle Preview** em modo Raw com `deploy/oci/compose.coolify.yml` na mesma branch. Configure nele os mesmos valores de `POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD`, `JWT_SECRET_KEY`, `OAUTH_SECRET_KEY`, `RATE_LIMIT_SECRET_KEY`, `UPSTASH_REDIS_REST_TOKEN` e das três variáveis `QSTASH_*`. Ative `FOLLOWW_COOLIFY_ROUTE=true` para publicar o preview. `db-init` cria tabelas e carrega os dados de referência.
+Depois que `db-prepare` sair com código zero, configure o recurso **Followw Oracle Preview** em modo Raw com `deploy/oci/compose.coolify.yml` na mesma branch. Configure nele os mesmos valores de `POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD`, `JWT_SECRET_KEY`, `OAUTH_SECRET_KEY`, `RATE_LIMIT_SECRET_KEY` e das três variáveis `QSTASH_*`. Ative `FOLLOWW_COOLIFY_ROUTE=true` para publicar o preview. `db-init` cria tabelas e carrega os dados de referência.
+
+O rate limit usa o Redis da rede Docker. Para usar um Redis externo com TLS, defina `REDIS_URL` com uma URL `rediss://` no Compose local e no Coolify.
 
 O QStash local entrega jobs diretamente ao contêiner da API. `/api/jobs` retorna 404 na borda pública. Redis, QStash e PostgreSQL ficam sem portas publicadas. A fila local roda em memória e perde pendências em caso de reinício.
 
@@ -42,7 +44,7 @@ O CI da branch envia o commit aprovado ao webhook do Coolify. O Traefik encaminh
 ```sh
 curl -fsSI https://oracle.followw.app/login
 curl -fsS 'https://oracle.followw.app/api/public/subjects?code=MAT0025'
-docker compose logs redis-http qstash
+docker compose logs redis qstash
 ```
 
 Para verificar uma entrega real, entre com uma conta de teste do SIGAA e confira o evento `job.result` nos logs da API do Coolify.
