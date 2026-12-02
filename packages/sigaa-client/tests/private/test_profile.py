@@ -406,11 +406,11 @@ async def test_tela_sem_imagem_nao_e_confundida_com_foto_removida():
     assert all(request.method == "GET" for request in fake.requests)
 
 
-async def test_get_profile_sem_grau_no_curso_e_barulhento():
+async def test_get_profile_sem_grau_no_curso_deixa_o_grau_vazio():
     page = DASHBOARD.replace(
         "ENGENHARIA DE SOFTWARE/FCTE - Bacharelado", "ENGENHARIA DE SOFTWARE/FCTE"
     )
     sigaa = FakeDashboard(page=page)
     async with SigaaClient(session_token="tok", transport=sigaa.transport) as client:
-        with pytest.raises(SigaaParseError, match="não traz o grau"):
-            await client.profile.get_profile()
+        profile = await client.profile.get_profile()
+    assert profile.degree is None

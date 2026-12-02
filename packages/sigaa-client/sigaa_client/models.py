@@ -248,7 +248,7 @@ class UserProfile(BaseModel):
     bio: str | None
     unit: str
     course: str
-    degree: str
+    degree: str | None
     shift: CourseShift | None
     entry_semester: str | None
     integralization: int | None
