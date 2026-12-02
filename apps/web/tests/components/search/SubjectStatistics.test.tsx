@@ -9,7 +9,7 @@ import {
     createRootRoute,
     createRouter
 } from '@tanstack/react-router';
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeAll, expect, spyOn, test } from 'bun:test';
 
 import { SubjectStatistics } from '#/components/search/SubjectStatistics';
 import { meQueryOptions, type UserProfile } from '#/queries/me';
@@ -18,6 +18,10 @@ import { useDom } from '../../helpers/dom';
 import { professorRef } from '../../helpers/professor';
 
 const dom = useDom();
+beforeAll(async () => {
+    await import('#/components/StatisticsChart');
+});
+
 const classroom: SubjectClassroom = {
     number: '01',
     semester: '2026.2',
@@ -114,6 +118,11 @@ test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada pe
     const bounds = spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
         new window.DOMRect(0, 0, 320, 208)
     );
+    const dimensions = Object.getOwnPropertyDescriptors(HTMLElement.prototype);
+    Object.defineProperties(HTMLElement.prototype, {
+        clientWidth: { configurable: true, get: () => 320 },
+        clientHeight: { configurable: true, get: () => 208 }
+    });
     try {
         const page = render(data);
         const buttons = page.getAllByRole('button');
@@ -153,6 +162,11 @@ test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada pe
         );
     } finally {
         bounds.mockRestore();
+        for (const key of ['clientWidth', 'clientHeight'] as const) {
+            const descriptor = dimensions[key];
+            if (descriptor) Object.defineProperty(HTMLElement.prototype, key, descriptor);
+            else Reflect.deleteProperty(HTMLElement.prototype, key);
+        }
     }
 });
 
