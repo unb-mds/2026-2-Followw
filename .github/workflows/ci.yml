@@ -112,6 +112,12 @@ jobs:
           test "$(docker compose exec -T -e PGPASSWORD="$POSTGRES_APP_PASSWORD" db \
             psql -X -h db -U followw_app -d followw -Atc \
             "SELECT has_schema_privilege(current_user, 'public', 'CREATE'), has_table_privilege(current_user, 'public.subjects', 'INSERT')")" = 'f|t'
+      - name: Simular o esquema anterior no banco existente
+        run: |
+          docker compose exec -T db psql -X -U followw -d followw -v ON_ERROR_STOP=1 --single-transaction -f - <<'SQL'
+          ALTER TABLE courses DROP COLUMN degree, DROP COLUMN modality, ALTER COLUMN shift DROP NOT NULL;
+          INSERT INTO courses (id, name, unit_id) VALUES (-1, 'Curso local do smoke', 353);
+          SQL
       - name: Conferir HTTP/2 nos serviços do Coolify
         run: |
           docker network create coolify
@@ -151,6 +157,16 @@ jobs:
           grep -qi '^cache-control:.*no-cache' "$RUNNER_TEMP/sw.headers"
           curl "${curl_args[@]}" --output /dev/null "http://$web_ip:3000/manifest.json"
           curl "${curl_args[@]}" --output /dev/null "http://$web_ip:3000/favicon.svg"
+      - name: Conferir atualização do banco existente
+        run: |
+          test "$(docker compose exec -T db psql -X -U followw -d followw -Atc "
+            SELECT
+              EXISTS (SELECT FROM courses
+                WHERE id = -1 AND name = 'Curso local do smoke'
+                  AND shift = 'DIURNO' AND degree = 'Bacharelado' AND modality = 'Presencial'),
+              EXISTS (SELECT FROM courses
+                WHERE sigaa_id = 414180 AND degree = 'Arquiteto e Urbanista' AND modality = 'Presencial');
+          ")" = 't|t'
       - name: Confirmar cotas por visitante e entrega pela fila privada
         run: |
           docker compose -p followw-ci-coolify -f compose.coolify.yml exec -T api python - <<'PY'

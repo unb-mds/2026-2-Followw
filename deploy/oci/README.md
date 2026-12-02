@@ -27,7 +27,7 @@ docker compose ps -a
 docker compose logs db-prepare
 ```
 
-Depois que `db-prepare` sair com código zero, configure o recurso **Followw Oracle Preview** em modo Raw com `deploy/oci/compose.coolify.yml` na mesma branch. Configure nele os mesmos valores de `POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD`, `JWT_SECRET_KEY`, `OAUTH_SECRET_KEY`, `RATE_LIMIT_SECRET_KEY` e das três variáveis `QSTASH_*`. Ative `FOLLOWW_COOLIFY_ROUTE=true` para publicar o preview. `db-init` cria tabelas e carrega os dados de referência.
+Depois que `db-prepare` sair com código zero, configure o recurso **Followw Oracle Preview** em modo Raw com `deploy/oci/compose.coolify.yml` na mesma branch. Configure nele os mesmos valores de `POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD`, `JWT_SECRET_KEY`, `OAUTH_SECRET_KEY`, `RATE_LIMIT_SECRET_KEY` e das três variáveis `QSTASH_*`. Ative `FOLLOWW_COOLIFY_ROUTE=true` para publicar o preview. `db-init` cria tabelas e carrega os dados de referência. Em um banco existente, ele preenche os novos campos dos cursos preservando os registros e seus vínculos.
 
 O rate limit usa o Redis da rede Docker. Para usar um Redis externo com TLS, defina `REDIS_URL` com uma URL `rediss://` no Compose local e no Coolify.
 

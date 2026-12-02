@@ -67,7 +67,7 @@ services:
 
   db-init:
     <<: *api
-    command: [db-init]
+    command: [python, /app/init_db.py]
     environment:
       <<: *api-env
       DATABASE_URL: postgresql+asyncpg://followw:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@db/followw

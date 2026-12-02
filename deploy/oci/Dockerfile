@@ -33,5 +33,5 @@ COPY apps/api apps/api
 COPY packages/sigaa-client packages/sigaa-client
 COPY packages/unb-browser packages/unb-browser
 RUN uv sync --frozen --no-dev --group oci
-COPY deploy/oci/api_asgi.py deploy/oci/cloudflare-cidrs.txt ./
+COPY deploy/oci/api_asgi.py deploy/oci/cloudflare-cidrs.txt deploy/oci/init_db.py ./
 CMD ["hypercorn", "--bind", "0.0.0.0:8000", "api_asgi:application"]
