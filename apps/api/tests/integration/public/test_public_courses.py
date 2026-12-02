@@ -46,7 +46,7 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
                     name="ADMINISTRAÇÃO",
                     shift="NOTURNO",
                     unit_id=673,
-                    degree="Bacharelado",
+                    degree="Licenciatura",
                     modality="Presencial",
                 ),
                 Course(
@@ -124,7 +124,7 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
             "name": "CRIADO NO SYNC",
             "shift": "DIURNO",
             "unit": {"id": 999, "code": None, "name": "UNIDADE SEM SIGLA"},
-            "degree": None,
+            "degree": "Bacharelado",
         },
         {
             "id": 50,
@@ -132,7 +132,7 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
             "name": "TURISMO",
             "shift": "INTEGRAL",
             "unit": {"id": 673, "code": "FCTE", "name": "CAMPUS UNB GAMA"},
-            "degree": None,
+            "degree": "Bacharelado",
         },
     ]
 
@@ -448,8 +448,8 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
         "matrix": "SOFTWARE - ATUAL",
         "valid_from": "2024.2",
         "shift": "D",
-        "degree": None,
-        "modality": None,
+        "degree": "Bacharelado",
+        "modality": "Presencial",
         "entry_semester": "2026.1",
         "periods": [
             {
@@ -581,34 +581,12 @@ def test_requisitos_exibidos_preferem_a_matriz_e_depois_os_com_turmas(
     assert _displayed(catalog)["curriculum_prerequisites"] == [["MAT0001", "MAT0002"]]
 
 
-@pytest.mark.parametrize(
-    ("matrix", "degree", "modality"),
-    [
-        ("TURISMO/CET - Bacharelado - Presencial - D", "Bacharelado", "Presencial"),
-        (
-            "CONTROLE E AUTOMAÇÃO/FTD - Engenheiro de Controle e Automação - Presencial - D",
-            "Engenheiro de Controle e Automação",
-            "Presencial",
-        ),
-        (
-            "LETRAS - FRANCÊS - Licenciatura - A Distância - N",
-            "Licenciatura",
-            "A Distância",
-        ),
-        ("SOFTWARE - ATUAL", None, None),
-    ],
-)
-def test_grau_e_modalidade_vem_das_partes_da_matriz(
-    catalog, database, matrix, degree, modality
-):
+def test_grau_e_modalidade_vem_do_curso(catalog, database):
     with database.begin() as session:
-        session.get(Curriculum, _selected_id(session)).matrix = matrix
+        course = session.get(Course, 77)
+        course.degree, course.modality = "Licenciatura", "A Distância"
     result = _get(catalog).json()
-    assert (result["degree"], result["modality"]) == (degree, modality)
-
-
-def _selected_id(session):
-    return session.query(Curriculum).filter_by(sigaa_id=201).one().id
+    assert (result["degree"], result["modality"]) == ("Licenciatura", "A Distância")
 
 
 @pytest.mark.parametrize(

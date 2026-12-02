@@ -149,17 +149,6 @@ test('matriz vazia usa o singular e o plural corretos', () => {
     expect(page.getByText('1 semestre · 1 matéria obrigatória')).toBeDefined();
 });
 
-test('grau e modalidade ausentes na matriz são omitidos', () => {
-    client.setQueryData(curriculumQueryOptions(course.id, '2026.2').queryKey, {
-        ...matrix,
-        degree: null,
-        modality: null
-    });
-    const page = renderSummary();
-    expect(page.getByText('Diurno')).toBeDefined();
-    expect(page.queryByText('Bacharelado')).toBeNull();
-});
-
 test('exibe estado de carregamento e falha das matérias concluídas na integralização', async () => {
     const page = renderSummary({ course, entrySemester: '2026.2', estimate: true });
     expect(page.getByText('Calculando integralização...')).toBeDefined();

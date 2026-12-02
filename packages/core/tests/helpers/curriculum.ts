@@ -28,8 +28,8 @@ export interface RawCurriculum
         Partial<Pick<CourseCurriculum, (typeof WORKLOADS)[number]>> {
     periods: { period: number; subjects: RawSubject[] }[];
     complementary?: RawSubject[];
-    degree?: string | null;
-    modality?: string | null;
+    degree?: string;
+    modality?: string;
 }
 
 /** Resposta da API com requisitos por código, nomeados pelas matérias da matriz e por `names`. */
@@ -62,8 +62,8 @@ export function curriculum(
         offered_equivalences: named(item.offered_equivalences)
     });
     return {
-        degree: null,
-        modality: null,
+        degree: 'Bacharelado',
+        modality: 'Presencial',
         total_workload: null,
         required_workload: null,
         optional_min_workload: null,
