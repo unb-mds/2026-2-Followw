@@ -1,3 +1,4 @@
+import argparse
 import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Annotated
@@ -68,12 +69,19 @@ def create_schema(conn: Connection) -> None:
             index.create(conn, checkfirst=True)
 
 
-async def create_tables() -> None:
+async def create_tables(*, replace_semester: bool = False) -> None:
     async with engine.begin() as conn:
         await conn.run_sync(create_schema)
     async with async_session.begin() as session:
-        await seed_database(session)
+        await seed_database(session, replace_semester=replace_semester)
 
 
 def db_init() -> None:
-    asyncio.run(create_tables())
+    parser = argparse.ArgumentParser(description="Cria as tabelas e semeia os CSVs.")
+    parser.add_argument(
+        "--replace-semester",
+        action="store_true",
+        help="Apaga as turmas dos semestres do CSV ausentes dele, com seus vínculos.",
+    )
+    args = parser.parse_args()
+    asyncio.run(create_tables(replace_semester=args.replace_semester))

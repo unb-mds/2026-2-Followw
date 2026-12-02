@@ -97,10 +97,9 @@ na raiz do repositório, salvo quando indicado.
     ```
 
     A API fica em <http://localhost:8000> e a documentação local, gerada das suas rotas, em
-    <http://localhost:8000/docs> (em produção, redireciona para a
-    [documentação](https://docs.followw.app/)). O `db-init` cria as tabelas e carrega os dados
-    públicos iniciais, incluindo o `classrooms.csv` gerado localmente. Para escolher outro semestre
-    ou atualizar os demais catálogos, consulte o [guia de coletas](docs/coletas-sigaa.md).
+    <http://localhost:8000/docs>. O `db-init` cria as tabelas e carrega os dados públicos iniciais,
+    incluindo o `classrooms.csv` gerado localmente. Para escolher outro semestre ou atualizar os
+    demais catálogos, consulte o [guia de coletas](docs/coletas-sigaa.md).
 
 3. Inicie a API e a aplicação web juntas, da raiz:
 
@@ -122,7 +121,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Para verificar o core e a aplicação web, também na raiz:
+Para verificar o core e a aplicação web:
 
 ```sh
 bun run check
@@ -134,7 +133,7 @@ bun run build
 
 No momento, por conta das regras da matéria, não estamos aceitando PRs de contribuidores externos,
 mas sinta-se à vontade para relatar problemas ou sugestões
-[abrindo uma issue](https://github.com/unb-mds/2026-2-Followw/issues)
+[abrindo uma issue](https://github.com/unb-mds/2026-2-Followw/issues).
 
 ## Criadores
 

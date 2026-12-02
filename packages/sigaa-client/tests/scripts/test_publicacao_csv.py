@@ -5,9 +5,14 @@ import pytest
 
 
 @pytest.fixture
-def write_csv(monkeypatch):
+def collect(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
-    return importlib.import_module("_collect").write_csv
+    return importlib.import_module("_collect")
+
+
+@pytest.fixture
+def write_csv(collect):
+    return collect.write_csv
 
 
 @pytest.mark.parametrize("com_anterior", [True, False])
@@ -55,3 +60,12 @@ def test_coletas_simultaneas_nao_misturam_as_saidas(write_csv, tmp_path):
         (matriz, ["codigo"], linhas()), (componentes, ["codigo"], [{"codigo": 1}])
     )
     assert matriz.read_bytes() == componentes.read_bytes() == b"codigo\n1\n"
+
+
+def test_destino_reservado_falha_antes_da_coleta(collect, tmp_path):
+    destino = tmp_path / "classrooms.csv"
+    collect.ensure_free(destino)
+    (tmp_path / ".classrooms.csv.coleta").mkdir()
+
+    with pytest.raises(SystemExit, match="classrooms.csv"):
+        collect.ensure_free(destino)

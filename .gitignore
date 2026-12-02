@@ -7,3 +7,4 @@ __pycache__/
 node_modules/
 /packages/sigaa-client/data/classrooms.csv
 /packages/sigaa-client/data/professors.csv
+.*.coleta/

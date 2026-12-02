@@ -16,7 +16,7 @@ sigaa_client/
   public/           # resources anônimos
 tests/
 scripts/            # coletas em lote do SIGAA público; `_catalog.py` liga os CSVs, sem rede
-data/               # CSVs de referência (units, courses, subjects, classrooms), lidos pelo seed da api
+data/               # CSVs de referência lidos pelo seed da api; classrooms e professors são gerados localmente (fora do Git)
 ```
 
 ## Padrões

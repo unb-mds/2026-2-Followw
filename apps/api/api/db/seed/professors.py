@@ -1,18 +1,17 @@
-import argparse
-import asyncio
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 from sigaa_client import ProfessorDegree, lookup_key
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
 from api.db.models import Professor
-from api.db.seed import read_csv, upsert
+from api.db.seed import DATA_DIR, read_csv, upsert
 
+PROFESSORS_CSV = DATA_DIR / "professors.csv"
 _DEGREES = TypeAdapter(list[ProfessorDegree])
 
 
@@ -90,10 +89,7 @@ def read_professors(profiles_path: Path) -> list[Professor]:
 
 
 async def seed_professors(
-    session: AsyncSession,
-    profiles_path: Path,
-    *,
-    replace_all: bool = False,
+    session: AsyncSession, profiles_path: Path = PROFESSORS_CSV
 ) -> None:
     professors = read_professors(profiles_path)
     await _adopt_unlisted(session, professors)
@@ -114,14 +110,6 @@ async def seed_professors(
             "disciplines",
         ),
     )
-    if replace_all:
-        await session.execute(
-            # Quem veio só das turmas, sem siape, não é do catálogo.
-            delete(Professor).where(
-                Professor.siape.is_not(None),
-                Professor.siape.not_in([item.siape for item in professors]),
-            )
-        )
 
 
 async def _adopt_unlisted(session: AsyncSession, professors: list[Professor]) -> None:
@@ -143,22 +131,3 @@ async def _adopt_unlisted(session: AsyncSession, professors: list[Professor]) ->
         if len(matches) == 1 and matches[0].siape is None:
             matches[0].siape = item.siape
     await session.flush()
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Carrega o catálogo CSV de docentes.")
-    parser.add_argument("csv", type=Path)
-    parser.add_argument(
-        "--replace-all",
-        action="store_true",
-        help="Remove docentes ausentes do CSV; use somente com uma coleta completa.",
-    )
-    args = parser.parse_args()
-
-    async def load() -> None:
-        from api.db.main import async_session
-
-        async with async_session.begin() as session:
-            await seed_professors(session, args.csv, replace_all=args.replace_all)
-
-    asyncio.run(load())

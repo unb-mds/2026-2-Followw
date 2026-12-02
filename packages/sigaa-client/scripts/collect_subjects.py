@@ -21,7 +21,15 @@ from _catalog import (
     referenced_codes,
     subject_row,
 )
-from _collect import DATA_DIR, NETWORK_ERRORS, run_pool, with_retries, write_csv
+from _collect import (
+    DATA_DIR,
+    NETWORK_ERRORS,
+    WORKERS,
+    ensure_free,
+    run_pool,
+    with_retries,
+    write_csv,
+)
 
 from sigaa_client import (
     PublicSubject,
@@ -52,7 +60,7 @@ def _sample(codes: Sequence[str]) -> str:
 
 
 async def from_catalog(
-    codes: set[str], failed: set[str], workers: int = 2
+    codes: set[str], failed: set[str], workers: int = WORKERS
 ) -> list[SubjectDetails]:
     """Busca por prefixo (e por código, se o SIGAA truncar) e abre o resumo de cada um."""
     prefixes = sorted({code.rstrip("0123456789") for code in codes})
@@ -106,7 +114,7 @@ async def from_matrices(
     codes: set[str],
     sources: Mapping[str, Sequence[Source]],
     failed: set[str],
-    workers: int = 2,
+    workers: int = WORKERS,
 ) -> list[SubjectDetails]:
     """Os inativos pela primeira matriz com detalhes legíveis do componente."""
 
@@ -138,7 +146,7 @@ async def resolve(
     wanted: Iterable[str],
     sources: Mapping[str, Sequence[Source]],
     unit_ids: Mapping[str, int],
-    workers: int = 2,
+    workers: int = WORKERS,
     refresh: bool = False,
 ) -> list[Row]:
     """Ponto fixo: catálogo, depois matrizes, até os requisitos não citarem código novo.
@@ -202,9 +210,10 @@ def main() -> None:
         action="store_true",
         help="coleta de novo os componentes que já estão no CSV.",
     )
-    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--workers", type=int, default=WORKERS)
     args = parser.parse_args()
 
+    ensure_free(args.output)
     # O CSV de componentes é o alvo, não fonte: mesmo com `--output` em outro lugar.
     targets = {OUTPUT.resolve(), args.output.resolve()}
     wanted = read_reference_codes(

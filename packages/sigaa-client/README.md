@@ -3,25 +3,9 @@
 Biblioteca Python que consulta os portais públicos e autenticados do SIGAA UnB e retorna modelos
 Pydantic.
 
-## Gerar o CSV de turmas
+## Coletas em lote
 
-Com o uv instalado, execute na raiz do monorepo:
-
-```sh
-uv sync --all-packages
-uv run python packages/sigaa-client/scripts/collect_classrooms.py
-```
-
-O comando sobrescreve `packages/sigaa-client/data/classrooms.csv` com as turmas do semestre
-selecionado no formulário do SIGAA. Para escolher outro, acrescente `--semester 2026.2`,
-por exemplo. Antes de importar as turmas, atualize o catálogo para incluir os componentes novos:
-
-```sh
-uv run python packages/sigaa-client/scripts/collect_subjects.py
-uv run db-init
-```
-
-Veja as demais opções e coletas no [guia de coletas em lote](../../docs/coletas-sigaa.md).
+Os CSVs de `data/` são gerados por scripts; veja o [guia de coletas](../../docs/coletas-sigaa.md).
 
 ## Exemplo de uso
 

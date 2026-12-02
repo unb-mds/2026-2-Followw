@@ -6,7 +6,15 @@ import csv
 from datetime import date
 from pathlib import Path
 
-from _collect import DATA_DIR, NETWORK_ERRORS, run_pool, with_retries, write_csv
+from _collect import (
+    DATA_DIR,
+    NETWORK_ERRORS,
+    WORKERS,
+    ensure_free,
+    run_pool,
+    with_retries,
+    write_csv,
+)
 
 from sigaa_client import Curriculum, CurriculumSummary, SigaaPublicClient
 
@@ -75,7 +83,7 @@ async def collect_curricula(
     year: int | None = None,
     latest_only: bool = False,
     only: list[int] | None = None,
-    workers: int = 2,
+    workers: int = WORKERS,
 ) -> list[Curriculum]:
     year = year if year is not None else date.today().year
     with courses_path.open(encoding="utf-8", newline="") as file:
@@ -85,6 +93,8 @@ async def collect_curricula(
         if unknown:
             raise ValueError(f"Cursos ausentes no CSV: {sorted(unknown)}")
         courses = {key: value for key, value in courses.items() if key in only}
+
+    done: list[int] = []
 
     async def collect_course(
         client: SigaaPublicClient, course_id: int
@@ -107,8 +117,10 @@ async def collect_curricula(
             raise RuntimeError(
                 f"Falha no curso {course_id}; dataset não foi substituído: {error}"
             ) from error
+        done.append(course_id)
         print(
-            f"{course_id} ({courses[course_id]}): {len(collected)} currículos",
+            f"[{len(done)}/{len(courses)}] {course_id} ({courses[course_id]}): "
+            f"{len(collected)} currículos",
             flush=True,
         )
         return collected
@@ -158,12 +170,16 @@ def main() -> None:
     parser.add_argument("--year", type=int, default=date.today().year)
     parser.add_argument("--latest-only", action="store_true")
     parser.add_argument("--course", type=int, action="append")
-    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--workers", type=int, default=WORKERS)
     args = parser.parse_args()
     if args.course and args.output_dir.resolve() == DATA_DIR.resolve():
         parser.error(
             "--course exige --output-dir para não substituir o dataset completo."
         )
+    ensure_free(
+        args.output_dir / "curricula.csv",
+        args.output_dir / "curriculum_components.csv",
+    )
     curricula = asyncio.run(
         collect_curricula(
             args.courses,

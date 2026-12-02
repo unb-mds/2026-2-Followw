@@ -159,9 +159,7 @@ async def test_formacao_ausente_e_null_no_banco(async_database, tmp_path):
     assert count == 1
 
 
-async def test_carga_parcial_preserva_outros_docentes_e_substituicao_remove(
-    async_database, tmp_path
-):
+async def test_carga_parcial_preserva_outros_docentes(async_database, tmp_path):
     profiles = _files(tmp_path)
     with profiles.open("r", encoding="utf-8", newline="") as file:
         row = next(csv.DictReader(file))
@@ -176,16 +174,8 @@ async def test_carga_parcial_preserva_outros_docentes_e_substituicao_remove(
     async with async_database() as session:
         assert await session.scalar(select(Professor).where(Professor.siape == 456))
 
-    async with async_database.begin() as session:
-        await seed_professors(session, profiles, replace_all=True)
-    async with async_database() as session:
-        assert (
-            await session.scalar(select(Professor).where(Professor.siape == 456))
-            is None
-        )
 
-
-async def test_seed_adota_docente_sem_siape_de_mesmo_nome_e_substituicao_o_preserva(
+async def test_seed_adota_docente_sem_siape_de_mesmo_nome_e_preserva_o_vinculo(
     async_database, tmp_path
 ):
     async with async_database.begin() as session:
@@ -194,7 +184,7 @@ async def test_seed_adota_docente_sem_siape_de_mesmo_nome_e_substituicao_o_prese
     profiles = _files(tmp_path)
 
     async with async_database.begin() as session:
-        await seed_professors(session, profiles, replace_all=True)
+        await seed_professors(session, profiles)
 
     async with async_database() as session:
         professors = (
