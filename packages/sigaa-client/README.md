@@ -116,7 +116,8 @@ mesmo modelo (com a carga do rótulo da matriz como reserva). Os dois servem mes
 semestre.
 
 `client.restaurant.get_restaurant_statement()` retorna saldo, extrato e grupo (1 a 4), com grupo
-ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`.
+ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`; o aviso "Extrato do
+restaurante indisponível" do SIGAA levanta `RestaurantStatementUnavailable`.
 
 `client.classrooms.list_grades()` retorna todas as menções de "Ensino > Consultar Minhas Notas" num
 único relatório. Cada `ClassroomGrade` traz `subject_code`, `semester` e a menção (`Grade`) do

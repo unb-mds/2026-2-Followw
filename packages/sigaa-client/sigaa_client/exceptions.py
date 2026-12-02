@@ -79,3 +79,7 @@ class DocumentUnavailable(SigaaError):
 
 class MissingProfilePhoto(DocumentUnavailable):
     """A carteirinha exige foto no perfil do SIGAA."""
+
+
+class RestaurantStatementUnavailable(SigaaError):
+    """O SIGAA informou que o extrato do RU está indisponível."""

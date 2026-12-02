@@ -5,7 +5,11 @@ from decimal import Decimal
 from bs4 import BeautifulSoup, Tag
 
 from ..config import DASHBOARD_PATH
-from ..exceptions import SessionRenewed, SigaaParseError
+from ..exceptions import (
+    RestaurantStatementUnavailable,
+    SessionRenewed,
+    SigaaParseError,
+)
 from ..models import (
     RestaurantCredentials,
     RestaurantStatement,
@@ -20,6 +24,7 @@ from .session import Session
 # Postback que expande o extrato do RU dentro da própria página do dashboard.
 _STATEMENT_FORM_ID = "formExibirExtrato"
 _STATEMENT_TITLE = "Extrato no Restaurante Universitário"
+_UNAVAILABLE_TEXT = "extrato do restaurante indisponivel"
 
 _VALIDITY_RE = re.compile(r"VALIDADE\s+(\w+)\s+(\d{4})", re.IGNORECASE)
 _GROUP_RE = re.compile(r"\bgrupo\s*([1234])\b", re.IGNORECASE)
@@ -73,6 +78,7 @@ async def _read_statement(
     if statement is not None:
         return statement
 
+    _raise_if_unavailable(soup)
     form = soup.find("form", id=_STATEMENT_FORM_ID)
     anchor = form.find("a") if isinstance(form, Tag) else None
     if not (isinstance(form, Tag) and isinstance(anchor, Tag)):
@@ -80,10 +86,19 @@ async def _read_statement(
 
     action, payload = build_postback(form, link_params(anchor), read_viewstate(soup))
     page = await session.post(action, data=payload, allow_renewal=allow_renewal)
-    statement = _statement(BeautifulSoup(page.text, "lxml"))
+    soup = BeautifulSoup(page.text, "lxml")
+    statement = _statement(soup)
     if statement is None:
+        _raise_if_unavailable(soup)
         raise SigaaParseError("Extrato do RU não encontrado após o postback.")
     return statement
+
+
+def _raise_if_unavailable(soup: BeautifulSoup) -> None:
+    if _UNAVAILABLE_TEXT in lookup_key(clean_text(soup)):
+        raise RestaurantStatementUnavailable(
+            "O SIGAA informou que o extrato do RU está indisponível."
+        )
 
 
 def _statement(page: BeautifulSoup) -> RestaurantStatement | None:
