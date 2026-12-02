@@ -6,41 +6,19 @@ import { useDom } from '../../helpers/dom';
 
 const dom = useDom();
 
-test('mede o card e adapta o contorno ao redimensionar sem medir o próprio desenho', () => {
-    const OriginalObserver = globalThis.ResizeObserver;
-    let observed: Element | undefined;
-    let notify: (() => void) | undefined;
-    globalThis.ResizeObserver = class extends OriginalObserver {
-        constructor(callback: ResizeObserverCallback) {
-            super(callback);
-            notify = () => callback([], this);
-        }
-        override observe(target: Element) {
-            observed = target;
-        }
-    };
-    try {
-        const view = dom.testing.render(
-            <div data-testid="card">
-                <SemesterProgress value={90} />
-            </div>
-        );
-        const card = view.getByTestId('card');
-        let width = 200;
-        Object.defineProperties(card, {
-            clientWidth: { get: () => width },
-            clientHeight: { get: () => 128 }
-        });
-        expect(observed).toBe(card);
-        dom.testing.act(() => notify?.());
-        const outline = () => card.querySelector('path')!.getAttribute('d');
-        expect(outline()).toContain('192 108');
-        width = 320;
-        dom.testing.act(() => notify?.());
-        expect(outline()).toContain('312 108');
-        expect(view.getByRole('progressbar').getAttribute('value')).toBe('90');
-    } finally {
-        dom.testing.cleanup();
-        globalThis.ResizeObserver = OriginalObserver;
-    }
+test('preenche o fundo do card conforme o progresso e anuncia a porcentagem', async () => {
+    const view = dom.testing.render(
+        <SemesterProgress percent={25} remaining={90} countdownLabel="até o fim das aulas" />
+    );
+    const progress = view.getByRole('progressbar', { name: 'Progresso do período de aulas' });
+    const fill = view.container.querySelector<HTMLElement>('[aria-hidden="true"]');
+    expect(progress.getAttribute('max')).toBe('100');
+    expect(progress.getAttribute('value')).toBe('25');
+    expect(fill?.style.transform).toBe('scaleX(0.25)');
+
+    view.rerender(
+        <SemesterProgress percent={100} remaining={0} countdownLabel="Último dia de aulas" />
+    );
+    expect(progress.getAttribute('value')).toBe('100');
+    await dom.testing.waitFor(() => expect(fill?.style.transform).toBe('scaleX(1)'));
 });

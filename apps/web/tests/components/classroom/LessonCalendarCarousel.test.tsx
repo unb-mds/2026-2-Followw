@@ -86,3 +86,32 @@ test('mantém apenas o mês central no mobile e remove as prévias ao redimensio
         browser.restore();
     }
 });
+
+test('desativa as prévias sem perder o mês quando o usuário reduz o movimento', async () => {
+    const browser = desktopBrowser(() => 1440);
+    const desktopMatchMedia = window.matchMedia;
+    let reduced = false;
+    const preference = desktopMatchMedia.call(window, '(prefers-reduced-motion: reduce)');
+    Object.defineProperty(preference, 'matches', { get: () => reduced });
+    window.matchMedia = (query: string) =>
+        query === preference.media ? preference : desktopMatchMedia.call(window, query);
+
+    try {
+        const view = renderCalendar();
+        const previous = view.getByRole('button', { name: 'Ir para o mês anterior' });
+        dom.testing.fireEvent.click(previous);
+        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(3));
+
+        dom.testing.act(() => {
+            reduced = true;
+            preference.dispatchEvent(new Event('change'));
+        });
+        expect(panels(view.container)).toHaveLength(1);
+        expect(view.getByRole('grid').getAttribute('aria-label')).toBe('setembro 2026');
+
+        dom.testing.fireEvent.click(previous);
+        expect(view.getByRole('grid').getAttribute('aria-label')).toBe('agosto 2026');
+    } finally {
+        browser.restore();
+    }
+});

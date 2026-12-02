@@ -42,6 +42,20 @@ test('marca os dias com eventos e mantém todas as próximas datas em outro card
     ).toBe('true');
 });
 
+test('exibe o marcador abaixo do número sem preencher o fundo do dia', () => {
+    const view = renderCalendar();
+    const day = view.getByRole('button', { name: /14 de dezembro de 2026:/ });
+    const marker = day.querySelector('[data-slot="calendar-day-markers"]');
+    expect(marker?.previousSibling?.textContent).toBe('14');
+    expect(marker?.getAttribute('aria-hidden')).toBe('true');
+    expect(day.closest('td')?.classList.contains('bg-primary/5')).toBe(false);
+    expect(
+        view
+            .getByRole('button', { name: '15 de dezembro de 2026' })
+            .querySelector('[data-slot="calendar-day-markers"]')
+    ).toBeNull();
+});
+
 test('selecionar um dia filtra a lista e permite voltar a todas as datas', () => {
     const view = renderCalendar();
     dom.testing.fireEvent.click(view.getByRole('button', { name: /14 de dezembro de 2026:/ }));

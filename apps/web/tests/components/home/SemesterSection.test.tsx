@@ -20,7 +20,7 @@ const classroom: Classroom = {
     professors: []
 };
 
-test('destaca os dias até o fim das aulas e mantém a porcentagem discreta no contorno', () => {
+test('destaca os dias até o fim das aulas e mantém a porcentagem discreta no card', () => {
     const html = renderWithRouter(
         <QueryClientProvider client={new QueryClient()}>
             <TodayDashboard

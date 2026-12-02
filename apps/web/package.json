@@ -8,7 +8,6 @@
     "scripts": {
         "dev": "vite dev",
         "generate-routes": "tsr generate",
-        "generate-readme-cover": "bun scripts/generate-readme-cover.ts",
         "generate-api": "bun run --filter @followw/core generate-api",
         "build": "vite build",
         "preview": "vite preview",

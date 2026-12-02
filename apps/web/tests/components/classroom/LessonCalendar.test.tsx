@@ -24,13 +24,16 @@ const lessons = [
 ];
 
 describe('LessonCalendar', () => {
-    test('exibe marcadores de presença e falta no canto superior direito de cada dia', () => {
+    test('exibe marcadores de presença e falta abaixo do número de cada dia', () => {
         const markup = renderToStaticMarkup(
             <LessonCalendar lessons={lessons} onMark={() => {}} pending={false} />
         );
         const day = (iso: string) =>
             markup.match(new RegExp(`data-day="${iso}"[^>]*>(.*?)</td>`))![1];
 
+        expect(day('2026-10-05')).toContain(
+            '>5</span><span aria-hidden="true" data-slot="calendar-day-markers"'
+        );
         expect(day('2026-10-05')).toContain('bg-primary');
         expect(day('2026-10-05')).toContain('bg-destructive');
         expect(day('2026-10-07')).toContain('bg-muted-foreground/40');
@@ -40,25 +43,14 @@ describe('LessonCalendar', () => {
         expect(markup).toContain('outubro');
     });
 
-    test('aplica um fundo suave verde, vermelho ou neutro nos dias com aula', () => {
+    test('mantém o fundo dos dias sem destaque de frequência', () => {
         const markup = renderToStaticMarkup(
-            <LessonCalendar
-                lessons={[
-                    lesson('2026-10-08', 'presente'),
-                    lesson('2026-10-07', 'nao_registrada'),
-                    lesson('2026-10-05', 'falta')
-                ]}
-                onMark={() => {}}
-                pending={false}
-            />
+            <LessonCalendar lessons={lessons} onMark={() => {}} pending={false} />
         );
-        const cell = (iso: string) =>
-            markup.match(new RegExp(`<td[^>]*data-day="${iso}"[^>]*>.*?</td>`))![0];
-        expect(cell('2026-10-08')).toContain('bg-primary/5');
-        expect(cell('2026-10-05')).toContain('bg-destructive/5');
-        expect(cell('2026-10-07')).toContain('bg-muted');
-        expect(cell('2026-10-06')).not.toContain('bg-primary/5');
-        expect(cell('2026-10-06')).not.toContain('bg-destructive/5');
+        for (const iso of ['2026-10-05', '2026-10-07', '2026-10-09']) {
+            const cell = markup.match(new RegExp(`<td[^>]*data-day="${iso}"[^>]*>.*?</td>`))![0];
+            expect(cell).not.toMatch(/bg-(?:primary|destructive)\/5|\sbg-muted[\s"]/);
+        }
     });
 
     test('mantém as células vazias de agosto na grade sem mostrar dias de outros meses', () => {

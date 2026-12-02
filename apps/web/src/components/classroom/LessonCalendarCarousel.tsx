@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
 
 import { Button } from '#/components/ui/button';
+import { calendarNavButtonClassName } from '#/components/ui/calendar';
 import { useDesktopEligibility } from '#/lib/desktop';
-import { ease, useSlideDirection } from '#/lib/motion';
+import { ease, useReducedMotionPreference, useSlideDirection } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 
 const monthIndex = (date: Date) => date.getFullYear() * 12 + date.getMonth();
@@ -17,9 +18,7 @@ const position = (offset: number) => ({
     x: `${offset * 84}%`,
     scale: offset === 0 ? 1 : 0.84,
     rotateY: offset * 42,
-    rotateZ: 0,
-    opacity: offset === 0 ? 1 : Math.abs(offset) === 1 ? 0.25 : 0,
-    filter: offset === 0 ? 'blur(0px)' : 'blur(2px)'
+    opacity: offset === 0 ? 1 : Math.abs(offset) === 1 ? 0.25 : 0
 });
 
 export function LessonCalendarCarousel({
@@ -34,16 +33,18 @@ export function LessonCalendarCarousel({
     children: (month: Date, fixedWeeks: boolean) => ReactNode;
 }) {
     const desktop = useDesktopEligibility();
-    const reducedMotion = useReducedMotion();
+    const reducedMotion = useReducedMotionPreference();
     const [selected, setSelected] = useState(() => monthIndex(initialMonth));
     const first = monthIndex(startMonth);
     const last = monthIndex(endMonth);
-    const current = Math.min(last, Math.max(first, selected));
+    const clamp = (index: number) => Math.min(last, Math.max(first, index));
+    const current = clamp(selected);
+    const moveMonth = (step: -1 | 1) => setSelected((index) => clamp(clamp(index) + step));
     const direction = useSlideDirection(current);
     const animated = desktop && !reducedMotion;
     const caption = monthLabel.format(monthDate(current));
-    const transition = { duration: animated ? 0.35 : 0, ease };
-    const months = (desktop ? [current - 1, current, current + 1] : [current]).filter(
+    const transition = { duration: 0.35, ease };
+    const months = [current - 1, current, current + 1].filter(
         (index) => index >= first && index <= last
     );
 
@@ -56,10 +57,10 @@ export function LessonCalendarCarousel({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-11"
+                    className={calendarNavButtonClassName}
                     aria-label="Ir para o mês anterior"
                     disabled={current === first}
-                    onClick={() => setSelected(current - 1)}
+                    onClick={() => moveMonth(-1)}
                 >
                     <ChevronLeft />
                 </Button>
@@ -97,16 +98,16 @@ export function LessonCalendarCarousel({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-11"
+                    className={calendarNavButtonClassName}
                     aria-label="Ir para o próximo mês"
                     disabled={current === last}
-                    onClick={() => setSelected(current + 1)}
+                    onClick={() => moveMonth(1)}
                 >
                     <ChevronRight />
                 </Button>
             </nav>
             <div className="relative mx-auto grid w-full max-w-sm lg:w-3/5">
-                {desktop ? (
+                {animated ? (
                     <AnimatePresence initial={false} custom={direction}>
                         {months.map((index) => {
                             const offset = index - current;
@@ -132,14 +133,14 @@ export function LessonCalendarCarousel({
                                     exit="exit"
                                     transition={transition}
                                 >
-                                    {children(monthDate(index), desktop)}
+                                    {children(monthDate(index), true)}
                                 </m.div>
                             );
                         })}
                     </AnimatePresence>
                 ) : (
                     <div data-calendar-position="current">
-                        {children(monthDate(current), false)}
+                        {children(monthDate(current), desktop)}
                     </div>
                 )}
             </div>

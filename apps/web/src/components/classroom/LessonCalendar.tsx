@@ -11,8 +11,9 @@ import { createContext, use, useMemo } from 'react';
 import { ptBR } from 'react-day-picker/locale';
 
 import { LessonCalendarCarousel } from '#/components/classroom/LessonCalendarCarousel';
-import { Calendar } from '#/components/ui/calendar';
+import { Calendar, CalendarDayContent } from '#/components/ui/calendar';
 import { Card } from '#/components/ui/card';
+import { calendarDateKey, parseCalendarDate } from '#/lib/calendar-date';
 import { cn } from '#/lib/shadcn';
 
 type Status = Lesson['status'];
@@ -54,16 +55,14 @@ const HiddenMonthCaption = () => <span hidden />;
 
 const formatDayLabel = (isoDate: string) => dayLabel.format(new Date(`${isoDate}T12:00:00Z`));
 
-const toDate = (iso: string) => {
-    const [year, month, day] = iso.split('-').map(Number);
-    return new Date(year, month - 1, day);
-};
-
-const isoOf = (date: Date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
 function LessonDay({ day, modifiers, children, className, ...props }: DayProps) {
     const { days, onMark, pending } = use(CalendarContext);
+    if (modifiers.hidden)
+        return (
+            <td {...props} className={cn(className, 'bg-transparent p-0')}>
+                <div className="aspect-square w-full" />
+            </td>
+        );
     const lessons = days.get(day.isoDate) ?? [];
     const editable = lessons.filter(isLessonMarkable);
     const nextMark = editable.every((lesson) => lesson.marked && lesson.status === 'presente')
@@ -73,42 +72,16 @@ function LessonDay({ day, modifiers, children, className, ...props }: DayProps) 
           : 'presente';
     const nextLabel = nextMark ? STATUS_NAME[nextMark] : STATUS_NAME.nao_registrada;
     const cancelled = lessons.length > 0 && lessons.every((l) => l.status === 'cancelada');
-    const dayTone = lessons.some((lesson) => lesson.status === 'falta')
-        ? 'bg-destructive/5'
-        : lessons.some((lesson) => lesson.status === 'nao_registrada')
-          ? 'bg-muted'
-          : lessons.some((lesson) => lesson.status === 'presente')
-            ? 'bg-primary/5'
-            : undefined;
-    if (modifiers.hidden)
-        return (
-            <td {...props} className={cn(className, 'bg-transparent p-0')}>
-                <div className="aspect-square w-full" />
-            </td>
-        );
     const cellClass = cn(
         'relative flex aspect-square w-full flex-col items-center justify-center rounded-lg text-sm tabular-nums',
-        dayTone,
-        modifiers.today && ['font-semibold', !dayTone && 'bg-muted'],
         lessons.length === 0 && 'text-muted-foreground',
         cancelled && 'line-through'
     );
-    const content = (
-        <>
-            {children}
-            <span aria-hidden="true" className="absolute top-1 right-1 flex gap-0.5">
-                {lessons.map(
-                    (lesson) =>
-                        MARKER_STYLE[lesson.status] && (
-                            <span
-                                key={lesson.id}
-                                className={cn('size-2 rounded-full', MARKER_STYLE[lesson.status])}
-                            />
-                        )
-                )}
-            </span>
-        </>
-    );
+    const markers = lessons.flatMap(({ id, status }) => {
+        const markerClass = MARKER_STYLE[status];
+        return markerClass ? [{ id, className: markerClass }] : [];
+    });
+    const content = <CalendarDayContent markers={markers}>{children}</CalendarDayContent>;
     return (
         <td {...props} className={cn(className, 'p-0')}>
             {editable.length > 0 ? (
@@ -120,7 +93,7 @@ function LessonDay({ day, modifiers, children, className, ...props }: DayProps) 
                     onClick={() => onMark(editable, nextMark)}
                     className={cn(
                         cellClass,
-                        'cursor-pointer transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50'
+                        'cursor-pointer transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50'
                     )}
                 >
                     {content}
@@ -144,10 +117,10 @@ export function LessonCalendar({
     const days = useMemo(() => lessonsByDay(lessons), [lessons]);
     const state = useMemo(() => ({ days, onMark, pending }), [days, onMark, pending]);
     const dates = [...days.keys()].toSorted();
-    const today = toDate(nowInBrasilia().date);
-    const start = dates[0] ? toDate(dates[0]) : today;
+    const today = parseCalendarDate(nowInBrasilia().date);
+    const start = dates[0] ? parseCalendarDate(dates[0]) : today;
     const last = dates.at(-1);
-    const end = last ? toDate(last) : today;
+    const end = last ? parseCalendarDate(last) : today;
     // abre no mês atual, se houver aulas nele, ou no mais próximo
     const month = today < start ? start : today > end ? end : today;
 
@@ -163,19 +136,11 @@ export function LessonCalendar({
                             hideNavigation
                             fixedWeeks={fixedWeeks}
                             showOutsideDays={false}
-                            className="w-full bg-transparent p-0 [--cell-size:--spacing(9)]"
-                            classNames={{
-                                root: 'w-full',
-                                month_grid: 'w-full border-collapse',
-                                weekdays: 'flex gap-1 border-b border-border pb-3',
-                                week: 'mt-1 flex w-full gap-1',
-                                day: 'min-w-0 flex-1 text-center',
-                                hidden: 'pointer-events-none'
-                            }}
+                            classNames={{ hidden: 'pointer-events-none' }}
                             components={{ Day: LessonDay, MonthCaption: HiddenMonthCaption }}
                             labels={{
                                 labelGridcell: (date) => {
-                                    const iso = isoOf(date);
+                                    const iso = calendarDateKey(date);
                                     const statuses = (days.get(iso) ?? []).map(
                                         (l) => STATUS_NAME[l.status]
                                     );

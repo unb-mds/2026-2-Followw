@@ -4,6 +4,7 @@ import { semesterDates } from '@followw/core/lib/semester-dates.ts';
 import { isEnrolled, semesterClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { latestPostsQueryOptions } from '@followw/core/queries/posts.ts';
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { AcademicCalendarView } from '#/components/academic-calendar/AcademicCalendarView';
 import { StaleDataNotice } from '#/components/ErrorState';
@@ -28,9 +29,14 @@ export function AcademicCalendarContent({
         ...semesterClassroomsQueryOptions(semester.semester),
         enabled: loggedIn
     });
-    const classrooms = loggedIn ? (classroomsQuery.data ?? []) : [];
-    const hasClassrooms = classrooms.some(isEnrolled);
+    const classrooms = loggedIn ? classroomsQuery.data : undefined;
+    const hasClassrooms = classrooms?.some(isEnrolled) ?? false;
     const activities = useQuery({ ...latestPostsQueryOptions, enabled: hasClassrooms });
+    const posts = hasClassrooms ? activities.data?.items : undefined;
+    const dates = useMemo(
+        () => semesterDates(semester.events, classrooms, posts),
+        [classrooms, posts, semester.events]
+    );
     const loading =
         loggedIn && (classroomsQuery.isPending || (hasClassrooms && activities.isPending));
 
@@ -38,15 +44,7 @@ export function AcademicCalendarContent({
         loading || (loggedIn && classroomsQuery.isError) || (hasClassrooms && activities.isError);
 
     return (
-        <AcademicCalendarView
-            today={today}
-            startDate={startDate}
-            dates={semesterDates(
-                semester.events,
-                classrooms,
-                loggedIn ? activities.data?.items : undefined
-            )}
-        >
+        <AcademicCalendarView today={today} startDate={startDate} dates={dates}>
             {hasFeedback && (
                 <>
                     {loading && (

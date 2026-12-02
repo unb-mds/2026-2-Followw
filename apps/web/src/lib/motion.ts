@@ -39,8 +39,19 @@ export function useSlideDirection(order?: string | number) {
     return direction;
 }
 
-export const prefersReducedMotion = () =>
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+export const prefersReducedMotion = () => window.matchMedia(REDUCED_MOTION_QUERY).matches;
+
+function subscribeReducedMotion(listener: () => void) {
+    const query = window.matchMedia(REDUCED_MOTION_QUERY);
+    query.addEventListener('change', listener);
+    return () => query.removeEventListener('change', listener);
+}
+
+export function useReducedMotionPreference() {
+    return useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
+}
 
 const noop = () => () => {};
 

@@ -43,7 +43,7 @@ test('exibe zero no último dia de aulas', () => {
     expect(view.getByText('Último dia de aulas')).toBeTruthy();
 });
 
-test('atualiza o contorno de progresso conforme o semestre avança', () => {
+test('atualiza a porcentagem de progresso conforme o semestre avança', () => {
     const view = renderSection('2026-12-01');
     const progress = () => view.getByRole('progressbar', { name: 'Progresso do período de aulas' });
     expect(progress().getAttribute('value')).toBe('90');
@@ -53,4 +53,60 @@ test('atualiza o contorno de progresso conforme o semestre avança', () => {
         </RouterContextProvider>
     );
     expect(progress().getAttribute('value')).toBe('100');
+});
+
+test('alterna entre os dias restantes e a porcentagem de aulas ministradas', () => {
+    const view = renderSection('2026-12-01');
+    const toggle = view.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    dom.testing.fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(view.getByRole('heading', { name: '90%' })).toBeTruthy();
+    expect(view.getByText('das aulas ministradas')).toBeTruthy();
+    dom.testing.fireEvent.pointerOut(toggle, { pointerType: 'mouse' });
+    expect(toggle.closest('[data-preview-progress]')?.getAttribute('data-preview-progress')).toBe(
+        'true'
+    );
+    expect(view.queryByText('até o fim das aulas')).toBeNull();
+
+    dom.testing.fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(view.getByRole('heading', { name: '13 Dias' })).toBeTruthy();
+    expect(view.getByText('até o fim das aulas')).toBeTruthy();
+});
+
+test('mostra a prévia com o mouse e oculta ao sair do card', () => {
+    const view = renderSection('2026-12-02');
+    const toggle = view.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' });
+    const preview = () =>
+        toggle.closest('[data-preview-progress]')?.getAttribute('data-preview-progress');
+
+    expect(preview()).toBe('false');
+    dom.testing.fireEvent.pointerOver(toggle, { pointerType: 'mouse' });
+    expect(preview()).toBe('true');
+    dom.testing.fireEvent.pointerOut(toggle, { pointerType: 'mouse' });
+    expect(preview()).toBe('false');
+    dom.testing.fireEvent.pointerOver(toggle, { pointerType: 'touch' });
+    expect(preview()).toBe('false');
+});
+
+test('repete a animação da porcentagem sem voltar para a contagem de dias', () => {
+    const view = renderSection('2026-12-02');
+    const toggle = view.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' });
+    const replayName = 'Repetir animação do progresso';
+
+    expect(view.queryByRole('button', { name: replayName })).toBeNull();
+    dom.testing.fireEvent.click(toggle);
+    const replay = view.getByRole('button', { name: replayName });
+    const card = replay.closest('[data-hovering-progress]');
+    expect(card?.getAttribute('data-hovering-progress')).toBe('false');
+    dom.testing.fireEvent.pointerOver(toggle, { pointerType: 'mouse' });
+    expect(card?.getAttribute('data-hovering-progress')).toBe('true');
+
+    dom.testing.fireEvent.click(replay);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(view.getByRole('heading', { name: '90%' })).toBeTruthy();
+    dom.testing.fireEvent.pointerOut(replay, { pointerType: 'mouse' });
+    expect(card?.getAttribute('data-hovering-progress')).toBe('false');
 });
