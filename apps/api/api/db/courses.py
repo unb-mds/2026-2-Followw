@@ -54,12 +54,15 @@ async def course_ids(
             found[key].append(course)
     await session.flush()
 
-    return {pair: _pick(found[key], shift).id for key, pair in keys.items()}
+    return {pair: _pick(found[key], shift, degree).id for key, pair in keys.items()}
 
 
-def _pick(courses: list[Course], shift: str | None) -> Course:
+def _pick(courses: list[Course], shift: str | None, degree: str | None) -> Course:
     for wanted in (shift, DEFAULT_SHIFT):
-        for course in courses:
-            if course.shift == wanted:
+        matching = [course for course in courses if course.shift == wanted]
+        for course in matching:
+            if course.degree == degree:
                 return course
+        if matching:
+            return matching[0]
     return courses[0]
