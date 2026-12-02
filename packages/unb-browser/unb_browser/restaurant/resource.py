@@ -50,13 +50,13 @@ class Restaurant:
         resolved = Campus(campus)
         parsed: dict[str, tuple[DailyMenu, ...]] = {}
         days: dict[date, DailyMenu] = {}
-        central_error: UnbBrowserError | httpx.HTTPError | None = None
+        first_error: UnbBrowserError | httpx.HTTPError | None = None
         try:
             days = await self._read_source(
                 RU_MENU_URL, f"{_HEADING_PREFIX} {resolved}", parsed, ("h3",)
             )
         except (UnbBrowserError, httpx.HTTPError) as error:
-            central_error = error
+            first_error = error
 
         if not days or max(days) < _today():
             try:
@@ -64,11 +64,10 @@ class Restaurant:
                 days |= await self._read_source(
                     RU_CAMPUS_URLS[resolved], _CAMPUS_HEADING, parsed, _HEADING_TAGS
                 )
-            except UnbBrowserError, httpx.HTTPError:
-                if central_error:
-                    raise central_error from None
-        if not days and central_error:
-            raise central_error
+            except (UnbBrowserError, httpx.HTTPError) as error:
+                first_error = first_error or error
+        if not days and first_error:
+            raise first_error
         return tuple(days[day] for day in sorted(days))
 
     async def _read_source(

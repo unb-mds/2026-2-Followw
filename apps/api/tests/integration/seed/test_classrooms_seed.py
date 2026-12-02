@@ -18,7 +18,11 @@ def _csv(tmp_path, *lines):
     return path
 
 
-def test_csv_do_repositorio_aponta_para_componentes_que_existem():
+@pytest.mark.skipif(
+    not CLASSROOMS_CSV.is_file(),
+    reason="classrooms.csv ainda não foi gerado localmente",
+)
+def test_csv_local_de_turmas_aponta_para_componentes_que_existem():
     subjects = {subject.code for subject in read_subjects(SUBJECTS_CSV)}
     classrooms = read_classrooms(CLASSROOMS_CSV)
 
@@ -108,7 +112,9 @@ async def test_turmas_de_componente_desconhecido_sao_contadas_no_log(
             _csv(tmp_path, "XYZ9999,01,2026.2,,,,,", "XYZ9998,01,2026.2,,,,,"),
         )
 
-    assert [e["skipped_count"] for e in events] == [2]
+    assert [(e["skipped_count"], e["skipped_subjects"]) for e in events] == [
+        (2, "XYZ9998, XYZ9999")
+    ]
 
 
 async def test_seed_vincula_docentes_ao_catalogo_e_preserva_turma_sem_nomes(

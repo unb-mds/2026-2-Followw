@@ -28,8 +28,9 @@ filtro e ordem do catálogo.
 
 ## Fontes e inferência
 
-A oferta é o semestre mais recente entre as turmas gravadas, comparado por ano/período. O
-`classrooms.csv` é mantido com as turmas do semestre corrente; lotação não é em tempo real.
+A oferta é o semestre mais recente entre as turmas gravadas, comparado por ano/período.
+O seed lê o `classrooms.csv` gerado localmente para o semestre escolhido. A lotação do CSV
+reflete o momento da coleta. [Como atualizar a oferta](coletas-sigaa.md).
 
 Perfil, lista própria de turmas e menções usam `Sync.resolve` e as tarefas existentes. Cache ausente
 exige sincronização; histórico sincronizado vazio é válido. Só vínculos próprios de aluno com

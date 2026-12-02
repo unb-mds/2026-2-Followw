@@ -5,7 +5,9 @@ from collections.abc import Iterable, Sequence
 
 from _collect import (
     DATA_DIR,
+    WORKERS,
     collect_by_unit,
+    ensure_free,
     load_units,
     parse_args,
     parse_semester,
@@ -29,7 +31,7 @@ PROFESSOR_SEPARATOR = "; "
 
 
 async def collect_classrooms(
-    semester: str | None = None, only: list[str] | None = None, workers: int = 2
+    semester: str | None = None, only: list[str] | None = None, workers: int = WORKERS
 ) -> list[dict[str, object]]:
     year, period = parse_semester(semester)
     units = await load_units(only)
@@ -85,6 +87,7 @@ def classroom_rows(
 
 def main():
     args = parse_args(__doc__, OUTPUT)
+    ensure_free(args.output)
     rows = asyncio.run(collect_classrooms(args.semester, args.unit, args.workers))
     write_csv((args.output, COLUMNS, rows))
     print(f"Salvo em {args.output}: {len(rows)} turmas.")

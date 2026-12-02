@@ -87,17 +87,19 @@ na raiz do repositório, salvo quando indicado.
     python -c "import secrets; print(secrets.token_urlsafe(32))"
     ```
 
-2. Inicie os serviços e prepare o banco:
+2. Inicie os serviços, colete as turmas do semestre selecionado no SIGAA e prepare o banco:
 
     ```sh
     docker compose up -d
+    uv run python packages/sigaa-client/scripts/collect_classrooms.py
+    uv run python packages/sigaa-client/scripts/collect_subjects.py
     uv run db-init
     ```
 
     A API fica em <http://localhost:8000> e a documentação local, gerada das suas rotas, em
-    <http://localhost:8000/docs> (em produção, redireciona para a
-    [documentação](https://docs.followw.app/)). O `db-init` cria as tabelas e carrega os dados
-    públicos iniciais.
+    <http://localhost:8000/docs>. O `db-init` cria as tabelas e carrega os dados públicos iniciais,
+    incluindo o `classrooms.csv` gerado localmente. Para escolher outro semestre ou atualizar os
+    demais catálogos, consulte o [guia de coletas](docs/coletas-sigaa.md).
 
 3. Inicie a API e a aplicação web juntas, da raiz:
 
@@ -119,7 +121,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Para verificar o core e a aplicação web, também na raiz:
+Para verificar o core e a aplicação web:
 
 ```sh
 bun run check
@@ -131,7 +133,7 @@ bun run build
 
 No momento, por conta das regras da matéria, não estamos aceitando PRs de contribuidores externos,
 mas sinta-se à vontade para relatar problemas ou sugestões
-[abrindo uma issue](https://github.com/unb-mds/2026-2-Followw/issues)
+[abrindo uma issue](https://github.com/unb-mds/2026-2-Followw/issues).
 
 ## Criadores
 

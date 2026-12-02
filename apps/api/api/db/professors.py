@@ -22,19 +22,24 @@ class SeenProfessor:
 
 
 class _Index:
-    """Docentes por `idPessoa`, email e nome; no empate fica o primeiro."""
+    """Por nome, só liga uma turma ao catálogo se o nome identificar um único SIAPE."""
 
     def __init__(self) -> None:
         self._person_ids: dict[int, Professor] = {}
         self._emails: dict[str, Professor] = {}
-        self._names: dict[str, Professor] = {}
+        self._catalog: dict[str, Professor | None] = {}
+        self._unlisted: dict[str, Professor] = {}
 
     def add(self, professor: Professor) -> None:
         if professor.person_id is not None:
             self._person_ids.setdefault(professor.person_id, professor)
         if professor.email:
             self._emails.setdefault(professor.email.lower(), professor)
-        self._names.setdefault(lookup_key(professor.name), professor)
+        name = lookup_key(professor.name)
+        if professor.siape is None:
+            self._unlisted.setdefault(name, professor)
+        elif self._catalog.setdefault(name, professor) is not professor:
+            self._catalog[name] = None
 
     def find(self, seen: SeenProfessor) -> Professor | None:
         if seen.person_id is not None and seen.person_id in self._person_ids:
@@ -42,7 +47,8 @@ class _Index:
         email = institutional_email(seen.email)
         if email and email.lower() in self._emails:
             return self._emails[email.lower()]
-        return self._names.get(lookup_key(seen.name))
+        name = lookup_key(seen.name)
+        return self._catalog.get(name) or self._unlisted.get(name)
 
 
 async def save_professors(

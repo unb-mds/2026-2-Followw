@@ -4,7 +4,9 @@ import argparse
 import asyncio
 import csv
 import re
+import shutil
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+from contextlib import ExitStack
 from pathlib import Path
 
 import httpx
@@ -17,6 +19,7 @@ RETRY_DELAY = 2
 UNIT_DELAY = 0.5
 TIMEOUT = 45
 PROGRESS_EVERY = 50
+WORKERS = 4
 NETWORK_ERRORS = (SigaaError, httpx.HTTPError)
 
 _SEMESTER_RE = re.compile(r"[0-9]{4}\.[0-9]")
@@ -41,7 +44,7 @@ def parse_args(description: str | None, output: Path) -> argparse.Namespace:
     parser.add_argument(
         "--unit", action="append", help="id ou nome exato de uma unidade (repetível)."
     )
-    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--workers", type=int, default=WORKERS)
     args = parser.parse_args()
     try:
         parse_semester(args.semester)
@@ -68,7 +71,7 @@ async def with_retries[T](step: Callable[[], Awaitable[T]], label: object) -> T:
 async def run_pool[I, T](
     items: Iterable[I],
     work: Callable[[SigaaPublicClient, I], Awaitable[T]],
-    workers: int = 2,
+    workers: int = WORKERS,
     label: str | None = None,
 ) -> list[T]:
     """`work` em cada item, com `workers` sessões próprias; os resultados vêm na ordem dos itens."""
@@ -122,7 +125,7 @@ async def collect_by_unit[T](
     units: Sequence[Unit],
     collect: Callable[[SigaaPublicClient, Unit], Awaitable[T]],
     describe: Callable[[T], str],
-    workers: int = 2,
+    workers: int = WORKERS,
 ) -> dict[int, T]:
     """Roda `collect` em cada unidade; falha no fim se alguma unidade falhar.
 
@@ -130,15 +133,22 @@ async def collect_by_unit[T](
     deve poder ser chamada outra vez sobre a mesma unidade.
     """
     failed: list[int] = []
+    done = 0
 
     async def work(client: SigaaPublicClient, unit: Unit) -> T | None:
+        nonlocal done
         try:
             found = await with_retries(lambda: collect(client, unit), unit.id)
         except NETWORK_ERRORS as error:
+            done += 1
             failed.append(unit.id)
-            print(f"Falha {unit.id}: {error}", flush=True)
+            print(f"[{done}/{len(units)}] Falha {unit.id}: {error}", flush=True)
             return None
-        print(f"{unit.id} ({unit.name}): {describe(found)}", flush=True)
+        done += 1
+        print(
+            f"[{done}/{len(units)}] {unit.id} ({unit.name}): {describe(found)}",
+            flush=True,
+        )
         await asyncio.sleep(UNIT_DELAY)
         return found
 
@@ -148,21 +158,47 @@ async def collect_by_unit[T](
     return {unit.id: item for unit, item in zip(units, found, strict=True)}
 
 
+def _staging_dir(path: Path) -> Path:
+    return path.with_name(f".{path.name}.coleta")
+
+
+def ensure_free(*paths: Path) -> None:
+    """Falha antes da coleta se um destino já está reservado: evita perder a coleta no fim."""
+    for path in paths:
+        if (directory := _staging_dir(path)).exists():
+            raise SystemExit(
+                f"{directory} existe: outra coleta grava {path.name} ou uma anterior "
+                "foi interrompida (veja docs/coletas-sigaa.md)."
+            )
+
+
 def write_csv(*tables: Table) -> None:
-    """Escreve cada CSV num temporário e só troca todos no fim: coleta interrompida não estraga nenhum."""
-    staged: list[tuple[Path, Path]] = []
-    try:
+    """Prepara o lote inteiro e desfaz as trocas anteriores se uma publicação falhar."""
+    with ExitStack() as staging, ExitStack() as rollback:
+        staged = []
         for path, columns, rows in tables:
             path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = path.with_suffix(".tmp")
+            # Reservar cada destino impede que duas coletas intercalem suas trocas.
+            directory = _staging_dir(path)
+            directory.mkdir()
+            staging.callback(shutil.rmtree, directory)
+            temporary = directory / "novo"
             staged.append((temporary, path))
             with temporary.open("w", encoding="utf-8", newline="") as file:
                 writer = csv.DictWriter(file, columns, lineterminator="\n")
                 writer.writeheader()
                 for row in rows:
                     writer.writerow({column: row[column] for column in columns})
-        for temporary, path in staged:
+        for index, (temporary, path) in enumerate(staged):
+            if index == len(staged) - 1:
+                temporary.replace(path)
+                break
+            backup = temporary.with_name("anterior")
+            if path.exists():
+                shutil.copy2(path, backup)
             temporary.replace(path)
-    finally:
-        for temporary, _ in staged:
-            temporary.unlink(missing_ok=True)
+            if backup.exists():
+                rollback.callback(backup.replace, path)
+            else:
+                rollback.callback(path.unlink)
+        rollback.pop_all()

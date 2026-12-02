@@ -12,8 +12,8 @@ decisões técnicas e organização do código.
 
 O Followw UnB é um cliente alternativo e open-source para o ecossistema de sistemas acadêmicos da
 Universidade de Brasília (UnB), agregando em uma experiência unificada e performática dados do
-**SIGAA**, **Restaurante Universitário (RU)** e calendário acadêmico. Editais ainda não têm
-resource na biblioteca nem tela ou endpoint no Followw.
+**SIGAA**, **Restaurante Universitário (RU)** e calendário acadêmico. Editais ainda não têm resource
+na biblioteca nem tela ou endpoint no Followw.
 
 O sistema não possui contas proprietárias: a autenticação é delegada ao **Centro de Autenticação da
 UnB**. A sessão web usa cookies cifrados. Requisições OAuth validam a autorização no banco e seguem
@@ -23,21 +23,21 @@ o mesmo cache da web.
 
 ## Stack Tecnológica
 
-| Camada / Função        | Tecnologia                                                                   | Justificativa                                                                                                                                                             |
-| :--------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Frontend Web**       | TanStack Start (React 19 / Vite / Nitro)                                     | SSR/SPA unificado, tipagem estrita de rotas com TanStack Router e cache de estado via TanStack Query.                                                                     |
-| **Estilização**        | Tailwind CSS v4                                                              | Estilização utilitária atômica e performática com tema customizado (`@theme`).                                                                                            |
-| **API Client (Web)**   | `openapi-fetch` + `openapi-react-query`                                      | Consumo _type-safe_ sincronizado diretamente com o schema OpenAPI da API FastAPI (`schema.gen.ts`).                                                                       |
-| **Offline & PWA**      | `vite-plugin-pwa` (Workbox) + `idb-keyval`                                   | Service Worker para precache de assets/HTML SSR e persistência do cache do TanStack Query no IndexedDB por 14 dias.                                                       |
-| **Backend API**        | FastAPI (Python >= 3.14)                                                     | Assíncrono nativo, alta performance, geração automática de documentação OpenAPI (Mintlify) e injeção de dependências robusta.                                             |
-| **Scraper SIGAA**      | `sigaa-client` (`httpx`, `bs4`, `lxml`, `pypdf`, `zxing-cpp`, `markdownify`) | Abstração que gerencia o ciclo de vida JSF (ViewState, postback), emissão de documentos PDF, leitura de QR Code/código de barras do RU e conversão de HTML para Markdown. |
-| **Sites UnB e calendário** | `unb-browser` (`httpx`, `bs4`, `pdfplumber`)                             | Extração de cardápios do RU via `pdfplumber` e calendário acadêmico distribuído em JSON local. |
-| **Banco de Dados**     | PostgreSQL 18+ (SQLAlchemy assíncrono + `asyncpg`)                           | Armazenamento de cache de turmas, postagens, currículos, disciplinas, cardápios e participantes.                                                                          |
-| **Rate Limit**         | Upstash Redis (SDK REST assíncrono); Redis 8 com proxy REST local              | Cotas distribuídas por IP e matrícula em janela fixa. O cache acadêmico fica no PostgreSQL. |
-| **Fila Assíncrona**    | Upstash QStash                                                               | Execução desacoplada de jobs de sincronização via webhooks HTTP autenticados, com _flow control_ e deduplicação.                                                          |
-| **Segurança/Sessão**   | JWE (`AES-256-GCM`) + Fernet + HKDF; OAuth com escopos e DPoP na renovação     | Cookies e tokens cifrados; autorizações OAuth no banco; credenciais de jobs cifradas na fila. Senhas não são gravadas no banco nem nos logs. |
-| **Observabilidade**    | Logger JSON (`api/logger.py`) + PostHog (Web)                                | Telemetria de produto no cliente e logs estruturados por evento com `request_id` e `duration_ms` sem exposição de dados sensíveis.                                        |
-| **Infra & Qualidade**  | Vercel (`gru1`), GitHub Actions, `uv`, `bun`, Ruff, Oxlint/Oxfmt             | Hospedagem Serverless Multi-Service, resolução instantânea de dependências e pipeline de CI com lint e testes automatizados.                                              |
+| Camada / Função            | Tecnologia                                                                   | Justificativa                                                                                                                                                             |
+| :------------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Frontend Web**           | TanStack Start (React 19 / Vite / Nitro)                                     | SSR/SPA unificado, tipagem estrita de rotas com TanStack Router e cache de estado via TanStack Query.                                                                     |
+| **Estilização**            | Tailwind CSS v4                                                              | Estilização utilitária atômica e performática com tema customizado (`@theme`).                                                                                            |
+| **API Client (Web)**       | `openapi-fetch` + `openapi-react-query`                                      | Consumo _type-safe_ sincronizado diretamente com o schema OpenAPI da API FastAPI (`schema.gen.ts`).                                                                       |
+| **Offline & PWA**          | `vite-plugin-pwa` (Workbox) + `idb-keyval`                                   | Service Worker para precache de assets/HTML SSR e persistência do cache do TanStack Query no IndexedDB por 14 dias.                                                       |
+| **Backend API**            | FastAPI (Python >= 3.14)                                                     | Assíncrono nativo, alta performance, geração automática de documentação OpenAPI (Mintlify) e injeção de dependências robusta.                                             |
+| **Scraper SIGAA**          | `sigaa-client` (`httpx`, `bs4`, `lxml`, `pypdf`, `zxing-cpp`, `markdownify`) | Abstração que gerencia o ciclo de vida JSF (ViewState, postback), emissão de documentos PDF, leitura de QR Code/código de barras do RU e conversão de HTML para Markdown. |
+| **Sites UnB e calendário** | `unb-browser` (`httpx`, `bs4`, `pdfplumber`)                                 | Extração de cardápios do RU via `pdfplumber` e calendário acadêmico distribuído em JSON local.                                                                            |
+| **Banco de Dados**         | PostgreSQL 18+ (SQLAlchemy assíncrono + `asyncpg`)                           | Armazenamento de cache de turmas, postagens, currículos, disciplinas, cardápios e participantes.                                                                          |
+| **Rate Limit**             | Upstash Redis (SDK REST assíncrono); Redis 8 com proxy REST local            | Cotas distribuídas por IP e matrícula em janela fixa. O cache acadêmico fica no PostgreSQL.                                                                               |
+| **Fila Assíncrona**        | Upstash QStash                                                               | Execução desacoplada de jobs de sincronização via webhooks HTTP autenticados, com _flow control_ e deduplicação.                                                          |
+| **Segurança/Sessão**       | JWE (`AES-256-GCM`) + Fernet + HKDF; OAuth com escopos e DPoP na renovação   | Cookies e tokens cifrados; autorizações OAuth no banco; credenciais de jobs cifradas na fila. Senhas não são gravadas no banco nem nos logs.                              |
+| **Observabilidade**        | Logger JSON (`api/logger.py`) + PostHog (Web)                                | Telemetria de produto no cliente e logs estruturados por evento com `request_id` e `duration_ms` sem exposição de dados sensíveis.                                        |
+| **Infra & Qualidade**      | Vercel (`gru1`), GitHub Actions, `uv`, `bun`, Ruff, Oxlint/Oxfmt             | Hospedagem Serverless Multi-Service, resolução instantânea de dependências e pipeline de CI com lint e testes automatizados.                                              |
 
 ---
 
@@ -109,9 +109,9 @@ suas interações com as bibliotecas do monorepo e dados.
 
 ### Acesso delegado por OAuth
 
-- Aplicações usam Bearer nas rotas delegáveis. A API valida o registro da autorização e seus
-  escopos antes de acessar o cache, filtra campos da resposta e exige permissão adicional para
-  histórico de turmas.
+- Aplicações usam Bearer nas rotas delegáveis. A API valida o registro da autorização e seus escopos
+  antes de acessar o cache, filtra campos da resposta e exige permissão adicional para histórico de
+  turmas.
 - `/oauth/clients` gerencia aplicativos; `/oauth/authorize` valida o consentimento da sessão web.
 - `POST /oauth/token` troca códigos de uso único com PKCE S256 ou renova autorizações. Clientes
   públicos exigem DPoP ES256; confidenciais autenticam com segredo.
@@ -147,8 +147,8 @@ suas interações com as bibliotecas do monorepo e dados.
   laterais (`jscookMenu`) e a turma aberta, que é estado da sessão: requisições paralelas na mesma
   sessão podem trocá-la, e o client confere e reabre a turma antes de ler cada tela.
 - **Extração geométrica de PDFs**: O `unb-browser` utiliza `pdfplumber` avaliando posicionamento
-  espacial relativo para lidar com células mescladas e formatos variados entre os campi da UnB.
-  O calendário acadêmico vem de JSON estático distribuído pelo pacote, sem consulta de rede.
+  espacial relativo para lidar com células mescladas e formatos variados entre os campi da UnB. O
+  calendário acadêmico vem de JSON estático distribuído pelo pacote, sem consulta de rede.
 
 ### Orquestração de Background Jobs (QStash)
 
@@ -172,10 +172,9 @@ suas interações com as bibliotecas do monorepo e dados.
 
 - **Semeadura de Dados (`api/db/seed/`)**: na inicialização do banco (`db-init`), arquivos CSV
   pré-coletados em `packages/sigaa-client/data/` populam automaticamente unidades acadêmicas
-  (`units`), cursos de graduação (`courses`), estruturas curriculares (`curricula`), componentes
-  curriculares (`subjects`) e turmas (`classrooms`).
-- Docentes têm importação própria por `uv run db-seed-professors`; ela não faz parte do seed
-  automático de `db-init`.
+  (`units`), cursos (`courses`), estruturas curriculares (`curricula`), matérias (`subjects`) e
+  turmas (`classrooms`) e docentes (`professors`). `classrooms.csv` e `professors.csv` são gerados
+  localmente e o seed pula os que não existirem. [Guia de coletas](coletas-sigaa.md).
 - **Congelamento por Calendário Acadêmico (`api/academic_calendar.py`)**: utiliza as datas oficiais
   do período letivo para congelar automaticamente a ressincronização de turmas encerradas (passados
   3 dias do término do semestre, após um último sync consolidado), evitando requisições

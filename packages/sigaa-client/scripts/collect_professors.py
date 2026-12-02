@@ -5,10 +5,18 @@ import asyncio
 import json
 from pathlib import Path
 
-from _collect import DATA_DIR, collect_by_unit, load_units, write_csv
+from _collect import (
+    DATA_DIR,
+    WORKERS,
+    collect_by_unit,
+    ensure_free,
+    load_units,
+    write_csv,
+)
 
 from sigaa_client import ProfessorProfile, SigaaPublicClient, Unit
 
+OUTPUT = DATA_DIR / "professors.csv"
 PROFESSOR_COLUMNS = (
     "siape",
     "name",
@@ -24,7 +32,7 @@ PROFESSOR_COLUMNS = (
 
 
 async def collect_professors(
-    only: list[str] | None = None, workers: int = 2
+    only: list[str] | None = None, workers: int = WORKERS
 ) -> list[ProfessorProfile]:
     units = await load_units(only, lambda client: client.professors.list_units())
     progress: dict[int, dict[int, ProfessorProfile]] = {}
@@ -88,18 +96,17 @@ def rows(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unit", action="append", help="ID ou nome exato; repetível")
-    parser.add_argument("--workers", type=int, default=2)
-    parser.add_argument("--output-dir", type=Path, default=DATA_DIR)
+    parser.add_argument("--workers", type=int, default=WORKERS)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers precisa ser positivo")
-    if args.unit and args.output_dir.resolve() == DATA_DIR.resolve():
-        parser.error(
-            "--unit requer --output-dir para não substituir o catálogo completo"
-        )
+    if args.unit and args.output.resolve() == OUTPUT.resolve():
+        parser.error("--unit requer --output para não substituir o catálogo completo")
+    ensure_free(args.output)
     profiles = rows(asyncio.run(collect_professors(args.unit, args.workers)))
-    write_csv((args.output_dir / "professors.csv", PROFESSOR_COLUMNS, profiles))
-    print(f"Salvos {len(profiles)} docentes em professors.csv.")
+    write_csv((args.output, PROFESSOR_COLUMNS, profiles))
+    print(f"Salvo em {args.output}: {len(profiles)} docentes.")
 
 
 if __name__ == "__main__":
