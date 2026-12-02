@@ -9,6 +9,7 @@ from ..exceptions import ProfileReadFailedAfterEdit, SessionExpired, SigaaParseE
 from ..models import CurriculumWorkload, UserLevel, UserProfile
 from ..utils.parsing import (
     clean_text,
+    course_degree,
     course_shift,
     lookup_key,
     photo_url,
@@ -93,6 +94,7 @@ class Profile:
             bio=_bio(card),
             unit=unit,
             course=course,
+            degree=course_degree(raw_course),
             shift=course_shift(raw_course),
             entry_semester=_entry_semester(fields),
             integralization=_integralization(card),

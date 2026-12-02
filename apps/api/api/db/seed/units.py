@@ -3,7 +3,7 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.models import Unit
-from api.db.seed import DATA_DIR, read_csv, upsert
+from api.db.seed import DATA_DIR, read_csv, required, upsert
 
 UNITS_CSV = DATA_DIR / "units.csv"
 
@@ -15,7 +15,7 @@ def read_units(path: Path = UNITS_CSV) -> list[Unit]:
         lambda row: Unit(
             id=int(row["id"]),
             code=row["code"].strip().upper() or None,
-            name=row["name"].strip(),
+            name=required(row, "name", path),
         ),
         unique=(("id",), ("code",)),
     )

@@ -118,7 +118,17 @@ async def test_seed_resolve_id_local_atualiza_e_remove_componentes_obsoletos(
     async_database, tmp_path
 ):
     async with async_database.begin() as session:
-        session.add(Course(id=987, sigaa_id=414112, name="ADMINISTRAÇÃO", unit_id=673))
+        session.add(
+            Course(
+                id=987,
+                sigaa_id=414112,
+                name="ADMINISTRAÇÃO",
+                unit_id=673,
+                shift="DIURNO",
+                degree="Bacharelado",
+                modality="Presencial",
+            )
+        )
         await session.flush()
         await seed_curricula(session, *_csvs(tmp_path))
     async with async_database() as session:
@@ -165,8 +175,22 @@ async def test_seed_inativa_matrizes_que_sairam_do_csv(
     async with async_database.begin() as session:
         session.add_all(
             [
-                Course(sigaa_id=414112, name="D", unit_id=673),
-                Course(sigaa_id=414113, name="N", unit_id=673),
+                Course(
+                    sigaa_id=414112,
+                    name="D",
+                    unit_id=673,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality="Presencial",
+                ),
+                Course(
+                    sigaa_id=414113,
+                    name="N",
+                    unit_id=673,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality="Presencial",
+                ),
             ]
         )
         await session.flush()

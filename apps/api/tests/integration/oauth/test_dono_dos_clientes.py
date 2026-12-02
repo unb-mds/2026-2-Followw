@@ -50,6 +50,7 @@ async def test_troca_de_matricula_mantem_os_clientes_do_dono(db, async_database)
         bio=None,
         unit="FCTE",
         course="ENGENHARIA DE SOFTWARE",
+        degree="Bacharelado",
         shift=None,
         entry_semester=None,
         integralization=None,

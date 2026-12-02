@@ -42,7 +42,7 @@ def test_login_seguido_de_me_responde_do_cache(client, sigaa):
         "email": None,
         "bio": "Bio de teste.",
         "unit": {"id": 673, "code": "FCTE", "name": "CAMPUS UNB GAMA"},
-        "course": {"id": ANY, "name": "ENGENHARIA DE SOFTWARE", "shift": None},
+        "course": {"id": ANY, "name": "ENGENHARIA DE SOFTWARE", "shift": "DIURNO"},
         "entry_semester": "2025.1",
         "curriculum_subject_codes": None,
         "integralization": 35,

@@ -88,7 +88,9 @@ class UserRepository:
         user.bio = _normalize_bio(profile.bio)
         pair = (profile.course, profile.unit)
         shift = profile.shift.value if profile.shift else None
-        course_id = (await course_ids(self._session, [pair], shift)).get(pair)
+        course_id = (
+            await course_ids(self._session, [pair], shift, profile.degree)
+        ).get(pair)
         changed_enrollment = changed_registration or course_id != user.course_id
         if changed_enrollment:
             user.curriculum_id = None

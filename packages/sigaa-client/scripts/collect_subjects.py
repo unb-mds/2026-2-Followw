@@ -27,6 +27,7 @@ from _collect import (
     WORKERS,
     ensure_free,
     run_pool,
+    valid_rows,
     with_retries,
     write_csv,
 )
@@ -231,6 +232,7 @@ def main() -> None:
     )
     if not rows:
         raise RuntimeError("Nenhum componente encontrado; nada foi salvo.")
+    rows = valid_rows(rows, ("code", "name"), "componentes")
     write_csv((args.output, COLUMNS, rows))
     print(f"Salvo em {args.output}: {len(rows)} componentes.")
 

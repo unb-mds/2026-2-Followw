@@ -11,6 +11,7 @@ from sigaa_client import (
     CurriculumSummary,
     ProfessorProfile,
     PublicClassroom,
+    PublicCourse,
     PublicSubject,
     SigaaError,
     SigaaParseError,
@@ -634,3 +635,79 @@ async def test_falha_de_um_componente_nao_derruba_a_coleta(
 def test_lista_longa_de_codigos_e_resumida(subjects_script):
     codes = [f"X{index:04}" for index in range(subjects_script.SAMPLE + 5)]
     assert subjects_script._sample(codes).endswith("X0019 e mais 5")
+
+
+@pytest.fixture
+def courses_script(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    return importlib.import_module("collect_courses")
+
+
+def test_csv_de_cursos_traz_grau_modalidade_e_unidade_pelo_codigo(courses_script):
+    courses = [
+        PublicCourse(
+            sigaa_id=2,
+            name="BIOLOGIA",
+            degree="Licenciatura",
+            shift="DIURNO",
+            modality="A Distância",
+            unit_code="ICB",
+        ),
+        PublicCourse(
+            sigaa_id=1,
+            name="BIOLOGIA",
+            degree="Bacharelado",
+            shift="NOTURNO",
+            modality="Presencial",
+            unit_code="ICB",
+        ),
+    ]
+
+    assert courses_script.rows(courses, {"ICB": 455}) == [
+        {
+            "id": 1,
+            "unit_id": 455,
+            "shift": "NOTURNO",
+            "degree": "Bacharelado",
+            "modality": "Presencial",
+            "name": "BIOLOGIA",
+        },
+        {
+            "id": 2,
+            "unit_id": 455,
+            "shift": "DIURNO",
+            "degree": "Licenciatura",
+            "modality": "A Distância",
+            "name": "BIOLOGIA",
+        },
+    ]
+
+
+async def test_curso_desativado_fica_fora_da_coleta(courses_script, monkeypatch):
+    class Courses:
+        async def list_courses(self):
+            return [
+                PublicCourse(sigaa_id=414553, name="ARTES VISUAIS", unit_code="VIS"),
+                PublicCourse(sigaa_id=414544, name="ARTES VISUAIS", unit_code="VIS"),
+            ]
+
+    monkeypatch.setattr(courses_script, "SigaaPublicClient", FakeClient)
+    monkeypatch.setattr(FakeClient, "courses", Courses(), raising=False)
+
+    assert [c.sigaa_id for c in await courses_script.collect_courses()] == [414544]
+
+
+def test_curso_de_unidade_desconhecida_derruba_a_coleta(courses_script):
+    course = PublicCourse(
+        sigaa_id=1, name="X", degree=None, shift=None, unit_code="ZZZ"
+    )
+
+    with pytest.raises(RuntimeError, match="ZZZ"):
+        courses_script.rows([course], {"ICB": 455})
+
+
+def test_codigo_de_unidade_repetido_nao_identifica_a_unidade(courses_script, tmp_path):
+    units = tmp_path / "units.csv"
+    units.write_text("id,code,name\n1,ICB,A\n2,ICB,B\n3,ADM,C\n", encoding="utf-8")
+
+    assert courses_script.read_unit_codes(units) == {"ADM": 3}

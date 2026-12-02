@@ -7,7 +7,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 from sigaa_client import Credentials, SigaaClient
-from sigaa_client.exceptions import SigaaParseError
+from sigaa_client.exceptions import RestaurantStatementUnavailable, SigaaParseError
 from sigaa_client.private.documents import _STUDENT_CARD_MENU_ACTION
 from sigaa_client.private.restaurant import (
     _credentials,
@@ -198,6 +198,28 @@ async def test_postback_sem_extrato_nao_vira_saldo_vazio():
     async with SigaaClient(session_token="tok", transport=sigaa.transport) as client:
         with pytest.raises(SigaaParseError, match="após o postback"):
             await client.restaurant.get_restaurant_statement()
+
+
+EXTRATO_INDISPONIVEL = (
+    "<html><body><p>Extrato do restaurante indispon&#237;vel</p></body></html>"
+)
+
+
+async def test_aviso_de_extrato_indisponivel_apos_o_postback():
+    sigaa = FakeDashboard()
+    sigaa.statement = EXTRATO_INDISPONIVEL
+    async with SigaaClient(session_token="tok", transport=sigaa.transport) as client:
+        with pytest.raises(RestaurantStatementUnavailable, match="indisponível"):
+            await client.restaurant.get_restaurant_statement()
+
+
+async def test_aviso_de_extrato_indisponivel_no_portal_nao_faz_postback():
+    sigaa = FakeDashboard(initial=EXTRATO_INDISPONIVEL)
+    async with SigaaClient(session_token="tok", transport=sigaa.transport) as client:
+        with pytest.raises(RestaurantStatementUnavailable):
+            await client.restaurant.get_restaurant_statement()
+
+    assert [r.method for r in sigaa.requests] == ["GET"]
 
 
 def test_extrato_com_titulo_sem_tabela_e_barulhento():

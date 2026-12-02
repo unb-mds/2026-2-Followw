@@ -3,7 +3,7 @@ from collections.abc import Container, Iterable
 from typing import Annotated, Literal, Protocol
 
 from fastapi import Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.academic_calendar import parse_semester
@@ -37,8 +37,7 @@ class PublicCourse(BaseModel):
     name: str
     shift: str | None
     unit: UnitRef
-    # Grau da matriz mais recente (Bacharelado, Licenciatura...); nulo sem matriz.
-    degree: str | None
+    degree: str
 
 
 class CoursePage(BaseModel):
@@ -56,17 +55,6 @@ class CurriculumOption(BaseModel):
     valid_from: str
     matrix: str
     shift: Literal["D", "N"] | None
-
-    # O SIGAA escreve a matriz como "CURSO[/HABILITAÇÃO] - GRAU - MODALIDADE - TURNO".
-    @computed_field
-    @property
-    def degree(self) -> str | None:
-        return _matrix_part(self.matrix, -3)
-
-    @computed_field
-    @property
-    def modality(self) -> str | None:
-        return _matrix_part(self.matrix, -2)
 
 
 class CurriculumSubject(DisplayedRequirements):
@@ -95,6 +83,8 @@ class CourseCurriculum(CurriculumOption):
     complementary_min_workload: int | None
     elective_max_workload: int | None
     course_id: int
+    degree: str
+    modality: str
     entry_semester: str
     periods: list[CurriculumPeriod]
     complementary: list[CurriculumSubject]
@@ -141,9 +131,8 @@ async def _list_courses(
     unit_id = await find_unit_id(session, unit)
     repository = PublicCourseRepository(session)
     courses, total = await repository.list_courses(q, unit_id, page, page_size)
-    matrices = await repository.latest_matrices([course.id for course in courses])
     return CoursePage(
-        items=[_course(course, matrices.get(course.id)) for course in courses],
+        items=[_course(course) for course in courses],
         total=total,
         page=page,
         page_size=page_size,
@@ -155,18 +144,17 @@ async def _get_course(session: AsyncSession, course_id: int) -> PublicCourse:
     course = await repository.get_course(course_id)
     if course is None:
         raise HTTPException(404, "Curso não encontrado.")
-    matrices = await repository.latest_matrices([course_id])
-    return _course(course, matrices.get(course_id))
+    return _course(course)
 
 
-def _course(course: Course, matrix: str | None) -> PublicCourse:
+def _course(course: Course) -> PublicCourse:
     return PublicCourse(
         id=course.id,
         sigaa_id=course.sigaa_id,
         name=course.name,
         shift=course.shift,
         unit=UnitRef.model_validate(course.unit),
-        degree=_matrix_part(matrix, -3) if matrix else None,
+        degree=course.degree,
     )
 
 
@@ -209,6 +197,8 @@ async def _load(
         complementary_min_workload=selected.complementary_min_workload,
         elective_max_workload=selected.elective_max_workload,
         course_id=course_id,
+        degree=course.degree,
+        modality=course.modality,
         entry_semester=entry_semester,
         periods=[
             CurriculumPeriod(period=period, subjects=items)
@@ -262,11 +252,6 @@ def revision(item: Versioned) -> tuple[int, int]:
     # O sufixo do código é a revisão da matriz (ex.: 2680/4).
     match = _REVISION_RE.search(item.code)
     return (int(match[1]) if match else 0, item.sigaa_id)
-
-
-def _matrix_part(matrix: str, index: int) -> str | None:
-    parts = [part.strip() for part in matrix.split(" - ")]
-    return parts[index] or None if len(parts) >= 4 else None
 
 
 def _subject(

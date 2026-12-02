@@ -1125,16 +1125,16 @@ export interface components {
             elective_max_workload: number | null;
             /** Course Id */
             course_id: number;
+            /** Degree */
+            degree: string;
+            /** Modality */
+            modality: string;
             /** Entry Semester */
             entry_semester: string;
             /** Periods */
             periods: components["schemas"]["CurriculumPeriod"][];
             /** Complementary */
             complementary: components["schemas"]["CurriculumSubject"][];
-            /** Degree */
-            readonly degree: string | null;
-            /** Modality */
-            readonly modality: string | null;
         };
         /** CoursePage */
         CoursePage: {
@@ -1847,7 +1847,7 @@ export interface components {
             shift: string | null;
             unit: components["schemas"]["UnitRef"];
             /** Degree */
-            degree: string | null;
+            degree: string;
         };
         /** @enum {string} */
         ReasonCode: "required" | "target_period" | "overdue" | "same_unit" | "chain_length" | "chain_width" | "hours";

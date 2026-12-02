@@ -12,7 +12,8 @@ LOGIN = {"registration": "251000000", "password": "senha123"}
 def _csv(tmp_path, *lines):
     path = tmp_path / "courses.csv"
     path.write_text(
-        "id,unit_id,shift,name\n" + "\n".join(lines) + "\n", encoding="utf-8"
+        "id,unit_id,shift,degree,modality,name\n" + "\n".join(lines) + "\n",
+        encoding="utf-8",
     )
     return path
 
@@ -29,34 +30,100 @@ def test_csv_do_repositorio_aponta_para_unidades_que_existem():
     courses = {course.sigaa_id: course for course in read_courses(COURSES_CSV)}
 
     assert {course.unit_id for course in courses.values()} <= units
+    assert all(course.degree and course.modality for course in courses.values())
+    assert 414553 not in courses
+    assert (courses[414393].modality, courses[414391].modality) == (
+        "A Distância",
+        "Presencial",
+    )
+    assert (courses[414393].degree, courses[414391].degree) == (
+        "Licenciatura",
+        "Bacharelado",
+    )
     assert (courses[414924].name, courses[414924].unit_id) == (
         "ENGENHARIA DE SOFTWARE",
         673,
     )
 
 
-def test_turno_vazio_fica_nulo_e_id_repetido_e_barulhento(tmp_path):
-    (curso,) = read_courses(_csv(tmp_path, "1,673,,SOFTWARE"))
-    assert (curso.sigaa_id, curso.shift) == (1, None)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "1,673,,Bacharelado,Presencial,A",
+        "1,673,DIURNO,,Presencial,A",
+        "1,673,DIURNO,Bacharelado,,A",
+    ],
+)
+def test_curso_sem_turno_grau_ou_modalidade_e_barulhento(tmp_path, line):
+    with pytest.raises(ValueError, match="sem `"):
+        read_courses(_csv(tmp_path, line))
 
+
+def test_id_repetido_e_barulhento(tmp_path):
     with pytest.raises(ValueError, match="repetido"):
-        read_courses(_csv(tmp_path, "1,673,DIURNO,A", "1,673,NOTURNO,B"))
+        read_courses(
+            _csv(
+                tmp_path,
+                "1,673,DIURNO,Bacharelado,Presencial,A",
+                "1,673,NOTURNO,Bacharelado,Presencial,B",
+            )
+        )
 
 
 async def test_seed_atualiza_pelo_id_do_sigaa_e_nao_duplica(async_database, tmp_path):
     async with async_database.begin() as session:
-        await seed_courses(session, _csv(tmp_path, "10,673,DIURNO,SOFTWARE"))
+        await seed_courses(
+            session, _csv(tmp_path, "10,673,DIURNO,Bacharelado,Presencial,SOFTWARE")
+        )
     async with async_database.begin() as session:
         await seed_courses(
-            session, _csv(tmp_path, "10,673,NOTURNO,ENGENHARIA DE SOFTWARE")
+            session,
+            _csv(
+                tmp_path, "10,673,NOTURNO,Bacharelado,Presencial,ENGENHARIA DE SOFTWARE"
+            ),
         )
 
     async with async_database() as session:
         (course,) = (await session.scalars(select(Course))).all()
-    assert (course.sigaa_id, course.shift, course.name) == (
+    assert (
+        course.sigaa_id,
+        course.shift,
+        course.degree,
+        course.modality,
+        course.name,
+    ) == (
         10,
         "NOTURNO",
+        "Bacharelado",
+        "Presencial",
         "ENGENHARIA DE SOFTWARE",
+    )
+
+
+async def test_curso_criado_leva_turno_e_grau_do_perfil(async_database):
+    pair = ("PEDAGOGIA", "FCTE")
+    async with async_database.begin() as session:
+        await course_ids(session, [pair], "NOTURNO", "Licenciatura")
+
+    async with async_database() as session:
+        course = await session.scalar(select(Course))
+    assert (course.shift, course.degree, course.modality) == (
+        "NOTURNO",
+        "Licenciatura",
+        "Presencial",
+    )
+
+
+async def test_curso_criado_sem_perfil_usa_os_padroes(async_database):
+    async with async_database.begin() as session:
+        await course_ids(session, [("PEDAGOGIA", "FCTE")])
+
+    async with async_database() as session:
+        course = await session.scalar(select(Course))
+    assert (course.shift, course.degree, course.modality) == (
+        "DIURNO",
+        "Bacharelado",
+        "Presencial",
     )
 
 
@@ -75,7 +142,16 @@ async def test_curso_que_falta_e_criado_uma_vez(async_database):
 
 async def test_curso_do_sigaa_e_reaproveitado(async_database):
     async with async_database.begin() as session:
-        session.add(Course(sigaa_id=5, name="SOFTWARE", unit_id=673))
+        session.add(
+            Course(
+                sigaa_id=5,
+                name="SOFTWARE",
+                unit_id=673,
+                shift="DIURNO",
+                degree="Bacharelado",
+                modality="Presencial",
+            )
+        )
     async with async_database.begin() as session:
         ids = await course_ids(session, [("SOFTWARE", "FCTE")])
 
@@ -87,7 +163,14 @@ async def test_curso_do_sigaa_e_reaproveitado(async_database):
 
 def _administracao(session, *shifts):
     session.add_all(
-        Course(sigaa_id=i, name="ADMINISTRAÇÃO", shift=shift, unit_id=673)
+        Course(
+            sigaa_id=i,
+            name="ADMINISTRAÇÃO",
+            shift=shift,
+            unit_id=673,
+            degree="Bacharelado",
+            modality="Presencial",
+        )
         for i, shift in enumerate(shifts, 1)
     )
 
@@ -167,13 +250,13 @@ def test_perfil_cria_o_curso_e_o_reaproveita_no_proximo_login(client, sigaa, dat
         assert perfil["course"] == {
             "id": user.course.id,
             "name": "ENGENHARIA DE SOFTWARE",
-            "shift": None,
+            "shift": "DIURNO",
         }
         assert session.scalar(select(func.count(Course.id))) == 1
 
 
 def test_perfil_com_unidade_fora_da_tabela_fica_sem_curso(client, sigaa, database):
-    _login(client, sigaa, "ENGENHARIA DE SOFTWARE/XYZ")
+    _login(client, sigaa, "ENGENHARIA DE SOFTWARE/XYZ - Bacharelado")
 
     response = client.get("/me")
 
@@ -186,7 +269,14 @@ def test_perfil_com_unidade_fora_da_tabela_fica_sem_curso(client, sigaa, databas
 def test_perfil_de_curso_ambiguo_fica_com_o_diurno(client, sigaa, database):
     with database.begin() as session:
         session.add_all(
-            Course(sigaa_id=i, name="ENGENHARIA DE SOFTWARE", shift=shift, unit_id=673)
+            Course(
+                sigaa_id=i,
+                name="ENGENHARIA DE SOFTWARE",
+                shift=shift,
+                unit_id=673,
+                degree="Bacharelado",
+                modality="Presencial",
+            )
             for i, shift in ((1, "NOTURNO"), (2, "DIURNO"))
         )
     _login(client, sigaa)
@@ -203,7 +293,14 @@ def test_perfil_de_curso_ambiguo_fica_com_o_diurno(client, sigaa, database):
 def test_perfil_noturno_liga_o_curso_noturno(client, sigaa, database):
     with database.begin() as session:
         session.add_all(
-            Course(sigaa_id=i, name="ENGENHARIA DE SOFTWARE", shift=shift, unit_id=673)
+            Course(
+                sigaa_id=i,
+                name="ENGENHARIA DE SOFTWARE",
+                shift=shift,
+                unit_id=673,
+                degree="Bacharelado",
+                modality="Presencial",
+            )
             for i, shift in ((1, "DIURNO"), (2, "NOTURNO"))
         )
     _login(client, sigaa, "ENGENHARIA DE SOFTWARE/FCTE - Bacharelado - N")

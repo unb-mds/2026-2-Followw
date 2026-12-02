@@ -23,7 +23,13 @@ from api.db.models import (
 def conta(client, cookies, database, stub_sigaa):
     now = datetime.now(UTC)
     with database.begin() as session:
-        course = Course(name="Engenharia", unit_id=673)
+        course = Course(
+            name="Engenharia",
+            unit_id=673,
+            shift="DIURNO",
+            degree="Bacharelado",
+            modality="Presencial",
+        )
         session.add(course)
         session.flush()
         matrix = Curriculum(

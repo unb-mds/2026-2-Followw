@@ -5,7 +5,7 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.models import Requirements, Subject
-from api.db.seed import DATA_DIR, read_csv, upsert
+from api.db.seed import DATA_DIR, read_csv, required, upsert
 
 SUBJECTS_CSV = DATA_DIR / "subjects.csv"
 REQUIREMENTS = ("prerequisites", "corequisites", "equivalences")
@@ -21,8 +21,8 @@ def read_subjects(path: Path = SUBJECTS_CSV) -> list[Subject]:
     return read_csv(
         path,
         lambda row: Subject(
-            code=row["code"].strip().upper(),
-            name=row["name"].strip(),
+            code=required(row, "code", path).upper(),
+            name=required(row, "name", path),
             hours=int(row["hours"]) if row["hours"] else None,
             unit_id=int(row["unit_id"]) if row["unit_id"] else None,
             **{field: parse_requirements(row[field]) for field in REQUIREMENTS},

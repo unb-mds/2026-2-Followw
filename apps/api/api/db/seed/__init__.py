@@ -18,6 +18,14 @@ def _value(row: Base, key: Key) -> tuple[object, ...]:
     return tuple(getattr(row, field) for field in key)
 
 
+def required(row: dict[str, str], field: str, path: Path) -> str:
+    """O valor da coluna sem espaços; vazio é erro, apontando a linha pela primeira coluna."""
+    if not (value := row[field].strip()):
+        key, identity = next(iter(row.items()))
+        raise ValueError(f"Linha {key}={identity} sem `{field}` em {path.name}.")
+    return value
+
+
 def read_csv[M: Base](
     path: Path, parse: Callable[[dict[str, str]], M], unique: Sequence[Key]
 ) -> list[M]:

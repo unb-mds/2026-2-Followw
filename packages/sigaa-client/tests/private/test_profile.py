@@ -83,6 +83,7 @@ async def test_get_profile_faz_um_unico_get():
     assert profile.name == "FULANO DE TAL"
     assert profile.registration == "251000000"
     assert (profile.course, profile.unit) == ("ENGENHARIA DE SOFTWARE", "FCTE")
+    assert profile.degree == "Bacharelado"
     assert profile.shift == CourseShift.DIURNO
     assert profile.entry_semester == "2025.1"
     assert profile.bio == "Bio de teste."
@@ -104,7 +105,6 @@ async def test_get_profile_faz_um_unico_get():
         ("ENGENHARIA DE SOFTWARE/FCTE - Bacharelado - MT", CourseShift.DIURNO),
         ("ADMINISTRAÇÃO/FCTE - Bacharelado - N", CourseShift.NOTURNO),
         ("ADMINISTRAÇÃO/FCTE - Bacharelado", CourseShift.DIURNO),
-        ("ADMINISTRAÇÃO/FCTE", None),
     ],
 )
 async def test_get_profile_turno_vem_do_fim_da_linha_do_curso(course, shift):
@@ -114,6 +114,7 @@ async def test_get_profile_turno_vem_do_fim_da_linha_do_curso(course, shift):
         profile = await client.profile.get_profile()
 
     assert (profile.course, profile.unit) == (course.split("/")[0], "FCTE")
+    assert profile.degree == "Bacharelado"
     assert profile.shift == shift
 
 
@@ -403,3 +404,13 @@ async def test_tela_sem_imagem_nao_e_confundida_com_foto_removida():
         with pytest.raises(SigaaParseError, match="Imagem de perfil ausente"):
             await client.profile.update_profile(password="segredo", remove_photo=True)
     assert all(request.method == "GET" for request in fake.requests)
+
+
+async def test_get_profile_sem_grau_no_curso_deixa_o_grau_vazio():
+    page = DASHBOARD.replace(
+        "ENGENHARIA DE SOFTWARE/FCTE - Bacharelado", "ENGENHARIA DE SOFTWARE/FCTE"
+    )
+    sigaa = FakeDashboard(page=page)
+    async with SigaaClient(session_token="tok", transport=sigaa.transport) as client:
+        profile = await client.profile.get_profile()
+    assert profile.degree is None

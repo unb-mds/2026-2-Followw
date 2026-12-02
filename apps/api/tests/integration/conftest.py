@@ -382,6 +382,7 @@ def stub_sigaa(monkeypatch):
                     bio=None,
                     unit="FCTE",
                     course="ENGENHARIA DE SOFTWARE",
+                    degree="Bacharelado",
                     shift=None,
                     entry_semester=None,
                     integralization=35,

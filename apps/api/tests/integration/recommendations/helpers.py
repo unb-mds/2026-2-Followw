@@ -26,7 +26,13 @@ class Scenario:
         self.client = client
         with database.begin() as session:
             session.add(Unit(id=99, code="OTHER", name="Outra unidade"))
-            course = Course(name="ENGENHARIA DE SOFTWARE", shift="DIURNO", unit_id=673)
+            course = Course(
+                name="ENGENHARIA DE SOFTWARE",
+                shift="DIURNO",
+                unit_id=673,
+                degree="Bacharelado",
+                modality="Presencial",
+            )
             session.add(course)
             session.flush()
             self.course_id = course.id

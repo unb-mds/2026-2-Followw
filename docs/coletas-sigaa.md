@@ -5,6 +5,7 @@ Para preencher o banco com os dados do SIGAA, é necessário executar os scripts
 Na raiz do repositório, execute, nesta ordem:
 
 ```sh
+uv run python packages/sigaa-client/scripts/collect_courses.py
 uv run python packages/sigaa-client/scripts/collect_classrooms.py --semester "AAAA.P"
 uv run python packages/sigaa-client/scripts/collect_curricula.py
 uv run python packages/sigaa-client/scripts/collect_professors.py
@@ -16,8 +17,10 @@ separado com `--output` (`--output-dir` nos currículos).
 
 ## Opções
 
-Todos aceitam `--workers N` (sessões em paralelo, padrão 4).
+Todos, exceto cursos, aceitam `--workers N` (sessões em paralelo, padrão 4).
 
+- **Cursos** (`courses.csv`): `--output` e `--units` (padrão `data/units.csv`, que liga o código da
+  unidade do cabeçalho da lista ao id). Falha se algum código não casar com uma só unidade.
 - **Turmas** (`classrooms.csv`): `--semester AAAA.P` (padrão: o do formulário do SIGAA), `--unit`
   (ID ou nome exato, repetível) e `--output`.
 - **Currículos** (`curricula.csv` e `curriculum_components.csv`): `--year` (padrão: o atual),

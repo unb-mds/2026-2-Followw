@@ -53,6 +53,7 @@ def assign(scene, async_database):
             bio=None,
             unit="FCTE",
             course=course,
+            degree="Bacharelado",
             shift=None,
             entry_semester=entry,
             integralization=None,

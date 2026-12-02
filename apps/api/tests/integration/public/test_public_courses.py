@@ -24,15 +24,30 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
         session.add_all(
             [
                 Course(
-                    id=50, sigaa_id=500, name="TURISMO", shift="INTEGRAL", unit_id=673
+                    id=50,
+                    sigaa_id=500,
+                    name="TURISMO",
+                    shift="INTEGRAL",
+                    unit_id=673,
+                    degree="Bacharelado",
+                    modality="Presencial",
                 ),
-                Course(id=12, name="CRIADO NO SYNC", unit_id=999),
+                Course(
+                    id=12,
+                    name="CRIADO NO SYNC",
+                    unit_id=999,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality="Presencial",
+                ),
                 Course(
                     id=11,
                     sigaa_id=101,
                     name="ADMINISTRAÇÃO",
                     shift="NOTURNO",
                     unit_id=673,
+                    degree="Licenciatura",
+                    modality="Presencial",
                 ),
                 Course(
                     id=10,
@@ -40,6 +55,8 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
                     name="ADMINISTRAÇÃO",
                     shift="DIURNO",
                     unit_id=673,
+                    degree="Bacharelado",
+                    modality="Presencial",
                 ),
             ]
         )
@@ -105,9 +122,9 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
             "id": 12,
             "sigaa_id": None,
             "name": "CRIADO NO SYNC",
-            "shift": None,
+            "shift": "DIURNO",
             "unit": {"id": 999, "code": None, "name": "UNIDADE SEM SIGLA"},
-            "degree": None,
+            "degree": "Bacharelado",
         },
         {
             "id": 50,
@@ -115,7 +132,7 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
             "name": "TURISMO",
             "shift": "INTEGRAL",
             "unit": {"id": 673, "code": "FCTE", "name": "CAMPUS UNB GAMA"},
-            "degree": None,
+            "degree": "Bacharelado",
         },
     ]
 
@@ -133,9 +150,33 @@ def courses(database):
         session.flush()
         session.add_all(
             [
-                Course(id=1, sigaa_id=10, name="ENGENHARIA DE SOFTWARE", unit_id=673),
-                Course(id=2, sigaa_id=20, name="ENGENHARIA ELETRÔNICA", unit_id=673),
-                Course(id=3, sigaa_id=30, name="FARMÁCIA", unit_id=518),
+                Course(
+                    id=1,
+                    sigaa_id=10,
+                    name="ENGENHARIA DE SOFTWARE",
+                    unit_id=673,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality="Presencial",
+                ),
+                Course(
+                    id=2,
+                    sigaa_id=20,
+                    name="ENGENHARIA ELETRÔNICA",
+                    unit_id=673,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality="Presencial",
+                ),
+                Course(
+                    id=3,
+                    sigaa_id=30,
+                    name="FARMÁCIA",
+                    unit_id=518,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality="Presencial",
+                ),
             ]
         )
         session.flush()
@@ -205,7 +246,7 @@ def test_consulta_curso_pelo_id(client, courses):
         "id": 3,
         "sigaa_id": 30,
         "name": "FARMÁCIA",
-        "shift": None,
+        "shift": "DIURNO",
         "unit": {"id": 518, "code": "FCE", "name": "CAMPUS UNB CEILÂNDIA"},
         "degree": "Bacharelado",
     }
@@ -249,12 +290,31 @@ def catalog(client, database):
         session.add_all(
             [
                 Course(
-                    id=77, sigaa_id=414924, name="ENGENHARIA DE SOFTWARE", unit_id=673
+                    id=77,
+                    sigaa_id=414924,
+                    name="ENGENHARIA DE SOFTWARE",
+                    unit_id=673,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality="Presencial",
                 ),
                 Course(
-                    id=78, sigaa_id=414926, name="ENGENHARIA ELETRÔNICA", unit_id=673
+                    id=78,
+                    sigaa_id=414926,
+                    name="ENGENHARIA ELETRÔNICA",
+                    unit_id=673,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality="Presencial",
                 ),
-                Course(id=79, name="SEM CURRÍCULO", unit_id=673),
+                Course(
+                    id=79,
+                    name="SEM CURRÍCULO",
+                    unit_id=673,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality="Presencial",
+                ),
             ]
         )
         session.add_all(
@@ -388,8 +448,8 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
         "matrix": "SOFTWARE - ATUAL",
         "valid_from": "2024.2",
         "shift": "D",
-        "degree": None,
-        "modality": None,
+        "degree": "Bacharelado",
+        "modality": "Presencial",
         "entry_semester": "2026.1",
         "periods": [
             {
@@ -521,34 +581,12 @@ def test_requisitos_exibidos_preferem_a_matriz_e_depois_os_com_turmas(
     assert _displayed(catalog)["curriculum_prerequisites"] == [["MAT0001", "MAT0002"]]
 
 
-@pytest.mark.parametrize(
-    ("matrix", "degree", "modality"),
-    [
-        ("TURISMO/CET - Bacharelado - Presencial - D", "Bacharelado", "Presencial"),
-        (
-            "CONTROLE E AUTOMAÇÃO/FTD - Engenheiro de Controle e Automação - Presencial - D",
-            "Engenheiro de Controle e Automação",
-            "Presencial",
-        ),
-        (
-            "LETRAS - FRANCÊS - Licenciatura - A Distância - N",
-            "Licenciatura",
-            "A Distância",
-        ),
-        ("SOFTWARE - ATUAL", None, None),
-    ],
-)
-def test_grau_e_modalidade_vem_das_partes_da_matriz(
-    catalog, database, matrix, degree, modality
-):
+def test_grau_e_modalidade_vem_do_curso(catalog, database):
     with database.begin() as session:
-        session.get(Curriculum, _selected_id(session)).matrix = matrix
+        course = session.get(Course, 77)
+        course.degree, course.modality = "Licenciatura", "A Distância"
     result = _get(catalog).json()
-    assert (result["degree"], result["modality"]) == (degree, modality)
-
-
-def _selected_id(session):
-    return session.query(Curriculum).filter_by(sigaa_id=201).one().id
+    assert (result["degree"], result["modality"]) == ("Licenciatura", "A Distância")
 
 
 @pytest.mark.parametrize(
@@ -587,7 +625,7 @@ def _add_tie(database, *, code, oldest=False):
             valid_from="2022.2" if oldest else "2024.2",
             created_year=2022 if oldest else 2024,
             active=True,
-            shift="N",
+            shift="D",
             matrix="OUTRA HABILITAÇÃO",
         )
         session.add(matrix)
@@ -636,7 +674,15 @@ def test_id_escolhido_deve_pertencer_as_opcoes_do_curso_e_ingresso(catalog, want
 def test_matriz_do_turno_do_curso_tem_prioridade_na_mesma_vigencia(client, database):
     with database.begin() as session:
         session.add(
-            Course(id=90, sigaa_id=900, name="NOTURNO", shift="NOTURNO", unit_id=673)
+            Course(
+                id=90,
+                sigaa_id=900,
+                name="NOTURNO",
+                shift="NOTURNO",
+                unit_id=673,
+                degree="Bacharelado",
+                modality="Presencial",
+            )
         )
         session.flush()
         for sigaa_id, code, shift in ((9001, "X/1", "N"), (9002, "X/9", "D")):
