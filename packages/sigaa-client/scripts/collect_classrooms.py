@@ -11,6 +11,7 @@ from _collect import (
     load_units,
     parse_args,
     parse_semester,
+    valid_rows,
     write_csv,
 )
 
@@ -88,7 +89,11 @@ def classroom_rows(
 def main():
     args = parse_args(__doc__, OUTPUT)
     ensure_free(args.output)
-    rows = asyncio.run(collect_classrooms(args.semester, args.unit, args.workers))
+    rows = valid_rows(
+        asyncio.run(collect_classrooms(args.semester, args.unit, args.workers)),
+        ("subject_code", "number", "semester"),
+        "turmas",
+    )
     write_csv((args.output, COLUMNS, rows))
     print(f"Salvo em {args.output}: {len(rows)} turmas.")
 

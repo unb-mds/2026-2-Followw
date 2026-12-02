@@ -11,6 +11,7 @@ from _collect import (
     collect_by_unit,
     ensure_free,
     load_units,
+    valid_rows,
     write_csv,
 )
 
@@ -104,7 +105,11 @@ def main() -> None:
     if args.unit and args.output.resolve() == OUTPUT.resolve():
         parser.error("--unit requer --output para não substituir o catálogo completo")
     ensure_free(args.output)
-    profiles = rows(asyncio.run(collect_professors(args.unit, args.workers)))
+    profiles = valid_rows(
+        rows(asyncio.run(collect_professors(args.unit, args.workers))),
+        ("name",),
+        "docentes",
+    )
     write_csv((args.output, PROFESSOR_COLUMNS, profiles))
     print(f"Salvo em {args.output}: {len(profiles)} docentes.")
 

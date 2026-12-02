@@ -10,6 +10,7 @@ from _collect import (
     DATA_DIR,
     TIMEOUT,
     ensure_free,
+    valid_rows,
     with_retries,
     write_csv,
 )
@@ -63,7 +64,11 @@ def main() -> None:
     parser.add_argument("--units", type=Path, default=UNITS)
     args = parser.parse_args()
     ensure_free(args.output)
-    table = rows(asyncio.run(collect_courses()), read_unit_codes(args.units))
+    table = valid_rows(
+        rows(asyncio.run(collect_courses()), read_unit_codes(args.units)),
+        ("shift", "degree", "modality", "name"),
+        "cursos",
+    )
     write_csv((args.output, COURSE_COLUMNS, table))
     print(f"Salvo em {args.output}: {len(table)} cursos.")
 

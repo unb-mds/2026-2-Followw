@@ -158,6 +158,23 @@ async def collect_by_unit[T](
     return {unit.id: item for unit, item in zip(units, found, strict=True)}
 
 
+def valid_rows[R: Mapping[str, object]](
+    rows: Iterable[R], required: Sequence[str], label: str
+) -> list[R]:
+    """As linhas com todos os campos `required` preenchidos, como o seed exige; avisa das demais."""
+    kept: list[R] = []
+    skipped: list[str] = []
+    for row in rows:
+        if all(str(row[field] or "").strip() for field in required):
+            kept.append(row)
+        else:
+            skipped.append(str(next(iter(row.values()))))
+    if skipped:
+        sample = ", ".join(skipped[:10]) + ("..." if len(skipped) > 10 else "")
+        print(f"Ignorados {len(skipped)} {label} sem {'/'.join(required)}: {sample}.")
+    return kept
+
+
 def _staging_dir(path: Path) -> Path:
     return path.with_name(f".{path.name}.coleta")
 
