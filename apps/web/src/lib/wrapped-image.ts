@@ -237,7 +237,9 @@ function drawPortrait(
 export async function createStoryPng(node: HTMLElement, light: boolean): Promise<Blob> {
     const { toCanvas } = await import('html-to-image');
     const canvas = await toCanvas(node, {
-        pixelRatio: WIDTH / node.offsetWidth
+        pixelRatio: WIDTH / node.offsetWidth,
+        // as fotos só diferem na query do proxy: sem ela no cache, todas viram a primeira
+        includeQueryParams: true
     });
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Não foi possível gerar a imagem do story.');
