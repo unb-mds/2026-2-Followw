@@ -807,6 +807,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/wrapped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retrospectiva do ano
+         * @description Matérias, presença, professores, colegas, posts e menções das turmas cursadas no ano. Só na sessão web.
+         */
+        get: operations["get_wrapped_me_wrapped_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/institutional-evaluations": {
         parameters: {
             query?: never;
@@ -899,6 +919,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AttendanceSummary */
+        AttendanceSummary: {
+            /** Lessons */
+            lessons: number;
+            /** Presences */
+            presences: number;
+            /** Absences */
+            absences: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Hours */
+            hours: number;
+            /** Percentage */
+            percentage: number;
+            /** Morning */
+            morning: number;
+            /** Night */
+            night: number;
+            /** Longest Streak */
+            longest_streak: number;
+            /** Weekdays */
+            weekdays: components["schemas"]["WeekdayAttendance"][];
+            /** Toughest Weekday */
+            toughest_weekday: number | null;
+        };
         /** AuthorizationCodeGrant */
         AuthorizationCodeGrant: {
             /** Client Id */
@@ -988,6 +1033,13 @@ export interface components {
             /** Curriculum Period */
             curriculum_period?: number | null;
             recommendation?: components["schemas"]["SubjectRecommendation"] | null;
+        };
+        /** ClassmatesSummary */
+        ClassmatesSummary: {
+            /** Total */
+            total: number;
+            /** Top */
+            top: components["schemas"]["Person"][];
         };
         /** ClassroomFrequencyResult */
         ClassroomFrequencyResult: {
@@ -1240,6 +1292,21 @@ export interface components {
          * @enum {string}
          */
         Grade: "SS" | "MS" | "MM" | "MI" | "II" | "SR";
+        /** GradeCount */
+        GradeCount: {
+            grade: components["schemas"]["Grade"];
+            /** Count */
+            count: number;
+        };
+        /** GradesSummary */
+        GradesSummary: {
+            /** Counts */
+            counts: components["schemas"]["GradeCount"][];
+            /** Total */
+            total: number;
+            /** Best */
+            best: string[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1717,6 +1784,26 @@ export interface components {
             trust_level: "low" | "medium" | "high";
             requires?: components["schemas"]["Scope"] | null;
         };
+        /** Person */
+        Person: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Photo */
+            photo: string | null;
+            /** Classrooms */
+            classrooms: number;
+            /** Lessons */
+            lessons: number;
+            /** Subjects */
+            subjects: string[];
+        };
+        /**
+         * Persona
+         * @enum {string}
+         */
+        Persona: "inabalavel" | "matinal" | "noturna" | "estrategista" | "explorador" | "maratona" | "social" | "constante";
         /**
          * PostType
          * @enum {string}
@@ -1731,6 +1818,16 @@ export interface components {
             items: components["schemas"]["FeedPost"][];
             /** Updating */
             updating: boolean;
+        };
+        /** PostsSummary */
+        PostsSummary: {
+            /** Materials */
+            materials: number;
+            /** News */
+            news: number;
+            /** Assessments */
+            assessments: number;
+            chattiest: components["schemas"]["SubjectCount"] | null;
         };
         /** ProfessorDegree */
         ProfessorDegree: {
@@ -1965,6 +2062,24 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** SubjectAttendance */
+        SubjectAttendance: {
+            /**
+             * Classroom Id
+             * Format: uuid
+             */
+            classroom_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Presences */
+            presences: number;
+            /** Absences */
+            absences: number;
+            /** Absence Rate */
+            absence_rate: number;
+        };
         /** SubjectClassroom */
         SubjectClassroom: {
             /**
@@ -1992,6 +2107,13 @@ export interface components {
             schedule?: string | null;
             /** Room */
             room?: string | null;
+        };
+        /** SubjectCount */
+        SubjectCount: {
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
         };
         /** @enum {string} */
         SubjectKind: "mandatory" | "optional" | "free";
@@ -2047,6 +2169,17 @@ export interface components {
          * @enum {string}
          */
         SubjectStatus: "approved" | "fulfilled";
+        /** SubjectsSummary */
+        SubjectsSummary: {
+            /** Count */
+            count: number;
+            /** Hours */
+            hours: number;
+            /** Semesters */
+            semesters: string[];
+            /** Units */
+            units: components["schemas"]["UnitCount"][];
+        };
         /** TaughtDiscipline */
         TaughtDiscipline: {
             /** Semester */
@@ -2109,6 +2242,12 @@ export interface components {
             scope: string;
             /** Refresh Token */
             refresh_token?: string | null;
+        };
+        /** UnitCount */
+        UnitCount: {
+            unit: components["schemas"]["UnitRef"];
+            /** Count */
+            count: number;
         };
         /**
          * UnitRef
@@ -2229,6 +2368,15 @@ export interface components {
             scheduled: boolean;
             classroom: components["schemas"]["LessonClassroom"];
         };
+        /** WeekdayAttendance */
+        WeekdayAttendance: {
+            /** Weekday */
+            weekday: number;
+            /** Presences */
+            presences: number;
+            /** Absences */
+            absences: number;
+        };
         /** Workload */
         Workload: {
             /** Total */
@@ -2247,6 +2395,22 @@ export interface components {
             complementary: number | null;
         };
         WorkloadFilter: number | "90+";
+        /** Wrapped */
+        Wrapped: {
+            /** Year */
+            year: number;
+            subjects: components["schemas"]["SubjectsSummary"];
+            attendance: components["schemas"]["AttendanceSummary"] | null;
+            /** Least Loved */
+            least_loved: components["schemas"]["SubjectAttendance"][];
+            most_loved: components["schemas"]["SubjectAttendance"] | null;
+            /** Professors */
+            professors: components["schemas"]["Person"][];
+            classmates: components["schemas"]["ClassmatesSummary"] | null;
+            posts: components["schemas"]["PostsSummary"] | null;
+            grades: components["schemas"]["GradesSummary"] | null;
+            persona: components["schemas"]["Persona"];
+        };
     };
     responses: never;
     parameters: never;
@@ -4632,6 +4796,62 @@ export interface operations {
             };
             /** @description SIGAA indisponível. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_wrapped_me_wrapped_get: {
+        parameters: {
+            query?: {
+                /** @description Ano da retrospectiva; o atual, se omitido. */
+                year?: number | null;
+            };
+            header?: {
+                /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
+                "Cache-Control"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Wrapped"];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cache em atualização. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,11 +1,5 @@
-import { buildWrapped } from '@followw/core/lib/wrapped.ts';
-import {
-    classroom,
-    frequency,
-    lesson,
-    presences,
-    sources
-} from '@followw/core/tests/lib/wrapped/helpers.ts';
+import type { Wrapped, WrappedSubject } from '@followw/core/lib/wrapped.ts';
+
 import {
     createMemoryHistory,
     createRootRoute,
@@ -17,8 +11,62 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { buildStories } from '#/components/wrapped/stories';
 
-const ids = (wrapped: ReturnType<typeof buildWrapped>) =>
-    buildStories(wrapped).map((story) => story.id);
+const EMPTY: Wrapped = {
+    year: 2026,
+    firstName: 'Maria',
+    photo: null,
+    course: 'Engenharia de Software',
+    subjects: { count: 0, hours: 0, semesters: [], units: [] },
+    attendance: null,
+    leastLoved: [],
+    mostLoved: null,
+    professors: [],
+    classmates: null,
+    posts: null,
+    grades: null,
+    persona: { key: 'constante', title: 'Ritmo Constante', description: 'Sem alarde.' }
+};
+
+const ONE_SUBJECT: Wrapped = {
+    ...EMPTY,
+    subjects: { count: 1, hours: 60, semesters: ['2026.2'], units: [{ name: 'FCTE', count: 1 }] }
+};
+
+const subject = (absences: number): WrappedSubject => ({
+    id: 'a',
+    code: 'A1',
+    name: 'Disciplina A1',
+    presences: 5,
+    absences,
+    absenceRate: absences / (5 + absences)
+});
+
+function attending(absences: number): Wrapped {
+    return {
+        ...ONE_SUBJECT,
+        attendance: {
+            lessons: 5 + absences,
+            presences: 5,
+            absences,
+            cancelled: 0,
+            hours: 10,
+            percentage: Math.round(500 / (5 + absences)),
+            morning: 0,
+            night: 0,
+            longestStreak: 5,
+            weekdays: [1, 2, 3, 4, 5, 6].map((weekday) => ({
+                weekday,
+                presences: 1,
+                absences: weekday === 1 ? absences : 0
+            })),
+            toughestWeekday: absences ? 1 : null
+        },
+        leastLoved: absences ? [subject(absences)] : [],
+        mostLoved: subject(absences)
+    };
+}
+
+const ids = (wrapped: Wrapped) => buildStories(wrapped).map((story) => story.id);
 
 async function renderStory(node: React.ReactNode) {
     const router = createRouter({
@@ -31,27 +79,15 @@ async function renderStory(node: React.ReactNode) {
 
 describe('histórias do Wrapped', () => {
     test('sem turmas no ano mostra só a abertura e o aviso', () => {
-        expect(ids(buildWrapped(sources()))).toEqual(['intro', 'empty']);
+        expect(ids(EMPTY)).toEqual(['intro', 'empty']);
     });
 
     test('pula as histórias sem dados para contar', () => {
-        expect(ids(buildWrapped(sources({ classrooms: [classroom('a')] })))).toEqual([
-            'intro',
-            'subjects',
-            'persona',
-            'summary'
-        ]);
+        expect(ids(ONE_SUBJECT)).toEqual(['intro', 'subjects', 'persona', 'summary']);
     });
 
     test('com faltas conta o dia mais difícil e as matérias menos queridas', () => {
-        const wrapped = buildWrapped(
-            sources({
-                classrooms: [classroom('a')],
-                frequencies: new Map([
-                    ['a', frequency([...presences(5), lesson('2026-06-01', 'falta')])]
-                ])
-            })
-        );
+        const wrapped = attending(1);
 
         expect(ids(wrapped)).toEqual(
             expect.arrayContaining(['attendance', 'weekday', 'least-loved', 'most-loved'])
@@ -60,12 +96,7 @@ describe('histórias do Wrapped', () => {
     });
 
     test('sem nenhuma falta celebra a presença perfeita', () => {
-        const wrapped = buildWrapped(
-            sources({
-                classrooms: [classroom('a')],
-                frequencies: new Map([['a', frequency(presences(5))]])
-            })
-        );
+        const wrapped = attending(0);
 
         expect(ids(wrapped)).toContain('perfect');
         expect(ids(wrapped)).not.toContain('least-loved');
@@ -73,7 +104,7 @@ describe('histórias do Wrapped', () => {
     });
 
     test('só o resumo espera o toque para seguir', () => {
-        const stories = buildStories(buildWrapped(sources({ classrooms: [classroom('a')] })));
+        const stories = buildStories(ONE_SUBJECT);
 
         expect(stories.filter((story) => story.duration == null).map((story) => story.id)).toEqual([
             'summary'
@@ -81,12 +112,7 @@ describe('histórias do Wrapped', () => {
     });
 
     test('todo story com conteúdo pode ser compartilhado, menos o resumo', () => {
-        const wrapped = buildWrapped(
-            sources({
-                classrooms: [classroom('a')],
-                frequencies: new Map([['a', frequency(presences(5))]])
-            })
-        );
+        const wrapped = attending(0);
 
         expect(
             buildStories(wrapped)
@@ -96,9 +122,7 @@ describe('histórias do Wrapped', () => {
     });
 
     test('o resumo oferece compartilhar e baixar a imagem', async () => {
-        const summary = buildStories(buildWrapped(sources({ classrooms: [classroom('a')] }))).find(
-            (story) => story.id === 'summary'
-        );
+        const summary = buildStories(ONE_SUBJECT).find((story) => story.id === 'summary');
         const markup = await renderStory(summary?.render({ restart: () => {} }));
 
         expect(markup).toContain('Maria');
