@@ -16,6 +16,7 @@ import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as ExcluirContaRouteImport } from './routes/excluir-conta'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAvaliacaoInstitucionalRouteImport } from './routes/_app/avaliacao-institucional'
 import { Route as AppBuscarRouteImport } from './routes/_app/buscar'
@@ -64,6 +65,11 @@ const LoginRoute = LoginRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WrappedRoute = WrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/excluir-conta': typeof ExcluirContaRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/wrapped': typeof WrappedRoute
   '/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/buscar': typeof AppBuscarRoute
   '/calendario-academico': typeof AppCalendarioAcademicoRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/excluir-conta': typeof ExcluirContaRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/wrapped': typeof WrappedRoute
   '/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/buscar': typeof AppBuscarRoute
   '/calendario-academico': typeof AppCalendarioAcademicoRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/excluir-conta': typeof ExcluirContaRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/wrapped': typeof WrappedRoute
   '/_app/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/_app/buscar': typeof AppBuscarRoute
   '/_app/calendario-academico': typeof AppCalendarioAcademicoRoute
@@ -225,6 +234,7 @@ export interface FileRouteTypes {
     | '/excluir-conta'
     | '/login'
     | '/privacidade'
+    | '/wrapped'
     | '/avaliacao-institucional'
     | '/buscar'
     | '/calendario-academico'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/excluir-conta'
     | '/login'
     | '/privacidade'
+    | '/wrapped'
     | '/avaliacao-institucional'
     | '/buscar'
     | '/calendario-academico'
@@ -271,6 +282,7 @@ export interface FileRouteTypes {
     | '/excluir-conta'
     | '/login'
     | '/privacidade'
+    | '/wrapped'
     | '/_app/avaliacao-institucional'
     | '/_app/buscar'
     | '/_app/calendario-academico'
@@ -296,6 +308,7 @@ export interface RootRouteChildren {
   ExcluirContaRoute: typeof ExcluirContaRoute
   LoginRoute: typeof LoginRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  WrappedRoute: typeof WrappedRoute
   ShareRuDotpngRoute: typeof ShareRuDotpngRoute
   TurmasIdPlanoDeEnsinoRoute: typeof TurmasIdPlanoDeEnsinoRoute
 }
@@ -349,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wrapped': {
+      id: '/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof WrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -501,6 +521,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExcluirContaRoute: ExcluirContaRoute,
   LoginRoute: LoginRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  WrappedRoute: WrappedRoute,
   ShareRuDotpngRoute: ShareRuDotpngRoute,
   TurmasIdPlanoDeEnsinoRoute: TurmasIdPlanoDeEnsinoRoute,
 }
