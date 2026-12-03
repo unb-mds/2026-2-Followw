@@ -1,6 +1,7 @@
 import { animate, m, useMotionValue, useTransform } from 'motion/react';
 import { Fragment, useEffect, useState } from 'react';
 
+import { proxiedImage } from '#/lib/image-proxy';
 import { cn } from '#/lib/shadcn';
 
 const integer = (value: number) => Math.round(value).toLocaleString('pt-BR');
@@ -352,7 +353,7 @@ export function Portrait({
         .slice(0, 2)
         .map((word) => word[0])
         .join('');
-    // as iniciais ficam por baixo: aparecem se a foto falha ou fica fora da imagem compartilhada
+    // as iniciais ficam por baixo e aparecem se a foto falhar
     return (
         <span
             aria-hidden
@@ -364,7 +365,7 @@ export function Portrait({
             {initials}
             {photo && !failed && (
                 <img
-                    src={photo}
+                    src={proxiedImage(photo)}
                     alt=""
                     className="absolute inset-0 size-full object-cover"
                     onError={() => setFailed(true)}
