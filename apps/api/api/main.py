@@ -30,6 +30,7 @@ from api.modules.public_restaurant.router import router as public_restaurant_rou
 from api.modules.public_search.router import router as public_search_router
 from api.modules.public_subjects.router import router as public_subjects_router
 from api.modules.public_units.router import router as public_units_router
+from api.modules.wrapped.router import router as wrapped_router
 from api.rate_limit import RateLimitMiddleware
 
 # desativa logs "HTTP Request: ..." que o httpx emite pra cada chamada ao SIGAA
@@ -208,6 +209,7 @@ app.include_router(
 )
 app.include_router(lessons_router, prefix="/lessons", tags=["Lessons"])
 app.include_router(me_router, prefix="/me", tags=["Me"])
+app.include_router(wrapped_router, prefix="/me/wrapped", tags=["Me"])
 app.include_router(
     institutional_evaluations_router,
     prefix="/me/institutional-evaluations",
