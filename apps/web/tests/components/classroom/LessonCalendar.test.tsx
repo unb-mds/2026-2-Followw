@@ -77,6 +77,7 @@ describe('LessonCalendar', () => {
             markup.match(new RegExp(`<td[^>]*data-day="${iso}"[^>]*>.*?</td>`))![0];
 
         expect(cell('2026-10-12')).toContain('*:text-destructive');
+        expect(cell('2026-10-12')).not.toContain('text-muted-foreground');
         expect(cell('2026-10-12')).toContain('aria-label="12 de outubro, Nossa Senhora Aparecida"');
         expect(cell('2026-10-13')).not.toContain('text-destructive');
     });

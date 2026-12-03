@@ -22,3 +22,34 @@ test('preenche o fundo do card conforme o progresso e anuncia a porcentagem', as
     expect(progress.getAttribute('value')).toBe('100');
     await dom.testing.waitFor(() => expect(fill?.style.transform).toBe('scaleX(1)'));
 });
+
+test('omite o botão de repetir animação com progresso zero ou movimento reduzido', () => {
+    const replayName = 'Repetir animação do progresso';
+    const zero = dom.testing.render(
+        <SemesterProgress percent={0} remaining={90} countdownLabel="até o fim das aulas" />
+    );
+    dom.testing.fireEvent.click(
+        zero.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' })
+    );
+    expect(zero.queryByRole('button', { name: replayName })).toBeNull();
+    zero.unmount();
+
+    const original = window.matchMedia;
+    window.matchMedia = (query: string) => {
+        const media = original.call(window, query);
+        if (query === '(prefers-reduced-motion: reduce)')
+            Object.defineProperty(media, 'matches', { get: () => true });
+        return media;
+    };
+    try {
+        const reduced = dom.testing.render(
+            <SemesterProgress percent={50} remaining={45} countdownLabel="até o fim das aulas" />
+        );
+        dom.testing.fireEvent.click(
+            reduced.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' })
+        );
+        expect(reduced.queryByRole('button', { name: replayName })).toBeNull();
+    } finally {
+        window.matchMedia = original;
+    }
+});

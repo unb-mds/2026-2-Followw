@@ -19,7 +19,6 @@ import {
     parseAsString,
     parseAsStringLiteral
 } from 'nuqs/server';
-import { useEffect } from 'react';
 
 import { AUTHORIZATION_SEARCH_KEYS } from '#/lib/oauth-request';
 
@@ -110,14 +109,10 @@ export function stringifyRouterSearch(search: Record<string, unknown>) {
 export const useSearchState = () =>
     useQueryStates(searchParsers, { history: 'replace', scroll: false });
 
-/** Semestres do seletor e o da busca; com `sync`, grava o semestre na URL quando há oferta. */
-export function useSearchSemester(sync = false) {
+/** Semestres do seletor e o da busca; sem escolha válida na URL, usa o mais recente. */
+export function useSearchSemester() {
     const [{ semester }, setSearch] = useSearchState();
     const options = getOfferSemesters();
     const selected = searchSemester(semester, options);
-    useEffect(() => {
-        if (sync && selected !== (semester ?? undefined))
-            void setSearch({ semester: selected ?? null });
-    }, [sync, selected, semester, setSearch]);
     return { options, selected, select: (value: string) => void setSearch({ semester: value }) };
 }

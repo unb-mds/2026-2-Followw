@@ -103,7 +103,10 @@ test('volta aos meses anteriores e exibe eventos passados somente ao selecionar 
     dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ir para o mês anterior' }));
     await dom.testing.waitFor(() => expect(view.getAllByRole('grid')).toHaveLength(1));
     expect(view.getByRole('grid').getAttribute('aria-label')).toBe('novembro 2026');
-    const day = () => view.getByRole('button', { name: '20 de novembro de 2026: Evento passado' });
+    const day = () =>
+        view.getByRole('button', {
+            name: '20 de novembro de 2026: Dia de Zumbi e da Consciência Negra; Evento passado'
+        });
     expect(day().hasAttribute('disabled')).toBe(false);
     dom.testing.fireEvent.click(day());
     expect(view.getByRole('heading', { name: 'Datas importantes' })).toBeTruthy();
@@ -144,6 +147,11 @@ test('limita a lista às oito próximas datas e inclui a seguinte quando o dia p
     expect(listedDates()).toEqual(entries.slice(1, 9).map(({ date }) => date));
     expect(view.queryByText('Evento 1')).toBeNull();
     expect(view.getByText('Evento 9')).toBeTruthy();
+});
+
+test('anuncia o nome do feriado mesmo quando não está na lista de datas', () => {
+    const view = renderCalendar('2026-12-01', []);
+    expect(view.getByRole('button', { name: '25 de dezembro de 2026: Natal' })).toBeTruthy();
 });
 
 test('exibe todos os eventos de um dia selecionado mesmo acima do limite da visão geral', () => {

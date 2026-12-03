@@ -83,11 +83,12 @@ export function AcademicCalendarView({
                     components={{ DayButton: AcademicDayButton }}
                     labels={{
                         labelDayButton: (date) => {
-                            const items = byDay.get(calendarDateKey(date));
+                            const items = byDay.get(calendarDateKey(date)) ?? [];
+                            const holiday = holidayName(date);
+                            const titles = items.map(({ title }) => title);
+                            if (holiday && !titles.includes(holiday)) titles.unshift(holiday);
                             const label = longDate.format(date);
-                            return items
-                                ? `${label}: ${items.map(({ title }) => title).join('; ')}`
-                                : label;
+                            return titles.length ? `${label}: ${titles.join('; ')}` : label;
                         }
                     }}
                 />

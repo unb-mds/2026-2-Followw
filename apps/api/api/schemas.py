@@ -5,9 +5,9 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from api.db.models import Course, Professor, Requirements, Subject, Unit
 
-# Número que cabe na coluna vira o id; o resto é sigla ou nome, nunca só dígitos.
+# Número dentro do limite vira o id; o resto é sigla ou nome, nunca só dígitos.
 UnitFilter = Annotated[
-    Annotated[int, Field(gt=0, le=32768)]
+    Annotated[int, Field(gt=0, le=2**15 - 1)]
     | Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"[^0-9]")],
     Field(union_mode="left_to_right"),
 ]

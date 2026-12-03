@@ -72,14 +72,12 @@ describeSearchPage('Semestre da busca', (fixture) => {
     });
 
     test.each(['', '&semester=2020.1'])(
-        'sem semestre válido na URL (%s), a API e a URL recebem o mais recente',
+        'sem semestre válido na URL (%s), a API recebe o mais recente sem reescrever a URL',
         async (extra) => {
             const page = fixture.renderPage(`?q=calculo${extra}`);
             await fixture.testing.waitFor(() => expect(page.getByText('Cálculo 1')).toBeDefined());
             expect(fixture.requests[0].searchParams.get('semester')).toBe('2027.1');
-            await fixture.testing.waitFor(() =>
-                expect(fixture.updates.at(-1)?.searchParams.get('semester')).toBe('2027.1')
-            );
+            expect(fixture.updates).toEqual([]);
         }
     );
 

@@ -129,7 +129,7 @@ def test_nome_curto_e_paginacao_invalida_retornam_422(client, catalog):
         "/public/professors?q=%20%20%20%20",
         "/public/professors?q=abcd%00",
         f"/public/professors?q={'a' * 33}",
-        "/public/professors?unit=32769",
+        "/public/professors?unit=32768",
         "/public/professors?unit=0",
         "/public/professors?unit=XYZ",
         "/public/professors?unit=%C2%B2",

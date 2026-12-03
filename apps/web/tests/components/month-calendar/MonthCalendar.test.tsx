@@ -65,3 +65,21 @@ test('pinta os feriados de vermelho', () => {
     expect(cell('2026-12-25')?.classList.contains('*:text-destructive')).toBe(true);
     expect(cell('2026-12-24')?.classList.contains('*:text-destructive')).toBe(false);
 });
+
+test('troca de mês ao navegar com as setas do teclado entre dias', async () => {
+    const view = dom.testing.render(
+        <MonthCalendar
+            mode="single"
+            initialMonth={new Date(2026, 9, 1)}
+            startMonth={new Date(2026, 7, 1)}
+            endMonth={new Date(2026, 11, 1)}
+            showOutsideDays={false}
+        />
+    );
+    const lastDay = view.getByRole('button', { name: /31 de outubro/i });
+    dom.testing.fireEvent.focus(lastDay);
+    dom.testing.fireEvent.keyDown(lastDay, { key: 'ArrowRight' });
+    await dom.testing.waitFor(() =>
+        expect(view.getByRole('status').textContent).toBe('novembro de 2026')
+    );
+});

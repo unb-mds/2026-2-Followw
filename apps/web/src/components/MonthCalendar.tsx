@@ -53,6 +53,9 @@ export function MonthCalendar({
             {...props}
             locale={ptBR}
             month={monthDate(current)}
+            startMonth={startMonth}
+            endMonth={endMonth}
+            onMonthChange={(month) => setSelected(clamp(monthIndex(month)))}
             hideNavigation
             modifiers={{ ...modifiers, holiday: (date: Date) => !!holidayName(date) }}
             modifiersClassNames={{ ...modifiersClassNames, holiday: '*:text-destructive' }}

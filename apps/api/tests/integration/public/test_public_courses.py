@@ -252,7 +252,7 @@ def test_consulta_curso_pelo_id(client, courses):
     }
     assert client.get("/public/courses/99").status_code == 404
     assert client.get("/public/courses/0").status_code == 422
-    assert client.get("/public/courses/32769").status_code == 422
+    assert client.get("/public/courses/32768").status_code == 422
 
 
 def test_id_da_listagem_pode_ser_usado_para_consultar_curriculo(catalog):
@@ -704,7 +704,7 @@ def test_matriz_do_turno_do_curso_tem_prioridade_na_mesma_vigencia(client, datab
     assert response.json()["sigaa_id"] == 9001
 
 
-@pytest.mark.parametrize("course", [79, 999, 414924])
+@pytest.mark.parametrize("course", [79, 999])
 def test_curso_sem_matriz_ou_inexistente_retorna_404(catalog, course):
     assert (
         catalog.get(
@@ -726,10 +726,11 @@ def test_parametros_invalidos_retorna_422(api, subtests):
             assert api.get(URL, params=params).status_code == 422
 
 
-def test_id_local_deve_ser_positivo(api):
+@pytest.mark.parametrize("course", [0, 32768, 414924])
+def test_id_local_invalido_retorna_422(api, course):
     assert (
         api.get(
-            "/public/courses/0/curriculum", params={"entry_semester": "2026.1"}
+            f"/public/courses/{course}/curriculum", params={"entry_semester": "2026.1"}
         ).status_code
         == 422
     )

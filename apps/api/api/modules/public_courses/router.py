@@ -50,7 +50,7 @@ async def get_course(
     service: PublicCourseServiceDep,
     course_id: Annotated[
         int,
-        Path(gt=0, le=32768, description="ID do curso no Followw."),
+        Path(gt=0, le=2**15 - 1, description="ID do curso no Followw."),
     ],
 ) -> PublicCourse:
     return await service.get_course(course_id)
@@ -74,6 +74,7 @@ async def get_curriculum(
         int,
         Path(
             gt=0,
+            le=2**15 - 1,
             description="ID do curso no Followw.",
         ),
     ],

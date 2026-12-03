@@ -26,8 +26,10 @@ export function SemesterProgress({
         return () => count.stop();
     }, [count, percent, reducedMotion]);
 
+    const canReplay = !reducedMotion && percent > 0;
+
     function playProgress() {
-        if (reducedMotion || percent === 0) return;
+        if (!canReplay) return;
         count.jump(0);
         animate(count, percent, { duration: 0.45, ease });
     }
@@ -65,14 +67,16 @@ export function SemesterProgress({
                 }}
             />
             {showPercentage ? (
-                <button
-                    type="button"
-                    aria-label="Repetir animação do progresso"
-                    className="pointer-events-none absolute top-2 right-2 z-30 flex size-8 cursor-pointer items-center justify-center rounded-lg text-primary opacity-0 transition-opacity duration-300 group-data-[hovering-progress=true]/semester:pointer-events-auto group-data-[hovering-progress=true]/semester:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:focus-ring motion-reduce:transition-none"
-                    onClick={playProgress}
-                >
-                    <RefreshCw className="size-4" aria-hidden="true" />
-                </button>
+                canReplay && (
+                    <button
+                        type="button"
+                        aria-label="Repetir animação do progresso"
+                        className="pointer-events-none absolute top-2 right-2 z-30 flex size-8 cursor-pointer items-center justify-center rounded-lg text-primary opacity-0 transition-opacity duration-300 group-data-[hovering-progress=true]/semester:pointer-events-auto group-data-[hovering-progress=true]/semester:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:focus-ring motion-reduce:transition-none"
+                        onClick={playProgress}
+                    >
+                        <RefreshCw className="size-4" aria-hidden="true" />
+                    </button>
+                )
             ) : (
                 <span
                     aria-hidden="true"

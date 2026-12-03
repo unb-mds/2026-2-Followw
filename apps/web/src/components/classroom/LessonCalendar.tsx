@@ -71,7 +71,7 @@ function LessonDay({ day, modifiers, children, className, ...props }: DayProps) 
     const cancelled = lessons.length > 0 && lessons.every((l) => l.status === 'cancelada');
     const cellClass = cn(
         'relative flex aspect-square w-full flex-col items-center justify-center rounded-lg text-sm tabular-nums',
-        lessons.length === 0 && 'text-muted-foreground',
+        lessons.length === 0 && !modifiers.holiday && 'text-muted-foreground',
         cancelled && 'line-through'
     );
     const markers = lessons.flatMap(({ id, status }) => {
