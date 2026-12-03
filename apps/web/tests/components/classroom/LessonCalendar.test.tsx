@@ -69,18 +69,15 @@ describe('LessonCalendar', () => {
         expect(blank).not.toContain('Marcar aulas');
     });
 
-    test('exibe feriados como dias comuns sem destaque ou nome do feriado', () => {
+    test('exibe feriados em vermelho com o nome do feriado', () => {
         const markup = renderToStaticMarkup(
             <LessonCalendar lessons={lessons} onMark={() => {}} pending={false} />
         );
         const cell = (iso: string) =>
             markup.match(new RegExp(`<td[^>]*data-day="${iso}"[^>]*>.*?</td>`))![0];
 
-        expect(cell('2026-10-12')).not.toContain('text-destructive');
-        expect(cell('2026-10-12')).toContain('text-muted-foreground');
-        expect(cell('2026-10-12')).toContain('aria-label="12 de outubro"');
-        expect(markup).not.toContain('Nossa Senhora Aparecida');
-        expect(cell('2026-10-30')).not.toContain('text-destructive');
+        expect(cell('2026-10-12')).toContain('*:text-destructive');
+        expect(cell('2026-10-12')).toContain('aria-label="12 de outubro, Nossa Senhora Aparecida"');
         expect(cell('2026-10-13')).not.toContain('text-destructive');
     });
 });

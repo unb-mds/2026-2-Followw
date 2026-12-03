@@ -5,9 +5,10 @@ import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { ptBR } from 'react-day-picker/locale';
 
+import { holidayName, MonthCalendar } from '#/components/MonthCalendar';
 import { SectionHeader } from '#/components/SectionHeader';
 import { Button } from '#/components/ui/button';
-import { Calendar, CalendarDayButton, CalendarDayContent } from '#/components/ui/calendar';
+import { CalendarDayButton, CalendarDayContent } from '#/components/ui/calendar';
 import { Card, CardContent } from '#/components/ui/card';
 import { calendarDateKey, parseCalendarDate } from '#/lib/calendar-date';
 
@@ -53,7 +54,12 @@ export function AcademicCalendarView({
             if (day) day.push(entry);
             else dateIndex.set(entry.date, [entry]);
         }
-        return { byDay: dateIndex, eventDays: [...dateIndex.keys()].map(parseCalendarDate) };
+        // feriados já aparecem em vermelho, sem marcador
+        const days = [...dateIndex]
+            .map(([date, entries]) => ({ date: parseCalendarDate(date), entries }))
+            .filter(({ date, entries }) => entries.some(({ title }) => title !== holidayName(date)))
+            .map(({ date }) => date);
+        return { byDay: dateIndex, eventDays: days };
     }, [dates]);
     const visibleDates = selected
         ? (byDay.get(calendarDateKey(selected)) ?? [])
@@ -62,33 +68,30 @@ export function AcademicCalendarView({
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
-            <Card aria-label="Calendário do semestre">
-                <CardContent className="px-3 sm:px-4">
-                    <Calendar
-                        mode="single"
-                        locale={ptBR}
-                        today={todayDate}
-                        defaultMonth={todayDate}
-                        startMonth={parseCalendarDate(startDate > today ? today : startDate)}
-                        endMonth={parseCalendarDate(lastDate < today ? today : lastDate)}
-                        selected={selected}
-                        onSelect={setSelected}
-                        showOutsideDays={false}
-                        className="mx-auto max-w-lg"
-                        modifiers={{ event: eventDays }}
-                        components={{ DayButton: AcademicDayButton }}
-                        labels={{
-                            labelDayButton: (date) => {
-                                const items = byDay.get(calendarDateKey(date));
-                                const label = longDate.format(date);
-                                return items
-                                    ? `${label}: ${items.map(({ title }) => title).join('; ')}`
-                                    : label;
-                            }
-                        }}
-                    />
-                </CardContent>
-            </Card>
+            <section aria-label="Calendário do semestre">
+                <MonthCalendar
+                    className="max-w-lg"
+                    mode="single"
+                    today={todayDate}
+                    initialMonth={todayDate}
+                    startMonth={parseCalendarDate(startDate > today ? today : startDate)}
+                    endMonth={parseCalendarDate(lastDate < today ? today : lastDate)}
+                    selected={selected}
+                    onSelect={setSelected}
+                    showOutsideDays={false}
+                    modifiers={{ event: eventDays }}
+                    components={{ DayButton: AcademicDayButton }}
+                    labels={{
+                        labelDayButton: (date) => {
+                            const items = byDay.get(calendarDateKey(date));
+                            const label = longDate.format(date);
+                            return items
+                                ? `${label}: ${items.map(({ title }) => title).join('; ')}`
+                                : label;
+                        }
+                    }}
+                />
+            </section>
             <section aria-label="Datas importantes" className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <SectionHeader title="Datas importantes" className="mb-0" />
@@ -105,13 +108,13 @@ export function AcademicCalendarView({
                                 {visibleDates.map(({ id, date, title, classroom }) => (
                                     <li
                                         key={id}
-                                        className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
+                                        className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
                                     >
                                         <time
                                             dateTime={date}
-                                            className="flex min-h-16 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-primary/5 px-2 py-2 tabular-nums"
+                                            className="flex min-h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-primary/5 p-1 tabular-nums"
                                         >
-                                            <span className="text-xl font-semibold text-foreground">
+                                            <span className="text-base leading-tight font-semibold text-foreground">
                                                 {date.slice(8)}
                                             </span>
                                             <span className="text-xs text-muted-foreground uppercase">
@@ -120,14 +123,14 @@ export function AcademicCalendarView({
                                                     .replace('.', '')}
                                             </span>
                                         </time>
-                                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                             {classroom ? (
                                                 <>
                                                     <Link
                                                         to="/turmas/$id"
                                                         params={{ id: classroom.id }}
                                                         search={{ tab: 'posts' }}
-                                                        className="min-h-6 text-base font-medium wrap-anywhere text-foreground underline-offset-4 hover:text-primary hover:underline"
+                                                        className="text-sm font-medium wrap-anywhere text-foreground underline-offset-4 hover:text-primary hover:underline"
                                                     >
                                                         {title}
                                                     </Link>
@@ -137,7 +140,7 @@ export function AcademicCalendarView({
                                                     </p>
                                                 </>
                                             ) : (
-                                                <p className="text-base font-medium wrap-anywhere">
+                                                <p className="text-sm font-medium wrap-anywhere">
                                                     {title}
                                                 </p>
                                             )}

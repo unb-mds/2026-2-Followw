@@ -25,25 +25,26 @@ export function InstitutionalEvaluationSection({
     if (evaluations.length === 0) return null;
 
     return (
-        <section aria-label="Avaliação institucional" className="mb-3 flex flex-col gap-3">
+        <section aria-label="Avaliação institucional" className="mb-3 flex flex-col gap-2">
             {evaluations.map((evaluation) => {
                 return (
-                    <Card key={evaluation.sigaa_id} size="sm" className="relative gap-2 p-4 lg:p-5">
+                    <Card key={evaluation.sigaa_id} size="sm" className="relative px-4 py-3">
                         <Link
                             to="/avaliacao-institucional/$id"
                             params={{ id: evaluation.sigaa_id }}
                             preload={false}
                             aria-label={`${evaluation.answered ? 'Ver confirmação de' : 'Responder'} ${evaluation.title}`}
-                            className="absolute inset-0 rounded-2xl transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring"
+                            data-overlay
+                            className="absolute inset-0 rounded-2xl transition-colors outline-none hover:bg-primary/5"
                         />
                         <div className="pointer-events-none relative flex items-center gap-3">
                             <ClipboardList
-                                className="size-7 shrink-0 text-muted-foreground"
+                                className="size-5 shrink-0 text-muted-foreground"
                                 aria-hidden="true"
                             />
-                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-2">
-                                <div className="flex min-h-11 min-w-0 flex-auto flex-col justify-center">
-                                    <p className="text-lg leading-6 font-medium">
+                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                                <div className="flex min-w-0 flex-auto flex-col justify-center gap-0.5">
+                                    <p className="text-sm leading-tight font-medium">
                                         Avaliação institucional
                                     </p>
                                     <p className="text-xs leading-none text-muted-foreground">
@@ -62,7 +63,6 @@ export function InstitutionalEvaluationSection({
                                 <Badge
                                     variant="secondary"
                                     className={cn(
-                                        '-ml-2',
                                         evaluation.answered
                                             ? 'bg-primary/10 text-primary'
                                             : 'bg-warning/10 text-warning'

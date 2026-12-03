@@ -53,7 +53,8 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
                     to="/ru"
                     search={isToday ? { date: next.date, meal: next.key } : { date: selectedDate }}
                     aria-label="Ver cardápio do RU"
-                    className="absolute inset-0 rounded-2xl transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring"
+                    data-overlay
+                    className="absolute inset-0 rounded-2xl transition-colors outline-none hover:bg-primary/5"
                 />
                 <div className="pointer-events-none relative flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     {isToday ? (

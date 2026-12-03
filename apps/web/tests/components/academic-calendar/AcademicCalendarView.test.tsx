@@ -35,11 +35,18 @@ test('marca os dias com eventos e mantém todas as próximas datas em outro card
     expect(view.getByRole('button', { name: '25 de dezembro de 2026: Natal' })).toBeTruthy();
     expect(view.getAllByRole('listitem')).toHaveLength(5);
     expect(
-        view.getByRole('button', { name: 'Ir para o mês anterior' }).getAttribute('aria-disabled')
-    ).not.toBe('true');
+        view.getByRole('button', { name: 'Ir para o mês anterior' }).hasAttribute('disabled')
+    ).toBe(false);
     expect(
-        view.getByRole('button', { name: 'Ir para o próximo mês' }).getAttribute('aria-disabled')
-    ).toBe('true');
+        view.getByRole('button', { name: 'Ir para o próximo mês' }).hasAttribute('disabled')
+    ).toBe(true);
+});
+
+test('não marca feriados com a bolinha de evento', () => {
+    const view = renderCalendar();
+    const christmas = view.getByRole('button', { name: '25 de dezembro de 2026: Natal' });
+    expect(christmas.querySelector('[data-slot="calendar-day-markers"]')).toBeNull();
+    expect(christmas.closest('td')?.classList.contains('*:text-destructive')).toBe(true);
 });
 
 test('exibe o marcador abaixo do número sem preencher o fundo do dia', () => {
@@ -75,24 +82,26 @@ test('informa quando um dia não tem eventos e quando não há próximas datas',
     expect(view.getByText('Nenhuma próxima data prevista para este semestre.')).toBeTruthy();
 });
 
-test('navega entre meses e mantém o dia atual usando a data de Brasília', () => {
+test('navega entre meses e mantém o dia atual usando a data de Brasília', async () => {
     const view = renderCalendar('2026-11-23');
     expect(view.getByRole('grid').getAttribute('aria-label')).toBe('novembro 2026');
     expect(
         view.getByRole('button', { name: '22 de novembro de 2026' }).hasAttribute('disabled')
     ).toBe(false);
     dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ir para o próximo mês' }));
+    await dom.testing.waitFor(() => expect(view.getAllByRole('grid')).toHaveLength(1));
     expect(view.getByRole('grid').getAttribute('aria-label')).toBe('dezembro 2026');
     expect(view.getByRole('button', { name: /14 de dezembro de 2026:/ })).toBeTruthy();
 });
 
-test('volta aos meses anteriores e exibe eventos passados somente ao selecionar o dia', () => {
+test('volta aos meses anteriores e exibe eventos passados somente ao selecionar o dia', async () => {
     const view = renderCalendar('2026-12-01', [
         { id: 'past', date: '2026-11-20', title: 'Evento passado' },
         ...dates
     ]);
     expect(view.queryByText('Evento passado')).toBeNull();
     dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ir para o mês anterior' }));
+    await dom.testing.waitFor(() => expect(view.getAllByRole('grid')).toHaveLength(1));
     expect(view.getByRole('grid').getAttribute('aria-label')).toBe('novembro 2026');
     const day = () => view.getByRole('button', { name: '20 de novembro de 2026: Evento passado' });
     expect(day().hasAttribute('disabled')).toBe(false);

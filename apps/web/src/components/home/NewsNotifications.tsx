@@ -133,7 +133,7 @@ function NewsItem({ item: { classroom, post } }: { item: FeedPost }) {
             params={{ id: classroom.id }}
             search={{ tab: 'posts' }}
             aria-label={`${post.title} — ver postagens de ${classroom.subject.name}`}
-            className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            className="flex flex-col gap-1 px-4 py-3 transition-colors outline-none hover:bg-primary/5 focus-visible:focus-ring-inset"
         >
             <span className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
                 <span className="min-w-0 truncate font-medium text-primary">

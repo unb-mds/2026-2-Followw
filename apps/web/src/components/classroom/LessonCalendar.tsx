@@ -8,10 +8,9 @@ import {
 } from '@followw/core/lib/classroom-details.ts';
 import { nowInBrasilia } from '@followw/core/lib/schedule.ts';
 import { createContext, use, useMemo } from 'react';
-import { ptBR } from 'react-day-picker/locale';
 
-import { LessonCalendarCarousel } from '#/components/classroom/LessonCalendarCarousel';
-import { Calendar, CalendarDayContent } from '#/components/ui/calendar';
+import { holidayName, MonthCalendar } from '#/components/MonthCalendar';
+import { CalendarDayContent } from '#/components/ui/calendar';
 import { Card } from '#/components/ui/card';
 import { calendarDateKey, parseCalendarDate } from '#/lib/calendar-date';
 import { cn } from '#/lib/shadcn';
@@ -50,8 +49,6 @@ const dayLabel = new Intl.DateTimeFormat('pt-BR', {
     month: 'long',
     timeZone: 'UTC'
 });
-
-const HiddenMonthCaption = () => <span hidden />;
 
 const formatDayLabel = (isoDate: string) => dayLabel.format(new Date(`${isoDate}T12:00:00Z`));
 
@@ -127,32 +124,28 @@ export function LessonCalendar({
     return (
         <CalendarContext value={state}>
             <Card size="sm" className="items-center px-3">
-                <LessonCalendarCarousel initialMonth={month} startMonth={start} endMonth={end}>
-                    {(visibleMonth, fixedWeeks) => (
-                        <Calendar
-                            locale={ptBR}
-                            today={today}
-                            month={visibleMonth}
-                            hideNavigation
-                            fixedWeeks={fixedWeeks}
-                            showOutsideDays={false}
-                            classNames={{ hidden: 'pointer-events-none' }}
-                            components={{ Day: LessonDay, MonthCaption: HiddenMonthCaption }}
-                            labels={{
-                                labelGridcell: (date) => {
-                                    const iso = calendarDateKey(date);
-                                    const statuses = (days.get(iso) ?? []).map(
-                                        (l) => STATUS_NAME[l.status]
-                                    );
-                                    const label = formatDayLabel(iso);
-                                    return statuses.length
-                                        ? `${label}: ${statuses.join(', ')}`
-                                        : label;
-                                }
-                            }}
-                        />
-                    )}
-                </LessonCalendarCarousel>
+                <MonthCalendar
+                    className="max-w-sm lg:w-3/5"
+                    initialMonth={month}
+                    startMonth={start}
+                    endMonth={end}
+                    today={today}
+                    showOutsideDays={false}
+                    classNames={{ hidden: 'pointer-events-none' }}
+                    components={{ Day: LessonDay }}
+                    labels={{
+                        labelGridcell: (date) => {
+                            const iso = calendarDateKey(date);
+                            const statuses = (days.get(iso) ?? []).map(
+                                (l) => STATUS_NAME[l.status]
+                            );
+                            const holiday = holidayName(date);
+                            const day = formatDayLabel(iso);
+                            const label = holiday ? `${day}, ${holiday}` : day;
+                            return statuses.length ? `${label}: ${statuses.join(', ')}` : label;
+                        }
+                    }}
+                />
                 <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     {(['presente', 'falta', 'nao_registrada'] as const).map((status) => (
                         <li key={status} className="flex items-center gap-1.5">

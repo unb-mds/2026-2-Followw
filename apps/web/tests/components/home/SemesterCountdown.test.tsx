@@ -34,7 +34,7 @@ test('o calendário abre uma nova rota sem expandir datas na home', () => {
 
 test('usa o singular quando falta um dia para o fim das aulas', () => {
     const view = renderSection('2026-12-13');
-    expect(view.getByRole('heading', { name: '1 Dia' })).toBeTruthy();
+    expect(view.getByRole('heading', { name: '1 dia' })).toBeTruthy();
 });
 
 test('exibe zero no último dia de aulas', () => {

@@ -39,7 +39,7 @@ export function SemesterProgress({
             data-hovering-progress={pointerOverProgress}
             onPointerEnter={(event) => setPointerOverProgress(event.pointerType !== 'touch')}
             onPointerLeave={() => setPointerOverProgress(false)}
-            className="group/semester relative isolate col-span-2 min-h-36 justify-center px-5 pt-8 pb-5 sm:px-6"
+            className="group/semester relative isolate col-span-2 min-h-24 justify-center px-5 py-4 sm:px-6"
         >
             <progress
                 aria-label="Progresso do período de aulas"
@@ -49,14 +49,15 @@ export function SemesterProgress({
             />
             <m.span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 origin-left bg-primary/5 opacity-0 transition-opacity duration-300 group-has-[:focus-visible]/semester:opacity-100 group-data-[preview-progress=true]/semester:opacity-100 motion-reduce:transition-none"
+                className="pointer-events-none absolute inset-0 origin-left bg-primary/5 opacity-0 transition-opacity duration-300 group-has-focus-visible/semester:opacity-100 group-data-[preview-progress=true]/semester:opacity-100 motion-reduce:transition-none"
                 style={{ transform: fill }}
             />
             <button
                 type="button"
                 aria-label="Mostrar porcentagem de aulas ministradas"
                 aria-pressed={showPercentage}
-                className="absolute inset-0 z-20 cursor-pointer rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                data-overlay
+                className="absolute inset-0 z-20 cursor-pointer rounded-[inherit] outline-none"
                 onClick={() => {
                     if (showPercentage) count.jump(percent);
                     else playProgress();
@@ -67,7 +68,7 @@ export function SemesterProgress({
                 <button
                     type="button"
                     aria-label="Repetir animação do progresso"
-                    className="pointer-events-none absolute top-2 right-2 z-30 flex size-8 cursor-pointer items-center justify-center rounded-lg text-primary opacity-0 transition-opacity duration-300 group-data-[hovering-progress=true]/semester:pointer-events-auto group-data-[hovering-progress=true]/semester:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                    className="pointer-events-none absolute top-2 right-2 z-30 flex size-8 cursor-pointer items-center justify-center rounded-lg text-primary opacity-0 transition-opacity duration-300 group-data-[hovering-progress=true]/semester:pointer-events-auto group-data-[hovering-progress=true]/semester:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:focus-ring motion-reduce:transition-none"
                     onClick={playProgress}
                 >
                     <RefreshCw className="size-4" aria-hidden="true" />
@@ -75,7 +76,7 @@ export function SemesterProgress({
             ) : (
                 <span
                     aria-hidden="true"
-                    className="absolute top-4 right-4 z-10 text-sm leading-none font-medium text-primary tabular-nums opacity-0 transition-opacity duration-300 group-has-[:focus-visible]/semester:opacity-100 group-data-[preview-progress=true]/semester:opacity-100 motion-reduce:transition-none"
+                    className="absolute top-3 right-4 z-10 text-sm leading-none font-medium text-primary tabular-nums opacity-0 transition-opacity duration-300 group-has-[:focus-visible]/semester:opacity-100 group-data-[preview-progress=true]/semester:opacity-100 motion-reduce:transition-none"
                 >
                     {percent}%
                 </span>
@@ -85,7 +86,7 @@ export function SemesterProgress({
                     key={showPercentage ? 'percentage' : 'countdown'}
                     className="flex flex-col gap-1 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
                 >
-                    <h3 className="text-4xl leading-none font-medium text-foreground tabular-nums sm:text-5xl">
+                    <h3 className="text-3xl leading-none font-medium text-foreground tabular-nums sm:text-4xl">
                         {showPercentage ? (
                             <>
                                 <m.span aria-hidden="true" className="font-semibold">
@@ -100,7 +101,7 @@ export function SemesterProgress({
                             </>
                         )}
                     </h3>
-                    <p className="text-base text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                         {showPercentage ? 'das aulas ministradas' : countdownLabel}
                     </p>
                 </div>
