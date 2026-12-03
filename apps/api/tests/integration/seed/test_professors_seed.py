@@ -33,7 +33,7 @@ def _files(tmp_path):
         ),
         [
             {
-                "siape": 123,
+                "siape": "123",
                 "name": "MARIA",
                 "unit_id": 673,
                 "photo": "",
@@ -78,7 +78,7 @@ async def test_seed_atualiza_perfil_e_disciplinas(async_database, tmp_path):
     async with async_database.begin() as session:
         await seed_professors(session, profiles)
         professor = await session.scalar(
-            select(Professor).where(Professor.siape == 123)
+            select(Professor).where(Professor.siape == "123")
         )
         assert professor is not None
         professor_id = professor.id
@@ -93,7 +93,7 @@ async def test_seed_atualiza_perfil_e_disciplinas(async_database, tmp_path):
         await seed_professors(session, profiles)
     async with async_database() as session:
         professor = await session.scalar(
-            select(Professor).where(Professor.siape == 123)
+            select(Professor).where(Professor.siape == "123")
         )
         assert professor.id == professor_id
         assert professor.description == "Pesquisa sistemas."
@@ -137,7 +137,7 @@ async def test_csv_vazio_nao_apaga_catalogo(async_database, tmp_path):
             await seed_professors(session, profiles)
     async with async_database() as session:
         assert (
-            await session.scalar(select(Professor).where(Professor.siape == 123))
+            await session.scalar(select(Professor).where(Professor.siape == "123"))
             is not None
         )
 
@@ -163,7 +163,7 @@ async def test_carga_parcial_preserva_outros_docentes(async_database, tmp_path):
     profiles = _files(tmp_path)
     with profiles.open("r", encoding="utf-8", newline="") as file:
         row = next(csv.DictReader(file))
-    other = {**row, "siape": 456, "name": "JOÃO"}
+    other = {**row, "siape": "456", "name": "JOÃO"}
     _csv(profiles, row.keys(), [row, other])
     async with async_database.begin() as session:
         await seed_professors(session, profiles)
@@ -172,7 +172,7 @@ async def test_carga_parcial_preserva_outros_docentes(async_database, tmp_path):
     async with async_database.begin() as session:
         await seed_professors(session, profiles)
     async with async_database() as session:
-        assert await session.scalar(select(Professor).where(Professor.siape == 456))
+        assert await session.scalar(select(Professor).where(Professor.siape == "456"))
 
 
 async def test_seed_adota_docente_sem_siape_de_mesmo_nome_e_preserva_o_vinculo(
@@ -191,12 +191,12 @@ async def test_seed_adota_docente_sem_siape_de_mesmo_nome_e_preserva_o_vinculo(
             await session.scalars(select(Professor).order_by(Professor.name))
         ).all()
     assert [(p.id, p.siape, p.name, p.person_id) for p in professors] == [
-        (vista.id, 123, "MARIA", 42),
+        (vista.id, "123", "MARIA", 42),
         (professors[1].id, None, "SÓ NA TURMA", None),
     ]
 
 
-@pytest.mark.parametrize("siapes", [(123, 456), (456, 123)])
+@pytest.mark.parametrize("siapes", [("123", "456"), ("456", "123")])
 async def test_homonimos_no_csv_preservam_a_identidade_da_turma(
     async_database, tmp_path, siapes
 ):
@@ -223,4 +223,6 @@ async def test_homonimos_no_banco_nao_recebem_siape_por_nome(async_database, tmp
         session.add_all(homonimos)
         await seed_professors(session, profiles)
         assert all(professor.siape is None for professor in homonimos)
-        assert await session.scalar(select(Professor.id).where(Professor.siape == 123))
+        assert await session.scalar(
+            select(Professor.id).where(Professor.siape == "123")
+        )

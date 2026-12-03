@@ -70,7 +70,7 @@ def read_professors(profiles_path: Path) -> list[Professor]:
     profiles = read_csv(
         profiles_path,
         lambda row: Professor(
-            siape=int(row["siape"]),
+            siape=required(row, "siape", profiles_path),
             name=required(row, "name", profiles_path),
             unit_id=int(row["unit_id"]),
             photo=row["photo"].strip() or None,

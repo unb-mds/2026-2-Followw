@@ -252,7 +252,7 @@ def test_consulta_curso_pelo_id(client, courses):
     }
     assert client.get("/public/courses/99").status_code == 404
     assert client.get("/public/courses/0").status_code == 422
-    assert client.get("/public/courses/2147483648").status_code == 422
+    assert client.get("/public/courses/32769").status_code == 422
 
 
 def test_id_da_listagem_pode_ser_usado_para_consultar_curriculo(catalog):

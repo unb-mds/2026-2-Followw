@@ -48,7 +48,11 @@ async def test_docente_casa_com_o_catalogo_pelo_email_e_so_completa(
     async with async_database() as session:
         session.add(
             Professor(
-                siape=1, name="MARIA DA SILVA", unit_id=673, email="m@unb.br", photo="c"
+                siape="1",
+                name="MARIA DA SILVA",
+                unit_id=673,
+                email="m@unb.br",
+                photo="c",
             )
         )
         await session.commit()
@@ -75,7 +79,7 @@ async def test_docente_casa_com_o_catalogo_pelo_email_e_so_completa(
     for link in links:
         (achado,) = await _docentes(async_database, link.classroom_id)
         assert (achado.siape, achado.name, achado.person_id, achado.photo) == (
-            1,
+            "1",
             "MARIA DA SILVA",
             42,
             "c",
@@ -87,7 +91,7 @@ async def test_docente_casa_com_o_catalogo_pelo_nome_sem_acento_nem_caixa(
     async_database, usuarios
 ):
     async with async_database() as session:
-        session.add(Professor(siape=1, name="José  Araújo", unit_id=673))
+        session.add(Professor(siape="1", name="José  Araújo", unit_id=673))
         await session.commit()
     await _salvar_turmas(async_database, usuarios[0], [_turma("AAA")])
     classroom_id = (await _vinculos(async_database, usuarios[0]))[0].classroom_id
@@ -99,12 +103,12 @@ async def test_docente_casa_com_o_catalogo_pelo_nome_sem_acento_nem_caixa(
     )
 
     (achado,) = await _docentes(async_database, classroom_id)
-    assert (achado.siape, achado.email) == (1, "j@unb.br")
+    assert (achado.siape, achado.email) == ("1", "j@unb.br")
 
 
 async def test_docente_nao_completa_email_pessoal_da_turma(async_database, usuarios):
     async with async_database() as session:
-        session.add(Professor(siape=1, name="José Araújo", unit_id=673))
+        session.add(Professor(siape="1", name="José Araújo", unit_id=673))
         await session.commit()
     await _salvar_turmas(async_database, usuarios[0], [_turma("AAA")])
     classroom_id = (await _vinculos(async_database, usuarios[0]))[0].classroom_id
@@ -134,7 +138,7 @@ async def test_email_pessoal_do_catalogo_publico_nao_e_trocado_pelo_da_turma(
     async_database,
 ):
     async with async_database() as session:
-        session.add(Professor(siape=1, name="DOCENTE", email="docente@gmail.com"))
+        session.add(Professor(siape="1", name="DOCENTE", email="docente@gmail.com"))
         await session.commit()
 
         (achado,) = await save_professors(

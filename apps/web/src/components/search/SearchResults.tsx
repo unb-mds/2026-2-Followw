@@ -127,19 +127,21 @@ export function SearchResults({
     text,
     types,
     available,
+    semester,
     empty,
     onShowCategory
 }: {
     text: string;
     types: SearchType[] | undefined;
     available: boolean;
+    semester?: string;
     empty: string;
     // na aba Todos, cursos, docentes e estágios viram prévias que levam à aba própria
     onShowCategory?: (category: PreviewCategory) => void;
 }) {
     const client = useQueryClient();
     const { data: user } = useQuery(meQueryOptions);
-    const options = searchQueryOptions(text, types, available);
+    const options = searchQueryOptions(text, types, available, semester);
     const result = useQuery({ ...options, placeholderData: keepPreviousData });
 
     const showInternships = Boolean(user && onShowCategory);

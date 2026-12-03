@@ -1,3 +1,4 @@
+import { getOfferSemesters, searchSemester } from '@followw/core/calendar.ts';
 import { SEARCH_CATEGORIES } from '@followw/core/lib/search-categories.ts';
 import {
     type subjectFilterKeys,
@@ -18,6 +19,7 @@ import {
     parseAsString,
     parseAsStringLiteral
 } from 'nuqs/server';
+import { useEffect } from 'react';
 
 import { AUTHORIZATION_SEARCH_KEYS } from '#/lib/oauth-request';
 
@@ -41,6 +43,8 @@ export const searchParsers = {
     start: parseAsNativeArrayOf(parseAsStringLiteral(startTimes)),
     hours: parseAsNativeArrayOf(workloadFilter),
     q: parseAsString.withDefault(''),
+    // fora da oferta do calendário, a API usa o mais recente
+    semester: parseAsString,
     category: parseAsStringLiteral(SEARCH_CATEGORIES).withDefault('all')
 };
 
@@ -58,7 +62,7 @@ export const clearedSubjectFilters = {
 } satisfies Record<(typeof subjectFilterKeys)[number], null>;
 
 // Valores que o Router leria como JSON (números, listas) continuam texto.
-const textKeys = ['q', 'days', 'returnTo'] as const;
+const textKeys = ['q', 'days', 'semester', 'returnTo'] as const;
 // OAuth usa valores opacos: parâmetros repetidos precisam chegar intactos para serem rejeitados.
 const opaqueKeys = AUTHORIZATION_SEARCH_KEYS;
 const arrayKeys = ['kind', 'start', 'hours'] as const;
@@ -105,3 +109,14 @@ export function stringifyRouterSearch(search: Record<string, unknown>) {
 
 export const useSearchState = () =>
     useQueryStates(searchParsers, { history: 'replace', scroll: false });
+
+/** Semestres do seletor e o da busca; a URL sempre leva o semestre quando há oferta. */
+export function useSearchSemester() {
+    const [{ semester }, setSearch] = useSearchState();
+    const options = getOfferSemesters();
+    const selected = searchSemester(semester, options);
+    useEffect(() => {
+        if (selected !== (semester ?? undefined)) void setSearch({ semester: selected ?? null });
+    }, [selected, semester, setSearch]);
+    return { options, selected, select: (value: string) => void setSearch({ semester: value }) };
+}

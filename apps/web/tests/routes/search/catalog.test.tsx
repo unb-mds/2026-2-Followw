@@ -100,7 +100,7 @@ describeSearchPage('Cursos e docentes na busca', (fixture) => {
             makeCourse(index + 1, `CARLOS ${index + 1}`)
         );
         fixture.professors = Array.from({ length: 7 }, (_, index) =>
-            makeProfessor(index + 1, `CARLOS ${index}`)
+            makeProfessor(String(index + 1), `CARLOS ${index}`)
         );
         const page = fixture.renderPage('?q=carlos');
         const region = (name: string) => fixture.testing.within(page.getByRole('region', { name }));
@@ -143,7 +143,7 @@ describeSearchPage('Cursos e docentes na busca', (fixture) => {
 
     test('aba Docentes sem texto lista todos os docentes', async () => {
         fixture.professors = Array.from({ length: 3 }, (_, index) =>
-            makeProfessor(index + 1, `DOCENTE ${index}`)
+            makeProfessor(String(index + 1), `DOCENTE ${index}`)
         );
         const page = fixture.renderPage('?category=professors');
         const section = fixture.testing.within(

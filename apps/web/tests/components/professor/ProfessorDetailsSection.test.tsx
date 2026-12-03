@@ -23,7 +23,7 @@ function createTestRouter() {
 }
 
 const baseProfessor: ProfessorDetails = {
-    siape: 1234567,
+    siape: '1234567',
     name: 'EDSON ALVES DA SILVA',
     unit: { id: 673, code: 'FCTE', name: 'CAMPUS UNB GAMA' },
     photo: null,

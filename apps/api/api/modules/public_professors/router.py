@@ -54,6 +54,8 @@ async def list_professors(
 )
 async def get_professor(
     service: ProfessorServiceDep,
-    siape: Annotated[int, Path(gt=0, le=2**31 - 1, description="SIAPE do docente.")],
+    siape: Annotated[
+        str, Path(pattern=r"^[0-9]{1,8}$", description="SIAPE do docente.")
+    ],
 ) -> ProfessorDetails:
     return await service.get(siape)

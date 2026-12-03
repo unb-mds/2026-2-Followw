@@ -22,7 +22,7 @@ test('marca os dias com eventos e mantém todas as próximas datas em outro card
     const view = renderCalendar();
     expect(view.queryByRole('heading', { name: 'Datas do semestre' })).toBeNull();
     expect(view.queryByText('2026.2')).toBeNull();
-    expect(view.queryByText('Dias com próximas datas')).toBeNull();
+    expect(view.queryByText('dias com próximas datas')).toBeNull();
     expect(
         view.getByRole('heading', { name: 'Datas importantes' }).closest('[data-slot="card"]')
     ).toBeNull();

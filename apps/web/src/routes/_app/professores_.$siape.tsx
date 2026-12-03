@@ -10,19 +10,16 @@ import { BackHeader } from '#/components/HeaderBar';
 import { ProfessorDetailsSection } from '#/components/professor/ProfessorDetailsSection';
 import { ProfessorHeader } from '#/components/professor/ProfessorHeader';
 
-// mesmo limite do `Path` da API; fora dele o docente não existe
-const MAX_SIAPE = 2 ** 31 - 1;
-
-function parseSiape(value: string): number {
-    const siape = /^\d+$/.test(value) ? Number(value) : 0;
-    if (siape <= 0 || siape > MAX_SIAPE) throw notFound({ routeId: rootRouteId });
-    return siape;
+// mesmo padrão do `Path` da API; fora dele o docente não existe
+function parseSiape(value: string): string {
+    if (!/^[0-9]{1,8}$/.test(value)) throw notFound({ routeId: rootRouteId });
+    return value;
 }
 
 export const Route = createFileRoute('/_app/professores_/$siape')({
     params: {
         parse: ({ siape }) => ({ siape: parseSiape(siape) }),
-        stringify: ({ siape }) => ({ siape: String(siape) })
+        stringify: ({ siape }) => ({ siape })
     },
     loader: async ({ context: { queryClient }, params: { siape } }) => {
         const professor = await loadQuery(queryClient, professorQueryOptions(siape)).catch(

@@ -122,7 +122,7 @@ async def test_seed_vincula_docentes_ao_catalogo_e_preserva_turma_sem_nomes(
 ):
     async with async_database.begin() as session:
         session.add(Subject(code="FGA0001", name="A", unit_id=673))
-        session.add(Professor(siape=1, name="José Araújo", unit_id=673))
+        session.add(Professor(siape="1", name="José Araújo", unit_id=673))
     async with async_database.begin() as session:
         await seed_classrooms(
             session,
@@ -155,7 +155,7 @@ async def test_seed_vincula_docentes_ao_catalogo_e_preserva_turma_sem_nomes(
         ).all()
         professors = await session.scalar(select(func.count()).select_from(Professor))
     assert [[(p.siape, p.name) for p in c.professors] for c in classrooms] == [
-        [(1, "José Araújo"), (None, "NOVO")],
+        [("1", "José Araújo"), (None, "NOVO")],
         [(None, "DA LISTA")],
     ]
     # O docente fora do catálogo não é recriado a cada seed.

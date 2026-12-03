@@ -33,7 +33,7 @@ def test_csv_de_docentes_usa_unidade_e_omite_url(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
     script = importlib.import_module("collect_professors")
     professor = ProfessorProfile(
-        siape=123,
+        siape="123",
         name="MARIA",
         unit=GAMA,
         url="https://sigaa.unb.br/sigaa/public/docente/portal.jsf?siape=123",

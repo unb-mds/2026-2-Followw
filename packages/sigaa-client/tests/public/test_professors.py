@@ -90,7 +90,7 @@ async def test_busca_usa_departamento_viewstate_e_link_siape():
     assert fake.payloads[0]["form:departamento"] == "508"
     assert fake.payloads[0]["javax.faces.ViewState"] == "j_id1"
     assert fake.payloads[0]["form:buscar"] == "Buscar"
-    assert professors[0].siape == 1234567
+    assert professors[0].siape == "1234567"
     assert professors[0].unit.id == 508
     assert professors[0].photo is None
 

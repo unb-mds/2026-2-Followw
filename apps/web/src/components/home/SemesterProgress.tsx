@@ -96,7 +96,7 @@ export function SemesterProgress({
                         ) : (
                             <>
                                 <span className="font-semibold">{remaining}</span>{' '}
-                                {remaining === 1 ? 'Dia' : 'Dias'}
+                                {remaining === 1 ? 'dia' : 'dias'}
                             </>
                         )}
                     </h3>

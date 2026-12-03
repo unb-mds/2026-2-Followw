@@ -4,13 +4,14 @@ import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries
 import { apiClient } from '@followw/core/queries/client.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
-import { afterAll, afterEach, beforeAll, expect, mock, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { useLayoutEffect } from 'react';
 
 import { desktopBrowser } from '../../helpers/desktop';
 let desktopPage: typeof import('../../helpers/desktop-page').desktopPage;
 let desktopUser: typeof import('../../helpers/desktop-page').desktopUser;
 import { useDom } from '../../helpers/dom';
+import { withoutSemesterChoice } from '../../helpers/offer-date';
 import { runLoader } from '../../helpers/route';
 
 const dom = useDom();
@@ -183,84 +184,90 @@ test('turmas desktop mostra grade matriculada com noite e sábado além dos cart
     ).toBeDefined();
 });
 
-test('busca direta mantém um campo e um painel, consulta e filtro ao voltar e avançar', async () => {
-    const view = await render('/buscar?q=MAT1000&category=classrooms', true);
-    expect(view.getAllByRole('searchbox')).toHaveLength(1);
-    expect(view.getAllByRole('complementary', { name: 'Minha grade' })).toHaveLength(1);
-    expect(view.getByRole('heading', { name: 'Monte sua grade' })).toBeDefined();
-    expect(
-        view.getByText('Abra uma matéria e use o botão + para adicionar uma turma.')
-    ).toBeDefined();
-    expect(view.queryByRole('button', { name: 'Baixar imagem' })).toBeNull();
-    const input = view.getByRole('searchbox');
-    expect(input instanceof HTMLInputElement && input.value).toBe('MAT1000');
-    expect(view.queryByRole('link', { name: 'Buscar' })).toBeNull();
-    await dom.testing.act(async () => {
-        await page.router.navigate({ to: '/turmas' });
-    });
-    expect(view.getByRole('link', { name: 'Buscar' })).toBeDefined();
-    await dom.testing.act(async () => page.router.history.back());
-    await dom.testing.waitFor(() => expect(view.getByRole('searchbox')).toBeDefined());
-    const restored = view.getByRole('searchbox');
-    expect(restored instanceof HTMLInputElement && restored.value).toBe('MAT1000');
-    expect(page.router.state.location.search).toMatchObject({
-        q: 'MAT1000',
-        category: 'classrooms'
-    });
-    await dom.testing.act(async () => page.router.history.forward());
-    await dom.testing.waitFor(() => expect(page.router.state.location.pathname).toBe('/turmas'));
-    expect(view.getByRole('link', { name: 'Entrar com SIGAA' })).toBeDefined();
-});
+describe('busca sem escolha de semestre', () => {
+    withoutSemesterChoice();
 
-test('clique na busca exibe o campo antes das turmas e mantém o mesmo campo após carregar', async () => {
-    const { Route: SearchRoute } = await import('#/routes/_app/buscar');
-    const view = await render('/');
-    page.client.removeQueries({ queryKey: allClassroomsQueryOptions.queryKey });
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => {
-        release = resolve;
-    });
-    const history = page.client.query({
-        ...allClassroomsQueryOptions,
-        queryFn: async (): Promise<Classroom[]> => {
-            await gate;
-            return [];
-        }
-    });
-    const recommendations = page.client.query({
-        ...subjectsQueryOptions({ recommended: true, offered: true }),
-        queryFn: async () => {
-            await gate;
-            return { items: [], total: 0, page: 1, page_size: 25 };
-        }
-    });
-    const target = Object.values(page.router.routesById).find(
-        (route) => route.fullPath === '/buscar'
-    );
-    if (!target) throw new Error('Rota de busca ausente');
-    target.options.loader = ({ location }) =>
-        runLoader(SearchRoute, {
-            location,
-            context: { queryClient: page.client }
-        });
-    try {
-        dom.testing.fireEvent.click(view.getByRole('link', { name: 'Buscar' }));
-        const input = await view.findByRole('searchbox');
+    test('busca direta mantém um campo e um painel, consulta e filtro ao voltar e avançar', async () => {
+        const view = await render('/buscar?q=MAT1000&category=classrooms', true);
         expect(view.getAllByRole('searchbox')).toHaveLength(1);
-        expect(view.getByText('Buscando recomendações...')).toBeDefined();
-        expect(page.client.getQueryState(allClassroomsQueryOptions.queryKey)?.status).toBe(
-            'pending'
-        );
+        expect(view.getAllByRole('complementary', { name: 'Minha grade' })).toHaveLength(1);
+        expect(view.getByRole('heading', { name: 'Monte sua grade' })).toBeDefined();
+        expect(
+            view.getByText('Abra uma matéria e use o botão + para adicionar uma turma.')
+        ).toBeDefined();
+        expect(view.queryByRole('button', { name: 'Baixar imagem' })).toBeNull();
+        const input = view.getByRole('searchbox');
+        expect(input instanceof HTMLInputElement && input.value).toBe('MAT1000');
         expect(view.queryByRole('link', { name: 'Buscar' })).toBeNull();
         await dom.testing.act(async () => {
+            await page.router.navigate({ to: '/turmas' });
+        });
+        expect(view.getByRole('link', { name: 'Buscar' })).toBeDefined();
+        await dom.testing.act(async () => page.router.history.back());
+        await dom.testing.waitFor(() => expect(view.getByRole('searchbox')).toBeDefined());
+        const restored = view.getByRole('searchbox');
+        expect(restored instanceof HTMLInputElement && restored.value).toBe('MAT1000');
+        expect(page.router.state.location.search).toMatchObject({
+            q: 'MAT1000',
+            category: 'classrooms'
+        });
+        await dom.testing.act(async () => page.router.history.forward());
+        await dom.testing.waitFor(() =>
+            expect(page.router.state.location.pathname).toBe('/turmas')
+        );
+        expect(view.getByRole('link', { name: 'Entrar com SIGAA' })).toBeDefined();
+    });
+
+    test('clique na busca exibe o campo antes das turmas e mantém o mesmo campo após carregar', async () => {
+        const { Route: SearchRoute } = await import('#/routes/_app/buscar');
+        const view = await render('/');
+        page.client.removeQueries({ queryKey: allClassroomsQueryOptions.queryKey });
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const history = page.client.query({
+            ...allClassroomsQueryOptions,
+            queryFn: async (): Promise<Classroom[]> => {
+                await gate;
+                return [];
+            }
+        });
+        const recommendations = page.client.query({
+            ...subjectsQueryOptions({ recommended: true, offered: true }),
+            queryFn: async () => {
+                await gate;
+                return { items: [], total: 0, page: 1, page_size: 25 };
+            }
+        });
+        const target = Object.values(page.router.routesById).find(
+            (route) => route.fullPath === '/buscar'
+        );
+        if (!target) throw new Error('Rota de busca ausente');
+        target.options.loader = ({ location }) =>
+            runLoader(SearchRoute, {
+                location,
+                context: { queryClient: page.client }
+            });
+        try {
+            dom.testing.fireEvent.click(view.getByRole('link', { name: 'Buscar' }));
+            const input = await view.findByRole('searchbox');
+            expect(view.getAllByRole('searchbox')).toHaveLength(1);
+            expect(view.getByText('Buscando recomendações...')).toBeDefined();
+            expect(page.client.getQueryState(allClassroomsQueryOptions.queryKey)?.status).toBe(
+                'pending'
+            );
+            expect(view.queryByRole('link', { name: 'Buscar' })).toBeNull();
+            await dom.testing.act(async () => {
+                release();
+                await Promise.all([history, recommendations]);
+            });
+            expect(view.getByRole('searchbox')).toBe(input);
+        } finally {
             release();
             await Promise.all([history, recommendations]);
-        });
-        expect(view.getByRole('searchbox')).toBe(input);
-    } finally {
-        release();
-        await Promise.all([history, recommendations]);
-    }
+        }
+    });
 });
 
 test('redimensionar a busca preserva o campo e a URL e troca uma única navegação', async () => {

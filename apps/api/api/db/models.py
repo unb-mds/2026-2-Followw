@@ -223,7 +223,7 @@ class Professor(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     __tablename__ = "professors"
 
-    siape: Mapped[int | None] = mapped_column(unique=True)
+    siape: Mapped[str | None] = mapped_column(unique=True)
     # `idPessoa` do SIGAA: único identificador dos docentes na lista de participantes.
     person_id: Mapped[int | None] = mapped_column(unique=True)
     name: Mapped[str] = mapped_column()

@@ -18,7 +18,7 @@ import { fakeQueryClient, runLoader } from '../helpers/route';
 const dom = useDom('http://localhost/professores/1234567');
 
 const mockProfessor: ProfessorDetails = {
-    siape: 1234567,
+    siape: '1234567',
     name: 'EDSON ALVES DA SILVA',
     unit: {
         id: 673,
@@ -60,7 +60,7 @@ describe('rota de perfil do professor (/professores/$siape)', () => {
         });
 
         const data = await runLoader(Route, {
-            params: { siape: 1234567 },
+            params: { siape: '1234567' },
             location: { searchStr: '' },
             context: { queryClient }
         });
@@ -73,7 +73,7 @@ describe('rota de perfil do professor (/professores/$siape)', () => {
             defaultOptions: { queries: { staleTime: Infinity } }
         });
         queryClient.setQueryData(meQueryOptions.queryKey, null);
-        queryClient.setQueryData(professorQueryOptions(1234567).queryKey, mockProfessor);
+        queryClient.setQueryData(professorQueryOptions('1234567').queryKey, mockProfessor);
 
         const router = createRouter({
             routeTree,
@@ -149,7 +149,7 @@ describe('rota de perfil do professor (/professores/$siape)', () => {
             });
         });
 
-        test.each(['abc', '1.5', '0', '2147483648'])(
+        test.each(['abc', '1.5', '-1', '123456789'])(
             'SIAPE inválido (%s) exibe a página não encontrada sem chamar a API',
             async (siape) => {
                 const page = renderAt(`/professores/${siape}`);

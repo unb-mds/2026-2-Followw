@@ -26,7 +26,7 @@ test('o calendário abre uma nova rota sem expandir datas na home', () => {
     expect(calendar.getAttribute('href')).toBe('/calendario-academico');
     expect(calendar.hasAttribute('aria-expanded')).toBe(false);
     expect(view.getByRole('heading', { name: 'Semestre', level: 2 })).toBeTruthy();
-    expect(view.getByRole('heading', { name: '13 Dias' })).toBeTruthy();
+    expect(view.getByRole('heading', { name: '13 dias' })).toBeTruthy();
     expect(view.getByText('2026.2')).toBeTruthy();
     expect(view.queryByRole('heading', { name: 'Próximas datas' })).toBeNull();
     expect(view.queryByText('Término do Período de Aulas')).toBeNull();
@@ -39,7 +39,7 @@ test('usa o singular quando falta um dia para o fim das aulas', () => {
 
 test('exibe zero no último dia de aulas', () => {
     const view = renderSection('2026-12-14');
-    expect(view.getByRole('heading', { name: '0 Dias' })).toBeTruthy();
+    expect(view.getByRole('heading', { name: '0 dias' })).toBeTruthy();
     expect(view.getByText('Último dia de aulas')).toBeTruthy();
 });
 
@@ -72,7 +72,7 @@ test('alterna entre os dias restantes e a porcentagem de aulas ministradas', () 
 
     dom.testing.fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
-    expect(view.getByRole('heading', { name: '13 Dias' })).toBeTruthy();
+    expect(view.getByRole('heading', { name: '13 dias' })).toBeTruthy();
     expect(view.getByText('até o fim das aulas')).toBeTruthy();
 });
 

@@ -3,7 +3,10 @@ import { describe, expect, test } from 'bun:test';
 
 import { Route } from '#/routes/_app/buscar';
 
+import { withoutSemesterChoice } from '../helpers/offer-date';
 import { callRoute, fakeQueryClient, runLoader } from '../helpers/route';
+
+withoutSemesterChoice();
 
 interface User {
     registration: string;

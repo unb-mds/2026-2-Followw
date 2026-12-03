@@ -220,7 +220,7 @@ def _parse_results(
             photo = None
         professors.append(
             Professor(
-                siape=int(siape),
+                siape=siape,
                 name=clean_text(name),
                 # A busca por departamento só traz docentes dele.
                 unit=searched or _department(row, units),
