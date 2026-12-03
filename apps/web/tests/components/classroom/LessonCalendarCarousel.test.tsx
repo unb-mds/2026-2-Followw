@@ -23,37 +23,29 @@ const renderCalendar = () =>
 
 const panels = (container: HTMLElement) => container.querySelectorAll('[data-calendar-position]');
 
-test('gira pelos meses no desktop com prévias sem título e sem interação', async () => {
+test('navega pelos meses no desktop sem prévias laterais', async () => {
     const browser = desktopBrowser(() => 1440);
     try {
         const view = renderCalendar();
         const previous = view.getByRole('button', { name: 'Ir para o mês anterior' });
         const next = view.getByRole('button', { name: 'Ir para o próximo mês' });
         expect(next.hasAttribute('disabled')).toBe(true);
+        expect(panels(view.container)).toHaveLength(1);
 
         dom.testing.fireEvent.click(previous);
-        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(3));
+        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(1));
         expect(view.getByRole('status').textContent).toContain('setembro de 2026');
-        expect(view.getAllByRole('grid')).toHaveLength(1);
         expect(view.getByRole('grid').getAttribute('aria-label')).toBe('setembro 2026');
-        expect(view.getAllByRole('navigation')).toHaveLength(1);
-
-        for (const panel of panels(view.container)) {
-            if (panel.getAttribute('data-calendar-position') === 'current') continue;
-            expect(panel.getAttribute('aria-hidden')).toBe('true');
-            expect(panel.hasAttribute('inert')).toBe(true);
-            expect(panel.querySelector('.rdp-month_caption')).toBeNull();
-        }
         expect(view.getAllByRole('button', { name: /Marcar aulas/ })).toHaveLength(1);
 
         dom.testing.fireEvent.click(previous);
-        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(2));
+        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(1));
         expect(previous.hasAttribute('disabled')).toBe(true);
         expect(view.getByRole('grid').getAttribute('aria-label')).toBe('agosto 2026');
 
         dom.testing.fireEvent.click(next);
         dom.testing.fireEvent.click(next);
-        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(2));
+        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(1));
         expect(next.hasAttribute('disabled')).toBe(true);
         expect(view.getByRole('grid').getAttribute('aria-label')).toBe('outubro 2026');
     } finally {
@@ -61,33 +53,7 @@ test('gira pelos meses no desktop com prévias sem título e sem interação', a
     }
 });
 
-test('mantém apenas o mês central no mobile e remove as prévias ao redimensionar', async () => {
-    let width = 375;
-    const browser = desktopBrowser(() => width);
-    try {
-        const view = renderCalendar();
-        expect(panels(view.container)).toHaveLength(1);
-        dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ir para o mês anterior' }));
-        expect(view.getByRole('grid').getAttribute('aria-label')).toBe('setembro 2026');
-        expect(panels(view.container)).toHaveLength(1);
-
-        dom.testing.act(() => {
-            width = 1440;
-            browser.resize();
-        });
-        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(3));
-        dom.testing.act(() => {
-            width = 375;
-            browser.resize();
-        });
-        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(1));
-        expect(view.getByRole('grid').getAttribute('aria-label')).toBe('setembro 2026');
-    } finally {
-        browser.restore();
-    }
-});
-
-test('desativa as prévias sem perder o mês quando o usuário reduz o movimento', async () => {
+test('mantém o mês ao reduzir o movimento', () => {
     const browser = desktopBrowser(() => 1440);
     const desktopMatchMedia = window.matchMedia;
     let reduced = false;
@@ -100,7 +66,6 @@ test('desativa as prévias sem perder o mês quando o usuário reduz o movimento
         const view = renderCalendar();
         const previous = view.getByRole('button', { name: 'Ir para o mês anterior' });
         dom.testing.fireEvent.click(previous);
-        await dom.testing.waitFor(() => expect(panels(view.container)).toHaveLength(3));
 
         dom.testing.act(() => {
             reduced = true;

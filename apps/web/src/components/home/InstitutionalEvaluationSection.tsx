@@ -41,7 +41,7 @@ export function InstitutionalEvaluationSection({
                                 className="size-7 shrink-0 text-muted-foreground"
                                 aria-hidden="true"
                             />
-                            <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-2 gap-y-2">
+                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-2">
                                 <div className="flex min-h-11 min-w-0 flex-auto flex-col justify-center">
                                     <p className="text-lg leading-6 font-medium">
                                         Avaliação institucional

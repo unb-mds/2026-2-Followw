@@ -110,13 +110,14 @@ export function stringifyRouterSearch(search: Record<string, unknown>) {
 export const useSearchState = () =>
     useQueryStates(searchParsers, { history: 'replace', scroll: false });
 
-/** Semestres do seletor e o da busca; a URL sempre leva o semestre quando há oferta. */
-export function useSearchSemester() {
+/** Semestres do seletor e o da busca; com `sync`, grava o semestre na URL quando há oferta. */
+export function useSearchSemester(sync = false) {
     const [{ semester }, setSearch] = useSearchState();
     const options = getOfferSemesters();
     const selected = searchSemester(semester, options);
     useEffect(() => {
-        if (selected !== (semester ?? undefined)) void setSearch({ semester: selected ?? null });
-    }, [selected, semester, setSearch]);
+        if (sync && selected !== (semester ?? undefined))
+            void setSearch({ semester: selected ?? null });
+    }, [sync, selected, semester, setSearch]);
     return { options, selected, select: (value: string) => void setSearch({ semester: value }) };
 }

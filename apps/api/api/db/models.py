@@ -97,8 +97,8 @@ class Course(Base, TimestampMixin):
     sigaa_id: Mapped[int | None] = mapped_column(unique=True)
     name: Mapped[str] = mapped_column()
     shift: Mapped[str] = mapped_column()
-    degree: Mapped[str] = mapped_column()
-    modality: Mapped[str] = mapped_column()
+    degree: Mapped[str | None] = mapped_column()
+    modality: Mapped[str | None] = mapped_column()
     unit_id: Mapped[int] = mapped_column(ForeignKey("units.id"))
 
     unit: Mapped[Unit] = relationship(lazy="joined")

@@ -28,8 +28,8 @@ export interface RawCurriculum
         Partial<Pick<CourseCurriculum, (typeof WORKLOADS)[number]>> {
     periods: { period: number; subjects: RawSubject[] }[];
     complementary?: RawSubject[];
-    degree?: string;
-    modality?: string;
+    degree?: string | null;
+    modality?: string | null;
 }
 
 /** Resposta da API com requisitos por código, nomeados pelas matérias da matriz e por `names`. */

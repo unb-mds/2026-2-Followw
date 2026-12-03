@@ -37,7 +37,7 @@ class PublicCourse(BaseModel):
     name: str
     shift: str | None
     unit: UnitRef
-    degree: str
+    degree: str | None
 
 
 class CoursePage(BaseModel):
@@ -83,8 +83,8 @@ class CourseCurriculum(CurriculumOption):
     complementary_min_workload: int | None
     elective_max_workload: int | None
     course_id: int
-    degree: str
-    modality: str
+    degree: str | None
+    modality: str | None
     entry_semester: str
     periods: list[CurriculumPeriod]
     complementary: list[CurriculumSubject]

@@ -8,7 +8,6 @@ import { Button } from '#/components/ui/button';
 import { calendarNavButtonClassName } from '#/components/ui/calendar';
 import { useDesktopEligibility } from '#/lib/desktop';
 import { ease, useReducedMotionPreference, useSlideDirection } from '#/lib/motion';
-import { cn } from '#/lib/shadcn';
 
 const monthIndex = (date: Date) => date.getFullYear() * 12 + date.getMonth();
 const monthDate = (index: number) => new Date(Math.floor(index / 12), index % 12, 1);
@@ -18,7 +17,7 @@ const position = (offset: number) => ({
     x: `${offset * 84}%`,
     scale: offset === 0 ? 1 : 0.84,
     rotateY: offset * 42,
-    opacity: offset === 0 ? 1 : Math.abs(offset) === 1 ? 0.25 : 0
+    opacity: offset === 0 ? 1 : 0
 });
 
 export function LessonCalendarCarousel({
@@ -44,9 +43,6 @@ export function LessonCalendarCarousel({
     const animated = desktop && !reducedMotion;
     const caption = monthLabel.format(monthDate(current));
     const transition = { duration: 0.35, ease };
-    const months = [current - 1, current, current + 1].filter(
-        (index) => index >= first && index <= last
-    );
 
     return (
         <div className="flex w-full flex-col gap-4">
@@ -109,34 +105,19 @@ export function LessonCalendarCarousel({
             <div className="relative mx-auto grid w-full max-w-sm lg:w-3/5">
                 {animated ? (
                     <AnimatePresence initial={false} custom={direction}>
-                        {months.map((index) => {
-                            const offset = index - current;
-                            const preview = offset !== 0;
-                            return (
-                                <m.div
-                                    key={index}
-                                    aria-hidden={preview || undefined}
-                                    inert={preview}
-                                    data-calendar-position={
-                                        offset < 0 ? 'previous' : offset > 0 ? 'next' : 'current'
-                                    }
-                                    className={cn(
-                                        'col-start-1 row-start-1 w-full min-w-0 rounded-xl bg-card',
-                                        preview
-                                            ? 'pointer-events-none absolute inset-x-0 top-0'
-                                            : 'relative z-10'
-                                    )}
-                                    style={{ transformPerspective: 2000 }}
-                                    initial={position(offset + direction)}
-                                    animate={position(offset)}
-                                    variants={{ exit: (step: number) => position(step * -2) }}
-                                    exit="exit"
-                                    transition={transition}
-                                >
-                                    {children(monthDate(index), true)}
-                                </m.div>
-                            );
-                        })}
+                        <m.div
+                            key={current}
+                            data-calendar-position="current"
+                            className="col-start-1 row-start-1 w-full min-w-0 rounded-xl bg-card"
+                            style={{ transformPerspective: 2000 }}
+                            initial={position(direction)}
+                            animate={position(0)}
+                            variants={{ exit: (step: number) => position(-step) }}
+                            exit="exit"
+                            transition={transition}
+                        >
+                            {children(monthDate(current), true)}
+                        </m.div>
                     </AnimatePresence>
                 ) : (
                     <div data-calendar-position="current">

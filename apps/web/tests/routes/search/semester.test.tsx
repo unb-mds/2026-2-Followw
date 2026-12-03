@@ -6,7 +6,7 @@ import { Suspense } from 'react';
 
 import { Route } from '#/routes/_app/buscar';
 
-import { describeSearchPage, makeSearchRouter } from '../../helpers/search-page';
+import { describeSearchPage, makeCourse, makeSearchRouter } from '../../helpers/search-page';
 
 const Header = Route.options.staticData?.header;
 const Page = Route.options.component;
@@ -97,5 +97,38 @@ describeSearchPage('Semestre da busca', (fixture) => {
         await choose('2026.4', ['2027.1', '2026.4']);
         await choose('2027.1', ['2027.1', '2026.4', '2027.1']);
         await choose('2026.4', ['2027.1', '2026.4', '2027.1', '2026.4']);
+    });
+
+    test('paginar a busca mantém o semestre escolhido nas páginas seguintes e volta à primeira ao trocar', async () => {
+        fixture.scheduleResults.set(
+            'calculo',
+            Array.from({ length: 26 }, (_, index) => ({
+                code: `MAT${String(index + 1).padStart(4, '0')}`,
+                name: `Cálculo ${index + 1}`,
+                classrooms: [{ number: '01', semester: '2026.4', professors: [] }]
+            }))
+        );
+        const page = renderHeader('?q=calculo&semester=2026.4', { page: true });
+        fixture.testing.fireEvent.click(await page.findByRole('button', { name: 'Mostrar mais' }));
+        await fixture.testing.waitFor(() => expect(page.getByText('Cálculo 26')).toBeDefined());
+        const subjectsPage2 = fixture.requests.find(
+            (url) => url.pathname === '/api/public/subjects' && url.searchParams.get('page') === '2'
+        );
+        expect(subjectsPage2?.searchParams.get('semester')).toBe('2026.4');
+
+        fixture.testing.fireEvent.click(page.getByRole('tab', { name: '2027.1' }));
+        await fixture.testing.waitFor(() => expect(page.queryByText('Cálculo 26')).toBeNull());
+        expect(page.getByRole('button', { name: 'Mostrar mais' })).toBeDefined();
+    });
+
+    test.each([
+        ['courses', 'Engenharia Civil 1'],
+        ['professors', 'Carlos Silva'],
+        ['internships', 'Ofertas de Estágio do SIGAA']
+    ])('na aba %s sem matérias, não injeta semester na URL', async (category, text) => {
+        fixture.courses = [makeCourse(1)];
+        const page = fixture.renderPage(`?category=${category}`);
+        await fixture.testing.waitFor(() => expect(page.getByText(text)).toBeDefined());
+        expect(fixture.updates).toEqual([]);
     });
 });

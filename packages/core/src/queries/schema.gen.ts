@@ -1126,9 +1126,9 @@ export interface components {
             /** Course Id */
             course_id: number;
             /** Degree */
-            degree: string;
+            degree: string | null;
             /** Modality */
-            modality: string;
+            modality: string | null;
             /** Entry Semester */
             entry_semester: string;
             /** Periods */
@@ -1847,7 +1847,7 @@ export interface components {
             shift: string | null;
             unit: components["schemas"]["UnitRef"];
             /** Degree */
-            degree: string;
+            degree: string | null;
         };
         /** @enum {string} */
         ReasonCode: "required" | "target_period" | "overdue" | "same_unit" | "chain_length" | "chain_width" | "hours";

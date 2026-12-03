@@ -98,8 +98,8 @@ export const Route = createFileRoute('/_app/buscar')({
 function BuscarPage() {
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const [{ q, category, ...filters }, setSearch] = useSearchState();
-    const { selected: semester } = useSearchSemester();
     const subjects = showsSubjects(category);
+    const { selected: semester } = useSearchSemester(subjects);
     // Texto aplicado após o debounce de 300 ms; inválido mantém o anterior.
     const [text, setText] = useState(() => searchText(q));
     useEffect(() => {
