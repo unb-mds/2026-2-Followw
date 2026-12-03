@@ -13,7 +13,7 @@ const MESSAGES = [
     'Afinando as menções'
 ];
 
-export function WrappedLoading({ year, progress }: { year: number; progress: number }) {
+export function WrappedLoading({ year }: { year: number }) {
     const [message, setMessage] = useState(0);
     useEffect(() => {
         const timer = window.setInterval(
@@ -35,17 +35,13 @@ export function WrappedLoading({ year, progress }: { year: number; progress: num
                 <h1 className="text-3xl font-black tracking-tighter">
                     Preparando seu Wrapped {year}
                 </h1>
-                <progress
-                    className="sr-only"
-                    aria-label="Carregando o Wrapped"
-                    value={Math.round(progress * 100)}
-                    max={100}
-                />
+                <progress className="sr-only" aria-label="Carregando o Wrapped" />
                 <div aria-hidden className="h-2 w-full overflow-hidden rounded-full bg-white/15">
                     <m.div
-                        className="h-full origin-left rounded-full bg-linear-to-r from-wrapped-pink via-wrapped-orange to-wrapped-lime"
-                        animate={{ scaleX: Math.max(progress, 0.04) }}
-                        transition={{ type: 'spring', bounce: 0, visualDuration: 0.5 }}
+                        className="h-full w-2/5 rounded-full bg-linear-to-r from-wrapped-pink via-wrapped-orange to-wrapped-lime"
+                        initial={{ x: '-100%' }}
+                        animate={{ x: '250%' }}
+                        transition={{ duration: 1.4, ease: 'easeInOut', repeat: Infinity }}
                     />
                 </div>
                 <div className="h-6" aria-live="polite">

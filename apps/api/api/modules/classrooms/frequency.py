@@ -53,7 +53,7 @@ class FrequencyService:
 
     async def get_frequency(self, classroom_id: str) -> ClassroomFrequencyView:
         link = await self._classrooms.get_link(classroom_id)
-        [view] = await self._views([link])
+        [view] = await self.views([link])
         return view
 
     async def list_frequencies(self) -> list[ClassroomFrequencyResult]:
@@ -63,7 +63,7 @@ class FrequencyService:
             ClassroomFrequencyResult(
                 classroom=to_classroom(link, curriculum), frequency=view
             )
-            for link, view in zip(links, await self._views(links), strict=True)
+            for link, view in zip(links, await self.views(links), strict=True)
         ]
 
     async def mark_lessons(
@@ -91,7 +91,7 @@ class FrequencyService:
 
         await self._sync.db.write(write)
 
-    async def _views(self, links: list[OwnLink]) -> list[ClassroomFrequencyView]:
+    async def views(self, links: list[OwnLink]) -> list[ClassroomFrequencyView]:
         # Em sequência: as turmas dividem a sessão do SIGAA.
         summaries = [await self._summary(link) for link in links]
         if not links:

@@ -3577,6 +3577,87 @@
         ]
       }
     },
+    "/me/wrapped": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Retrospectiva do ano",
+        "description": "Matérias, presença, professores, colegas, posts e menções das turmas cursadas no ano. Só na sessão web.",
+        "operationId": "get_wrapped_me_wrapped_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ano da retrospectiva; o atual, se omitido.",
+              "title": "Year"
+            },
+            "description": "Ano da retrospectiva; o atual, se omitido."
+          },
+          {
+            "name": "Cache-Control",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
+              "title": "Cache-Control"
+            },
+            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wrapped"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "503": {
+            "description": "Cache em atualização."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/institutional-evaluations": {
       "get": {
         "tags": [
@@ -3929,6 +4010,79 @@
   },
   "components": {
     "schemas": {
+      "AttendanceSummary": {
+        "properties": {
+          "lessons": {
+            "type": "integer",
+            "title": "Lessons"
+          },
+          "presences": {
+            "type": "integer",
+            "title": "Presences"
+          },
+          "absences": {
+            "type": "integer",
+            "title": "Absences"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "percentage": {
+            "type": "integer",
+            "title": "Percentage"
+          },
+          "morning": {
+            "type": "integer",
+            "title": "Morning"
+          },
+          "night": {
+            "type": "integer",
+            "title": "Night"
+          },
+          "longest_streak": {
+            "type": "integer",
+            "title": "Longest Streak"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/WeekdayAttendance"
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "toughest_weekday": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toughest Weekday"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lessons",
+          "presences",
+          "absences",
+          "cancelled",
+          "hours",
+          "percentage",
+          "morning",
+          "night",
+          "longest_streak",
+          "weekdays",
+          "toughest_weekday"
+        ],
+        "title": "AttendanceSummary"
+      },
       "AuthorizationCodeGrant": {
         "properties": {
           "client_id": {
@@ -4342,6 +4496,27 @@
         ],
         "title": "CatalogSubject",
         "description": "O componente com as turmas do semestre consultado e os requisitos."
+      },
+      "ClassmatesSummary": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array",
+            "title": "Top"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "top"
+        ],
+        "title": "ClassmatesSummary"
       },
       "ClassroomFrequencyResult": {
         "properties": {
@@ -5467,6 +5642,52 @@
           "SR"
         ],
         "title": "Grade"
+      },
+      "GradeCount": {
+        "properties": {
+          "grade": {
+            "$ref": "#/components/schemas/Grade"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grade",
+          "count"
+        ],
+        "title": "GradeCount"
+      },
+      "GradesSummary": {
+        "properties": {
+          "counts": {
+            "items": {
+              "$ref": "#/components/schemas/GradeCount"
+            },
+            "type": "array",
+            "title": "Counts"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "best": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Best"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counts",
+          "total",
+          "best"
+        ],
+        "title": "GradesSummary"
       },
       "HTTPValidationError": {
         "properties": {
@@ -6840,6 +7061,68 @@
         ],
         "title": "PermissionResponse"
       },
+      "Person": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo"
+          },
+          "classrooms": {
+            "type": "integer",
+            "title": "Classrooms"
+          },
+          "lessons": {
+            "type": "integer",
+            "title": "Lessons"
+          },
+          "subjects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Subjects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "photo",
+          "classrooms",
+          "lessons",
+          "subjects"
+        ],
+        "title": "Person"
+      },
+      "Persona": {
+        "type": "string",
+        "enum": [
+          "inabalavel",
+          "matinal",
+          "noturna",
+          "estrategista",
+          "explorador",
+          "maratona",
+          "social",
+          "constante"
+        ],
+        "title": "Persona"
+      },
       "PostType": {
         "type": "string",
         "enum": [
@@ -6871,6 +7154,40 @@
         ],
         "title": "PostsFeed",
         "description": "Notícias recentes e as próximas avaliações."
+      },
+      "PostsSummary": {
+        "properties": {
+          "materials": {
+            "type": "integer",
+            "title": "Materials"
+          },
+          "news": {
+            "type": "integer",
+            "title": "News"
+          },
+          "assessments": {
+            "type": "integer",
+            "title": "Assessments"
+          },
+          "chattiest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubjectCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "materials",
+          "news",
+          "assessments",
+          "chattiest"
+        ],
+        "title": "PostsSummary"
       },
       "ProfessorDegree": {
         "properties": {
@@ -7655,6 +7972,45 @@
         "title": "Subject",
         "description": "Componente curricular."
       },
+      "SubjectAttendance": {
+        "properties": {
+          "classroom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Classroom Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "presences": {
+            "type": "integer",
+            "title": "Presences"
+          },
+          "absences": {
+            "type": "integer",
+            "title": "Absences"
+          },
+          "absence_rate": {
+            "type": "number",
+            "title": "Absence Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "classroom_id",
+          "code",
+          "name",
+          "presences",
+          "absences",
+          "absence_rate"
+        ],
+        "title": "SubjectAttendance"
+      },
       "SubjectClassroom": {
         "properties": {
           "professors": {
@@ -7737,6 +8093,24 @@
           "semester"
         ],
         "title": "SubjectClassroom"
+      },
+      "SubjectCount": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "count"
+        ],
+        "title": "SubjectCount"
       },
       "SubjectKind": {
         "type": "string",
@@ -7886,6 +8260,40 @@
           "dispensed"
         ],
         "title": "SubjectStatus"
+      },
+      "SubjectsSummary": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "semesters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Semesters"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitCount"
+            },
+            "type": "array",
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "hours",
+          "semesters",
+          "units"
+        ],
+        "title": "SubjectsSummary"
       },
       "TaughtDiscipline": {
         "properties": {
@@ -8052,6 +8460,23 @@
           "scope"
         ],
         "title": "TokenResponse"
+      },
+      "UnitCount": {
+        "properties": {
+          "unit": {
+            "$ref": "#/components/schemas/UnitRef"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unit",
+          "count"
+        ],
+        "title": "UnitCount"
       },
       "UnitRef": {
         "properties": {
@@ -8467,6 +8892,29 @@
         ],
         "title": "WeekLesson"
       },
+      "WeekdayAttendance": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday"
+          },
+          "presences": {
+            "type": "integer",
+            "title": "Presences"
+          },
+          "absences": {
+            "type": "integer",
+            "title": "Absences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "presences",
+          "absences"
+        ],
+        "title": "WeekdayAttendance"
+      },
       "Workload": {
         "properties": {
           "total": {
@@ -8567,6 +9015,98 @@
         ],
         "title": "WorkloadProjection",
         "description": "Ganhos estimados em horas, separados da carga oficial do SIGAA."
+      },
+      "Wrapped": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "subjects": {
+            "$ref": "#/components/schemas/SubjectsSummary"
+          },
+          "attendance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "least_loved": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectAttendance"
+            },
+            "type": "array",
+            "title": "Least Loved"
+          },
+          "most_loved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubjectAttendance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "professors": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array",
+            "title": "Professors"
+          },
+          "classmates": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassmatesSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "posts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PostsSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grades": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradesSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "persona": {
+            "$ref": "#/components/schemas/Persona"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "subjects",
+          "attendance",
+          "least_loved",
+          "most_loved",
+          "professors",
+          "classmates",
+          "posts",
+          "grades",
+          "persona"
+        ],
+        "title": "Wrapped"
       }
     },
     "securitySchemes": {

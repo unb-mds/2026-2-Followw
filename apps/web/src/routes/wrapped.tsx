@@ -22,13 +22,6 @@ function WrappedPage() {
     );
 
     if (state.status === 'error') return <WrappedError />;
-    if (!stories) {
-        return (
-            <WrappedLoading
-                year={wrappedYear()}
-                progress={state.status === 'loading' ? state.progress : 1}
-            />
-        );
-    }
+    if (!stories) return <WrappedLoading year={wrappedYear()} />;
     return <WrappedPlayer stories={stories} />;
 }
