@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AutorizarRouteImport } from './routes/autorizar'
 import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as ExcluirContaRouteImport } from './routes/excluir-conta'
+import { Route as ImagemRouteImport } from './routes/imagem'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as WrappedRouteImport } from './routes/wrapped'
@@ -55,6 +56,11 @@ const DevelopersRoute = DevelopersRouteImport.update({
 const ExcluirContaRoute = ExcluirContaRouteImport.update({
   id: '/excluir-conta',
   path: '/excluir-conta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImagemRoute = ImagemRouteImport.update({
+  id: '/imagem',
+  path: '/imagem',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/autorizar': typeof AutorizarRoute
   '/developers': typeof DevelopersRoute
   '/excluir-conta': typeof ExcluirContaRoute
+  '/imagem': typeof ImagemRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
   '/wrapped': typeof WrappedRoute
@@ -179,6 +186,7 @@ export interface FileRoutesByTo {
   '/autorizar': typeof AutorizarRoute
   '/developers': typeof DevelopersRoute
   '/excluir-conta': typeof ExcluirContaRoute
+  '/imagem': typeof ImagemRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
   '/wrapped': typeof WrappedRoute
@@ -205,6 +213,7 @@ export interface FileRoutesById {
   '/autorizar': typeof AutorizarRoute
   '/developers': typeof DevelopersRoute
   '/excluir-conta': typeof ExcluirContaRoute
+  '/imagem': typeof ImagemRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
   '/wrapped': typeof WrappedRoute
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/autorizar'
     | '/developers'
     | '/excluir-conta'
+    | '/imagem'
     | '/login'
     | '/privacidade'
     | '/wrapped'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/autorizar'
     | '/developers'
     | '/excluir-conta'
+    | '/imagem'
     | '/login'
     | '/privacidade'
     | '/wrapped'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '/autorizar'
     | '/developers'
     | '/excluir-conta'
+    | '/imagem'
     | '/login'
     | '/privacidade'
     | '/wrapped'
@@ -306,6 +318,7 @@ export interface RootRouteChildren {
   AutorizarRoute: typeof AutorizarRoute
   DevelopersRoute: typeof DevelopersRoute
   ExcluirContaRoute: typeof ExcluirContaRoute
+  ImagemRoute: typeof ImagemRoute
   LoginRoute: typeof LoginRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   WrappedRoute: typeof WrappedRoute
@@ -348,6 +361,13 @@ declare module '@tanstack/react-router' {
       path: '/excluir-conta'
       fullPath: '/excluir-conta'
       preLoaderRoute: typeof ExcluirContaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/imagem': {
+      id: '/imagem'
+      path: '/imagem'
+      fullPath: '/imagem'
+      preLoaderRoute: typeof ImagemRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -519,6 +539,7 @@ const rootRouteChildren: RootRouteChildren = {
   AutorizarRoute: AutorizarRoute,
   DevelopersRoute: DevelopersRoute,
   ExcluirContaRoute: ExcluirContaRoute,
+  ImagemRoute: ImagemRoute,
   LoginRoute: LoginRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   WrappedRoute: WrappedRoute,

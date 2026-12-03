@@ -3,6 +3,7 @@ import type { Wrapped } from '@followw/core/lib/wrapped.ts';
 import logo from '#/assets/followw.svg?raw';
 import { canvasToPng, ellipsize, resolvedThemeColors } from '#/lib/canvas';
 import { saveFile } from '#/lib/download';
+import { proxiedImage } from '#/lib/image-proxy';
 
 // Formato de story (9:16), o mesmo das redes sociais.
 const WIDTH = 1080;
@@ -11,10 +12,9 @@ const CARD = { x: 90, y: 480, width: 900, height: 1150 };
 const INNER = CARD.x + 60;
 export const WRAPPED_WATERMARK = 'FOLLOWW.APP/WRAPPED';
 
-function loadImage(src: string, crossOrigin = false) {
+function loadImage(src: string) {
     return new Promise<HTMLImageElement | null>((resolve) => {
         const image = new Image();
-        if (crossOrigin) image.crossOrigin = 'anonymous';
         image.addEventListener('load', () => resolve(image), { once: true });
         image.addEventListener('error', () => resolve(null), { once: true });
         image.src = src;
@@ -49,7 +49,7 @@ export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
     if (!ctx) throw new Error('Não foi possível gerar a imagem do Wrapped.');
     await document.fonts.ready;
     const [photo, mark] = await Promise.all([
-        wrapped.photo ? loadImage(wrapped.photo, true) : null,
+        wrapped.photo ? loadImage(proxiedImage(wrapped.photo)) : null,
         loadImage(`data:image/svg+xml,${encodeURIComponent(logo)}`)
     ]);
 
@@ -233,15 +233,11 @@ function drawPortrait(
     ctx.restore();
 }
 
-const sameOrigin = (src: string) =>
-    src.startsWith('data:') || new URL(src, window.location.href).origin === window.location.origin;
-
-/** PNG do story na tela, com a marca d'água no rodapé; fotos de outra origem ficam de fora. */
+/** PNG do story na tela, com a marca d'água no rodapé. */
 export async function createStoryPng(node: HTMLElement, light: boolean): Promise<Blob> {
     const { toCanvas } = await import('html-to-image');
     const canvas = await toCanvas(node, {
-        pixelRatio: WIDTH / node.offsetWidth,
-        filter: (element) => !(element instanceof HTMLImageElement) || sameOrigin(element.src)
+        pixelRatio: WIDTH / node.offsetWidth
     });
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Não foi possível gerar a imagem do story.');
