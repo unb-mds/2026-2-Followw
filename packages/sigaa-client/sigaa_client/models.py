@@ -528,7 +528,7 @@ class Unit(BaseModel):
 class Professor(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    siape: int
+    siape: str
     name: str
     unit: Unit
     photo: str | None = None

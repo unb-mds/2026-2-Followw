@@ -44,7 +44,7 @@ class ProfessorRepository:
             page_size,
         )
 
-    async def get(self, siape: int) -> Professor | None:
+    async def get(self, siape: str) -> Professor | None:
         return await self._session.scalar(
             select(Professor).where(Professor.siape == siape)
         )

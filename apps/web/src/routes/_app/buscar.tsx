@@ -1,3 +1,4 @@
+import { getOfferSemesters, searchSemester } from '@followw/core/calendar.ts';
 import {
     SEARCH_CATEGORIES,
     searchCategoryLabels,
@@ -28,11 +29,17 @@ import { SchedulePreview } from '#/components/schedule/SchedulePreview';
 import { CatalogResults } from '#/components/search/CatalogResults';
 import { InternshipResults } from '#/components/search/InternshipSection';
 import { SearchResults } from '#/components/search/SearchResults';
+import { SemesterSelect } from '#/components/search/SemesterSelect';
 import { SubjectFilters } from '#/components/search/SubjectFilters';
 import { SubjectResults } from '#/components/search/SubjectResults';
 import { TabFilter } from '#/components/TabFilter';
 import { Input } from '#/components/ui/input';
-import { loadSearchParams, useSearchState, validateSearch } from '#/lib/search-params';
+import {
+    loadSearchParams,
+    useSearchSemester,
+    useSearchState,
+    validateSearch
+} from '#/lib/search-params';
 
 export const Route = createFileRoute('/_app/buscar')({
     validateSearch,
@@ -40,8 +47,15 @@ export const Route = createFileRoute('/_app/buscar')({
     shouldReload: ({ cause }) => cause !== 'stay',
     loader: async ({ context: { queryClient }, location }) => {
         const user = await loadQuery(queryClient, meQueryOptions);
-        const { q, category, ...filters } = loadSearchParams(location.searchStr);
-        const view = searchView(category, q, searchText(q), user, filters);
+        const { q, category, semester, ...filters } = loadSearchParams(location.searchStr);
+        const view = searchView(
+            category,
+            q,
+            searchText(q),
+            user,
+            filters,
+            searchSemester(semester, getOfferSemesters())
+        );
         const results = Promise.all([
             showsSubjects(category) &&
                 user &&
@@ -49,7 +63,12 @@ export const Route = createFileRoute('/_app/buscar')({
             view?.kind === 'search' &&
                 loadQuery(
                     queryClient,
-                    searchQueryOptions(view.text, searchTypes[category], view.available)
+                    searchQueryOptions(
+                        view.text,
+                        searchTypes[category],
+                        view.available,
+                        view.semester
+                    )
                 ).catch(noop),
             view?.kind === 'catalog' &&
                 (view.category === 'courses'
@@ -67,7 +86,7 @@ export const Route = createFileRoute('/_app/buscar')({
     head: () => ({ meta: [{ title: 'Buscar | Followw' }] }),
     staticData: {
         header: () => (
-            <HeaderBar hideOnDesktop>
+            <HeaderBar hideOnDesktop actions={<SemesterSelect />}>
                 <HeaderTitle>Buscar</HeaderTitle>
             </HeaderBar>
         )
@@ -80,13 +99,14 @@ function BuscarPage() {
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const [{ q, category, ...filters }, setSearch] = useSearchState();
     const subjects = showsSubjects(category);
+    const { selected: semester } = useSearchSemester();
     // Texto aplicado após o debounce de 300 ms; inválido mantém o anterior.
     const [text, setText] = useState(() => searchText(q));
     useEffect(() => {
         const timer = setTimeout(() => setText((previous) => searchText(q, previous)), 300);
         return () => clearTimeout(timer);
     }, [q]);
-    const view = searchView(category, q, text, user, filters);
+    const view = searchView(category, q, text, user, filters, semester);
     const searchLabel = searchPlaceholder(category, filters);
     return (
         <div className="search-columns flex flex-col gap-5 lg:grid lg:items-start lg:gap-x-10">
@@ -148,6 +168,7 @@ function BuscarPage() {
                         text={view.text}
                         types={searchTypes[category]}
                         available={view.available}
+                        semester={view.semester}
                         empty={searchEmptyMessages[category]}
                         onShowCategory={
                             category === 'all'

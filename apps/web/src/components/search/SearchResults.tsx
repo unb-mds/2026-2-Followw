@@ -32,6 +32,7 @@ type PreviewCategory = 'courses' | 'professors' | 'internships';
 function SearchResultSections({
     text,
     available,
+    semester,
     data,
     placeholder,
     empty,
@@ -40,6 +41,7 @@ function SearchResultSections({
 }: {
     text: string;
     available: boolean;
+    semester?: string;
     data: SearchResult;
     placeholder: boolean;
     // sem estágios para exibir; vale só quando não há cursos nem docentes
@@ -70,7 +72,7 @@ function SearchResultSections({
             {subjects && (
                 <SubjectPageSection
                     first={subjects}
-                    query={{ q: text, offered: true, available: available || undefined }}
+                    query={{ q: text, offered: true, available: available || undefined, semester }}
                     title="Turmas"
                     refreshFirst={onRefresh}
                     placeholder={placeholder}
@@ -127,19 +129,21 @@ export function SearchResults({
     text,
     types,
     available,
+    semester,
     empty,
     onShowCategory
 }: {
     text: string;
     types: SearchType[] | undefined;
     available: boolean;
+    semester?: string;
     empty: string;
     // na aba Todos, cursos, docentes e estágios viram prévias que levam à aba própria
     onShowCategory?: (category: PreviewCategory) => void;
 }) {
     const client = useQueryClient();
     const { data: user } = useQuery(meQueryOptions);
-    const options = searchQueryOptions(text, types, available);
+    const options = searchQueryOptions(text, types, available, semester);
     const result = useQuery({ ...options, placeholderData: keepPreviousData });
 
     const showInternships = Boolean(user && onShowCategory);
@@ -176,6 +180,7 @@ export function SearchResults({
                     <SearchResultSections
                         text={text}
                         available={available}
+                        semester={semester}
                         data={data}
                         placeholder={result.isPlaceholderData}
                         empty={noInternships ? empty : undefined}

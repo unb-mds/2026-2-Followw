@@ -10,6 +10,7 @@ import { Coffee, Soup, UtensilsCrossed } from 'lucide-react';
 import { LinesSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { SectionHeader } from '#/components/SectionHeader';
 import { Card } from '#/components/ui/card';
+import { cn } from '#/lib/shadcn';
 
 const MEAL_ICONS = { breakfast: Coffee, lunch: UtensilsCrossed, dinner: Soup };
 
@@ -36,21 +37,38 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
     const meals = previewMenuMeals(menus ?? [], selectedDate, now);
     const published = meals.filter((meal) => meal.dish);
     const next = meals[0];
+    const NextMealIcon = MEAL_ICONS[next.key];
 
     return (
         <section aria-label="RU">
             <SectionHeader title="RU" actionLabel="Ver Cardápio" actionTo="/ru" />
-            <Card size="sm" className="relative gap-3 p-4 lg:p-6">
+            <Card
+                size="sm"
+                className={cn(
+                    'relative gap-3 p-4 lg:p-6',
+                    isToday && 'min-h-24 justify-center gap-2'
+                )}
+            >
                 <Link
                     to="/ru"
                     search={isToday ? { date: next.date, meal: next.key } : { date: selectedDate }}
                     aria-label="Ver cardápio do RU"
-                    className="absolute inset-0 rounded-2xl transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring"
+                    data-overlay
+                    className="absolute inset-0 rounded-2xl transition-colors outline-none hover:bg-primary/5"
                 />
-                <div className="pointer-events-none relative flex items-baseline gap-2 text-xs">
-                    <span className="font-semibold text-primary">
-                        {isToday ? 'Próxima refeição' : `Pratos principais · ${day}`}
-                    </span>
+                <div className="pointer-events-none relative flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                    {isToday ? (
+                        <h3 className="flex items-center gap-2 font-medium text-muted-foreground">
+                            <NextMealIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                            {next.date === now.date
+                                ? next.label
+                                : `${next.label} · ${formatMenuDay(next.date, now.date)}`}
+                        </h3>
+                    ) : (
+                        <span className="font-semibold text-primary">
+                            Pratos principais · {day}
+                        </span>
+                    )}
                     <span className="ml-auto truncate font-medium text-muted-foreground">
                         Campus {CAMPUS_LABELS[campus]}
                     </span>
@@ -58,15 +76,11 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
                 {isLoading && published.length === 0 ? (
                     <LoadingSkeleton label="Carregando cardápio..." className="pointer-events-none">
                         <LinesSkeleton
-                            lines={
-                                isToday
-                                    ? ['h-3 w-1/2', 'h-8 w-3/4']
-                                    : ['w-full', 'w-full', 'w-full']
-                            }
+                            lines={isToday ? ['h-8 w-3/4'] : ['w-full', 'w-full', 'w-full']}
                         />
                     </LoadingSkeleton>
                 ) : isToday ? (
-                    <NextMeal meal={next} today={now.date} />
+                    <NextMeal meal={next} />
                 ) : published.length > 0 ? (
                     <dl className="pointer-events-none relative flex flex-col gap-1.5">
                         {published.map((meal) => {
@@ -97,24 +111,11 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
     );
 };
 
-function NextMeal({
-    meal,
-    today
-}: {
-    meal: ReturnType<typeof previewMenuMeals>[number];
-    today: string;
-}) {
-    const Icon = MEAL_ICONS[meal.key];
+function NextMeal({ meal }: { meal: ReturnType<typeof previewMenuMeals>[number] }) {
     return (
-        <div className="pointer-events-none relative flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                <h3>
-                    {meal.label} · {formatMenuDay(meal.date, today)} · {meal.start}–{meal.end}
-                </h3>
-            </div>
+        <div className="pointer-events-none relative">
             {meal.dish ? (
-                <p className="text-2xl font-medium wrap-break-word">{meal.dish}</p>
+                <p className="text-meal-preview font-medium wrap-break-word">{meal.dish}</p>
             ) : (
                 <p className="text-xs text-muted-foreground">
                     Cardápio do {meal.label.toLowerCase()} não publicado.

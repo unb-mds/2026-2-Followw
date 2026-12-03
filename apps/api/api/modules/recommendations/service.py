@@ -41,8 +41,8 @@ class RecommendationService:
     def __init__(self, sync: Sync) -> None:
         self._sync = sync
 
-    async def ranking(self) -> Ranking:
-        """As matérias da oferta mais recente, ordenadas para o próximo semestre do aluno."""
+    async def ranking(self, semester: str | None = None) -> Ranking:
+        """As matérias da oferta de `semester` (ou da mais recente), ordenadas para o aluno."""
         registration = self._sync.registration
 
         async def profile(
@@ -71,7 +71,7 @@ class RecommendationService:
             raise HTTPException(422, "Matriz curricular do aluno não identificada.")
         await completed_subjects(self._sync, student.user_id)
         reference, items = await self._sync.db.read(
-            lambda session: _rank(session, student)
+            lambda session: _rank(session, student, semester)
         )
         return Ranking(reference, items, student.curriculum)
 
@@ -88,10 +88,10 @@ async def _student(session: AsyncSession, user: User) -> Student | None:
 
 
 async def _rank(
-    session: AsyncSession, student: Student
+    session: AsyncSession, student: Student, semester: str | None = None
 ) -> tuple[str | None, list[Recommendation]]:
     classrooms = ClassroomRepository(session)
-    reference = await classrooms.offer_semester()
+    reference = semester or await classrooms.offer_semester()
     links = await classrooms.list_student_links(student.user_id, reference)
     user = await session.get(User, student.user_id)
     if links and (user is None or user.grades_synced_at is None):

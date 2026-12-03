@@ -8,9 +8,6 @@ from api.db.models import Course
 from api.db.units import unit_ids
 
 DEFAULT_SHIFT = "DIURNO"
-# Sem o dado do perfil (turmas só trazem nome e unidade), o curso criado assume estes.
-DEFAULT_DEGREE = "Bacharelado"
-DEFAULT_MODALITY = "Presencial"
 
 
 async def course_ids(
@@ -21,7 +18,7 @@ async def course_ids(
 ) -> dict[tuple[str, str], int]:
     """Os ids dos cursos por (nome, código da unidade); o `shift` desempata.
 
-    Os que faltam são criados com `shift` e `degree` do perfil, ou os padrões.
+    Os que faltam são criados com `shift` (padrão diurno) e `degree` do perfil, sem modalidade.
     """
     wanted = {(name, unit) for name, unit in pairs if name and unit}
     units = await unit_ids(session, {unit for _, unit in wanted})
@@ -47,8 +44,7 @@ async def course_ids(
                 name=name,
                 unit_id=unit_id,
                 shift=shift or DEFAULT_SHIFT,
-                degree=degree or DEFAULT_DEGREE,
-                modality=DEFAULT_MODALITY,
+                degree=degree,
             )
             session.add(course)
             found[key].append(course)

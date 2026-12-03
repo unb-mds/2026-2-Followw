@@ -9,7 +9,7 @@ import { ProfessorSection } from '#/components/search/ProfessorSection';
 import { renderWithRouter } from '../../helpers/router';
 
 const professor: ProfessorItem = {
-    siape: 1234567,
+    siape: '1234567',
     name: 'EDSON ALVES DA SILVA',
     unit: {
         id: 673,
@@ -60,7 +60,7 @@ describe('ProfessorSection', () => {
 
     test('renderiza título Docentes, contagem e cards', () => {
         const html = renderSection(
-            page([professor, { ...professor, siape: 2, name: 'CARLOS SILVA' }])
+            page([professor, { ...professor, siape: '2', name: 'CARLOS SILVA' }])
         );
 
         expect(html).toContain('Docentes');
@@ -71,7 +71,7 @@ describe('ProfessorSection', () => {
 
     const list: ProfessorItem[] = Array.from({ length: 7 }, (_, i) => ({
         ...professor,
-        siape: 1000 + i,
+        siape: String(1000 + i),
         name: `PROFESSOR ${i + 1}`
     }));
 

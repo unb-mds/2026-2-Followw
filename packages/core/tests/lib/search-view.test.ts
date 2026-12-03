@@ -83,3 +83,19 @@ describe('searchPlaceholder', () => {
         expect(searchPlaceholder('all', filters)).toBe(classroomsLabel);
     });
 });
+
+describe('searchView com semestre', () => {
+    test('as recomendadas seguem o semestre escolhido', () => {
+        expect(searchView('all', '', null, student, emptySubjectFilters, '2026.4')).toEqual({
+            kind: 'subjects',
+            query: { recommended: true, offered: true, semester: '2026.4' },
+            title: 'Matérias recomendadas'
+        });
+    });
+
+    test('a busca geral leva o semestre escolhido', () => {
+        expect(
+            searchView('all', 'calculo', 'calculo', student, emptySubjectFilters, '2026.4')
+        ).toEqual({ kind: 'search', text: 'calculo', available: false, semester: '2026.4' });
+    });
+});

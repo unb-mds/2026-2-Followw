@@ -50,13 +50,18 @@ def test_csv_do_repositorio_aponta_para_unidades_que_existem():
     "line",
     [
         "1,673,,Bacharelado,Presencial,A",
-        "1,673,DIURNO,,Presencial,A",
-        "1,673,DIURNO,Bacharelado,,A",
+        "1,673,DIURNO,Bacharelado,Presencial,",
     ],
 )
-def test_curso_sem_turno_grau_ou_modalidade_e_barulhento(tmp_path, line):
+def test_curso_sem_turno_ou_nome_e_barulhento(tmp_path, line):
     with pytest.raises(ValueError, match="sem `"):
         read_courses(_csv(tmp_path, line))
+
+
+def test_grau_e_modalidade_vazios_ficam_nulos(tmp_path):
+    (course,) = read_courses(_csv(tmp_path, "1,673,DIURNO,,,A"))
+
+    assert (course.degree, course.modality) == (None, None)
 
 
 def test_id_repetido_e_barulhento(tmp_path):
@@ -110,21 +115,17 @@ async def test_curso_criado_leva_turno_e_grau_do_perfil(async_database):
     assert (course.shift, course.degree, course.modality) == (
         "NOTURNO",
         "Licenciatura",
-        "Presencial",
+        None,
     )
 
 
-async def test_curso_criado_sem_perfil_usa_os_padroes(async_database):
+async def test_curso_criado_sem_perfil_so_assume_o_turno_padrao(async_database):
     async with async_database.begin() as session:
         await course_ids(session, [("PEDAGOGIA", "FCTE")])
 
     async with async_database() as session:
         course = await session.scalar(select(Course))
-    assert (course.shift, course.degree, course.modality) == (
-        "DIURNO",
-        "Bacharelado",
-        "Presencial",
-    )
+    assert (course.shift, course.degree, course.modality) == ("DIURNO", None, None)
 
 
 async def test_curso_que_falta_e_criado_uma_vez(async_database):

@@ -9,7 +9,7 @@ import { kindsTitle, type SubjectFilterParams, subjectsQueryFrom } from './subje
 
 export type SearchView =
     | { kind: 'catalog'; category: CatalogCategory }
-    | { kind: 'search'; text: string; available: boolean }
+    | { kind: 'search'; text: string; available: boolean; semester?: string }
     | { kind: 'subjects'; query: SubjectsQuery; title: string }
     | { kind: 'curriculum-login' }
     | { kind: 'internships'; text: string | null };
@@ -20,22 +20,23 @@ export function searchView(
     q: string,
     text: string | null,
     user: UserProfile | null | undefined,
-    filters: SubjectFilterParams
+    filters: SubjectFilterParams,
+    semester?: string
 ): SearchView | null {
     const subjects = showsSubjects(category);
     const available = filters.hideUnavailable;
     if (subjects && filters.kind.length && !user) return { kind: 'curriculum-login' };
     const recommended = subjects && showRecommendations(user, { q });
-    const query = subjects && subjectsQueryFrom(filters, text, { recommended });
+    const query = subjects && subjectsQueryFrom(filters, text, { recommended, semester });
     if (query) {
         const title = recommended ? 'Matérias recomendadas' : kindsTitle(filters.kind);
         return { kind: 'subjects', query, title };
     }
     if (category === 'internships') return { kind: 'internships', text };
-    if (text) return { kind: 'search', text, available };
+    if (text) return { kind: 'search', text, available, ...(semester && { semester }) };
     if (category === 'courses' || category === 'professors') return { kind: 'catalog', category };
     const unit = subjects && user?.unit?.code;
-    const unitQuery = unit && subjectsQueryFrom(filters, null, { unit });
+    const unitQuery = unit && subjectsQueryFrom(filters, null, { unit, semester });
     return unitQuery ? { kind: 'subjects', query: unitQuery, title: `Matérias da ${unit}` } : null;
 }
 

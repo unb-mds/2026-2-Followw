@@ -47,8 +47,8 @@ def catalog(database):
                     degree="Bacharelado",
                     modality="Presencial",
                 ),
-                Professor(siape=123, name="ANA MATEMÁTICA", unit_id=518),
-                Professor(siape=456, name="JOÃO SILVA", unit_id=673),
+                Professor(siape="123", name="ANA MATEMÁTICA", unit_id=518),
+                Professor(siape="456", name="JOÃO SILVA", unit_id=673),
             ]
         )
 
@@ -78,12 +78,27 @@ def test_busca_todos_os_tipos_numa_resposta(client, catalog):
     assert _summary(result) == {
         "subjects": ["MAT0025", "MAT0031"],
         "courses": [1],
-        "professors": [123],
+        "professors": ["123"],
     }
     assert result["courses"]["items"][0]["unit"]["code"] == "FCE"
     assert result["courses"]["total"] == 1
     assert result["professors"]["total"] == 1
     assert result["professors"]["page"] == 1
+
+
+def test_semester_escolhe_a_oferta_das_materias(client, catalog, database):
+    with database.begin() as session:
+        session.add_all(
+            [
+                Classroom(subject_code="MAT0025", number="01", semester="2026.4"),
+                Classroom(subject_code="MAT0031", number="01", semester="2027.1"),
+            ]
+        )
+    params = {"q": "matematica", "type": "subjects", "offered": True}
+    assert _summary(_search(client, **params))["subjects"] == ["MAT0031"]
+    result = _search(client, **params, semester="2026.4")
+    assert _summary(result)["subjects"] == ["MAT0025"]
+    assert result["subjects"]["items"][0]["classrooms"][0]["semester"] == "2026.4"
 
 
 def test_cada_termo_precisa_casar(client, catalog):
@@ -166,7 +181,7 @@ def test_type_escolhe_os_tipos_e_os_demais_vem_nulos(client, catalog, monkeypatc
 @pytest.mark.parametrize(
     "unit,expected",
     [
-        ("FCE", {"subjects": ["MAT0031"], "courses": [1], "professors": [123]}),
+        ("FCE", {"subjects": ["MAT0031"], "courses": [1], "professors": ["123"]}),
         ("673", {"subjects": ["MAT0025"], "courses": [], "professors": []}),
     ],
 )

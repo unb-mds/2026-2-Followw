@@ -48,9 +48,16 @@ async def search(
             description="Somente turmas com vaga e pré-requisitos cumpridos ou em andamento."
         ),
     ] = False,
+    semester: Annotated[
+        str | None,
+        Query(
+            pattern=r"^[0-9]{4}\.[0-9]$",
+            description="Semestre das turmas; sem ele, o mais recente.",
+        ),
+    ] = None,
 ) -> SearchResult:
     result = await service.search(
-        q, type, unit, sync, offered=offered, available=available
+        q, type, unit, sync, offered=offered, available=available, semester=semester
     )
     no_store(response)
     return result

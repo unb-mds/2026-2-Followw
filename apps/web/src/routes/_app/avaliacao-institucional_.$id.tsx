@@ -1,3 +1,5 @@
+import type { InstitutionalEvaluation } from '@followw/core/queries/institutional-evaluations.ts';
+
 import { semesterClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import {
@@ -34,6 +36,12 @@ export const Route = createFileRoute('/_app/avaliacao-institucional_/$id')({
     },
     loader: async ({ context: { queryClient }, location, params: { id } }) => {
         await requireUser(queryClient, location.href);
+        if (
+            queryClient
+                .getQueryData<InstitutionalEvaluation[]>(evaluationsQueryOptions.queryKey)
+                ?.some((evaluation) => evaluation.sigaa_id === id && evaluation.answered)
+        )
+            return;
         await loadQuery(queryClient, questionnaireQueryOptions(id)).catch((error: unknown) => {
             if (error instanceof ApiError && error.isUnauthorized)
                 throw redirect({ to: '/login', search: { returnTo: location.href } });
@@ -49,19 +57,27 @@ function QuestionnairePage() {
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const { id } = Route.useParams();
     const queryClient = useQueryClient();
-    const questionnaire = useQuery({ ...questionnaireQueryOptions(id), enabled: Boolean(user) });
+    const evaluations = useQuery({ ...evaluationsQueryOptions, enabled: false });
+    const knownAnswered =
+        evaluations.data?.some((evaluation) => evaluation.sigaa_id === id && evaluation.answered) ??
+        false;
+    const questionnaire = useQuery({
+        ...questionnaireQueryOptions(id),
+        enabled: Boolean(user) && !knownAnswered
+    });
 
     const classrooms = useQuery({
         ...semesterClassroomsQueryOptions(questionnaire.data?.evaluation.semester ?? ''),
-        enabled: Boolean(user && questionnaire.data)
+        enabled: Boolean(user && questionnaire.data) && !knownAnswered
     });
 
-    const answered = questionnaire.error instanceof ApiError && questionnaire.error.isConflict;
+    const conflict = questionnaire.error instanceof ApiError && questionnaire.error.isConflict;
+    const answered = knownAnswered || conflict;
     const unavailable = questionnaire.error instanceof ApiError && questionnaire.error.isNotFound;
     // o cache da lista dizia que faltava responder: corrige sem nova consulta
     useEffect(() => {
-        if (answered) markEvaluationAnswered(queryClient, id);
-    }, [answered, queryClient, id]);
+        if (conflict) markEvaluationAnswered(queryClient, id);
+    }, [conflict, queryClient, id]);
     // avaliação fechada: a lista em cache fica desatualizada e é relida na próxima abertura
     useEffect(() => {
         if (unavailable)
@@ -69,7 +85,7 @@ function QuestionnairePage() {
     }, [unavailable, queryClient]);
 
     if (!user) return <LoginRedirect />;
-    if (questionnaire.isPending) return <PendingPage />;
+    if (questionnaire.isPending && !answered) return <PendingPage />;
     const backToHome = (
         <Link to="/" className={buttonVariants({ variant: 'outline' })}>
             Voltar para o início

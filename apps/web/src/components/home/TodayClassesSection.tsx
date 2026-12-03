@@ -70,7 +70,7 @@ function TodayClassesContent({
                         {index > 0 && (
                             <div className="flex gap-3 lg:gap-4">
                                 <ClassProgress progress={progress > 0 ? 1 : 0} absent={false} />
-                                <div className={cn(CONTENT, 'flex pr-3 pl-4 lg:px-6')}>
+                                <div className={cn(CONTENT, 'flex')}>
                                     <Divider gap={gap} overlap={overlap} />
                                 </div>
                             </div>

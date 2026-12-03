@@ -203,9 +203,12 @@ export const ClassCard: React.FC<ClassCardProps> = (props) => {
                     variant="ghost"
                     onClick={onClick}
                     aria-label={title}
+                    data-overlay
                     className={cn(
-                        'absolute inset-0 h-full w-full hover:bg-primary/5',
-                        plain ? 'rounded-none' : 'rounded-2xl'
+                        'absolute inset-0 h-full w-full border-0 hover:bg-primary/5 dark:hover:bg-primary/5',
+                        plain
+                            ? 'rounded-none focus-visible:focus-ring-inset'
+                            : 'rounded-2xl focus-visible:ring-0'
                     )}
                 />
             )}

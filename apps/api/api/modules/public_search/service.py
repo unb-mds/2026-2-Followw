@@ -51,10 +51,17 @@ class SearchService:
         *,
         offered: bool = False,
         available: bool = False,
+        semester: str | None = None,
     ) -> SearchResult:
         searches: dict[SearchType, Callable[[], Awaitable[Any]]] = {
             "subjects": lambda: self._subjects.search(
-                SubjectFilters(q=q, unit=unit, offered=offered, available=available),
+                SubjectFilters(
+                    q=q,
+                    unit=unit,
+                    offered=offered,
+                    available=available,
+                    semester=semester,
+                ),
                 sync,
             ),
             "courses": lambda: self._courses.list_courses(

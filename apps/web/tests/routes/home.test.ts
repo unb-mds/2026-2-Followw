@@ -22,6 +22,7 @@ describe('tela inicial preservada', () => {
         });
         expect(paths).toContain('/public/restaurant');
         expect(paths).not.toContain('/public/subjects');
+        expect(paths).not.toContain('/classrooms');
         expect(paths.includes('/lessons')).toBe(Boolean(user));
     });
 });

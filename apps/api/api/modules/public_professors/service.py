@@ -19,7 +19,7 @@ PROFESSORS_PAGE_SIZE = 25
 class ProfessorItem(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    siape: int
+    siape: str
     name: str
     unit: UnitRef
     photo: str | None
@@ -99,7 +99,7 @@ class ProfessorService:
             page_size=page_size,
         )
 
-    async def get(self, siape: int) -> ProfessorDetails:
+    async def get(self, siape: str) -> ProfessorDetails:
         async def load(
             session: AsyncSession,
         ) -> tuple[Professor | None, dict[str, str]]:

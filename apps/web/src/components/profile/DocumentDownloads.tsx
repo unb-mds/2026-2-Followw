@@ -16,8 +16,8 @@ import { cn } from '#/lib/shadcn';
 // sem `document`, o download ainda não existe e a linha fica desativada
 const documents: { document?: StudentDocument; icon: typeof IdCard; shortLabel: string }[] = [
     { document: 'student-card', icon: IdCard, shortLabel: 'Carteirinha' },
-    { icon: GraduationCap, shortLabel: 'Diploma' },
-    { document: 'transcript', icon: FileText, shortLabel: 'Histórico' }
+    { document: 'transcript', icon: FileText, shortLabel: 'Histórico' },
+    { icon: GraduationCap, shortLabel: 'Diploma' }
 ];
 
 export function DocumentDownloads({
@@ -45,39 +45,45 @@ export function DocumentDownloads({
                     const message =
                         document && failure?.document === document ? failure.message : null;
                     return (
-                        <Button
-                            key={shortLabel}
-                            type="button"
-                            variant="ghost"
-                            className="-mx-3 h-auto min-h-12 justify-start gap-3 rounded-none px-3 py-2.5"
-                            disabled={!document || !online || pending !== null}
-                            aria-label={`Baixar ${label.toLowerCase()}`}
-                            aria-busy={isPending}
-                            onClick={() => document && download.mutate(document)}
-                        >
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                <Icon className="size-4" aria-hidden="true" />
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col text-left">
-                                <span>{shortLabel}</span>
-                                {(isPending || message) && (
-                                    <span
-                                        role={message ? 'alert' : undefined}
-                                        className={cn(
-                                            'text-xs font-normal wrap-anywhere whitespace-normal',
-                                            message ? 'text-destructive' : 'text-muted-foreground'
-                                        )}
-                                    >
-                                        {isPending ? 'Processando documento...' : message}
-                                    </span>
+                        <div key={shortLabel} className="-mx-3">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-auto min-h-12 w-full justify-start gap-3 rounded-none px-3 py-2.5"
+                                disabled={!document || !online || pending !== null}
+                                aria-label={`Baixar ${label.toLowerCase()}`}
+                                aria-busy={isPending}
+                                onClick={() => document && download.mutate(document)}
+                            >
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                    <Icon className="size-4" aria-hidden="true" />
+                                </span>
+                                <span className="flex min-w-0 flex-1 flex-col text-left">
+                                    <span>{shortLabel}</span>
+                                    {(isPending || message) && (
+                                        <span
+                                            role={message ? 'alert' : undefined}
+                                            className={cn(
+                                                'text-xs font-normal wrap-anywhere whitespace-normal',
+                                                message
+                                                    ? 'text-destructive'
+                                                    : 'text-muted-foreground'
+                                            )}
+                                        >
+                                            {isPending ? 'Processando documento...' : message}
+                                        </span>
+                                    )}
+                                </span>
+                                {isPending ? (
+                                    <Spinner aria-label="Preparando download" />
+                                ) : (
+                                    <Download
+                                        aria-hidden="true"
+                                        className="text-muted-foreground"
+                                    />
                                 )}
-                            </span>
-                            {isPending ? (
-                                <Spinner aria-label="Preparando download" />
-                            ) : (
-                                <Download aria-hidden="true" className="text-muted-foreground" />
-                            )}
-                        </Button>
+                            </Button>
+                        </div>
                     );
                 })}
             </ListCard>

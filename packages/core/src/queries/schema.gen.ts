@@ -1126,9 +1126,9 @@ export interface components {
             /** Course Id */
             course_id: number;
             /** Degree */
-            degree: string;
+            degree: string | null;
             /** Modality */
-            modality: string;
+            modality: string | null;
             /** Entry Semester */
             entry_semester: string;
             /** Periods */
@@ -1748,7 +1748,7 @@ export interface components {
         /** ProfessorDetails */
         ProfessorDetails: {
             /** Siape */
-            siape: number;
+            siape: string;
             /** Name */
             name: string;
             unit: components["schemas"]["UnitRef"];
@@ -1775,7 +1775,7 @@ export interface components {
         /** ProfessorItem */
         ProfessorItem: {
             /** Siape */
-            siape: number;
+            siape: string;
             /** Name */
             name: string;
             unit: components["schemas"]["UnitRef"];
@@ -1801,7 +1801,7 @@ export interface components {
          */
         ProfessorRef: {
             /** Siape */
-            siape: number | null;
+            siape: string | null;
             /** Name */
             name: string;
             /** Photo */
@@ -1847,7 +1847,7 @@ export interface components {
             shift: string | null;
             unit: components["schemas"]["UnitRef"];
             /** Degree */
-            degree: string;
+            degree: string | null;
         };
         /** @enum {string} */
         ReasonCode: "required" | "target_period" | "overdue" | "same_unit" | "chain_length" | "chain_width" | "hours";
@@ -3758,7 +3758,7 @@ export interface operations {
             header?: never;
             path: {
                 /** @description SIAPE do docente. */
-                siape: number;
+                siape: string;
             };
             cookie?: never;
         };
@@ -3847,6 +3847,8 @@ export interface operations {
                 offered?: boolean;
                 /** @description Somente turmas com vaga e pré-requisitos cumpridos ou em andamento. */
                 available?: boolean;
+                /** @description Semestre das turmas; sem ele, o mais recente. */
+                semester?: string | null;
             };
             header?: {
                 /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */

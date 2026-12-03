@@ -30,16 +30,16 @@ interface WeekDayPickerProps {
     variant?: keyof typeof variants;
 }
 
-// `tiles` é a grade compacta da home; `solid`, a faixa preenchida do RU.
+// `tiles` é a grade compacta da home; `solid` mantém as cápsulas mais altas do RU.
 const variants = {
     solid: {
         row: '',
         button: 'h-16 min-w-0 flex-1 gap-1',
-        activeButton: 'default',
-        activeText: '',
-        highlight: 'bg-primary',
+        activeButton: 'ghost',
+        activeText: 'text-primary hover:text-primary dark:hover:bg-transparent',
+        highlight: 'bg-primary/12 ring-1 ring-primary/30 ring-inset',
         weekday: 'tracking-wider',
-        activeWeekday: 'text-primary-foreground/90',
+        activeWeekday: '',
         date: 'text-lg font-extrabold'
     },
     tiles: {

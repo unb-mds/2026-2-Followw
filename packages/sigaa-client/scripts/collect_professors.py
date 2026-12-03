@@ -36,11 +36,11 @@ async def collect_professors(
     only: list[str] | None = None, workers: int = WORKERS
 ) -> list[ProfessorProfile]:
     units = await load_units(only, lambda client: client.professors.list_units())
-    progress: dict[int, dict[int, ProfessorProfile]] = {}
+    progress: dict[int, dict[str, ProfessorProfile]] = {}
 
     async def collect_unit(
         client: SigaaPublicClient, unit: Unit
-    ) -> dict[int, ProfessorProfile]:
+    ) -> dict[str, ProfessorProfile]:
         found = progress.setdefault(unit.id, {})
         for professor in await client.professors.search(unit):
             if professor.siape not in found:
@@ -50,7 +50,7 @@ async def collect_professors(
     by_unit = await collect_by_unit(
         units, collect_unit, lambda found: f"{len(found)} docentes", workers
     )
-    professors: dict[int, ProfessorProfile] = {}
+    professors: dict[str, ProfessorProfile] = {}
     for unit_id, found in sorted(by_unit.items()):
         for siape, professor in found.items():
             previous = professors.get(siape)
@@ -61,7 +61,7 @@ async def collect_professors(
             professors.setdefault(siape, professor)
     if not professors:
         raise RuntimeError("Nenhum docente encontrado; nada foi salvo.")
-    return [professors[siape] for siape in sorted(professors)]
+    return [professors[siape] for siape in sorted(professors, key=int)]
 
 
 def rows(

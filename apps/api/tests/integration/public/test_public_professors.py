@@ -15,7 +15,7 @@ def catalog(database):
         session.add_all(
             [
                 Professor(
-                    siape=123,
+                    siape="123",
                     name="MARIA ÁLVARES",
                     unit_id=508,
                     photo=None,
@@ -38,7 +38,7 @@ def catalog(database):
                     ],
                 ),
                 Professor(
-                    siape=456,
+                    siape="456",
                     name="JOÃO SILVA",
                     unit_id=673,
                     disciplines=[],
@@ -56,21 +56,21 @@ def test_lista_paginada_filtra_nome_unidade_e_semestre(client, catalog):
     assert response.headers["cache-control"] == "no-store"
     data = response.json()
     assert data["total"] == 1
-    assert data["items"][0]["siape"] == 123
+    assert data["items"][0]["siape"] == "123"
     assert data["items"][0]["unit"]["name"].startswith("DEPTO CIÊNCIAS")
     assert "email" not in data["items"][0]
     assert client.get("/api/public/professors").status_code == 200
     assert client.get("/api/professors").status_code == 404
 
     por_sigla = client.get("/public/professors", params={"unit": " fcte "}).json()
-    assert [item["siape"] for item in por_sigla["items"]] == [456]
+    assert [item["siape"] for item in por_sigla["items"]] == ["456"]
 
     page = client.get("/public/professors?page=2&page_size=1").json()
     assert page["total"] == 2
     assert len(page["items"]) == 1
     assert client.get("/public/professors?q=____").json()["total"] == 0
     termos = client.get("/public/professors", params={"q": "silva joao"}).json()
-    assert [item["siape"] for item in termos["items"]] == [456]
+    assert [item["siape"] for item in termos["items"]] == ["456"]
     beyond = client.get("/public/professors?page=9223372036854775808").json()
     assert beyond["total"] == 2
     assert beyond["items"] == []
@@ -109,7 +109,7 @@ def test_detalhe_traz_perfil_e_disciplinas_com_nome_do_catalogo(client, catalog)
 
 async def test_listagem_carrega_apenas_campos_do_resumo(async_database):
     async with async_database.begin() as session:
-        session.add(Professor(siape=123, name="MARIA", unit_id=673, disciplines=[]))
+        session.add(Professor(siape="123", name="MARIA", unit_id=673, disciplines=[]))
     async with async_database() as session:
         professors, total = await ProfessorRepository(session).list(
             None, None, None, 1, 20
@@ -129,14 +129,16 @@ def test_nome_curto_e_paginacao_invalida_retornam_422(client, catalog):
         "/public/professors?q=%20%20%20%20",
         "/public/professors?q=abcd%00",
         f"/public/professors?q={'a' * 33}",
-        "/public/professors?unit=2147483648",
+        "/public/professors?unit=32768",
         "/public/professors?unit=0",
         "/public/professors?unit=XYZ",
         "/public/professors?unit=%C2%B2",
         "/public/professors?unit=",
         "/public/professors?page=0",
         "/public/professors?page_size=101",
-        "/public/professors/2147483648",
+        "/public/professors/123456789",
+        "/public/professors/12a4",
+        "/public/professors/%C2%B2",
     ):
         assert client.get(path).status_code == 422
 
@@ -146,5 +148,5 @@ def test_docente_sem_siape_fica_fora_do_catalogo(client, catalog, database):
         session.add(Professor(name="JOÃO DA TURMA", unit_id=673))
 
     data = client.get("/public/professors", params={"q": "joão"}).json()
-    assert [item["siape"] for item in data["items"]] == [456]
+    assert [item["siape"] for item in data["items"]] == ["456"]
     assert data["total"] == 1

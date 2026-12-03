@@ -61,7 +61,11 @@ export const kindsTitle = (kind: readonly SubjectKind[]) =>
 export function subjectsQueryFrom(
     { kind, days, start, hours, hideUnavailable }: SubjectFilterParams,
     text: string | null,
-    { unit, recommended }: { unit?: string; recommended?: boolean } = {}
+    {
+        unit,
+        recommended,
+        semester
+    }: { unit?: string; recommended?: boolean; semester?: string } = {}
 ): SubjectsQuery | null {
     if (!kind.length && !days && !start.length && !hours.length && !unit && !recommended)
         return null;
@@ -74,7 +78,8 @@ export function subjectsQueryFrom(
         kind: kind.length ? kind : undefined,
         days: days || undefined,
         start: start.length ? start.flatMap(blockStarts) : undefined,
-        hours: hours.length ? hours : undefined
+        hours: hours.length ? hours : undefined,
+        semester
     };
 }
 

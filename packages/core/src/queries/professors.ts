@@ -9,7 +9,7 @@ export type ProfessorPage = components['schemas']['ProfessorPage'];
 export type ProfessorDegree = components['schemas']['ProfessorDegree'];
 export type ProfessorDiscipline = components['schemas']['TaughtDiscipline'];
 
-export const professorQueryOptions = (siape: number) =>
+export const professorQueryOptions = (siape: string) =>
     api.queryOptions('get', '/public/professors/{siape}', {
         params: {
             path: { siape }

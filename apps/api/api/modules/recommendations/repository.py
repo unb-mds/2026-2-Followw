@@ -39,11 +39,11 @@ class RecommendationRepository:
             return None
         return await self.components(user.curriculum_id)
 
-    async def done(self, user_id: UUID) -> set[str]:
-        """Como no ranking: concluídas e em andamento."""
+    async def done(self, user_id: UUID, semester: str | None = None) -> set[str]:
+        """Como no ranking: concluídas e em andamento até `semester` ou a oferta mais recente."""
         classrooms = ClassroomRepository(self._session)
         links = await classrooms.list_student_links(
-            user_id, await classrooms.offer_semester()
+            user_id, semester or await classrooms.offer_semester()
         )
         completed = await SubjectsRepository(self._session).completed(user_id, links)
         return completed.keys() | {

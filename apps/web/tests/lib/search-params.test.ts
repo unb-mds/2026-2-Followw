@@ -19,6 +19,11 @@ describe('parâmetros da busca', () => {
         }
     );
 
+    test('o Router mantém o semestre como texto', () => {
+        expect(parseRouterSearch('?semester=2026.4').semester).toBe('2026.4');
+        expect(stringifyRouterSearch({ semester: '2026.4' })).toBe('?semester=2026.4');
+    });
+
     test('restaura a query e os filtros tipados da URL', () => {
         expect(loadSearchParams('?q=calculo&category=courses')).toEqual({
             hideConflicts: false,
@@ -28,6 +33,7 @@ describe('parâmetros da busca', () => {
             start: [],
             hours: [],
             q: 'calculo',
+            semester: null,
             category: 'courses'
         });
     });
@@ -41,6 +47,7 @@ describe('parâmetros da busca', () => {
             start: [],
             hours: [],
             q: '',
+            semester: null,
             category: 'all'
         });
     });

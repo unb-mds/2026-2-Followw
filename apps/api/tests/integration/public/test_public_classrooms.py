@@ -137,7 +137,7 @@ def test_filtros_invalidos_nao_consultam_sigaa(api, public_sigaa, subtests):
         {"unit": ""},
         {"unit": "   "},
         {"unit": "0"},
-        {"unit": "2147483648"},
+        {"unit": "32768"},
         {"code": "fga"},
         {"unit": "673", "number": ""},
         {"unit": "673", "number": "   "},
@@ -163,7 +163,7 @@ def test_unidade_por_nome_ou_sigla_inexistente_retorna_422(client, public_sigaa,
 
 def test_filtro_recusado_pelo_sigaa_retorna_422(client, public_sigaa):
     public_sigaa.result = '<ul class="erros"><li>Unidade inválida.</li></ul>'
-    response = client.get("/public/classrooms?unit=999999")
+    response = client.get("/public/classrooms?unit=32767")
     assert response.status_code == 422
     assert response.json()["detail"] == "Unidade inválida."
 

@@ -1,9 +1,9 @@
-# Followw UnB
+![Followw UnB](docs/assets/readme-cover.png)
 
 O Followw é open-source e reúne o SIGAA e outros serviços da UnB em um aplicativo web para
 estudantes. O cardápio do RU, a busca e os fluxos de cursos são públicos. Para acompanhar seus dados
-acadêmicos, você entra com a mesma matrícula e senha do SIGAA. Suas credenciais são criptografadas e
-ficam salvas apenas no seu navegador. [Saiba mais](docs/seguranca.md)
+acadêmicos, você entra com a mesma matrícula e senha do SIGAA. A sessão da aplicação web fica em
+cookies cifrados no navegador. [Saiba mais](docs/seguranca.md)
 
 > O Followw é independente e não possui vínculo oficial com a UnB ou com o SIGAA.
 
@@ -17,18 +17,32 @@ ficam salvas apenas no seu navegador. [Saiba mais](docs/seguranca.md)
 - Consultar e compartilhar o cardápio do RU por campus e refeição, com opções vegetarianas.
 - Buscar matérias, cursos e docentes; conferir horários, vagas, requisitos e perfis de docentes.
 - Explorar o fluxo de um curso por semestre, carga horária, pré-requisitos e correquisitos.
+- Consultar o calendário acadêmico, selecionar dias de meses anteriores e acompanhar as próximas
+  datas importantes do semestre.
 
 ### Depois de entrar com o SIGAA
 
 - Ver as aulas do dia, seus horários e locais, as turmas de outros semestres e as notícias recentes.
-- Consultar turmas, notas e postagens e simular a frequência sem alterar o SIGAA.
+- Acompanhar os dias até o fim das aulas e a porcentagem de conclusão do período na página inicial.
+- Consultar turmas, notas, plano de ensino e postagens; baixar os materiais disponíveis.
+- Acompanhar a frequência em lista ou calendário. Nas aulas sem chamada oficial, alternar entre
+  presença, falta e não registrada, com atualização da barra, sem alterar o SIGAA.
+- Responder à avaliação institucional e consultar o prazo e a confirmação de conclusão.
+- Reunir as datas oficiais e as avaliações das turmas no calendário acadêmico. A visão geral mostra
+  até oito próximos eventos e se renova conforme os dias passam.
 - Ver gráficos de aprovação, reprovação e trancamento em turmas concluídas.
 - Ver recomendações pelo seu fluxo e montar uma grade semanal para baixar como imagem.
 - Consultar saldo e extrato do RU e abrir a carteirinha com QR code.
 - Ver índices e integralização no perfil e baixar histórico e carteirinha em PDF quando disponíveis.
 - Reabrir páginas e dados consultados sem internet e instalar o Followw pelo navegador.
+- Usar a interface em telas de celular e desktop, com temas claro e escuro.
 
 ## Telas
+
+Capturas da interface mobile atual com dados acadêmicos ilustrativos e avatar genérico, sem fotos de
+estudantes. Os calendários e os prazos abaixo usam dezembro de 2026 como referência.
+
+<!-- markdownlint-disable MD033 -->
 
 <table>
   <thead>
@@ -36,9 +50,9 @@ ficam salvas apenas no seu navegador. [Saiba mais](docs/seguranca.md)
   </thead>
   <tbody>
     <tr>
-      <td align="center"><img src="docs/assets/screenshots/inicio-logado.png" alt="Início após login, com aulas do dia" width="260"></td>
-      <td align="center"><img src="docs/assets/screenshots/frequencia.png" alt="Frequência de uma turma com dados ilustrativos" width="260"></td>
-      <td align="center"><img src="docs/assets/screenshots/perfil.png" alt="Perfil com dados ilustrativos" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/inicio-logado.jpg" alt="Início com aulas do dia, prévia do RU, avaliação institucional e progresso do período de aulas" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/frequencia.jpg" alt="Lista de aulas com presenças, faltas e aula ainda não registrada" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/perfil.jpg" alt="Perfil ilustrativo com avatar genérico, índices acadêmicos, progresso e documentos" width="260"></td>
     </tr>
   </tbody>
   <tbody>
@@ -46,12 +60,14 @@ ficam salvas apenas no seu navegador. [Saiba mais](docs/seguranca.md)
   </tbody>
   <tbody>
     <tr>
-      <td align="center"><img src="docs/assets/screenshots/ru.png" alt="Cardápio do RU com opções vegetarianas" width="260"></td>
-      <td align="center"><img src="docs/assets/screenshots/postagens.png" alt="Postagens de uma turma" width="260"></td>
-      <td align="center"><img src="docs/assets/screenshots/estatisticas.png" alt="Gráfico de aprovações, reprovações e trancamentos de uma turma concluída" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/ru.jpg" alt="Cardápio do RU com prato principal e alternativas vegetarianas" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/postagens.jpg" alt="Postagens de uma turma com notícias, avaliações, tópicos de aula e materiais" width="260"></td>
+      <td align="center"><img src="docs/assets/screenshots/estatisticas.jpg" alt="Resultados ilustrativos de uma turma concluída e resumo de frequência" width="260"></td>
     </tr>
   </tbody>
 </table>
+
+<!-- markdownlint-enable MD033 -->
 
 ## Estrutura do projeto
 
@@ -137,6 +153,8 @@ mas sinta-se à vontade para relatar problemas ou sugestões
 
 ## Criadores
 
+<!-- markdownlint-disable MD033 -->
+
 <table>
   <tbody>
   <tr>
@@ -189,5 +207,7 @@ mas sinta-se à vontade para relatar problemas ou sugestões
   </tr>
   </tbody>
 </table>
+
+<!-- markdownlint-enable MD033 -->
 
 > Squad 5 da matéria Métodos de Desenvolvimento de Software, com a professora Carla Rocha.

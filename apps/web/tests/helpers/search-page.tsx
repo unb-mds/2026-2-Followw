@@ -29,6 +29,7 @@ import {
 import { meQueryOptions } from '#/queries/me';
 
 import { mockBrowserLayoutEffect } from './base-ui';
+import { withoutSemesterChoice } from './offer-date';
 import { professorRef } from './professor';
 export const paged = <T,>(items: T[], page = 1) => ({
     items: items.slice((page - 1) * 25, page * 25),
@@ -43,14 +44,14 @@ export const turma = (number: string, schedule: string) => ({
     professors: []
 });
 export const noProfessors = paged([]);
-export const makeProfessor = (siape: number, name: string) => ({
+export const makeProfessor = (siape: string, name: string) => ({
     siape,
     name,
     unit: { id: 673, code: 'FCTE', name: 'CAMPUS UNB GAMA' },
     photo: null,
     url: `https://sigaa.unb.br/perfil?siape=${siape}`
 });
-const carlos = [makeProfessor(99999, 'CARLOS SILVA')];
+const carlos = [makeProfessor('99999', 'CARLOS SILVA')];
 export const makeCourse = (index: number, name = `ENGENHARIA CIVIL ${index}`) => ({
     id: index,
     sigaa_id: 100 + index,
@@ -203,6 +204,8 @@ function createSearchPageFixture() {
             else Reflect.deleteProperty(globalThis, key);
         }
     });
+
+    withoutSemesterChoice();
 
     beforeEach(() => {
         fixture.failPage = null;

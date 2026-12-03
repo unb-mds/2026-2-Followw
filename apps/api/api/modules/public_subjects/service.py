@@ -109,7 +109,7 @@ async def _ranking(filters: SubjectFilters, sync: Sync | None) -> Ranking | None
         return None
     if sync is None:
         raise HTTPException(401, "Not authenticated")
-    return await RecommendationService(sync).ranking()
+    return await RecommendationService(sync).ranking(filters.semester)
 
 
 async def _search(
@@ -156,7 +156,7 @@ async def _search(
         offered=filters.offered or order is not None,
         available=filters.available,
         # O ranking já cuida dos requisitos.
-        done=await students.done(user.id)
+        done=await students.done(user.id, semester)
         if filters.available and user and order is None
         else None,
         priority=order if order is not None else _curriculum_priority(curriculum),

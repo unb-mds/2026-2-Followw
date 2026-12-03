@@ -108,3 +108,21 @@ export function getCurrentSemester(date: Date = new Date()): SemesterCalendar | 
             )
     );
 }
+
+/** Semestres da busca de turmas: o regular seguinte e o verão antes dele, durante o 2º semestre e o verão. */
+export function getOfferSemesters(date: Date = new Date()): string[] {
+    const current = getCurrentSemester(date);
+    if (!current) return [];
+    const summer = current.semester.endsWith('.4')
+        ? current.semester
+        : current.semester.endsWith('.2')
+          ? current.semester.replace(/\.2$/, '.4')
+          : null;
+    if (!summer || !getSemester(summer)) return [];
+    return [`${Number(summer.slice(0, 4)) + 1}.1`, summer];
+}
+
+/** O semestre da busca: o escolhido, se estiver em oferta, ou o mais recente. */
+export function searchSemester(value: string | null, options: readonly string[]) {
+    return value && options.includes(value) ? value : options[0];
+}

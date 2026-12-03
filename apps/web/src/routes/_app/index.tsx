@@ -1,6 +1,4 @@
-import { getActiveSemester } from '@followw/core/calendar.ts';
 import { nowInBrasilia, weekDays } from '@followw/core/lib/schedule.ts';
-import { semesterClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { weekLessonsQueryOptions } from '@followw/core/queries/lessons.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
 import { weeklyMenuQueryOptions } from '@followw/core/queries/restaurant.ts';
@@ -39,15 +37,9 @@ export const Route = createFileRoute('/_app/')({
     loader: async ({ context: { queryClient } }) => {
         const now = nowInBrasilia();
         const user = await loadQuery(queryClient, meQueryOptions);
-        const semester = getActiveSemester(now.date);
         await Promise.all([
             loadQuery(queryClient, weeklyMenuQueryOptions({ date: now.date, user })).catch(noop),
-            user && loadQuery(queryClient, weekLessonsQueryOptions).catch(noop),
-            user &&
-                semester &&
-                loadQuery(queryClient, semesterClassroomsQueryOptions(semester.semester)).catch(
-                    noop
-                )
+            user && loadQuery(queryClient, weekLessonsQueryOptions).catch(noop)
         ]);
         return { now };
     },

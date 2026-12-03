@@ -24,13 +24,13 @@ const classroom: Classroom = {
 };
 
 test.each([
-    ['2026-07-30', 0, 'Aulas começam em 03/08'],
-    ['2026-08-03', 0, 'Semana 1 de 4 · 27 dias até o fim das aulas'],
-    ['2026-08-29', 96, 'Semana 4 de 4 · 1 dia até o fim das aulas'],
-    ['2026-08-30', 100, 'Semana 4 de 4 · Último dia de aulas'],
-    ['2026-09-02', 100, 'Período de aulas encerrado']
-])('progresso do semestre em %s', (today, percent, status) => {
-    expect(semesterProgress(semester, today)).toEqual({ percent, status });
+    ['2026-07-30', 0, 31],
+    ['2026-08-03', 0, 27],
+    ['2026-08-29', 96, 1],
+    ['2026-08-30', 100, 0],
+    ['2026-09-02', 100, 0]
+])('progresso usa o período de aulas em %s', (today, percent, remaining) => {
+    expect(semesterProgress(semester, today)).toEqual({ percent, remaining });
 });
 
 test.each([
@@ -44,5 +44,20 @@ test.each([
     (fields, counts, enrolled) => {
         expect(countsInSemester({ ...classroom, ...fields })).toBe(counts);
         expect(isEnrolled({ ...classroom, ...fields })).toBe(enrolled);
+    }
+);
+
+test.each([
+    ['2026-08-02', 0, 1],
+    ['2026-08-03', 100, 0],
+    ['2026-08-04', 100, 0]
+])(
+    'mantém o progresso finito para um período de um único dia em %s',
+    (today, percent, remaining) => {
+        const singleDay = {
+            ...semester,
+            classes: { ...semester.classes, end: semester.classes.start }
+        };
+        expect(semesterProgress(singleDay, today)).toEqual({ percent, remaining });
     }
 );
