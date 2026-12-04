@@ -37,3 +37,10 @@ test('omite o total de turmas e a carga horária do semestre', () => {
     expect(html).not.toContain('Carga horária semanal');
     expect(html).toContain('Calendário acadêmico');
 });
+
+test('expõe os ganchos de estilo nos cartões de progresso e calendário', () => {
+    const html = renderWithRouter(<SemesterSection today={today} loggedIn={false} />);
+
+    expect(html).toContain('ui-semester-progress');
+    expect(html).toContain('ui-semester-calendar');
+});

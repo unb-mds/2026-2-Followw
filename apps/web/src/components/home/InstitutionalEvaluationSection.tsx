@@ -28,18 +28,22 @@ export function InstitutionalEvaluationSection({
         <section aria-label="Avaliação institucional" className="mb-3 flex flex-col gap-2">
             {evaluations.map((evaluation) => {
                 return (
-                    <Card key={evaluation.sigaa_id} size="sm" className="relative px-4 py-3">
+                    <Card
+                        key={evaluation.sigaa_id}
+                        size="sm"
+                        className="ui-eval-link relative px-4 py-3"
+                    >
                         <Link
                             to="/avaliacao-institucional/$id"
                             params={{ id: evaluation.sigaa_id }}
                             preload={false}
                             aria-label={`${evaluation.answered ? 'Ver confirmação de' : 'Responder'} ${evaluation.title}`}
                             data-overlay
-                            className="absolute inset-0 rounded-2xl transition-colors outline-none hover:bg-primary/5"
+                            className="absolute inset-0 rounded-[inherit] transition-colors outline-none hover:bg-primary/5"
                         />
                         <div className="pointer-events-none relative flex items-center gap-3">
                             <ClipboardList
-                                className="size-5 shrink-0 text-muted-foreground"
+                                className="ui-eval-link-icon size-5 shrink-0 text-muted-foreground"
                                 aria-hidden="true"
                             />
                             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">

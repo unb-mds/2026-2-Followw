@@ -41,7 +41,7 @@ export function SemesterProgress({
             data-hovering-progress={pointerOverProgress}
             onPointerEnter={(event) => setPointerOverProgress(event.pointerType !== 'touch')}
             onPointerLeave={() => setPointerOverProgress(false)}
-            className="group/semester relative isolate col-span-2 min-h-24 justify-center px-5 py-4 sm:px-6"
+            className="ui-semester-progress group/semester relative isolate col-span-2 min-h-24 justify-center px-5 py-4 sm:px-6"
         >
             <progress
                 aria-label="Progresso do período de aulas"

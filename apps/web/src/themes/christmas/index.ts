@@ -1,16 +1,15 @@
 import type { ThemeDefinition } from '#/themes/types';
 
 import { HeroDecor } from '#/themes/christmas/HeroDecor';
+import { LoginTitleBell } from '#/themes/christmas/illustrations';
+import { LogoSnow } from '#/themes/christmas/LogoSnow';
 import { Preview } from '#/themes/christmas/Preview';
 import {
     AppOverlay,
     ErrorIllustration,
     HomeTop,
-    LoginHeading,
     LoginHero,
-    LogoAccessory,
     MealHighlightDecor,
-    ProfileDecor,
     SearchEmpty
 } from '#/themes/christmas/slots';
 
@@ -20,14 +19,13 @@ export const christmasTheme: ThemeDefinition = {
     Preview,
     slots: {
         'app-overlay': AppOverlay,
-        'logo-accessory': LogoAccessory,
+        'logo-accessory': LogoSnow,
         'home-top': HomeTop,
         'hero-decor': HeroDecor,
         'login-hero': LoginHero,
-        'login-heading': LoginHeading,
+        'login-title-letter': LoginTitleBell,
         'error-illustration': ErrorIllustration,
         'search-empty': SearchEmpty,
-        'meal-highlight-decor': MealHighlightDecor,
-        'profile-decor': ProfileDecor
+        'meal-highlight-decor': MealHighlightDecor
     }
 };

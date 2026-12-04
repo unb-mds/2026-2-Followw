@@ -24,6 +24,7 @@
     color-scheme: light;
     --font-body: 'Nunito Variable', sans-serif;
     --background: oklch(0.968 0.018 245);
+    --login-background: #ebf6ff;
     --foreground: oklch(0.25 0.085 272);
     --card: oklch(1 0 0);
     --card-foreground: var(--foreground);
@@ -51,9 +52,9 @@
     --hero-foreground: oklch(0.22 0.09 272);
     --holly: oklch(0.55 0.13 150);
     --gold: oklch(0.84 0.15 85);
-    --nav: oklch(0.93 0.045 15 / 85%);
-    --nav-active: var(--primary);
-    --nav-active-foreground: var(--primary-foreground);
+    --nav: var(--background);
+    --nav-active: color-mix(in oklab, var(--primary) 10%, transparent);
+    --nav-active-foreground: var(--destructive);
     --flow-1: oklch(0.52 0.13 150);
     --flow-2: oklch(0.55 0.13 240);
     --flow-3: oklch(0.55 0.15 300);
@@ -70,6 +71,13 @@
 
 /* estilos dos ganchos `ui-*` e dos componentes base, só com o tema ativo */
 [data-theme='christmas'] {
+    body {
+        isolation: isolate;
+    }
+    body:has(.ui-login) {
+        background-color: var(--login-background);
+    }
+
     ::selection {
         background: color-mix(in oklch, var(--primary) 25%, transparent);
     }
@@ -150,15 +158,6 @@
     }
     .ui-section-title {
         @apply px-0 text-2xl leading-none font-extrabold;
-        &::after {
-            content: '';
-            @apply mt-1.5 block h-1.5 w-10 rounded-full;
-            background: repeating-linear-gradient(
-                -45deg,
-                var(--primary) 0 5px,
-                var(--card) 5px 10px
-            );
-        }
     }
     .ui-section-action {
         @apply bg-secondary font-bold text-secondary-foreground hover:no-underline;
@@ -192,11 +191,11 @@
     .ui-bottom-nav-item[aria-current='page'] {
         @apply text-nav-active-foreground;
     }
-    .ui-bottom-nav-item:hover .ui-bottom-nav-hover {
+    .ui-bottom-nav-item:not([aria-current='page']):hover .ui-bottom-nav-hover {
         @apply bg-card/60;
     }
     .desktop-navigation {
-        @apply bg-background/90 pt-2;
+        @apply bg-nav pt-2;
     }
     .ui-desktop-nav-list {
         @apply border-card/70 bg-nav shadow-card;
@@ -249,32 +248,20 @@
     .ui-hero-text {
         @apply text-sm font-semibold text-inherit opacity-80 lg:text-base;
     }
-    .ui-info-card {
-        @apply ring-0;
-    }
-    .ui-info-label {
-        @apply font-extrabold;
-    }
-    .ui-next-meal {
-        @apply grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-0.5;
-    }
-    .ui-next-meal-meta {
-        display: contents;
-        > h3 {
-            @apply col-start-2 font-bold;
-        }
-    }
-    .ui-next-meal-icon {
-        @apply row-span-2 size-12 rounded-full bg-card p-3 text-primary shadow-sm;
-    }
-    .ui-next-meal-dish {
-        @apply col-start-2 text-xl leading-tight font-extrabold lg:text-2xl;
-    }
     .ui-eval-link {
-        @apply min-h-16 rounded-3xl border-0 p-3 pr-4 font-bold shadow-card;
+        @apply rounded-3xl bg-tint-mint shadow-card;
     }
     .ui-eval-link-icon {
         @apply size-10 rounded-full bg-card p-2.5 text-holly;
+    }
+    .ui-semester-progress {
+        @apply rounded-3xl bg-tint-sky;
+    }
+    .ui-semester-calendar {
+        @apply rounded-3xl bg-tint-gold hover:bg-tint-gold;
+    }
+    .ui-semester-calendar-icon {
+        @apply text-primary;
     }
     .ui-class-card {
         @apply ring-0 max-lg:px-4;
@@ -386,27 +373,29 @@
         }
     }
 
-    /* login */
     .ui-login {
-        @apply bg-hero shadow-none;
-    }
-    .ui-login-hero {
-        @apply relative isolate pt-16 pb-28 text-hero-foreground;
+        @apply shadow-none;
     }
     .ui-login-title {
-        @apply text-4xl;
+        @apply text-4xl leading-tight font-black text-destructive;
+        text-shadow:
+            0 1px var(--card),
+            0 2px color-mix(in oklab, var(--destructive) 25%, transparent);
     }
-    .ui-login-subtitle {
-        @apply text-sm font-bold text-inherit opacity-70;
+    .ui-login-title-letter {
+        @apply relative inline-block text-transparent;
+        text-shadow: none;
     }
-    .ui-login-sheet {
-        @apply relative -mt-12 rounded-t-4xl bg-card px-8 pt-10 shadow-card;
+    .login-title-bell {
+        @apply absolute left-1/2 -translate-x-1/2 -rotate-12;
+        bottom: 0.23em;
+        width: 0.72em;
     }
-    .ui-login-form {
-        @apply mt-6;
-    }
-    .ui-login-input {
-        @apply rounded-full border-transparent bg-muted pl-5;
+    .login-ornament {
+        @apply absolute top-0 pt-5;
+        &::before {
+            @apply absolute top-0 left-1/2 h-5 w-px -translate-x-1/2 bg-hero-foreground/40 content-[''];
+        }
     }
 }
 

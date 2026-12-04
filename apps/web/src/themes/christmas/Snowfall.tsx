@@ -14,11 +14,11 @@ const FLAKES = Array.from({ length: 18 }, (_, index) => ({
     drift: `${((index % 5) - 2) * 4}vw`
 }));
 
-/** Neve caindo sobre a tela inteira, só no tema claro. */
+/** Neve caindo ao fundo das páginas no tema natalino. */
 export const Snowfall: React.FC = () => (
     <div
         aria-hidden="true"
-        className="snowfall pointer-events-none fixed inset-0 z-45 overflow-hidden motion-reduce:hidden"
+        className="snowfall pointer-events-none fixed inset-0 -z-10 overflow-hidden motion-reduce:hidden"
     >
         {FLAKES.map((flake) => (
             <Snowflake

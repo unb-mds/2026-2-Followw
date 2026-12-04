@@ -31,7 +31,7 @@ export const ErrorPage: React.FC<ErrorPageProps> = ({ error, reset, message, onR
             : 'Não foi possível carregar as informações. Verifique sua conexão e tente novamente.');
 
     return (
-        <main className="flex min-h-dvh w-full flex-col items-center justify-center bg-background px-6 text-foreground">
+        <main className="flex min-h-dvh w-full flex-col items-center justify-center px-6 text-foreground">
             <div className="flex w-full max-w-sm flex-col items-center text-center">
                 <FollowwLogo className="size-16 drop-shadow-xs" />
                 <ThemeSlot name="error-illustration" />

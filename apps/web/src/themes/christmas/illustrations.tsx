@@ -6,63 +6,6 @@ interface IllustrationProps {
 
 const svgProps = { 'aria-hidden': true, focusable: false } as const;
 
-export const ChristmasTree: React.FC<IllustrationProps> = ({ className }) => (
-    <svg {...svgProps} viewBox="0 0 120 156" className={cn('pointer-events-none', className)}>
-        <g strokeLinejoin="round" strokeWidth="8" className="fill-holly stroke-holly">
-            <path d="M60 20 90 56H30Z" />
-            <path d="M60 44 102 94H18Z" />
-            <path d="M60 72 114 130H6Z" />
-        </g>
-        <path d="M60 72 114 130H60Z" className="fill-black/8" />
-        <path d="M60 44 102 94H60Z" className="fill-black/8" />
-        <rect x="42" y="130" width="36" height="20" rx="4" className="fill-primary" />
-        <rect x="42" y="130" width="36" height="6" rx="3" className="fill-white/30" />
-        <path
-            d="M60 2 63.5 11.2 73.3 11.7 65.7 17.9 68.2 27.3 60 22 51.8 27.3 54.3 17.9 46.7 11.7 56.5 11.2Z"
-            strokeLinejoin="round"
-            strokeWidth="3"
-            className="fill-gold stroke-gold"
-        />
-        <circle cx="52" cy="56" r="5" className="fill-primary" />
-        <circle cx="72" cy="78" r="5" className="fill-gold" />
-        <circle cx="46" cy="94" r="5" className="fill-hero" />
-        <circle cx="68" cy="108" r="5.5" className="fill-primary" />
-        <circle cx="34" cy="120" r="5" className="fill-gold" />
-        <circle cx="90" cy="118" r="5" className="fill-hero" />
-        <circle cx="50.5" cy="54.5" r="1.5" className="fill-white/70" />
-        <circle cx="70.5" cy="76.5" r="1.5" className="fill-white/70" />
-    </svg>
-);
-
-export const GiftBox: React.FC<IllustrationProps> = ({ className }) => (
-    <svg {...svgProps} viewBox="0 0 100 100" className={cn('pointer-events-none', className)}>
-        <rect x="14" y="42" width="72" height="50" rx="6" className="fill-primary" />
-        <rect x="14" y="42" width="72" height="12" className="fill-black/10" />
-        <rect x="8" y="30" width="84" height="18" rx="6" className="fill-primary" />
-        <rect x="8" y="30" width="84" height="6" rx="3" className="fill-white/30" />
-        <rect x="43" y="30" width="14" height="62" className="fill-card" />
-        <ellipse
-            cx="37"
-            cy="22"
-            rx="15"
-            ry="9"
-            transform="rotate(-25 37 22)"
-            className="fill-card stroke-hero/50"
-            strokeWidth="2"
-        />
-        <ellipse
-            cx="63"
-            cy="22"
-            rx="15"
-            ry="9"
-            transform="rotate(25 63 22)"
-            className="fill-card stroke-hero/50"
-            strokeWidth="2"
-        />
-        <circle cx="50" cy="27" r="6" className="fill-card stroke-hero/50" strokeWidth="2" />
-    </svg>
-);
-
 export const Ornament: React.FC<IllustrationProps> = ({ className }) => (
     <svg {...svgProps} viewBox="0 0 60 96" className={cn('pointer-events-none', className)}>
         <path d="M30 0v30" strokeWidth="2" className="stroke-hero-foreground/40" />
@@ -86,29 +29,82 @@ export const Ornament: React.FC<IllustrationProps> = ({ className }) => (
     </svg>
 );
 
-export const CandyCane: React.FC<IllustrationProps> = ({ className }) => (
-    <svg {...svgProps} viewBox="0 0 64 120" className={cn('pointer-events-none', className)}>
+export const LoginTitleBell: React.FC = () => (
+    <svg {...svgProps} viewBox="0 0 64 68" className="login-title-bell pointer-events-none">
+        <circle cx="32" cy="9" r="6" fill="none" strokeWidth="4" className="stroke-warning" />
         <path
-            d="M48 114V36a16 16 0 0 0-32 0"
+            d="M6 39a26 26 0 0 1 52 0C58 54 47 65 32 65S6 54 6 39Z"
+            className="fill-gold stroke-warning"
+            strokeWidth="2"
+        />
+        <path d="M8 44q24 13 48 0c-3 12-12 20-24 20S11 56 8 44Z" className="fill-warning/35" />
+        <ellipse
+            cx="21"
+            cy="28"
+            rx="6"
+            ry="9"
+            transform="rotate(32 21 28)"
+            className="fill-white/50"
+        />
+        <path
+            d="m42 27 2 4 4 .7-3 3 .7 4.3-3.7-2-3.7 2 .7-4.3-3-3 4-.7Z"
+            className="fill-hero-foreground/75"
+        />
+        <path
+            d="M5 42q27 14 54 0"
             fill="none"
-            strokeWidth="14"
+            strokeWidth="4"
+            strokeLinecap="round"
+            className="stroke-warning"
+        />
+        <ellipse cx="31" cy="57" rx="4" ry="2.5" className="fill-hero-foreground/75" />
+    </svg>
+);
+
+export const HeroSnowman: React.FC<IllustrationProps> = ({ className }) => (
+    <svg {...svgProps} viewBox="0 0 110 150" className={cn('pointer-events-none', className)}>
+        <ellipse cx="55" cy="143" rx="35" ry="4" className="fill-hero/20" />
+        <ellipse cx="55" cy="106" rx="37" ry="35" className="fill-tint-sky" />
+        <path
+            d="M18 106a37 35 0 0 1 66-22c7 21-6 48-30 50-16 2-33-9-36-28Z"
+            className="fill-card"
+        />
+        <path
+            d="M29 37.6 80 46.6C83 52 83 59 80 66 75 77 65 82 53 82 35 82 25 70 25 55c0-7 1-13 4-17.4Z"
+            className="fill-tint-sky"
+        />
+        <path
+            d="m29 37.6 45 7.9c1 12-6 24-17 27-14 4-27-4-31-17 0-7 1-13 3-17.9Z"
+            className="fill-card"
+        />
+        <g transform="translate(-1 3) rotate(10 57 28)">
+            <rect x="37" y="5" width="41" height="34" rx="5" className="fill-hero-foreground" />
+            <path d="M37 25h41v10H37Z" className="fill-primary" />
+            <rect x="29" y="34" width="57" height="7" rx="3.5" className="fill-hero-foreground" />
+        </g>
+        <circle cx="44" cy="53" r="3.1" className="fill-hero-foreground" />
+        <circle cx="58" cy="53" r="3.1" className="fill-hero-foreground" />
+        <path d="M51 58q1-2 5-1l15 3c2 1 2 3 0 4l-15 3c-5 1-8-5-5-9Z" className="fill-gold" />
+        <path
+            d="M56 59q-1.2 2-.5 4.5m5.6-3.6q-.8 1.3-.4 2.7m4.7-1.9-.3 1.3"
+            fill="none"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+            className="stroke-warning/85"
+        />
+        <path
+            d="M39 79h15c-6 11-6 28-13 31-4 2-9 0-9-5 0-9 3-18 7-26Z"
+            className="fill-destructive"
+        />
+        <path
+            d="M30 76q25 7 50-2"
+            fill="none"
+            strokeWidth="12"
             strokeLinecap="round"
             className="stroke-primary"
         />
-        <path
-            d="M48 112V36a16 16 0 0 0-32 0"
-            fill="none"
-            strokeWidth="14"
-            strokeDasharray="7 11"
-            className="stroke-card"
-        />
-        <path
-            d="M41 100V36a9 9 0 0 0-18 0"
-            fill="none"
-            strokeWidth="3"
-            strokeLinecap="round"
-            className="stroke-white/40"
-        />
+        <circle cx="60" cy="101" r="3.4" className="fill-hero-foreground" />
+        <circle cx="59" cy="117" r="3.2" className="fill-hero-foreground" />
     </svg>
 );
 

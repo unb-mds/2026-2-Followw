@@ -65,22 +65,27 @@ function LoginPage() {
     else if (login.error) error = 'Não foi possível conectar ao SIGAA. Tente novamente.';
 
     return (
-        <main className="ui-login flex min-h-dvh w-full flex-col items-center bg-background text-foreground shadow-2xl">
-            <header className="ui-login-hero flex w-full flex-col items-center px-10 pt-42 text-center">
+        <main className="ui-login flex min-h-dvh w-full flex-col items-center text-foreground shadow-2xl">
+            <header className="relative flex w-full flex-col items-center px-10 pt-42 text-center">
                 <ThemeSlot name="login-hero" />
                 <FollowwLogo className="h-auto w-20 drop-shadow-sm" />
-                <h1 className="ui-login-title mt-2 text-3xl leading-tight font-extrabold tracking-tight">
-                    Followw
+                <h1
+                    className="ui-login-title mt-2 text-3xl leading-tight font-extrabold tracking-tight"
+                    aria-label="Followw"
+                >
+                    Foll
+                    <span className="ui-login-title-letter">
+                        o
+                        <ThemeSlot name="login-title-letter" as="span" />
+                    </span>
+                    ww
                 </h1>
-                <p className="ui-login-subtitle text-xs text-muted-foreground">
-                    Universidade de Brasília
-                </p>
+                <p className="text-xs text-muted-foreground">Universidade de Brasília</p>
             </header>
 
-            <div className="ui-login-sheet flex w-full flex-1 flex-col items-center px-10">
-                <ThemeSlot name="login-heading" />
+            <div className="flex w-full flex-1 flex-col items-center px-10">
                 <form
-                    className="ui-login-form mt-11 w-full max-w-90"
+                    className="mt-11 w-full max-w-90"
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (login.isPending || !online) return;
@@ -106,7 +111,7 @@ function LoginPage() {
                         value={registration}
                         onChange={(event) => setRegistration(event.target.value)}
                         placeholder="Matrícula"
-                        className="ui-login-input h-12 rounded-2xl bg-background px-4 shadow-sm"
+                        className="h-12 rounded-2xl bg-background px-4 shadow-sm"
                     />
 
                     <Label htmlFor="password" className="sr-only">
@@ -123,7 +128,7 @@ function LoginPage() {
                             value={password}
                             onChange={(event) => setPassword(event.target.value)}
                             placeholder="Senha do SIGAA"
-                            className="ui-login-input h-12 rounded-2xl bg-background px-4 pr-14 shadow-sm"
+                            className="h-12 rounded-2xl bg-background px-4 pr-14 shadow-sm"
                         />
                         <Button
                             type="button"

@@ -22,11 +22,10 @@ export interface ThemeSlots {
     // fundo decorativo do cartão de destaque (convite de login)
     'hero-decor': NoProps;
     'login-hero': NoProps;
-    'login-heading': NoProps;
+    'login-title-letter': NoProps;
     'error-illustration': NoProps;
     'search-empty': NoProps;
     'meal-highlight-decor': NoProps;
-    'profile-decor': NoProps;
 }
 
 export type SlotName = keyof ThemeSlots;

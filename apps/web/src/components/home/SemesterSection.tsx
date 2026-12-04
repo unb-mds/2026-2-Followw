@@ -41,7 +41,7 @@ export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: 
                     className={buttonVariants({
                         variant: 'ghost',
                         className:
-                            'group/calendar relative flex h-auto min-h-24 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-card px-2 py-3 text-foreground shadow-card hover:bg-card dark:hover:bg-card'
+                            'ui-semester-calendar group/calendar relative flex h-auto min-h-24 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-card px-2 py-3 text-foreground shadow-card hover:bg-card dark:hover:bg-card'
                     })}
                 >
                     <span
@@ -49,7 +49,7 @@ export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: 
                         className="pointer-events-none absolute inset-0 bg-primary/5 opacity-0 transition-opacity group-hover/calendar:opacity-100"
                     />
                     <CalendarDays
-                        className="relative size-6 text-muted-foreground"
+                        className="ui-semester-calendar-icon relative size-6 text-muted-foreground"
                         aria-hidden="true"
                     />
                     <span className="relative text-center text-sm leading-tight font-normal whitespace-normal text-foreground">

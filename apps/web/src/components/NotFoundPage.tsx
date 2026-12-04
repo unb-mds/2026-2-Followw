@@ -7,7 +7,7 @@ import { cn } from '#/lib/shadcn';
 import { ThemeSlot } from '#/themes/ThemeSlot';
 
 export const NotFoundPage: React.FC = () => (
-    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-background text-foreground">
+    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden text-foreground">
         <header className="absolute top-6 left-6 z-20 sm:top-8 sm:left-10">
             <Link
                 to="/"

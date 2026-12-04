@@ -108,6 +108,13 @@ describe('página de login', () => {
         fireEvent.submit(page.getByRole('button', { name: 'Entrar' }).closest('form')!);
     }
 
+    test('preserva o nome Followw no título com a decoração sazonal', async () => {
+        const { page } = await renderLogin();
+
+        const title = await page.findByRole('heading', { name: 'Followw', level: 1 });
+        expect(title.textContent).toBe('Followw');
+    });
+
     test('login com sucesso envia as credenciais e vai para o perfil', async () => {
         respond = (request) =>
             new URL(request.url).pathname.endsWith('/me')

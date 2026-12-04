@@ -34,6 +34,12 @@ const user: components['schemas']['UserProfile'] = {
 };
 
 describe('ProfileIdentity', () => {
+    test('exibe a identificação sem enfeites sazonais', () => {
+        const markup = renderToStaticMarkup(<ProfileIdentity user={user} />);
+
+        expect(markup).not.toContain('data-theme-slot=');
+    });
+
     test('mostra nome e curso legíveis e ícone sem foto', () => {
         const markup = renderToStaticMarkup(<ProfileIdentity user={user} />);
         expect(markup).toContain('Nome Discente');

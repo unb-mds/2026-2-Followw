@@ -48,7 +48,7 @@ function DevelopersPage() {
     const items = clients.data ?? [];
 
     return (
-        <main className="min-h-dvh bg-background px-6 py-10 text-foreground">
+        <main className="min-h-dvh px-6 py-10 text-foreground">
             <div className="mx-auto flex max-w-3xl flex-col gap-8">
                 <DevelopersHeader disabled={!online} onCreate={() => setCreateOpen(true)} />
 

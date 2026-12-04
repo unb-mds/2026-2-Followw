@@ -7,12 +7,12 @@ const FILL = {
     holly: 'fill-holly'
 } as const;
 
-// duas voltas de fio de 96px; as lâmpadas ficam sobre a curva
+// duas voltas de fio de 96px; as lâmpadas ficam penduradas na curva
 const SWAGS = [0, 96];
 const BULB_POSITIONS = [
-    { x: 19.2, y: 8.4 },
-    { x: 48, y: 12 },
-    { x: 76.8, y: 8.4 }
+    { x: 19.2, y: 8.4, wireY: 4.48 },
+    { x: 48, y: 12, wireY: 7 },
+    { x: 76.8, y: 8.4, wireY: 4.48 }
 ];
 
 function Layer({ id, colors }: { id: string; colors: readonly (keyof typeof FILL)[] }) {
@@ -21,13 +21,20 @@ function Layer({ id, colors }: { id: string; colors: readonly (keyof typeof FILL
             {SWAGS.map((offset, swag) => (
                 <g key={offset} transform={`translate(${offset} 0)`}>
                     <path
-                        d="M0 2 Q48 22 96 2"
+                        d="M0 0 Q48 14 96 0"
                         fill="none"
                         strokeWidth="1.5"
                         className="stroke-hero-foreground/40"
                     />
-                    {BULB_POSITIONS.map(({ x, y }, index) => (
+                    {BULB_POSITIONS.map(({ x, y, wireY }, index) => (
                         <g key={x}>
+                            <line
+                                x1={x}
+                                y1={wireY}
+                                x2={x}
+                                y2={y}
+                                className="stroke-hero-foreground/60"
+                            />
                             <rect
                                 x={x - 1.5}
                                 y={y}

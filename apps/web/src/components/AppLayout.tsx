@@ -48,8 +48,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             <div
                 className={
                     fullscreen
-                        ? 'flex min-h-dvh flex-col bg-background text-foreground lg:h-dvh lg:overflow-hidden'
-                        : 'flex min-h-screen flex-col overflow-x-clip bg-background text-foreground'
+                        ? 'flex min-h-dvh flex-col text-foreground lg:h-dvh lg:overflow-hidden'
+                        : 'flex min-h-screen flex-col overflow-x-clip text-foreground'
                 }
             >
                 {desktop && <DesktopNavigation />}

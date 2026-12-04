@@ -58,6 +58,13 @@ describe('PublicInfoSection', () => {
         expect(markup).toContain('aria-label="Ver cardápio do RU"');
     });
 
+    test('o card de próxima refeição usa o fundo e a estrutura do card padrão', async () => {
+        const markup = await renderSection({ campus: 'Gama', menus: [menu], day: 'Hoje' });
+
+        expect(markup).toMatch(/data-slot="card"[^>]*class="[^"]*\bbg-card\b/);
+        expect(markup).not.toMatch(/ui-(?:info-card|info-label|next-meal|tint-1)/);
+    });
+
     test('próxima refeição sem cardápio exibe aviso dela, sem pular para outra', async () => {
         const markup = await renderSection({
             campus: 'Darcy',

@@ -16,7 +16,6 @@ import { CourseProgress } from '#/components/profile/CourseProgress';
 import { Card } from '#/components/ui/card';
 import { PersonPhoto } from '#/components/ui/person-photo';
 import { cn } from '#/lib/shadcn';
-import { ThemeSlot } from '#/themes/ThemeSlot';
 
 type UserProfile = components['schemas']['UserProfile'];
 
@@ -30,7 +29,6 @@ export function ProfileIdentity({
     const period = coursePeriod(user.entry_semester, getCurrentSemester()?.semester);
     return (
         <header className="ui-profile-identity">
-            <ThemeSlot name="profile-decor" />
             <div className="flex items-center gap-4 lg:gap-6">
                 <PersonPhoto
                     src={user.photo}

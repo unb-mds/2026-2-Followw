@@ -5,7 +5,7 @@ import { FollowwLogo } from '#/components/FollowwLogo';
 import { Button } from '#/components/ui/button';
 
 export const CookiesBlockedPage: React.FC = () => (
-    <main className="flex min-h-dvh w-full flex-col items-center justify-center bg-background px-6 text-foreground">
+    <main className="flex min-h-dvh w-full flex-col items-center justify-center px-6 text-foreground">
         <div className="flex w-full max-w-sm flex-col items-center text-center">
             <FollowwLogo className="size-16 drop-shadow-xs" />
             <h1 className="mt-6 text-2xl font-bold tracking-tight">Cookies bloqueados</h1>
