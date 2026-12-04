@@ -1,6 +1,6 @@
 import { Snowflake } from 'lucide-react';
 
-import { HeroSnowman } from '#/themes/christmas/illustrations';
+import { Snowman } from '#/themes/christmas/illustrations';
 
 /** Enfeites atrás do cartão de destaque; o cartão precisa ser `relative isolate`. */
 export const HeroDecor: React.FC = () => (
@@ -16,8 +16,11 @@ export const HeroDecor: React.FC = () => (
             <Snowflake className="absolute top-12 right-35 hidden size-3 text-card/60 sm:block lg:right-55" />
             <Snowflake className="absolute top-18 left-3/5 size-3.5 text-card/70 lg:right-46 lg:left-auto" />
         </div>
-        <div className="absolute -bottom-10 -left-12 h-24 w-3/4 rounded-full bg-card" />
-        <div className="absolute -right-12 -bottom-12 h-24 w-2/3 rounded-full bg-card" />
-        <HeroSnowman className="absolute right-3 bottom-4 h-40 max-w-2/5 lg:right-8 lg:h-44" />
+        <div className="hero-snowbank absolute -bottom-10 -left-12 h-24 w-3/4 rounded-full bg-card" />
+        <div className="hero-snowbank absolute -right-12 -bottom-12 h-24 w-2/3 rounded-full bg-card" />
+        <Snowman
+            wave
+            className="absolute right-3 bottom-4 h-40 max-w-2/5 overflow-visible lg:right-8 lg:h-44"
+        />
     </div>
 );

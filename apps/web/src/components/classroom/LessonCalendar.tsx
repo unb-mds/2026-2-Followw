@@ -18,7 +18,7 @@ import { cn } from '#/lib/shadcn';
 type Status = Lesson['status'];
 
 const MARKER_STYLE: Partial<Record<Status, string>> = {
-    presente: 'bg-primary',
+    presente: 'ui-presence-marker bg-primary',
     falta: 'bg-destructive',
     nao_registrada: 'bg-muted-foreground/40'
 };

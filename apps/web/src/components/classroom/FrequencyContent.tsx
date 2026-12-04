@@ -198,7 +198,7 @@ export function FrequencySummary({ data }: { data: ClassroomFrequency }) {
     return totals ? (
         <Card size="sm" className="gap-0 divide-y divide-border py-0">
             <dl className="grid grid-cols-3 divide-x divide-border">
-                <Stat label="Presenças" value={totals.presences} />
+                <Stat label="Presenças" value={totals.presences} className="ui-presence-text" />
                 <Stat
                     label="Faltas"
                     value={
@@ -234,7 +234,7 @@ export function FrequencySummary({ data }: { data: ClassroomFrequency }) {
 }
 
 const RUN_COLOR = {
-    presente: 'bg-primary',
+    presente: 'ui-presence-marker bg-primary',
     falta: 'bg-destructive',
     nao_registrada: 'bg-muted-foreground/40'
 } as const;

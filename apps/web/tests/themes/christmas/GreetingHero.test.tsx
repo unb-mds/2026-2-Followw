@@ -25,6 +25,18 @@ test('exibe o boneco de neve apoiado na superfície branca do cartão', () => {
     expect(markup).not.toContain('viewBox="0 0 100 100"');
 });
 
+test('aplica a textura nas duas camadas de neve do banner', () => {
+    const markup = renderWithRouter(<GreetingHero name="Eliabe" summary="Nenhuma aula hoje." />);
+
+    expect(markup.match(/class="hero-snowbank /g)).toHaveLength(2);
+});
+
+test('exibe o braço de graveto animado no boneco da home', () => {
+    const markup = renderWithRouter(<GreetingHero name="Eliabe" summary="Nenhuma aula hoje." />);
+
+    expect(markup).toContain('class="snowman-arm"');
+});
+
 test('espalha os flocos apenas na faixa superior do cartão', () => {
     const markup = renderWithRouter(<GreetingHero name="Eliabe" summary="Nenhuma aula hoje." />);
 

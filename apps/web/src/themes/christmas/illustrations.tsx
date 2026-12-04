@@ -4,6 +4,10 @@ interface IllustrationProps {
     className?: string;
 }
 
+interface SnowmanProps extends IllustrationProps {
+    wave?: boolean;
+}
+
 const svgProps = { 'aria-hidden': true, focusable: false } as const;
 
 export const Ornament: React.FC<IllustrationProps> = ({ className }) => (
@@ -61,9 +65,15 @@ export const LoginTitleBell: React.FC = () => (
     </svg>
 );
 
-export const HeroSnowman: React.FC<IllustrationProps> = ({ className }) => (
+export const Snowman: React.FC<SnowmanProps> = ({ className, wave }) => (
     <svg {...svgProps} viewBox="0 0 110 150" className={cn('pointer-events-none', className)}>
         <ellipse cx="55" cy="143" rx="35" ry="4" className="fill-hero/20" />
+        {wave && (
+            <g className="snowman-arm" fill="none" strokeLinecap="round">
+                <path d="M26 93Q17 88 9 81T-5 69" strokeWidth="3.4" />
+                <path d="M2 75Q-2 75-7 73m13 5q0-5-3-10" strokeWidth="2.2" />
+            </g>
+        )}
         <ellipse cx="55" cy="106" rx="37" ry="35" className="fill-tint-sky" />
         <path
             d="M18 106a37 35 0 0 1 66-22c7 21-6 48-30 50-16 2-33-9-36-28Z"
@@ -105,22 +115,5 @@ export const HeroSnowman: React.FC<IllustrationProps> = ({ className }) => (
         />
         <circle cx="60" cy="101" r="3.4" className="fill-hero-foreground" />
         <circle cx="59" cy="117" r="3.2" className="fill-hero-foreground" />
-    </svg>
-);
-
-export const Snowman: React.FC<IllustrationProps> = ({ className }) => (
-    <svg {...svgProps} viewBox="0 0 100 140" className={cn('pointer-events-none', className)}>
-        <circle cx="50" cy="104" r="32" className="fill-card stroke-hero/60" strokeWidth="3" />
-        <circle cx="50" cy="56" r="22" className="fill-card stroke-hero/60" strokeWidth="3" />
-        <path d="M22 38h56v6H22Z" className="fill-hero-foreground" />
-        <rect x="32" y="12" width="36" height="28" rx="4" className="fill-hero-foreground" />
-        <rect x="32" y="30" width="36" height="6" className="fill-primary" />
-        <circle cx="42" cy="54" r="2.5" className="fill-hero-foreground" />
-        <circle cx="58" cy="54" r="2.5" className="fill-hero-foreground" />
-        <path d="M50 58l16 4-16 4Z" className="fill-warning" />
-        <path d="M30 76q20 12 40 0l2 8q-22 12-44 0Z" className="fill-primary" />
-        <circle cx="50" cy="100" r="3" className="fill-hero-foreground" />
-        <circle cx="50" cy="112" r="3" className="fill-hero-foreground" />
-        <circle cx="50" cy="124" r="3" className="fill-hero-foreground" />
     </svg>
 );

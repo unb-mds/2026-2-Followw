@@ -33,6 +33,20 @@ describe('decoração de natal', () => {
         expect(titleStyles).not.toContain('repeating-linear-gradient');
     });
 
+    test('a tela de erro exibe o boneco de neve do banner', () => {
+        const markup = renderToStaticMarkup(<ThemeSlot name="error-illustration" />);
+
+        expect(markup).toContain('viewBox="0 0 110 150" class="pointer-events-none my-2 h-24"');
+        expect(markup).not.toContain('snowman-arm');
+    });
+
+    test('a busca sem resultados exibe o boneco de neve do banner', () => {
+        const markup = renderToStaticMarkup(<ThemeSlot name="search-empty" />);
+
+        expect(markup).toContain('viewBox="0 0 110 150" class="pointer-events-none h-28"');
+        expect(markup).not.toContain('snowman-arm');
+    });
+
     test('a neve é decorativa, ignora cliques e some com movimento reduzido', () => {
         const markup = renderToStaticMarkup(<Snowfall />);
 

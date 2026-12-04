@@ -75,9 +75,9 @@ describe('FrequencyContent', () => {
 
     test('mostra os totais de presenças, faltas e frequência', () => {
         const markup = render(registered);
-        expect(markup).toMatch(/Presenças<\/dt><dd[^>]*>1</);
+        expect(markup).toMatch(/Presenças<\/dt><dd[^>]*ui-presence-text[^>]*>1</);
         expect(markup).toMatch(
-            /Faltas<\/dt><dd[^>]*>2<small[^>]*text-foreground[^>]*> \/ 11<\/small>/
+            /Faltas<\/dt><dd[^>]*text-destructive[^>]*>2<small[^>]*text-foreground[^>]*> \/ 11<\/small>/
         );
         expect(markup).toMatch(/Frequência<\/dt><dd[^>]*>93,3%</);
         expect(markup).not.toContain('Frequência estimada');
@@ -132,7 +132,9 @@ describe('FrequencyContent', () => {
     });
 
     test('presença e falta tingem a linha toda; as demais ficam neutras', () => {
-        expect(row(lesson('2026-10-05', { status: 'presente' }))).toContain('text-primary');
+        expect(row(lesson('2026-10-05', { status: 'presente' }))).toContain(
+            'ui-presence-text text-primary'
+        );
         expect(row(lesson('2026-10-07', { status: 'falta', absences: 2 }))).toContain(
             'text-destructive'
         );
@@ -204,6 +206,25 @@ describe('marcação das aulas', () => {
         expect(calendar.getAttribute('aria-pressed')).toBe('true');
         expect(page.queryByRole('checkbox')).toBeNull();
         expect(page.getByRole('grid')).toBeTruthy();
+    });
+
+    test('distingue presença de falta no calendário e na legenda', () => {
+        const { fireEvent } = dom.testing;
+        const { page } = renderMarking({
+            ...data,
+            lessons: [
+                lesson('2026-10-07', { status: 'presente' }),
+                lesson('2026-10-08', { status: 'falta', absences: 2 })
+            ]
+        });
+
+        fireEvent.click(page.getByRole('button', { name: 'Calendário' }));
+
+        const grid = page.getByRole('grid');
+        expect(grid.querySelector('td[data-day="2026-10-07"] .ui-presence-marker')).toBeTruthy();
+        expect(grid.querySelector('td[data-day="2026-10-08"] .bg-destructive')).toBeTruthy();
+        expect(page.getByText('Presença').querySelector('.ui-presence-marker')).toBeTruthy();
+        expect(page.getByText('Falta').querySelector('.bg-destructive')).toBeTruthy();
     });
 
     test('dia do calendário com aula marcável permite marcar presença diretamente', () => {
@@ -306,7 +327,7 @@ describe('marcação das aulas', () => {
         expect(markup).toMatch(/Frequência<\/dt>[\s\S]*Andamento das aulas/);
         expect(markup).toContain('role="progressbar"');
         expect(markup).toMatch(
-            /bg-primary"[^>]*flex-grow:1[\s\S]*bg-muted-foreground\/40[\s\S]*bg-destructive/
+            /ui-presence-marker bg-primary"[^>]*flex-grow:1[\s\S]*bg-muted-foreground\/40[\s\S]*rounded-full bg-destructive/
         );
     });
 

@@ -82,7 +82,10 @@ function PerfilPage() {
                             user.level === 'Graduação' && (
                                 <Link
                                     to="/perfil/simulador"
-                                    className={buttonVariants({ variant: 'outline' })}
+                                    className={buttonVariants({
+                                        variant: 'outline',
+                                        className: 'ui-ira-simulator'
+                                    })}
                                 >
                                     Simular IRA e MP
                                 </Link>

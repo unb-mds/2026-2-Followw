@@ -188,11 +188,29 @@
     .ui-bottom-nav-pill {
         @apply aspect-square bg-nav-active shadow-md;
     }
-    .ui-bottom-nav-item[aria-current='page'] {
+    .ui-bottom-nav-item[aria-current='page'],
+    .ui-desktop-nav-item[aria-current='page'] {
         @apply text-nav-active-foreground;
     }
-    .ui-bottom-nav-item:not([aria-current='page']):hover .ui-bottom-nav-hover {
-        @apply bg-card/60;
+    .ui-desktop-nav-item[aria-current='page'] {
+        @apply bg-transparent;
+    }
+    .ui-bottom-nav-hover {
+        @apply inset-x-auto aspect-square;
+    }
+    .ui-bottom-nav-item[aria-current='page'] .ui-bottom-nav-hover {
+        @apply bg-transparent;
+    }
+    .ui-bottom-nav-item:not([aria-current='page']) {
+        @apply hover:text-nav-active-foreground focus-visible:text-nav-active-foreground active:text-nav-active-foreground;
+        &:is(:focus-visible, :active) .ui-bottom-nav-hover {
+            @apply bg-nav-active shadow-md;
+        }
+        @media (hover: hover) {
+            &:hover .ui-bottom-nav-hover {
+                @apply bg-nav-active shadow-md;
+            }
+        }
     }
     .desktop-navigation {
         @apply bg-nav pt-2;
@@ -200,21 +218,17 @@
     .ui-desktop-nav-list {
         @apply border-card/70 bg-nav shadow-card;
     }
-    .ui-desktop-nav-item[aria-current='page'] {
-        @apply text-nav-active-foreground;
-    }
     .ui-desktop-nav-pill {
         @apply bg-nav-active shadow-md;
     }
     .ui-desktop-nav-profile {
         @apply border-card/70 bg-nav font-bold shadow-card;
-        &:hover {
-            @apply bg-card;
-        }
-        &[aria-current='page'],
-        &[aria-current='page']:hover {
+        &[aria-current='page'] {
             @apply bg-nav-active text-nav-active-foreground;
         }
+    }
+    :is(.ui-desktop-nav-item, .ui-desktop-nav-profile):not([aria-current='page']) {
+        @apply hover:bg-nav-active hover:text-nav-active-foreground hover:shadow-md focus-visible:bg-nav-active focus-visible:text-nav-active-foreground active:bg-nav-active active:text-nav-active-foreground;
     }
 
     /* páginas de erro */
@@ -231,6 +245,15 @@
         > [data-slot='card-content'] {
             @apply px-5 lg:px-8;
         }
+    }
+    .hero-snowbank {
+        --snow-grain: color-mix(in oklab, var(--hero) 30%, var(--card));
+        --snow-drift: color-mix(in oklab, var(--tint-sky) 45%, var(--card));
+        background:
+            radial-gradient(circle, var(--snow-grain) 1px, transparent 1.6px) 3px 4px / 31px 19px,
+            radial-gradient(circle, var(--snow-grain) 0.6px, transparent 1.2px) 14px 6px / 23px 17px,
+            radial-gradient(ellipse 65% 60% at 65% 84%, var(--snow-drift) 98%, transparent),
+            var(--card);
     }
     .ui-hero-icon {
         @apply hidden;
@@ -252,7 +275,16 @@
         @apply rounded-3xl bg-tint-mint shadow-card;
     }
     .ui-eval-link-icon {
-        @apply size-10 rounded-full bg-card p-2.5 text-holly;
+        @apply size-10 p-2.5 text-primary;
+    }
+    .ui-empty-day {
+        @apply rounded-3xl bg-tint-sky;
+    }
+    .ui-ru-preview {
+        @apply rounded-3xl bg-tint-gold;
+        > [data-overlay] {
+            border-radius: inherit;
+        }
     }
     .ui-semester-progress {
         @apply rounded-3xl bg-tint-sky;
@@ -271,6 +303,16 @@
     }
     .ui-class-title {
         @apply font-extrabold;
+    }
+
+    .ui-presence-text {
+        @apply text-holly;
+    }
+    .ui-presence-marker {
+        @apply bg-holly;
+    }
+    .ui-absence-marker {
+        @apply bg-tint-mint outline-1 outline-holly;
     }
 
     /* cardápio do RU */
@@ -331,7 +373,10 @@
         @apply relative isolate overflow-hidden rounded-3xl bg-hero p-5 text-hero-foreground shadow-card lg:p-8;
     }
     .ui-profile-photo {
-        @apply rounded-2xl shadow-md ring-4 ring-card;
+        @apply -m-1.5 box-content rounded-2xl border-6 border-transparent shadow-md ring-0;
+        background:
+            linear-gradient(var(--card), var(--card)) padding-box,
+            repeating-linear-gradient(135deg, var(--primary) 0 7px, var(--card) 7px 14px) border-box;
     }
     .ui-profile-name {
         @apply font-extrabold;
@@ -348,6 +393,9 @@
     }
     .ui-profile-bio-toggle {
         @apply font-bold text-hero-foreground underline;
+    }
+    .ui-ira-simulator {
+        @apply rounded-full border-transparent bg-primary font-bold text-primary-foreground hover:bg-destructive hover:text-primary-foreground;
     }
     .ui-index-tile {
         @apply rounded-3xl border-0 shadow-card max-lg:py-3;
@@ -421,6 +469,26 @@
 @keyframes twinkle {
     50% {
         opacity: 1;
+    }
+}
+
+.snowman-arm {
+    stroke: color-mix(in oklab, var(--warning) 60%, var(--hero-foreground));
+    transform-origin: 26px 93px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .snowman-arm {
+        animation: snowman-wave 1.6s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes snowman-wave {
+    from {
+        transform: rotate(-12deg);
+    }
+    to {
+        transform: rotate(12deg);
     }
 }
 

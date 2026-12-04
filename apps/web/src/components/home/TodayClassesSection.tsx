@@ -113,7 +113,7 @@ function TodayClassesContent({
 
 function EmptyDay({ description }: { description: string }) {
     return (
-        <div className="rounded-2xl bg-card p-4">
+        <div className="ui-empty-day rounded-2xl bg-card p-4">
             <p className="font-semibold">Não há aulas hoje</p>
             <p className="text-sm text-muted-foreground">{description}</p>
         </div>

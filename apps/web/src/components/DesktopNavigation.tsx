@@ -23,7 +23,7 @@ export function DesktopNavigation() {
     const pathname = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? '/' });
     const { data: user, isPending } = useQuery(meQueryOptions);
     const onRestaurantClick = useRestaurantShortcut(pathname);
-    const profile = pathname === '/perfil';
+    const profile = pathname === '/perfil' || pathname.startsWith('/perfil/');
     const searching = pathname === '/buscar';
 
     return (
@@ -79,7 +79,7 @@ export function DesktopNavigation() {
                 </nav>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-                {profile && <SettingsLink />}
+                {pathname === '/perfil' && <SettingsLink />}
                 <Link
                     to="/perfil"
                     aria-current={profile ? 'page' : undefined}
