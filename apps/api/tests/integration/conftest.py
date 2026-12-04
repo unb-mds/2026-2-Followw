@@ -245,7 +245,7 @@ def postgres():
 
     from api.db.main import create_schema
 
-    with PostgresContainer("postgres:19-alpine", driver="psycopg") as container:
+    with PostgresContainer("postgres:18-alpine", driver="psycopg") as container:
         engine = create_engine(container.get_connection_url())
         with engine.begin() as conn:
             create_schema(conn)

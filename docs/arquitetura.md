@@ -32,7 +32,7 @@ o mesmo cache da web.
 | **Backend API**            | FastAPI (Python >= 3.14)                                                     | Assíncrono nativo, alta performance, geração automática de documentação OpenAPI (Mintlify) e injeção de dependências robusta.                                             |
 | **Scraper SIGAA**          | `sigaa-client` (`httpx`, `bs4`, `lxml`, `pypdf`, `zxing-cpp`, `markdownify`) | Abstração que gerencia o ciclo de vida JSF (ViewState, postback), emissão de documentos PDF, leitura de QR Code/código de barras do RU e conversão de HTML para Markdown. |
 | **Sites UnB e calendário** | `unb-browser` (`httpx`, `bs4`, `pdfplumber`)                                 | Extração de cardápios do RU via `pdfplumber` e calendário acadêmico distribuído em JSON local.                                                                            |
-| **Banco de Dados**         | PostgreSQL 19+ (SQLAlchemy assíncrono + `asyncpg`)                           | Armazenamento de cache de turmas, postagens, currículos, disciplinas, cardápios e participantes.                                                                          |
+| **Banco de Dados**         | PostgreSQL 18+ (SQLAlchemy assíncrono + `asyncpg`)                           | Armazenamento de cache de turmas, postagens, currículos, disciplinas, cardápios e participantes.                                                                          |
 | **Rate Limit**             | Redis (redis-py assíncrono, qualquer servidor via `REDIS_URL`)               | Cotas distribuídas por IP e matrícula em janela fixa. O cache acadêmico fica no PostgreSQL.                                                                               |
 | **Fila Assíncrona**        | Upstash QStash                                                               | Execução desacoplada de jobs de sincronização via webhooks HTTP autenticados, com _flow control_ e deduplicação.                                                          |
 | **Segurança/Sessão**       | JWE (`AES-256-GCM`) + Fernet + HKDF; OAuth com escopos e DPoP na renovação   | Cookies e tokens cifrados; autorizações OAuth no banco; credenciais de jobs cifradas na fila. Senhas não são gravadas no banco nem nos logs.                              |
@@ -252,6 +252,6 @@ suas interações com as bibliotecas do monorepo e dados.
 │   └── diagrams/                   # Diagramas como código em C4-PlantUML (.puml)
 │
 ├── scripts/                        # Scripts utilitários locais (ex: geração de diagramas)
-├── compose.yml                     # Configuração local do PostgreSQL 19, Redis 8 e QStash Dev
+├── compose.yml                     # Configuração local do PostgreSQL 18, Redis 8 e QStash Dev
 └── vercel.json                     # Configuração Serverless Multi-Service (web + api) na Vercel
 ```

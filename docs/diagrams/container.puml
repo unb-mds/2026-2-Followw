@@ -11,7 +11,7 @@ System_Ext(aplicativo, "Aplicação terceira", "Cliente OAuth com permissões co
 System_Boundary(c1, "Followw UnB") {
     Container(web, "Frontend Web", "TanStack Start, React 19, Tailwind CSS, PWA", "Interface web reativa com suporte offline (Service Worker + IndexedDB).")
     Container(api, "Backend API", "FastAPI, Python 3.14", "API REST, cache SWR, cookies JWE, OAuth com escopos e scrapers.")
-    ContainerDb(db, "Banco de Dados", "PostgreSQL 19+", "Cache acadêmico e do RU, preferências, leituras e autorizações OAuth.")
+    ContainerDb(db, "Banco de Dados", "PostgreSQL 18+", "Cache acadêmico e do RU, preferências, leituras e autorizações OAuth.")
 }
 
 System_Ext(sigaa, "SIGAA / CAS UnB", "Sistema Acadêmico Legado")
