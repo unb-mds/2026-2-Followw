@@ -51,8 +51,7 @@ jobs:
         working-directory: deploy
         shell: bash
     env:
-      DOMAIN: localhost
-      POSTGRES_PASSWORD: smoke-db
+      SERVICE_URL_WEB: https://localhost
       JWT_SECRET_KEY: segredo-de-sessao-somente-do-teste
       OAUTH_SECRET_KEY: segredo-de-oauth-exclusivo-do-teste
       RATE_LIMIT_SECRET_KEY: segredo-de-limite-somente-do-teste
@@ -60,34 +59,19 @@ jobs:
       - uses: actions/checkout@v7
       - run: grep '^QSTASH_' .env.example >> "$GITHUB_ENV"
       - name: Validar o Compose
+        run: docker compose config --format json | jq -e '.services.api.environment.REDIS_URL == "redis://redis:6379"'
+      - name: Subir a stack
+        run: docker compose up -d --build --wait
+      - name: Ler matéria semeada pela API e abrir o frontend
         run: |
-          docker compose config --format json | jq -e '
-            .services.api.environment.REDIS_URL == "redis://redis:6379" and
-            any(.services.caddy.ports[]; .published == "443" and .protocol == "udp")
-          '
-      - name: Subir a stack com HTTPS local
-        run: |
-          docker compose up -d --build --wait
-          timeout 30s bash -c '
-            until docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt; do
-              sleep 1
-            done
-          ' > "$RUNNER_TEMP/caddy.crt"
-      - name: Ler matéria semeada pelo proxy e abrir o frontend
-        run: |
-          curl_args=(--fail --silent --show-error --retry 12 --retry-connrefused --cacert "$RUNNER_TEMP/caddy.crt")
-          test "$(curl "${curl_args[@]}" --http2 --write-out '%{http_version}' \
-            --output "$RUNNER_TEMP/subjects.json" 'https://localhost/api/public/subjects?code=MAT0025')" = 2
-          jq -e 'any(.items[]; .code == "MAT0025")' "$RUNNER_TEMP/subjects.json"
-          curl "${curl_args[@]}" --output /dev/null https://localhost/login
-          curl "${curl_args[@]}" -H 'Accept-Encoding: gzip' -D "$RUNNER_TEMP/openapi.headers" \
-            --output "$RUNNER_TEMP/openapi.json.gz" https://localhost/api/openapi.json
-          grep -qi '^content-encoding: gzip' "$RUNNER_TEMP/openapi.headers"
-          gzip -dc "$RUNNER_TEMP/openapi.json.gz" | jq -e '.info.title == "Followw UnB API"'
-      - name: Confirmar que /api/jobs não é público
-        run: |
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' --cacert "$RUNNER_TEMP/caddy.crt" \
-            -X POST https://localhost/api/jobs)" = 404
+          docker compose exec -T api python -c "
+          import json, urllib.request as u
+          req = u.Request('http://127.0.0.1:8000/public/subjects?code=MAT0025', headers={'X-Forwarded-Proto': 'https'})
+          assert any(i['code'] == 'MAT0025' for i in json.load(u.urlopen(req))['items'])
+          "
+          docker compose exec -T web node -e "
+          fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1))
+          "
       - name: Confirmar entrega pela fila privada
         run: |
           docker compose exec -T api python - <<'PY'
