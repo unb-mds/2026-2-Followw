@@ -104,14 +104,11 @@ def _retry_headers(result: _Result) -> dict[str, str]:
 
 
 async def _limit(group: str, key: str, limit: int, window: int) -> _Result | None:
-    redis = redis_client()
-    if redis is None:
-        return None
-
     identifier = hmac.digest(
         derive_key("followw:rate-limit"), key.encode(), "sha256"
     ).hex()
     try:
+        redis = redis_client()
         async with asyncio.timeout(settings.redis_timeout_seconds):
             # Janela fixa: o contador da janela atual expira junto com ela.
             current = int(time() // window)

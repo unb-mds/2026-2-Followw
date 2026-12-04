@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     qstash_current_signing_key: str
     qstash_next_signing_key: str
 
-    redis_url: str | None = None
+    redis_url: str
     redis_timeout_seconds: float = Field(default=1, gt=0, allow_inf_nan=False)
 
     # Cotas por IP em janela fixa; login tem uma cota própria, mais restrita.

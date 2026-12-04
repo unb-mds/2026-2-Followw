@@ -33,4 +33,4 @@ COPY packages/unb-browser packages/unb-browser
 RUN uv sync --frozen --no-dev
 RUN useradd --system --user-group --no-create-home api
 USER api
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]

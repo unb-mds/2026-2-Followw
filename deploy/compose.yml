@@ -42,6 +42,8 @@ services:
     environment:
       <<: *api-env
       SERVICE_URL_API_8000: /api
+      # Só redes privadas do Docker (onde está o proxy) podem informar o IP via X-Forwarded-For.
+      FORWARDED_ALLOW_IPS: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
     labels:
       # Bloqueia /api/jobs no proxy; o QStash local entrega direto em http://api:8000/jobs.
       - 'traefik.http.middlewares.followw-block-jobs-${COOLIFY_RESOURCE_UUID:-local}.ipallowlist.sourcerange=127.0.0.1/32'
@@ -86,10 +88,23 @@ services:
         VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-}
     restart: on-failure:5
     environment:
+      # O proxy (Traefik/Coolify) termina o TLS e redireciona http para https; a API não redireciona.
       SERVICE_URL_WEB_3000: ''
+      # O SSR chama a API pela rede interna, sem o prefixo /api.
       FOLLOWW_SSR_API_ORIGIN: http://api:8000
+      # Assina o último IP de X-Forwarded-For, o que o proxy confiável acrescentou.
       FOLLOWW_TRUST_PROXY: '1'
       RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?}
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s

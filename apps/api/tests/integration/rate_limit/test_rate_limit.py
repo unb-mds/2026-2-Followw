@@ -53,6 +53,7 @@ def redis_server():
 @pytest.fixture
 def redis(redis_server, monkeypatch):
     monkeypatch.setattr(settings, "redis_url", redis_server)
+    monkeypatch.setattr("api.rate_limit.redis_client", redis_client)
     monkeypatch.setattr(settings, "rate_limit_requests", 2)
     monkeypatch.setattr(settings, "rate_limit_login_requests", 1)
     monkeypatch.setattr(settings, "rate_limit_refresh_requests", 1)
@@ -200,11 +201,12 @@ def test_jobs_nao_consultam_redis_e_continuam_exigindo_assinatura(redis, path):
     assert redis.total() == 0
 
 
-def test_sem_configuracao_redis_a_api_funciona_sem_consulta(redis, monkeypatch):
-    monkeypatch.setattr(settings, "redis_url", "")
-    for _ in range(3):
-        assert TestClient(app).get("/docs").status_code == 200
-    assert redis.total() == 0
+def test_redis_url_e_obrigatoria(monkeypatch):
+    monkeypatch.delenv("REDIS_URL")
+    values = settings.model_dump()
+    del values["redis_url"]
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **values)
 
 
 def test_redis_fora_do_ar_libera_requisicao_sem_vazar_segredos(
