@@ -5,12 +5,12 @@ version = "0.0.1"
 requires-python = ">=3.14"
 dependencies = [
     "asyncpg>=0.32.0",
-    "cryptography>=50.0.2",
-    "fastapi[standard]>=0.165.0",
+    "cryptography>=51.0.1",
+    "fastapi[standard]>=0.165.1",
     "joserfc>=1.8.0",
     "pillow>=13.0.0",
     "pydantic>=2.14.4",
-    "pydantic-settings>=2.16.3",
+    "pydantic-settings>=2.16.4",
     "qstash>=3.5.0",
     "redis>=8.2.0",
     "sigaa-client",
