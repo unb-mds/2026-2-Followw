@@ -18,7 +18,7 @@ Container_Boundary(api_boundary, "FastAPI Application") {
 Component_Ext(sigaa_client, "sigaa-client", "Python Package", "Abstração do SIGAA com suporte a ViewState/JSF, PDFs e QR Code (zxing-cpp)")
 Component_Ext(unb_browser, "unb-browser", "Python Package", "Scraper do RU via pdfplumber e calendário estático em JSON")
 
-ContainerDb(db, "PostgreSQL 18+", "Banco de dados relacional")
+ContainerDb(db, "PostgreSQL 19+", "Banco de dados relacional")
 System_Ext(redis, "Redis", "Armazenamento em memória de contadores de requisições")
 System_Ext(qstash, "Upstash QStash", "Fila de jobs")
 System_Ext(sigaa, "SIGAA / CAS", "Servidor UnB")

@@ -32,8 +32,8 @@ o mesmo cache da web.
 | **Backend API**            | FastAPI (Python >= 3.14)                                                     | Assíncrono nativo, alta performance, geração automática de documentação OpenAPI (Mintlify) e injeção de dependências robusta.                                             |
 | **Scraper SIGAA**          | `sigaa-client` (`httpx`, `bs4`, `lxml`, `pypdf`, `zxing-cpp`, `markdownify`) | Abstração que gerencia o ciclo de vida JSF (ViewState, postback), emissão de documentos PDF, leitura de QR Code/código de barras do RU e conversão de HTML para Markdown. |
 | **Sites UnB e calendário** | `unb-browser` (`httpx`, `bs4`, `pdfplumber`)                                 | Extração de cardápios do RU via `pdfplumber` e calendário acadêmico distribuído em JSON local.                                                                            |
-| **Banco de Dados**         | PostgreSQL 18+ (SQLAlchemy assíncrono + `asyncpg`)                           | Armazenamento de cache de turmas, postagens, currículos, disciplinas, cardápios e participantes.                                                                          |
-| **Rate Limit**             | Redis (redis-py assíncrono, qualquer servidor via `REDIS_URL`)                | Cotas distribuídas por IP e matrícula em janela fixa. O cache acadêmico fica no PostgreSQL.                                                                               |
+| **Banco de Dados**         | PostgreSQL 19+ (SQLAlchemy assíncrono + `asyncpg`)                           | Armazenamento de cache de turmas, postagens, currículos, disciplinas, cardápios e participantes.                                                                          |
+| **Rate Limit**             | Redis (redis-py assíncrono, qualquer servidor via `REDIS_URL`)               | Cotas distribuídas por IP e matrícula em janela fixa. O cache acadêmico fica no PostgreSQL.                                                                               |
 | **Fila Assíncrona**        | Upstash QStash                                                               | Execução desacoplada de jobs de sincronização via webhooks HTTP autenticados, com _flow control_ e deduplicação.                                                          |
 | **Segurança/Sessão**       | JWE (`AES-256-GCM`) + Fernet + HKDF; OAuth com escopos e DPoP na renovação   | Cookies e tokens cifrados; autorizações OAuth no banco; credenciais de jobs cifradas na fila. Senhas não são gravadas no banco nem nos logs.                              |
 | **Observabilidade**        | Logger JSON (`api/logger.py`) + PostHog (Web)                                | Telemetria de produto no cliente e logs estruturados por evento com `request_id` e `duration_ms` sem exposição de dados sensíveis.                                        |
@@ -122,8 +122,8 @@ suas interações com as bibliotecas do monorepo e dados.
 ### Proteção contra Abuso e Rate Limiting (Redis)
 
 - **Controle de Taxa Distribuído (`api/rate_limit.py`, `api/redis.py`)**: A API aplica limites de
-  requisição em memória via Redis (`REDIS_URL`, qualquer servidor compatível) para conter
-  abusos e mitigar ataques de força bruta contra o CAS/SIGAA da UnB.
+  requisição em memória via Redis (`REDIS_URL`, qualquer servidor compatível) para conter abusos e
+  mitigar ataques de força bruta contra o CAS/SIGAA da UnB.
 - **Privacidade e Tolerância a Falhas**: Chaves de limitação usam hashes criptográficos anonimizados
   do IP (sem dados pessoais ou cookies gravados no Redis) e operam em modelo tolerante a falhas
   (_fail-open_), garantindo que indisponibilidades do Redis não interrompam o acesso dos alunos.
@@ -252,6 +252,6 @@ suas interações com as bibliotecas do monorepo e dados.
 │   └── diagrams/                   # Diagramas como código em C4-PlantUML (.puml)
 │
 ├── scripts/                        # Scripts utilitários locais (ex: geração de diagramas)
-├── compose.yml                     # Configuração local do PostgreSQL 18, Redis 8 e QStash Dev
+├── compose.yml                     # Configuração local do PostgreSQL 19, Redis 8 e QStash Dev
 └── vercel.json                     # Configuração Serverless Multi-Service (web + api) na Vercel
 ```

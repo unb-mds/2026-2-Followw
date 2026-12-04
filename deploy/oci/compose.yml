@@ -37,7 +37,7 @@ services:
     logging: *logging
 
   db:
-    image: postgres:18
+    image: postgres:19
     restart: unless-stopped
     logging: *logging
     environment:
@@ -53,7 +53,7 @@ services:
       retries: 20
 
   db-prepare:
-    image: postgres:18
+    image: postgres:19
     logging: *logging
     environment:
       PGPASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
