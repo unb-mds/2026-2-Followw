@@ -11,8 +11,8 @@ x-api: &api
     JWT_SECRET_KEY: ${JWT_SECRET_KEY:?}
     OAUTH_SECRET_KEY: ${OAUTH_SECRET_KEY:?}
     RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?}
-    PUBLIC_URL: https://${DOMAIN:?}/api
-    CORS_ORIGINS: '["https://${DOMAIN}"]'
+    PUBLIC_URL: ${SERVICE_URL_WEB}/api
+    CORS_ORIGINS: '["${SERVICE_URL_WEB}"]'
     QSTASH_URL: http://qstash:8080
     QSTASH_JOBS_URL: http://api:8000/jobs
     QSTASH_TOKEN: ${QSTASH_TOKEN:?}
@@ -23,7 +23,7 @@ x-api: &api
 services:
   db:
     image: postgres:19
-    restart: unless-stopped
+    restart: on-failure:5
     environment:
       POSTGRES_DB: followw
       POSTGRES_USER: followw
@@ -38,13 +38,13 @@ services:
 
   redis:
     image: redis:8
-    restart: unless-stopped
+    restart: on-failure:5
 
   # Fila em memória: jobs pendentes se perdem ao reiniciar.
   qstash:
     image: public.ecr.aws/upstash/qstash@sha256:2d447f3cdbe3d898eaffde21202632e0c20f58cce99c9d64716cc38f451baf32
     command: [qstash, dev]
-    restart: unless-stopped
+    restart: on-failure:5
 
   db-init:
     <<: *api
@@ -56,7 +56,10 @@ services:
 
   api:
     <<: *api
-    restart: unless-stopped
+    restart: on-failure:5
+    environment:
+      <<: *api-env
+      SERVICE_URL_API_8000: /api
     depends_on:
       db-init:
         condition: service_completed_successfully
@@ -83,8 +86,9 @@ services:
       args:
         VITE_POSTHOG_KEY: ${VITE_POSTHOG_KEY:-}
         VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-https://us.i.posthog.com}
-    restart: unless-stopped
+    restart: on-failure:5
     environment:
+      SERVICE_URL_WEB_3000: ''
       FOLLOWW_SSR_API_ORIGIN: http://api:8000
       FOLLOWW_TRUST_PROXY: '1'
       RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?}
@@ -92,22 +96,5 @@ services:
       api:
         condition: service_healthy
 
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    environment:
-      DOMAIN: ${DOMAIN:?}
-    ports:
-      - '80:80'
-      - '443:443'
-      - '443:443/udp'
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-    depends_on:
-      - api
-      - web
-
 volumes:
   postgres_data:
-  caddy_data:
