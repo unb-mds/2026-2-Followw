@@ -2,7 +2,6 @@ import logging
 from typing import Any
 
 from fastapi import FastAPI
-from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import HTMLResponse
 
@@ -167,9 +166,6 @@ async def mintlify_docs() -> HTMLResponse:
         """
     )
 
-
-if settings.environment == "production":
-    app.add_middleware(HTTPSRedirectMiddleware)
 
 app.add_middleware(ProfileUploadGuard)
 app.add_middleware(RateLimitMiddleware)

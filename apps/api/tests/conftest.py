@@ -22,8 +22,16 @@ os.environ["QSTASH_URL"] = "https://qstash.upstash.io"
 os.environ["QSTASH_TOKEN"] = "token-de-teste"
 os.environ["QSTASH_CURRENT_SIGNING_KEY"] = QSTASH_SIGNING_KEY
 os.environ["QSTASH_NEXT_SIGNING_KEY"] = "sig_proxima_de_teste_com_32_bytes_ou_mais"
-os.environ["UPSTASH_REDIS_REST_URL"] = ""
-os.environ["UPSTASH_REDIS_REST_TOKEN"] = ""
+os.environ["REDIS_URL"] = "redis://localhost:6379"
+
+
+@pytest.fixture(autouse=True)
+def sem_redis(monkeypatch):
+    # Só os testes de rate limit usam Redis (fixture `redis`); nos demais a cota não consulta nada.
+    def unavailable():
+        raise ConnectionError("Redis desligado nos testes")
+
+    monkeypatch.setattr("api.rate_limit.redis_client", unavailable)
 
 
 @pytest.fixture

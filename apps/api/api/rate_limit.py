@@ -2,6 +2,7 @@ import asyncio
 import hmac
 import logging
 import os
+from dataclasses import dataclass
 from ipaddress import ip_address, ip_network
 from math import ceil
 from time import time
@@ -11,12 +12,17 @@ from starlette._utils import get_route_path
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
-from upstash_ratelimit.asyncio import FixedWindow, Ratelimit, Response
 
 from api.core.config import settings
 from api.crypto import derive_key
 from api.logger import event
 from api.redis import redis_client
+
+
+@dataclass(frozen=True)
+class _Result:
+    allowed: bool
+    reset: float
 
 
 class RateLimitMiddleware:
@@ -90,28 +96,28 @@ async def limit_registration(registration: str) -> None:
         )
 
 
-def _retry_headers(result: Response) -> dict[str, str]:
+def _retry_headers(result: _Result) -> dict[str, str]:
     return {
         "Retry-After": str(max(1, ceil(result.reset - time()))),
         "Cache-Control": "no-store",
     }
 
 
-async def _limit(group: str, key: str, limit: int, window: int) -> Response | None:
-    redis = redis_client()
-    if redis is None:
-        return None
-
+async def _limit(group: str, key: str, limit: int, window: int) -> _Result | None:
     identifier = hmac.digest(
         derive_key("followw:rate-limit"), key.encode(), "sha256"
     ).hex()
     try:
+        redis = redis_client()
         async with asyncio.timeout(settings.redis_timeout_seconds):
-            return await Ratelimit(
-                redis=redis,
-                limiter=FixedWindow(max_requests=limit, window=window),
-                prefix=f"followw:{settings.environment}:rate-limit:{group}",
-            ).limit(identifier)
+            # Janela fixa: o contador da janela atual expira junto com ela.
+            current = int(time() // window)
+            counter = f"followw:{settings.environment}:rate-limit:{group}:{identifier}:{current}"
+            async with redis.pipeline() as pipeline:
+                pipeline.incr(counter)
+                pipeline.expire(counter, window, nx=True)
+                count, _ = await pipeline.execute()
+            return _Result(allowed=count <= limit, reset=(current + 1) * window)
     except Exception as error:  # noqa: BLE001 — Redis é opcional.
         event(
             "rate_limit.unavailable",

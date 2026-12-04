@@ -5,19 +5,18 @@ version = "0.0.1"
 requires-python = ">=3.14"
 dependencies = [
     "asyncpg>=0.32.0",
-    "cryptography>=50.0.2",
-    "fastapi[standard]>=0.165.0",
+    "cryptography>=51.0.1",
+    "fastapi[standard]>=0.165.1",
     "joserfc>=1.8.0",
     "pillow>=13.0.0",
     "pydantic>=2.14.4",
-    "pydantic-settings>=2.16.3",
+    "pydantic-settings>=2.16.4",
     "qstash>=3.5.0",
+    "redis>=8.2.0",
     "sigaa-client",
     "sqlalchemy[asyncio]>=2.1.9",
     "tzdata>=2026.6",
     "unb-browser",
-    "upstash-ratelimit>=1.2.0",
-    "upstash-redis>=1.10.0",
 ]
 
 [tool.uv.sources]
@@ -49,5 +48,5 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "respx>=0.23.1",
     "ruff>=0.17.6",
-    "testcontainers[postgres]>=4.15.0",
+    "testcontainers[postgres,redis]>=4.15.0",
 ]

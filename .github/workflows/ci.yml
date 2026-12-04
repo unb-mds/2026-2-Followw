@@ -3,9 +3,11 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -42,3 +44,113 @@ jobs:
       - run: bun run check
       - run: bun run test
       - run: bun run build
+
+  deploy:
+    name: Implantação (compose)
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: deploy
+        shell: bash
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: followw
+          POSTGRES_PASSWORD: smoke-db
+          POSTGRES_DB: followw
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U followw -d followw"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://followw:smoke-db@172.17.0.1:5432/followw
+      SERVICE_URL_WEB: https://localhost
+      JWT_SECRET_KEY: segredo-de-sessao-somente-do-teste
+      OAUTH_SECRET_KEY: segredo-de-oauth-exclusivo-do-teste
+      RATE_LIMIT_SECRET_KEY: segredo-de-limite-somente-do-teste
+    steps:
+      - uses: actions/checkout@v7
+      - run: grep '^QSTASH_' .env.example >> "$GITHUB_ENV"
+      - name: Subir a stack
+        run: docker compose up -d --build --wait
+      - name: Conferir Redis, dados semeados e frontend
+        run: |
+          docker compose exec -T api python -c "
+          import os
+          import json, urllib.request as u
+          from redis import Redis
+          assert Redis.from_url(os.environ['REDIS_URL']).ping()
+          assert any(i['code'] == 'MAT0025' for i in json.load(u.urlopen('http://127.0.0.1:8000/public/subjects?code=MAT0025'))['items'])
+          "
+          docker compose exec -T web bun -e "
+          fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1))
+          "
+      - name: Conferir entrega pela fila privada
+        run: |
+          docker compose exec -T api python - <<'PY'
+          import asyncio
+
+          from sigaa_client.models import Credentials
+
+          from api.sync.engine import Job, Step
+          from api.sync.queue import get_job_queue
+
+          async def publish():
+              async for queue in get_job_queue():
+                  await queue.enqueue(Job(
+                      credentials=Credentials(registration="000000000", password="smoke"),
+                      steps=(Step(task="smoke-desconhecida"),),
+                  ))
+
+          asyncio.run(publish())
+          PY
+          # A tarefa desconhecida é recusada depois da validação do job cifrado.
+          timeout 30s bash -c 'until docker compose logs --no-color api | grep -E "\"route\": \"/jobs\", \"status_code\": 400" >/dev/null; do sleep 1; done'
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v
+
+  publish:
+    name: Publicar na Oracle
+    if: github.event_name == 'push'
+    needs: [python, web, deploy]
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment: oracle-production
+    env:
+      WEBHOOK_URL: ${{ vars.FOLLOWW_OCI_WEBHOOK_URL }}
+      WEBHOOK_SECRET: ${{ secrets.FOLLOWW_OCI_WEBHOOK_SECRET }}
+    steps:
+      - name: Enfileirar o commit aprovado no Coolify
+        run: |
+          latest=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF")
+          if [[ ${latest%%$'\t'*} != "$GITHUB_SHA" ]]; then exit 0; fi
+          python3 - <<'PY'
+          import hashlib
+          import hmac
+          import json
+          import os
+          from urllib.request import Request, urlopen
+
+          url, secret = os.environ["WEBHOOK_URL"], os.environ["WEBHOOK_SECRET"]
+          if not url.startswith("https://") or not secret:
+              raise SystemExit("Configure a URL HTTPS e o segredo do webhook da Oracle.")
+          event = json.dumps({
+              "ref": os.environ["GITHUB_REF"],
+              "after": os.environ["GITHUB_SHA"],
+              "repository": {"full_name": os.environ["GITHUB_REPOSITORY"]},
+          }).encode()
+          signature = hmac.new(secret.encode(), event, hashlib.sha256).hexdigest()
+          request = Request(url, data=event, headers={
+              "Content-Type": "application/json",
+              "X-GitHub-Event": "push",
+              "X-GitHub-Delivery": os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"],
+              "X-Hub-Signature-256": "sha256=" + signature,
+          })
+          with urlopen(request, timeout=30) as response:
+              deployments = json.load(response)
+          if not any(item.get("deployment_uuid") for item in deployments):
+              raise SystemExit("O Coolify não confirmou o enfileiramento do commit.")
+          PY
