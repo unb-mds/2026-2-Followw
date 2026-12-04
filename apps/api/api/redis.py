@@ -7,16 +7,6 @@ from api.core.config import settings
 _client: tuple[asyncio.AbstractEventLoop, Redis] | None = None
 
 
-class _StandardLuaRedis(Redis):
-    async def eval(
-        self, script: str, keys: list[str] | None = None, args: list[str] | None = None
-    ):
-        # O Redis padrão rejeita a flag proprietária do Upstash.
-        return await super().eval(
-            script.removeprefix("#!lua flags=allow-key-locking\n"), keys, args
-        )
-
-
 def redis_client() -> Redis | None:
     global _client
     if not settings.redis_url:

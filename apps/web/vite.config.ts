@@ -15,7 +15,7 @@ const QUERY_CACHE_BUSTER = createHash('sha256')
     .digest('hex')
     .slice(0, 12);
 
-const isNodeMiddleware = process.env.NITRO_PRESET === 'node-middleware';
+const isBunPreset = process.env.NITRO_PRESET === 'bun';
 
 const config = defineConfig({
     resolve: { tsconfigPaths: true },
@@ -26,9 +26,8 @@ const config = defineConfig({
     plugins: [
         nitro({
             rollupConfig: { external: [/^@sentry\//] },
-            serveStatic: isNodeMiddleware ? 'node' : undefined,
-            compressPublicAssets: isNodeMiddleware ? true : undefined,
-            routeRules: isNodeMiddleware
+            compressPublicAssets: isBunPreset ? true : undefined,
+            routeRules: isBunPreset
                 ? {
                       '/assets/**': {
                           headers: { 'cache-control': 'public, max-age=31536000, immutable' }

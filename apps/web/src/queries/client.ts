@@ -24,13 +24,10 @@ const ssrMiddleware: Middleware = {
         if (!server) return original;
         const { pathname, search } = new URL(original.url);
         const incoming = server.getRequest();
-        const { url, protocol } = ssrApiTarget(
-            pathname + search,
-            incoming,
-            server.getRequestUrl().href
+        const request = new Request(
+            ssrApiTarget(pathname + search, server.getRequestUrl()),
+            original
         );
-        const request = new Request(url, original);
-        if (protocol) request.headers.set('x-forwarded-proto', protocol);
         const cookie = incoming.headers.get('cookie');
         if (cookie) request.headers.set('cookie', cookie);
         const ipHeaders = await clientIpHeaders(incoming).catch(() => new Headers());

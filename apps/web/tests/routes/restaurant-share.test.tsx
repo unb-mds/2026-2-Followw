@@ -38,7 +38,6 @@ const handler = ({ request }: { request: Request }) => restaurantShareResponse(r
 const originalSecret = process.env.RATE_LIMIT_SECRET_KEY;
 const originalVercel = process.env.VERCEL;
 const originalApiOrigin = process.env.FOLLOWW_SSR_API_ORIGIN;
-const originalTrustedProxy = process.env.FOLLOWW_TRUST_PROXY;
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>> | undefined;
 afterEach(() => {
     fetchSpy?.mockRestore();
@@ -48,8 +47,6 @@ afterEach(() => {
     else process.env.VERCEL = originalVercel;
     if (originalApiOrigin === undefined) delete process.env.FOLLOWW_SSR_API_ORIGIN;
     else process.env.FOLLOWW_SSR_API_ORIGIN = originalApiOrigin;
-    if (originalTrustedProxy === undefined) delete process.env.FOLLOWW_TRUST_PROXY;
-    else process.env.FOLLOWW_TRUST_PROXY = originalTrustedProxy;
 });
 
 beforeAll(async () => {
@@ -125,12 +122,11 @@ describe('compartilhamento do cardápio', () => {
         expect(headers.get('cookie')).toBeNull();
     });
 
-    test('prévia consulta a API interna com o protocolo do proxy e sem cookies', async () => {
+    test('prévia consulta a API interna sem o prefixo do proxy e sem cookies', async () => {
         process.env.FOLLOWW_SSR_API_ORIGIN = 'http://api:8000';
-        process.env.FOLLOWW_TRUST_PROXY = '1';
         mockMenu();
-        const request = new Request('http://followw.app/share/ru.png', {
-            headers: { 'x-forwarded-proto': 'https', cookie: 'refresh_token=secret' }
+        const request = new Request('https://followw.app/share/ru.png', {
+            headers: { cookie: 'refresh_token=secret' }
         });
 
         expect(await loadSharedMenu(request, selection)).toEqual(sections);
@@ -139,7 +135,6 @@ describe('compartilhamento do cardápio', () => {
             'http://api:8000/public/restaurant?campus=Gama&start_date=2026-10-19&end_date=2026-10-19'
         );
         const headers = new Headers(init?.headers);
-        expect(headers.get('x-forwarded-proto')).toBe('https');
         expect(headers.get('cookie')).toBeNull();
     });
     test('o Router valida os parâmetros vindos da URL', () => {

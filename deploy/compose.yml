@@ -42,6 +42,22 @@ services:
     environment:
       <<: *api-env
       SERVICE_URL_API_8000: /api
+    labels:
+      # Bloqueia /api/jobs no proxy; o QStash local entrega direto em http://api:8000/jobs.
+      - 'traefik.http.middlewares.followw-block-jobs-${COOLIFY_RESOURCE_UUID:-local}.ipallowlist.sourcerange=127.0.0.1/32'
+      - 'traefik.http.middlewares.followw-block-jobs-${COOLIFY_RESOURCE_UUID:-local}.ipallowlist.rejectstatuscode=404'
+      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.entrypoints=http'
+      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.rule=Host(`${SERVICE_FQDN_WEB:-localhost}`) && (Path(`/api/jobs`) || PathPrefix(`/api/jobs/`))'
+      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.priority=1000'
+      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.middlewares=followw-block-jobs-${COOLIFY_RESOURCE_UUID:-local}'
+      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.service=noop@internal'
+      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.entrypoints=https'
+      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.rule=Host(`${SERVICE_FQDN_WEB:-localhost}`) && (Path(`/api/jobs`) || PathPrefix(`/api/jobs/`))'
+      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.priority=1000'
+      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.tls=true'
+      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.tls.certresolver=letsencrypt'
+      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.middlewares=followw-block-jobs-${COOLIFY_RESOURCE_UUID:-local}'
+      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.service=noop@internal'
     depends_on:
       db-init:
         condition: service_completed_successfully
@@ -54,7 +70,7 @@ services:
         - CMD
         - python
         - -c
-        - 'import urllib.request as u; u.urlopen(u.Request("http://127.0.0.1:8000/public/subjects?code=MAT0025", headers={"X-Forwarded-Proto": "https"}), timeout=4).close()'
+        - 'import urllib.request as u; u.urlopen("http://127.0.0.1:8000/public/subjects?code=MAT0025", timeout=4).close()'
       interval: 10s
       timeout: 5s
       retries: 6

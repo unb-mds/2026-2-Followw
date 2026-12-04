@@ -1,31 +1,12 @@
-import importlib
 import logging
 
-from fastapi.testclient import TestClient
-
-import api.main as main_module
+import api.main  # noqa: F401  garante que o módulo foi importado
 from api.core.config import settings
-from api.main import app  # noqa: F401  garante que o módulo foi importado
 
 
 def test_httpx_logs_silenciados():
     assert logging.getLogger("httpx").level == logging.WARNING
     assert logging.getLogger("httpcore").level == logging.WARNING
-
-
-def test_redireciona_https_em_producao(monkeypatch):
-    original = settings.environment
-    monkeypatch.setattr(settings, "environment", "production")
-    importlib.reload(main_module)
-    try:
-        response = TestClient(main_module.app).get(
-            "/docs?lang=pt", follow_redirects=False
-        )
-        assert response.status_code == 307
-        assert response.headers["location"] == "https://testserver/docs?lang=pt"
-    finally:
-        monkeypatch.setattr(settings, "environment", original)
-        importlib.reload(main_module)
 
 
 def test_mintlify_docs_retorna_html_com_redirecionamento(api):

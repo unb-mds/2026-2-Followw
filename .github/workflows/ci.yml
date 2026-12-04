@@ -78,8 +78,7 @@ jobs:
         run: |
           docker compose exec -T api python -c "
           import json, urllib.request as u
-          req = u.Request('http://127.0.0.1:8000/public/subjects?code=MAT0025', headers={'X-Forwarded-Proto': 'https'})
-          assert any(i['code'] == 'MAT0025' for i in json.load(u.urlopen(req))['items'])
+          assert any(i['code'] == 'MAT0025' for i in json.load(u.urlopen('http://127.0.0.1:8000/public/subjects?code=MAT0025'))['items'])
           "
           docker compose exec -T web bun -e "
           fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1))
