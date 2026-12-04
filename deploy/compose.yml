@@ -48,6 +48,7 @@ services:
 
   db-init:
     <<: *api
+    restart: 'no'
     command: [db-init]
     depends_on:
       db:
