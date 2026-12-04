@@ -53,22 +53,6 @@ services:
       SERVICE_URL_API_8000: /api
       # Só redes privadas do Docker (onde está o proxy) podem informar o IP via X-Forwarded-For.
       FORWARDED_ALLOW_IPS: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
-    labels:
-      # Bloqueia os jobs no proxy mesmo quando há prefixos /api repetidos.
-      - 'traefik.http.middlewares.followw-block-jobs-${COOLIFY_RESOURCE_UUID:-local}.ipallowlist.sourcerange=127.0.0.1/32'
-      - 'traefik.http.middlewares.followw-block-jobs-${COOLIFY_RESOURCE_UUID:-local}.ipallowlist.rejectstatuscode=404'
-      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.entrypoints=http'
-      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.rule=Host(`${SERVICE_FQDN_WEB:-localhost}`) && PathRegexp(`^(/api)+/jobs(/|\z)`)'
-      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.priority=1000'
-      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.middlewares=followw-block-jobs-${COOLIFY_RESOURCE_UUID:-local}'
-      - 'traefik.http.routers.followw-block-jobs-http-${COOLIFY_RESOURCE_UUID:-local}.service=noop@internal'
-      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.entrypoints=https'
-      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.rule=Host(`${SERVICE_FQDN_WEB:-localhost}`) && PathRegexp(`^(/api)+/jobs(/|\z)`)'
-      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.priority=1000'
-      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.tls=true'
-      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.tls.certresolver=letsencrypt'
-      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.middlewares=followw-block-jobs-${COOLIFY_RESOURCE_UUID:-local}'
-      - 'traefik.http.routers.followw-block-jobs-https-${COOLIFY_RESOURCE_UUID:-local}.service=noop@internal'
     depends_on:
       db-init:
         condition: service_completed_successfully
