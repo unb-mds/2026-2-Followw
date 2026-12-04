@@ -1,3 +1,4 @@
+name: followw-dev
 services:
     db:
         image: postgres:19

@@ -1,16 +1,18 @@
-oracle.followw.app {
-	header X-Robots-Tag noindex
+{$DOMAIN} {
+	handle /api/jobs* {
+		respond 404
+	}
 
 	handle_path /api/* {
 		request_body {
 			max_size 4500000
 		}
 		encode zstd gzip
-		reverse_proxy h2c://api:8000
+		reverse_proxy api:8000
 	}
 
 	handle {
 		encode zstd gzip
-		reverse_proxy h2c://web:3000
+		reverse_proxy web:3000
 	}
 }
