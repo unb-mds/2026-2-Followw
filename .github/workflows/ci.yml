@@ -71,7 +71,6 @@ jobs:
       RATE_LIMIT_SECRET_KEY: segredo-de-limite-somente-do-teste
     steps:
       - uses: actions/checkout@v7
-      - run: grep '^QSTASH_' .env.example >> "$GITHUB_ENV"
       - name: Subir a stack
         run: docker compose up -d --build --wait
       - name: Conferir Redis, dados semeados e frontend
@@ -86,27 +85,6 @@ jobs:
           docker compose exec -T web bun -e "
           fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1))
           "
-      - name: Conferir entrega pela fila privada
-        run: |
-          docker compose exec -T api python - <<'PY'
-          import asyncio
-
-          from sigaa_client.models import Credentials
-
-          from api.sync.engine import Job, Step
-          from api.sync.queue import get_job_queue
-
-          async def publish():
-              async for queue in get_job_queue():
-                  await queue.enqueue(Job(
-                      credentials=Credentials(registration="000000000", password="smoke"),
-                      steps=(Step(task="smoke-desconhecida"),),
-                  ))
-
-          asyncio.run(publish())
-          PY
-          # A tarefa desconhecida é recusada depois da validação do job cifrado.
-          timeout 30s bash -c 'until docker compose logs --no-color api | grep -E "\"route\": \"/jobs\", \"status_code\": 400" >/dev/null; do sleep 1; done'
       - if: failure()
         run: docker compose logs
       - if: always()

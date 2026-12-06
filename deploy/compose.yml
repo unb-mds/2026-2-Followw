@@ -13,11 +13,6 @@ x-api: &api
     RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?}
     PUBLIC_URL: ${SERVICE_URL_WEB}/api
     CORS_ORIGINS: '["${SERVICE_URL_WEB}"]'
-    QSTASH_URL: http://followw-qstash-${COOLIFY_RESOURCE_UUID:-local}:8080
-    QSTASH_JOBS_URL: http://followw-api-${COOLIFY_RESOURCE_UUID:-local}:8000/jobs
-    QSTASH_TOKEN: ${QSTASH_TOKEN:?}
-    QSTASH_CURRENT_SIGNING_KEY: ${QSTASH_CURRENT_SIGNING_KEY:?}
-    QSTASH_NEXT_SIGNING_KEY: ${QSTASH_NEXT_SIGNING_KEY:?}
     REDIS_URL: redis://followw-redis-${COOLIFY_RESOURCE_UUID:-local}:6379
 
 services:
@@ -27,15 +22,6 @@ services:
     networks:
       default:
         aliases: ["followw-redis-${COOLIFY_RESOURCE_UUID:-local}"]
-
-  # Fila em memória: jobs pendentes se perdem ao reiniciar.
-  qstash:
-    image: public.ecr.aws/upstash/qstash@sha256:2d447f3cdbe3d898eaffde21202632e0c20f58cce99c9d64716cc38f451baf32
-    command: [qstash, dev]
-    restart: on-failure:5
-    networks:
-      default:
-        aliases: ["followw-qstash-${COOLIFY_RESOURCE_UUID:-local}"]
 
   db-init:
     <<: *api
@@ -57,8 +43,6 @@ services:
       db-init:
         condition: service_completed_successfully
       redis:
-        condition: service_started
-      qstash:
         condition: service_started
     healthcheck:
       test:
