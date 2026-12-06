@@ -22,7 +22,7 @@ from sigaa_client import (
 )
 from unb_browser import UnbBrowserError
 
-from api.cookies import clear_cookies, is_native
+from api.cookies import clear_cookies
 from api.db.units import UnitNotFound
 from api.logger import error_fields, event
 from api.modules.oauth.auth import is_bearer_request
@@ -50,7 +50,7 @@ async def _authentication_failed(request: Request, __: Exception) -> JSONRespons
         )
     # A senha não vale mais: a sessão guardada nos cookies também não.
     response = JSONResponse({"detail": "Invalid credentials"}, status_code=401)
-    clear_cookies(response, native=is_native(request))
+    clear_cookies(response)
     return response
 
 
