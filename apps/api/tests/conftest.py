@@ -16,16 +16,7 @@ os.environ["JWT_SECRET_KEY"] = "chave-de-teste-nao-usar-em-producao"
 os.environ["OAUTH_SECRET_KEY"] = "chave-oauth-exclusiva-para-os-testes"
 os.environ["PUBLIC_URL"] = "https://api.followw.test"
 
-os.environ["REDIS_URL"] = "redis://localhost:6379"
-
-
-@pytest.fixture(autouse=True)
-def sem_redis(monkeypatch):
-    # Só os testes de rate limit usam Redis (fixture `redis`); nos demais a cota não consulta nada.
-    def unavailable():
-        raise ConnectionError("Redis desligado nos testes")
-
-    monkeypatch.setattr("api.rate_limit.redis_client", unavailable)
+os.environ["REDIS_URL"] = ""
 
 
 @pytest.fixture

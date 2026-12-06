@@ -5,9 +5,6 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from redis import Redis
-from redis.asyncio.client import Pipeline
-from redis.exceptions import ResponseError
 from sigaa_client import Credentials
 
 from api.core.config import Settings, settings
@@ -15,6 +12,7 @@ from api.main import app
 from api.rate_limit import RateLimitMiddleware, limit_evaluation_writes
 from api.redis import redis_client
 
+REDIS_URL = "https://redis.followw.test"
 SECRET = "chave-de-teste-nao-usar-em-producao"
 
 
@@ -30,30 +28,8 @@ def _forwarded(address, timestamp=120):
     }
 
 
-class Store:
-    def __init__(self, url):
-        self.client = Redis.from_url(url)
-
-    def keys(self):
-        return [key.decode() for key in self.client.keys("*")]
-
-    def total(self):
-        return sum(int(self.client.get(key)) for key in self.client.keys("*"))
-
-
-@pytest.fixture(scope="session")
-def redis_server():
-    from testcontainers.community.redis import RedisContainer
-
-    with RedisContainer("redis:8-alpine") as container:
-        host = container.get_container_host_ip()
-        yield f"redis://{host}:{container.get_exposed_port(6379)}"
-
-
 @pytest.fixture
-def redis(redis_server, monkeypatch):
-    monkeypatch.setattr(settings, "redis_url", redis_server)
-    monkeypatch.setattr("api.rate_limit.redis_client", redis_client)
+def redis(redis, monkeypatch):
     monkeypatch.setattr(settings, "rate_limit_requests", 2)
     monkeypatch.setattr(settings, "rate_limit_login_requests", 1)
     monkeypatch.setattr(settings, "rate_limit_refresh_requests", 1)
@@ -63,10 +39,16 @@ def redis(redis_server, monkeypatch):
     monkeypatch.setattr(settings, "rate_limit_secret_key", SECRET)
     monkeypatch.setattr("api.rate_limit.time", lambda: 120)
     monkeypatch.delenv("VERCEL", raising=False)
-    store = Store(redis_server)
-    store.client.flushall()
-    yield store
-    store.client.close()
+    return redis
+
+
+def _consultas(redis) -> int:
+    """Quantas vezes o rate limit contou algo no Redis."""
+    return sum(int(redis.dados.get(key)) for key in redis.dados.keys("*rate-limit*"))
+
+
+def _gravado(redis) -> str:
+    return str({key: redis.dados.get(key) for key in redis.dados.scan_iter()})
 
 
 def test_limita_requisicoes_entre_rotas_e_renova_a_janela(redis, monkeypatch):
@@ -93,7 +75,7 @@ def test_cotas_sao_compartilhadas_entre_clients_mas_separadas_por_ip(redis):
     assert same_ip.get("/docs").status_code == 200
     assert first.get("/docs").status_code == 429
     assert other_ip.get("/docs").status_code == 200
-    assert "203.0.113" not in str(redis.keys())
+    assert "203.0.113" not in _gravado(redis)
 
 
 def test_gravacao_de_avaliacao_tem_cota_por_matricula(redis):
@@ -146,7 +128,7 @@ def test_login_limita_tentativas_por_matricula_de_qualquer_ip(
 
     other = {**body, "registration": "251000001"}
     assert second.post("/auth/sigaa", json=other).status_code == 401
-    assert "251000000" not in str(redis.keys())
+    assert "251000000" not in _gravado(redis)
 
 
 def test_exclusao_de_dados_usa_as_cotas_de_login_do_ip_e_da_matricula(
@@ -182,7 +164,7 @@ def test_cors_funciona_quando_a_cota_esgota_e_preflight_nao_consulta_redis(redis
     assert response.headers["access-control-allow-origin"] == "https://followw.app"
     assert "Retry-After" in response.headers["access-control-expose-headers"]
 
-    consumed = redis.total()
+    calls = _consultas(redis)
     preflight = client.options(
         "/me",
         headers={
@@ -191,41 +173,28 @@ def test_cors_funciona_quando_a_cota_esgota_e_preflight_nao_consulta_redis(redis
         },
     )
     assert preflight.status_code == 200
-    assert redis.total() == consumed
+    assert _consultas(redis) == calls
 
 
-def test_redis_url_e_obrigatoria(monkeypatch):
-    monkeypatch.delenv("REDIS_URL")
-    values = settings.model_dump()
-    del values["redis_url"]
-    with pytest.raises(ValidationError):
-        Settings(_env_file=None, **values)
+def test_sem_configuracao_redis_a_api_funciona_sem_consulta(redis, monkeypatch):
+    monkeypatch.setattr(settings, "redis_url", None)
+    for _ in range(3):
+        assert TestClient(app).get("/docs").status_code == 200
+    assert redis.dados.keys() == []
 
 
-def test_redis_fora_do_ar_libera_requisicao_sem_vazar_segredos(
-    redis, monkeypatch, caplog
-):
-    monkeypatch.setattr(settings, "redis_url", "redis://:redis-secret@127.0.0.1:1")
-    assert TestClient(app).get("/docs").status_code == 200
-    assert "rate_limit.unavailable" in caplog.text
-    assert "redis-secret" not in caplog.text
-
-
-def test_erro_do_redis_libera_requisicao_sem_vazar_segredos(redis, monkeypatch, caplog):
-    async def failing(self, *args, **kwargs):
-        raise ResponseError("redis-secret")
-
-    monkeypatch.setattr(Pipeline, "execute", failing)
+def test_redis_fora_libera_requisicao_sem_vazar_segredos(redis, caplog):
+    redis.server.connected = False
     assert TestClient(app).get("/docs").status_code == 200
     assert "rate_limit.unavailable" in caplog.text
     assert "redis-secret" not in caplog.text
 
 
 def test_timeout_cancela_consulta_e_libera_requisicao(redis, monkeypatch, caplog):
-    async def stalled(self, *args, **kwargs):
+    async def stalled(pipeline):
         await asyncio.Event().wait()
 
-    monkeypatch.setattr(Pipeline, "execute", stalled)
+    monkeypatch.setattr("redis.asyncio.client.Pipeline.execute", stalled)
     monkeypatch.setattr(settings, "redis_timeout_seconds", 0.01)
     assert TestClient(app).get("/docs").status_code == 200
     assert '"error_type": "TimeoutError"' in caplog.text
@@ -353,7 +322,7 @@ def test_logout_dentro_da_cota_sai_do_sigaa(redis, sigaa, cookies):
     response = _logged_in(cookies).delete("/auth/sigaa")
     assert response.status_code == 200
     assert sigaa.logouts == 1
-    assert redis.total() == 1
+    assert _consultas(redis) == 1
 
 
 @pytest.mark.parametrize("path", ["/auth/sigaa", "/api/auth/sigaa", "/auth/sigaa/"])

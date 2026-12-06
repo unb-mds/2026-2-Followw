@@ -630,9 +630,8 @@ ou regras de negócio isoladas para o usuário final:
 4. **Otimização de Índices no Banco de Dados:** Criação de índices estratégicos em tabelas de
    menções, turmas e docentes para garantir alto desempenho durante sincronizações em lote.
 5. **Camada de Rate Limiting e Proteção de Borda via Redis:** Implementação de controle de taxa em
-   memória com Redis, protegendo os servidores do
-   SIGAA/CAS da UnB contra ataques de negação de serviço e força bruta sem comprometer a latência da
-   API.
+   memória compatível com arquitetura Serverless (Redis), protegendo os servidores do SIGAA/CAS da
+   UnB contra ataques de negação de serviço e força bruta sem comprometer a latência da API.
 
 ---
 

@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     # URL pública da API, que o DPoP do OAuth confere.
     public_url: str
 
-    redis_url: str
+    # redis:// ou rediss:// (TLS); sem ela, rate limit e deduplicação dos jobs ficam desligados.
+    redis_url: str | None = None
     redis_timeout_seconds: float = Field(default=1, gt=0, allow_inf_nan=False)
 
     # Cotas por IP em janela fixa; login tem uma cota própria, mais restrita.
@@ -44,7 +45,7 @@ class Settings(BaseSettings):
             )
         return self
 
-    @field_validator("rate_limit_secret_key", mode="before")
+    @field_validator("redis_url", "rate_limit_secret_key", mode="before")
     @classmethod
     def _empty_as_none(cls, value: str | None) -> str | None:
         return value or None

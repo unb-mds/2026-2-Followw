@@ -22,7 +22,7 @@ Rel(estudante, web, "Utiliza", "HTTPS")
 Rel(web, api, "Consome endpoints REST (cookies JWE)", "HTTPS / JSON")
 Rel(aplicativo, api, "Usa Bearer; renova autorização com DPoP", "HTTPS / JSON")
 Rel(api, db, "Lê/Grava cache (SWR)", "Asyncpg / SQLAlchemy")
-Rel(api, redis, "Verifica e incrementa cotas de requisição", "Redis")
+Rel(api, redis, "Verifica e incrementa cotas de requisição", "RESP / TCP")
 Rel(api, sigaa, "Scraping com ciclo de vida JSF", "HTTPS")
 Rel(api, portais, "Extrai cardápios (pdfplumber)", "HTTPS")
 

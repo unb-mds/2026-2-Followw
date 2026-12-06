@@ -169,6 +169,34 @@ def fila(monkeypatch):
     return fila
 
 
+class RedisDeTeste:
+    """O Redis em memória que a app usa e um client síncrono para inspecioná-lo."""
+
+    def __init__(self) -> None:
+        from fakeredis import FakeRedis, FakeServer
+
+        self.server = FakeServer()
+        self.dados = FakeRedis(server=self.server, decode_responses=True)
+
+
+@pytest.fixture
+def redis(monkeypatch):
+    """Liga o Redis (fakeredis no lugar do servidor de `REDIS_URL`)."""
+    from fakeredis import FakeAsyncRedis
+
+    from api.core.config import settings
+
+    fake = RedisDeTeste()
+    monkeypatch.setattr(
+        settings, "redis_url", "redis://:redis-secret@redis.followw.test:6379"
+    )
+    monkeypatch.setattr("api.redis._client", None)
+    monkeypatch.setattr(
+        "api.redis._connect", lambda url: FakeAsyncRedis(server=fake.server)
+    )
+    return fake
+
+
 @pytest.fixture(scope="session")
 def postgres():
     """Banco Postgres em container para a sessão de testes."""

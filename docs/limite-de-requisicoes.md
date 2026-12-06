@@ -1,11 +1,12 @@
 # Redis e rate limit
 
-A API usa o [redis-py](https://redis.readthedocs.io/) assíncrono com qualquer servidor Redis (7 ou
-superior). `api/redis.py` cuida da conexão e `api/rate_limit.py` aplica a política de janela fixa
-antes das rotas.
+A API fala com qualquer Redis pelo protocolo padrão, com o cliente assíncrono do
+[redis-py](https://redis.readthedocs.io/). `api/redis.py` cuida da conexão opcional e
+`api/rate_limit.py` aplica a política antes das rotas, numa janela fixa: um contador (`INCR`) por
+janela, que expira junto com ela.
 
-Configure `REDIS_URL` (`redis://` ou `rediss://`). Os padrões ficam em `api/core/config.py` e
-`.env.example`:
+Configure `REDIS_URL` (`redis://` ou, com TLS, `rediss://usuario:senha@host:6379`), obrigatória para
+o rate limit. Os padrões ficam em `api/core/config.py` e `.env.example`:
 
 - `RATE_LIMIT_REQUESTS=600`: cota geral por IP.
 - `RATE_LIMIT_LOGIN_REQUESTS=30`: cota de `POST /auth/sigaa` por IP.
@@ -27,8 +28,8 @@ As cotas são compartilhadas entre instâncias e separadas por ambiente. As chav
 Nenhum dado pessoal, cookie ou credencial é gravado no Redis. Os padrões consideram redes da UnB
 atrás de NAT e evitam que os IPs de saída do Followw sejam bloqueados pela universidade.
 
-O excesso retorna `429` com `Cache-Control: no-store` e `Retry-After`. `OPTIONS` não consome cota. Com a cota esgotada, `DELETE /auth/sigaa` ainda apaga os
-cookies, só pula o logout no SIGAA.
+O excesso retorna `429` com `Cache-Control: no-store` e `Retry-After`. `OPTIONS` não consome cota.
+Com a cota esgotada, `DELETE /auth/sigaa` ainda apaga os cookies, só pula o logout no SIGAA.
 
 O IP vem de `request.client` ou, na Vercel, de
 [`X-Vercel-Forwarded-For`](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for).

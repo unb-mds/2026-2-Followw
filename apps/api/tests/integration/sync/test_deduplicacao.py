@@ -12,8 +12,8 @@ def test_job_repetido_em_dez_minutos_nao_roda(client, stub_sigaa, fila, redis):
     _rodar(client, fila, PERFIL)
 
     stub_sigaa.profile.get_profile.assert_awaited_once()
-    [(chave, opcoes)] = redis.chaves.items()
-    assert opcoes == ["NX", "EX", 600]
+    [chave] = redis.dados.keys()
+    assert 590 < redis.dados.ttl(chave) <= 600
     # A chave não revela a matrícula.
     assert CREDENCIAIS.registration not in chave
 
@@ -36,11 +36,11 @@ def test_retentativa_nao_cai_na_deduplicacao_da_primeira(
     _rodar(client, fila, _telas(id_da_turma("AAA")))
 
     assert turma.classrooms.list_classroom_members.await_count == 2
-    assert len(redis.chaves) == 2
+    assert len(redis.dados.keys()) == 2
 
 
 def test_redis_fora_nao_impede_o_job(client, stub_sigaa, fila, redis, caplog):
-    redis.fora = True
+    redis.server.connected = False
 
     with caplog.at_level(logging.WARNING):
         _rodar(client, fila, PERFIL)

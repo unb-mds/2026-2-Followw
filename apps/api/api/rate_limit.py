@@ -20,9 +20,10 @@ from api.redis import redis_client
 
 
 @dataclass(frozen=True)
-class _Result:
+class Quota:
     allowed: bool
-    reset: float
+    # Fim da janela atual, em segundos desde a época.
+    reset: int
 
 
 class RateLimitMiddleware:
@@ -91,28 +92,29 @@ async def limit_registration(registration: str) -> None:
         )
 
 
-def _retry_headers(result: _Result) -> dict[str, str]:
+def _retry_headers(result: Quota) -> dict[str, str]:
     return {
         "Retry-After": str(max(1, ceil(result.reset - time()))),
         "Cache-Control": "no-store",
     }
 
 
-async def _limit(group: str, key: str, limit: int, window: int) -> _Result | None:
+async def _limit(group: str, key: str, limit: int, window: int) -> Quota | None:
+    """Janela fixa: um contador por janela, que expira junto com ela."""
+    redis = redis_client()
+    if redis is None:
+        return None
+
     identifier = hmac.digest(
         derive_key("followw:rate-limit"), key.encode(), "sha256"
     ).hex()
+    bucket = int(time()) // window
+    counter = f"followw:{settings.environment}:rate-limit:{group}:{identifier}:{bucket}"
     try:
-        redis = redis_client()
         async with asyncio.timeout(settings.redis_timeout_seconds):
-            # Janela fixa: o contador da janela atual expira junto com ela.
-            current = int(time() // window)
-            counter = f"followw:{settings.environment}:rate-limit:{group}:{identifier}:{current}"
-            async with redis.pipeline() as pipeline:
-                pipeline.incr(counter)
-                pipeline.expire(counter, window, nx=True)
-                count, _ = await pipeline.execute()
-            return _Result(allowed=count <= limit, reset=(current + 1) * window)
+            async with redis.pipeline(transaction=True) as pipe:
+                count, _ = await pipe.incr(counter).expire(counter, window).execute()
+        return Quota(allowed=count <= limit, reset=(bucket + 1) * window)
     except Exception as error:  # noqa: BLE001 — Redis é opcional.
         event(
             "rate_limit.unavailable",
