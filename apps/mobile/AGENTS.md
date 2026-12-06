@@ -42,8 +42,9 @@ bun doctor                   # expo-doctor
   incerto e em botões de ação.
 - Texto sempre com o `Text` de `@/components/ui/text` (aplica a fonte DM Sans); pesos via
   `font-medium`/`font-semibold`/`font-bold`.
-- Acesso à API pelas queries do core. Sessão: a API roda no modo nativo (`X-Followw-Auth: header`) e
-  os tokens ficam no SecureStore (`src/lib/session.ts`); o cache do Query é persistido no MMKV.
+- Acesso à API pelas queries do core. Sessão: os mesmos cookies do web, lidos do `Set-Cookie`,
+  guardados no SecureStore e enviados no header `Cookie` (`src/lib/session.ts`); o cache do Query é
+  persistido no MMKV.
 - Antes de criar lógica de tela, procure-a no core; se for pura e o web também precisar, mova para o
   core em vez de duplicar.
 - Testes em `tests/` espelhando `src/`, nomeados em português.

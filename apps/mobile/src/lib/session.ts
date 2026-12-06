@@ -4,20 +4,16 @@ import { apiClient, setApiOrigin } from '@followw/core/queries/client.ts';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-// mesmos JWE dos cookies do web, aqui nos headers do modo nativo da API
-const ACCESS_HEADER = 'X-Followw-Access';
-const REFRESH_HEADER = 'X-Followw-Refresh';
+// os mesmos cookies do web, guardados no SecureStore em vez do cookie jar do sistema
+const COOKIES = { access: 'access_token', refresh: 'refresh_token' } as const;
 const KEYS = { access: 'followw.access', refresh: 'followw.refresh' } as const;
+const NAMES = ['access', 'refresh'] as const;
 
 type TokenName = keyof typeof KEYS;
 
-// no web (só para desenvolvimento) não há SecureStore
+// no web (só para desenvolvimento) o navegador guarda os cookies
 const secure = Platform.select({
-    web: {
-        get: (key: string) => globalThis.localStorage?.getItem(key) ?? null,
-        set: (key: string, value: string) => globalThis.localStorage?.setItem(key, value),
-        remove: (key: string) => globalThis.localStorage?.removeItem(key)
-    },
+    web: { get: () => null, set: () => {}, remove: () => {} },
     default: {
         get: (key: string) => SecureStore.getItem(key),
         set: (key: string, value: string) =>
@@ -39,25 +35,37 @@ function saveToken(name: TokenName, value: string) {
     secure.set(KEYS[name], value);
 }
 
-export function clearTokens() {
-    for (const name of ['access', 'refresh'] as const) {
-        tokens[name] = null;
-        secure.remove(KEYS[name]);
-    }
+function clearToken(name: TokenName) {
+    tokens[name] = null;
+    secure.remove(KEYS[name]);
 }
 
-export const nativeAuthMiddleware: Middleware = {
+export function clearTokens() {
+    for (const name of NAMES) clearToken(name);
+}
+
+// vários Set-Cookie chegam juntos, separados por vírgula; valor vazio apaga o cookie
+function cookieValue(setCookie: string, name: string) {
+    return new RegExp(`(?:^|,)\\s*${name}=("?)([^";,]*)\\1`).exec(setCookie)?.[2];
+}
+
+export const cookieSessionMiddleware: Middleware = {
     onRequest({ request }) {
-        request.headers.set('X-Followw-Auth', 'header');
-        if (tokens.access) request.headers.set(ACCESS_HEADER, tokens.access);
-        if (tokens.refresh) request.headers.set(REFRESH_HEADER, tokens.refresh);
-        return request;
+        const cookie = NAMES.filter((name) => tokens[name])
+            .map((name) => `${COOKIES[name]}=${tokens[name]}`)
+            .join('; ');
+        // `omit` desliga o cookie jar nativo, que sobrescreveria o header
+        const next = new Request(request, { credentials: 'omit' });
+        if (cookie) next.headers.set('Cookie', cookie);
+        return next;
     },
     onResponse({ response }) {
-        const access = response.headers.get(ACCESS_HEADER);
-        const refresh = response.headers.get(REFRESH_HEADER);
-        if (access) saveToken('access', access);
-        if (refresh) saveToken('refresh', refresh);
+        const setCookie = response.headers.get('Set-Cookie') ?? '';
+        for (const name of NAMES) {
+            const value = cookieValue(setCookie, COOKIES[name]);
+            if (value) saveToken(name, value);
+            else if (value === '') clearToken(name);
+        }
         // a senha mudou ou a sessão expirou: os tokens não valem mais
         if (response.status === 401) clearTokens();
     }
@@ -72,5 +80,5 @@ export function installApiClient() {
     if (installed) return;
     installed = true;
     setApiOrigin(API_ORIGIN);
-    apiClient.use(nativeAuthMiddleware);
+    if (Platform.OS !== 'web') apiClient.use(cookieSessionMiddleware);
 }
