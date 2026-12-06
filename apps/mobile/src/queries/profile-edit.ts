@@ -5,6 +5,8 @@ import { refreshQuery } from '@followw/core/queries/refresh.ts';
 import { noop, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
+import { WEB_ORIGIN } from '@/lib/share';
+
 /** Foto já cortada em JPEG, no arquivo local do app. */
 export interface PickedPhoto {
     uri: string;
@@ -44,6 +46,8 @@ export function useEditProfile() {
         }) => {
             const part = photo && (await photoPart(photo));
             const { data } = await apiClient.PATCH('/me/profile', {
+                // a API só aceita upload de foto com a origem do site
+                headers: { Origin: WEB_ORIGIN },
                 body: { bio, photo_action: action },
                 bodySerializer: () => {
                     const form = new FormData();
