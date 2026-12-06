@@ -1,10 +1,11 @@
 import type { SemesterCalendar } from '@followw/core/calendar.ts';
+import type { SemesterDate } from '@followw/core/lib/semester-dates.ts';
 import type { ReactNode } from 'react';
 
 import { getActiveSemester } from '@followw/core/calendar.ts';
-import { formatClassroomDate } from '@followw/core/lib/classroom-details.ts';
+import { daysFrom, formatClassroomDate } from '@followw/core/lib/classroom-details.ts';
 import { formatDuration, minutesOf, parseSchedule } from '@followw/core/lib/schedule.ts';
-import { semesterProgress, upcomingSemesterDates } from '@followw/core/lib/semester-dates.ts';
+import { semesterDates, semesterProgress } from '@followw/core/lib/semester-dates.ts';
 import {
     countsInSemester,
     isEnrolled,
@@ -29,7 +30,8 @@ export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: 
     const semester = getActiveSemester(today);
     if (!semester) return null;
 
-    const { percent, status } = semesterProgress(semester, today);
+    const { remaining, percent } = semesterProgress(semester, today);
+    const status = semesterStatus(semester, today, remaining);
     return (
         <View accessibilityLabel="Semestre">
             <SectionHeader title="Semestre" />
@@ -49,11 +51,31 @@ export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: 
                 {loggedIn ? (
                     <StudentSemesterDetails semester={semester} today={today} />
                 ) : (
-                    <UpcomingDates dates={upcomingSemesterDates(today, semester.events)} />
+                    <UpcomingDates dates={upcomingDates(today, semesterDates(semester.events))} />
                 )}
             </Card>
         </View>
     );
+}
+
+function semesterStatus(
+    { classes: { start, end } }: SemesterCalendar,
+    today: string,
+    remaining: number
+) {
+    if (today < start) return `Aulas começam em ${formatClassroomDate(start).slice(0, 5)}`;
+    if (today > end) return 'Período de aulas encerrado';
+    const weeks = Math.ceil((daysFrom(start, end) + 1) / 7);
+    const week = Math.min(weeks, Math.floor(daysFrom(start, today) / 7) + 1);
+    const countdown =
+        remaining === 0
+            ? 'Último dia de aulas'
+            : `${remaining} ${remaining === 1 ? 'dia' : 'dias'} até o fim das aulas`;
+    return `Semana ${week} de ${weeks} · ${countdown}`;
+}
+
+function upcomingDates(today: string, dates: SemesterDate[]) {
+    return dates.filter(({ date }) => date >= today);
 }
 
 function RetryLine({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -121,11 +143,9 @@ function StudentSemesterDetails({
                 )}
             </View>
             <UpcomingDates
-                dates={upcomingSemesterDates(
+                dates={upcomingDates(
                     today,
-                    semester.events,
-                    classrooms,
-                    activities.data?.items
+                    semesterDates(semester.events, classrooms, activities.data?.items)
                 )}
             >
                 {activities.isLoadingError ? (
@@ -141,13 +161,7 @@ function StudentSemesterDetails({
     );
 }
 
-function UpcomingDates({
-    dates,
-    children
-}: {
-    dates: ReturnType<typeof upcomingSemesterDates>;
-    children?: ReactNode;
-}) {
+function UpcomingDates({ dates, children }: { dates: SemesterDate[]; children?: ReactNode }) {
     const router = useRouter();
     if (dates.length === 0 && !children) return null;
 

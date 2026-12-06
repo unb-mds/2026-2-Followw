@@ -17,18 +17,15 @@ import { ShareButton } from '@/components/ShareButton';
 
 export { ErrorState as ErrorBoundary } from '@/components/ErrorState';
 
-// mesmo limite do `Path` da API; fora dele o docente não existe
-const MAX_SIAPE = 2 ** 31 - 1;
-
-function parseSiape(value: string | undefined): number | null {
-    const siape = value && /^\d+$/.test(value) ? Number(value) : 0;
-    return siape > 0 && siape <= MAX_SIAPE ? siape : null;
+// mesmo padrão do `Path` da API; fora dele o docente não existe
+function parseSiape(value: string | undefined): string | null {
+    return value && /^[0-9]{1,8}$/.test(value) ? value : null;
 }
 
 export default function ProfessorScreen() {
     const { siape: param } = useLocalSearchParams<{ siape: string }>();
     const siape = parseSiape(param);
-    const query = useQuery({ ...professorQueryOptions(siape ?? 0), enabled: siape !== null });
+    const query = useQuery({ ...professorQueryOptions(siape ?? ''), enabled: siape !== null });
     const notFound = siape === null || (query.error instanceof ApiError && query.error.isNotFound);
     const professor = query.data;
 
