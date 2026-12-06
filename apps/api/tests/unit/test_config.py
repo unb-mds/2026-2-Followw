@@ -1,3 +1,5 @@
+from traceback import format_exception
+
 import pytest
 from pydantic import ValidationError
 
@@ -45,6 +47,19 @@ def test_redis_url_invalida_impede_a_api_de_subir(subtests):
     for value in invalid:
         with subtests.test(value=value), pytest.raises(ValidationError):
             Settings(**{**settings.model_dump(), "redis_url": value})
+
+
+def test_erro_de_redis_url_oculta_credenciais_e_valores_invalidos(subtests):
+    for url in (
+        "redis://u-teste:p-teste@r:segredo-porta",
+        "redis://r?db=segredo-opcao",
+    ):
+        with subtests.test(url=url):
+            with pytest.raises(ValidationError, match="redis_url") as error:
+                Settings(**{**settings.model_dump(), "redis_url": url})
+            message = "".join(format_exception(error.value))
+            for secret in ("u-teste", "p-teste", "segredo-porta", "segredo-opcao"):
+                assert secret not in message
 
 
 def test_redis_url_valida_ou_vazia_e_aceita(subtests):

@@ -7,7 +7,9 @@ from redis.asyncio.connection import parse_url
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=(".env", "../../.env"), extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../../.env"), extra="ignore", hide_input_in_errors=True
+    )
 
     environment: str = "development"
     docs_url: str = "https://docs.followw.app"
@@ -74,7 +76,12 @@ class Settings(BaseSettings):
     def _valid_redis_url(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        parsed = parse_url(value)
+        try:
+            parsed = parse_url(value)
+        except ValueError:
+            raise ValueError(
+                "REDIS_URL inválida. Confira o esquema, a porta e as opções."
+            ) from None
         if not parsed.get("host") and not parsed.get("path"):
             raise ValueError(
                 "REDIS_URL precisa informar o host (ou caminho em unix://)."
