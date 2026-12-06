@@ -9,7 +9,7 @@ import {
     createRoute,
     createRouter
 } from '@tanstack/react-router';
-import { describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -239,6 +239,9 @@ async function renderRu(
 }
 
 describe('estados vazios da página /ru', () => {
+    beforeEach(() => setSystemTime(new Date('2026-10-20T12:00:00-03:00')));
+    afterEach(() => setSystemTime());
+
     const week: DailyMenu[] = [
         {
             date: '2026-10-20',
