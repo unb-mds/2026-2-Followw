@@ -27,7 +27,7 @@ export function wrappedStats(wrapped: Wrapped) {
     return [
         { label: 'Matérias', value: number(wrapped.subjects.count) },
         wrapped.attendance && {
-            label: 'Aulas assistidas',
+            label: 'Presenças',
             value: number(wrapped.attendance.presences)
         },
         wrapped.attendance && { label: 'Frequência', value: `${wrapped.attendance.percentage}%` },

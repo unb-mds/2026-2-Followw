@@ -49,10 +49,11 @@ class WrappedService:
             if counts_in_year(link, year)
         ]
         views = await self._frequency.views(links)
+        curriculum = await self._classrooms.curriculum()
         classrooms: list[YearClassroom] = []
         # Em sequência: as turmas dividem a sessão do SIGAA.
         for link, view in zip(links, views, strict=True):
-            classroom = to_classroom(link)
+            classroom = to_classroom(link, curriculum)
             classroom_id = str(classroom.id)
             members = await self._classrooms.list_members(classroom_id)
             posts = await self._posts.list_posts(classroom_id)
@@ -63,6 +64,8 @@ class WrappedService:
                     subject=classroom.subject,
                     professors=classroom.professors,
                     grade=classroom.grade,
+                    kind=classroom.subject.kind,
+                    current=classroom.current,
                     lessons=view.lessons,
                     students=members.students,
                     posts=posts,
@@ -74,6 +77,9 @@ class WrappedService:
             profile.registration,
             classrooms,
             max_workload=profile.period_max_workload,
+            entry_semester=profile.entry_semester,
+            workload=profile.workload,
+            integralization=profile.integralization,
         )
 
 

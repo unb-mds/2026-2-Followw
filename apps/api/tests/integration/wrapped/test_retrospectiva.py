@@ -17,7 +17,7 @@ def test_turmas_passadas_contam_colegas_frequencia_e_posts(logado, conta):
     assert [
         (person["name"], person["classrooms"]) for person in body["classmates"]["top"]
     ] == [("EDUARDO", 2), ("ANA", 1)]
-    assert (body["attendance"]["presences"], body["attendance"]["absences"]) == (2, 2)
+    assert (body["attendance"]["presences"], body["attendance"]["absences"]) == (2, 4)
     assert body["posts"]["news"] == 2
 
 

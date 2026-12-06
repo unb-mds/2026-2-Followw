@@ -44,7 +44,7 @@ def test_conta_so_as_aulas_que_ja_aconteceram():
         result.attendance.absences,
         result.attendance.cancelled,
         result.attendance.percentage,
-    ) == (2, 1, 1, 1, 50)
+    ) == (2, 2, 2, 1, 50)
 
 
 def test_soma_as_horas_em_sala_pelas_aulas_assistidas_com_horario():
@@ -148,7 +148,7 @@ def test_materias_que_menos_gostou_de_ir_seguem_a_proporcao_de_faltas():
         result.least_loved[0].name,
         result.least_loved[0].absences,
         result.least_loved[0].presences,
-    ) == ("DISCIPLINA B1", 5, 5)
+    ) == ("DISCIPLINA B1", 10, 10)
 
 
 def test_mais_frequentada_tem_menos_faltas_e_no_empate_mais_presencas():
@@ -160,3 +160,26 @@ def test_mais_frequentada_tem_menos_faltas_e_no_empate_mais_presencas():
 
     assert result.most_loved is not None
     assert result.most_loved.classroom_id == classroom_id("b")
+
+
+def test_presencas_e_faltas_sao_contadas_em_horas_aula():
+    atrasado = lesson("2026-03-04", PRESENTE).model_copy(update={"absences": 1})
+    result = wrapped(
+        classroom(
+            "a",
+            lessons=(
+                lesson("2026-03-02", PRESENTE),
+                lesson("2026-03-03", FALTA, time(10), time(10, 55)),
+                atrasado,
+            ),
+        )
+    )
+
+    assert result.attendance is not None
+    assert (
+        result.attendance.lessons,
+        result.attendance.presences,
+        result.attendance.absences,
+        result.attendance.percentage,
+    ) == (3, 3, 2, 60)
+    assert (result.most_loved.presences, result.most_loved.absences) == (3, 2)

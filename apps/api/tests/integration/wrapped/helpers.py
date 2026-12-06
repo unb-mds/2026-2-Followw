@@ -48,7 +48,7 @@ FREQUENCIA = ClassroomFrequency(
                 occurred_on=date(2026, 9, 1), status=AttendanceStatus.PRESENTE
             ),
             AttendanceEntry(
-                occurred_on=date(2026, 9, 2), status=AttendanceStatus.FALTA
+                occurred_on=date(2026, 9, 2), status=AttendanceStatus.FALTA, absences=2
             ),
         ),
         attended=1,

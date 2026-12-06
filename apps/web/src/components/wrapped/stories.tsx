@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import {
     Download,
     Heart,
+    Info,
     Loader2,
     MessageCircle,
     Moon,
@@ -130,6 +131,125 @@ function Intro({ wrapped }: { wrapped: Wrapped }) {
     );
 }
 
+const CAMPUS_YEARS: [from: number, badge: string, message: string][] = [
+    [
+        7,
+        'Lenda do campus',
+        'A UnB já é praticamente sua segunda casa. Poucos conhecem cada canto daqui como você.'
+    ],
+    [
+        5,
+        'Veterania raiz',
+        'Você já viu calouro virar veterano e prédio mudar de lugar. Experiência é o que não falta.'
+    ],
+    [4, 'Reta final à vista', 'A formatura já aparece no horizonte. Segura firme que falta pouco.'],
+    [3, 'Metade do caminho', 'Você já virou referência pra quem acabou de chegar.'],
+    [2, 'Já é de casa', 'O caminho até o RU você já faz de olhos fechados.'],
+    [
+        1,
+        'Ano de calourada',
+        'Primeiro ano na UnB: trote, mapa do campus e muita descoberta. Que comece a jornada!'
+    ]
+];
+
+function CampusYear({ year, campusYear }: { year: number; campusYear: number }) {
+    const [, badge, message] = CAMPUS_YEARS.find(([from]) => campusYear >= from)!;
+    return (
+        <>
+            <p
+                aria-hidden
+                className="absolute -right-6 bottom-24 text-9xl font-black tracking-tighter text-wrapped-ink/10"
+            >
+                {year}
+            </p>
+            <Sparkle className="top-28 right-10 size-10 text-wrapped-pink" delay={0.9} />
+            <Page>
+                <Pop delay={0.2} rotate={-6} className="w-fit">
+                    <span className="block rounded-full bg-wrapped-ink px-4 py-1.5 text-sm font-black tracking-widest text-wrapped-yellow uppercase">
+                        {badge}
+                    </span>
+                </Pop>
+                <Title text={`${year} foi o seu`} delay={0.5} className="text-4xl" />
+                <Pop delay={1.1} rotate={8} className="w-fit">
+                    <span className="block text-9xl leading-none font-black tracking-tighter">
+                        {campusYear}º
+                    </span>
+                </Pop>
+                <Rise delay={1.5} className="text-4xl font-black tracking-tighter">
+                    ano na UnB.
+                </Rise>
+                <Rise delay={2.1} className="max-w-xs text-lg font-medium">
+                    {message}
+                </Rise>
+            </Page>
+        </>
+    );
+}
+
+const decimal = (value: number) =>
+    value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) {
+    const gain = Math.max(0, course.end - course.start);
+    return (
+        <>
+            <Stairs
+                className="-right-24 -bottom-20 size-56 -rotate-6"
+                colors={['bg-wrapped-lime', 'bg-wrapped-yellow', 'bg-wrapped-cyan']}
+            />
+            <Sparkle className="top-28 right-10 size-9 text-wrapped-ink" delay={1.4} />
+            <Page>
+                <Title text="E o seu curso andou" />
+                <p className="flex items-baseline gap-1 text-8xl leading-none font-black tracking-tighter">
+                    +<CountUp value={gain} delay={0.6} duration={1.6} format={decimal} />
+                    <span className="text-5xl">%</span>
+                </p>
+                <Rise delay={1} className="text-2xl leading-tight font-black">
+                    da integralização em um ano.
+                </Rise>
+                <div className="flex flex-col gap-2">
+                    <div className="relative h-6 overflow-hidden rounded-full bg-wrapped-ink/15">
+                        <m.div
+                            className="absolute inset-y-0 left-0 origin-left rounded-full bg-wrapped-ink"
+                            style={{ width: `${course.start}%` }}
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: 1 }}
+                            transition={{
+                                type: 'spring',
+                                bounce: 0,
+                                visualDuration: 0.8,
+                                delay: 1.2
+                            }}
+                        />
+                        <m.div
+                            className="absolute inset-y-0 origin-left rounded-full bg-white"
+                            style={{ left: `${course.start}%`, width: `${gain}%` }}
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: 1 }}
+                            transition={{
+                                type: 'spring',
+                                bounce: 0.3,
+                                visualDuration: 0.8,
+                                delay: 1.9
+                            }}
+                        />
+                    </div>
+                    <Rise delay={2.2} className="flex justify-between text-sm font-bold">
+                        <span>Começo do ano: {decimal(course.start)}%</span>
+                        <span>Agora: {decimal(course.end)}%</span>
+                    </Rise>
+                </div>
+                <Rise delay={2.6} className="max-w-xs text-lg font-medium">
+                    São {course.hours.toLocaleString('pt-BR')}h a menos até o diploma
+                    {course.projected
+                        ? ', contando as matérias que você ainda está cursando.'
+                        : '.'}
+                </Rise>
+            </Page>
+        </>
+    );
+}
+
 function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
     return (
         <>
@@ -209,13 +329,13 @@ function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendanc
             <Blob className="-top-20 -right-28 size-96 bg-wrapped-cyan/50" />
             <Blob className="-bottom-32 -left-20 size-80 bg-wrapped-violet/80" delay={0.5} />
             <Page>
-                <Title text="Você deu as caras em" />
+                <Title text="Você marcou" />
                 <div className="flex flex-col">
                     <span className="text-9xl leading-none font-black tracking-tighter text-wrapped-cyan">
                         <CountUp value={attendance.presences} delay={0.5} duration={1.8} />
                     </span>
                     <Rise delay={0.8} className="text-5xl font-black tracking-tighter">
-                        aulas
+                        presenças
                     </Rise>
                 </div>
                 <div className="flex items-center gap-5">
@@ -465,8 +585,8 @@ function LeastLoved({ subjects }: { subjects: WrappedSubject[] }) {
                                     {subject.name}
                                 </span>
                                 <span className="text-sm text-white/80">
-                                    faltou em {subject.absences} de{' '}
-                                    {subject.absences + subject.presences} aulas
+                                    {plural(subject.absences, 'falta', 'faltas')} e{' '}
+                                    {plural(subject.presences, 'presença', 'presenças')}
                                 </span>
                             </span>
                         </>
@@ -502,19 +622,20 @@ function MostLoved({ subject }: { subject: WrappedSubject }) {
     const percentage = Math.round((1 - subject.absenceRate) * 100);
     return (
         <>
-            <Rings className="top-1/2 left-1/2 size-96 -translate-x-1/2 -translate-y-1/2 text-white" />
+            <m.div
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: [1, 1.18, 1, 1.12, 1], opacity: 1 }}
+                transition={{
+                    opacity: { duration: 0.4, delay: 0.3 },
+                    scale: { duration: 1.2, repeat: Infinity, repeatDelay: 0.6, delay: 0.8 }
+                }}
+            >
+                <Heart className="size-96 fill-wrapped-red/80 text-wrapped-red/80" />
+            </m.div>
             <Page>
                 <Title text="E a que você nunca deixou na mão:" className="text-3xl" />
-                <m.div
-                    className="w-fit"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: [1, 1.18, 1, 1.12, 1] }}
-                    transition={{
-                        scale: { duration: 1.2, repeat: Infinity, repeatDelay: 0.6, delay: 0.8 }
-                    }}
-                >
-                    <Heart className="size-20 fill-wrapped-red text-wrapped-red" />
-                </m.div>
                 <Rise
                     delay={1}
                     className="text-5xl leading-none font-black tracking-tighter text-balance"
@@ -648,8 +769,8 @@ function Professors({ professors }: { professors: WrappedPerson[] }) {
                 <People
                     people={professors}
                     detail={(person) =>
-                        person.lessons > 0
-                            ? `${plural(person.lessons, 'aula', 'aulas')} com você · ${person.subjects.join(', ')}`
+                        person.hours > 0
+                            ? `${plural(person.hours, 'presença', 'presenças')} nas aulas · ${person.subjects.join(', ')}`
                             : person.subjects.join(', ')
                     }
                 />
@@ -658,12 +779,29 @@ function Professors({ professors }: { professors: WrappedPerson[] }) {
     );
 }
 
-function Classmates({ classmates }: { classmates: NonNullable<Wrapped['classmates']> }) {
+function Classmates({
+    classmates,
+    name,
+    photo
+}: {
+    classmates: NonNullable<Wrapped['classmates']>;
+    name: string;
+    photo: string | null;
+}) {
     return (
         <>
             <Blob className="-top-24 right-0 size-80 bg-wrapped-pink/60" />
             <Page className="gap-5">
-                <Title text="Você dividiu sala com" className="text-3xl" />
+                <div className="flex items-center gap-4">
+                    <Pop delay={0.1} rotate={-12}>
+                        <Portrait
+                            name={name}
+                            photo={photo}
+                            className="size-16 rounded-full text-lg ring-4 ring-white"
+                        />
+                    </Pop>
+                    <Title text="Você dividiu sala com" className="text-3xl" />
+                </div>
                 <p className="flex items-baseline gap-3">
                     <span className="text-8xl leading-none font-black tracking-tighter text-wrapped-yellow">
                         <CountUp value={classmates.total} delay={0.4} duration={1.8} />
@@ -681,10 +819,7 @@ function Classmates({ classmates }: { classmates: NonNullable<Wrapped['classmate
                             key={person.key}
                             delay={1.6 + index * 0.18}
                             rotate={index % 2 ? 20 : -20}
-                            className={cn(
-                                'flex flex-col items-center gap-1 text-center',
-                                index === 3 && 'col-start-1'
-                            )}
+                            className="flex flex-col items-center gap-1 text-center"
                         >
                             <Portrait
                                 name={person.name}
@@ -827,6 +962,18 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
                         ))}
                     </span>
                 </Rise>
+                {grades.pending > 0 && (
+                    <Rise
+                        delay={2.4}
+                        className="flex items-start gap-2 rounded-2xl bg-white/10 p-3 text-sm text-white/80"
+                    >
+                        <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+                        <span>
+                            {plural(grades.pending, 'turma ainda está', 'turmas ainda estão')} sem
+                            menção: alguns professores podem não ter lançado.
+                        </span>
+                    </Rise>
+                )}
             </Page>
         </>
     );
@@ -1022,6 +1169,22 @@ function Empty({ wrapped }: { wrapped: Wrapped }) {
 }
 
 /** Sequência de histórias do Wrapped, pulando as que não têm dado para contar. */
+const MIN_UNITS = 4;
+const MIN_TOUGHEST_DAY_ABSENCES = 5;
+
+/** O dia mais difícil só vale contar quando se destaca dos outros dias com aula. */
+function toughestDayStandsOut(
+    attendance: Wrapped['attendance']
+): attendance is NonNullable<Wrapped['attendance']> {
+    const days = attendance?.weekdays.filter((day) => day.presences + day.absences > 0) ?? [];
+    const toughest = days.find((day) => day.weekday === attendance?.toughestWeekday);
+    return (
+        !!toughest &&
+        toughest.absences >= MIN_TOUGHEST_DAY_ABSENCES &&
+        days.some((day) => day.absences !== toughest.absences)
+    );
+}
+
 export function buildStories(wrapped: Wrapped): Story[] {
     const { attendance, subjects } = wrapped;
     const file = (slug: string) => `wrapped-${wrapped.year}-${slug}`;
@@ -1034,6 +1197,16 @@ export function buildStories(wrapped: Wrapped): Story[] {
             duration: 6500,
             className: 'bg-wrapped-ink text-white',
             render: () => <Intro wrapped={wrapped} />
+        },
+        wrapped.campusYear != null && {
+            id: 'campus-year',
+            file: file('ano-na-unb'),
+            shareAfter: 2.6,
+            label: `Seu ${wrapped.campusYear}º ano na UnB`,
+            duration: 6500,
+            light: true,
+            className: 'bg-wrapped-yellow text-wrapped-ink',
+            render: () => <CampusYear year={wrapped.year} campusYear={wrapped.campusYear!} />
         }
     ];
     if (subjects.count === 0) {
@@ -1058,7 +1231,17 @@ export function buildStories(wrapped: Wrapped): Story[] {
             className: 'bg-wrapped-violet text-white',
             render: () => <Subjects wrapped={wrapped} />
         },
-        subjects.units.length >= 2 && {
+        wrapped.courseProgress && {
+            id: 'course',
+            file: file('progresso-no-curso'),
+            shareAfter: 3,
+            label: 'Progresso no curso',
+            duration: 7500,
+            light: true,
+            className: 'bg-wrapped-green text-wrapped-ink',
+            render: () => <Course course={wrapped.courseProgress!} />
+        },
+        subjects.units.length >= MIN_UNITS && {
             id: 'units',
             file: file('departamentos'),
             shareAfter: 2.4,
@@ -1091,7 +1274,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
                         : 'bg-wrapped-ink text-white',
                 render: () => <Clock attendance={attendance} />
             },
-        attendance?.toughestWeekday != null && {
+        toughestDayStandsOut(attendance) && {
             id: 'weekday',
             file: file('dia-mais-dificil'),
             shareAfter: 2.6,
@@ -1157,7 +1340,13 @@ export function buildStories(wrapped: Wrapped): Story[] {
             label: 'Colegas de turma',
             duration: 9000,
             className: 'bg-linear-to-br from-wrapped-violet to-wrapped-blue text-white',
-            render: () => <Classmates classmates={wrapped.classmates!} />
+            render: () => (
+                <Classmates
+                    classmates={wrapped.classmates!}
+                    name={wrapped.firstName}
+                    photo={wrapped.photo}
+                />
+            )
         },
         wrapped.posts && {
             id: 'posts',

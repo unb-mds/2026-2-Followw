@@ -1273,6 +1273,20 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /**
+         * CourseProgress
+         * @description Integralização antes e depois do ano, com as matérias em curso previstas.
+         */
+        CourseProgress: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Hours */
+            hours: number;
+            /** Projected */
+            projected: boolean;
+        };
         /** CourseRef */
         CourseRef: {
             /** Id */
@@ -1418,6 +1432,8 @@ export interface components {
             total: number;
             /** Best */
             best: string[];
+            /** Pending */
+            pending: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1906,8 +1922,8 @@ export interface components {
             photo: string | null;
             /** Classrooms */
             classrooms: number;
-            /** Lessons */
-            lessons: number;
+            /** Hours */
+            hours: number;
             /** Subjects */
             subjects: string[];
         };
@@ -2528,6 +2544,8 @@ export interface components {
         Wrapped: {
             /** Year */
             year: number;
+            /** Campus Year */
+            campus_year: number | null;
             subjects: components["schemas"]["SubjectsSummary"];
             attendance: components["schemas"]["AttendanceSummary"] | null;
             /** Least Loved */
@@ -2538,6 +2556,7 @@ export interface components {
             classmates: components["schemas"]["ClassmatesSummary"] | null;
             posts: components["schemas"]["PostsSummary"] | null;
             grades: components["schemas"]["GradesSummary"] | null;
+            course_progress: components["schemas"]["CourseProgress"] | null;
             persona: components["schemas"]["Persona"];
         };
     };

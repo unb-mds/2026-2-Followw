@@ -1,0 +1,91 @@
+from sigaa_client import CurriculumWorkload, Grade
+
+from .helpers import classroom, wrapped
+
+# 1000h concluídas de 3000h.
+WORKLOAD = CurriculumWorkload(
+    total=3000, pending_mandatory=1500, pending_optional=300, pending_complementary=200
+)
+
+
+def obrigatoria(name: str, **fields):
+    return classroom(name, kind="mandatory", **fields)
+
+
+def test_soma_as_aprovadas_do_ano_e_preve_as_em_curso():
+    result = wrapped(
+        obrigatoria("a", semester="2026.1", grade=Grade.MS),
+        obrigatoria("b", current=True),
+        workload=WORKLOAD,
+        integralization=33,
+    )
+
+    assert result.course_progress is not None
+    assert result.course_progress.model_dump() == {
+        "start": 31.3,
+        "end": 35.3,
+        "hours": 120,
+        "projected": True,
+    }
+
+
+def test_mencao_lancada_em_turma_atual_ainda_e_previsao():
+    result = wrapped(
+        obrigatoria("a", current=True, grade=Grade.SS),
+        workload=WORKLOAD,
+        integralization=33,
+    )
+
+    assert result.course_progress is not None
+    assert (
+        result.course_progress.start,
+        result.course_progress.end,
+        result.course_progress.projected,
+    ) == (
+        33.3,
+        35.3,
+        True,
+    )
+
+
+def test_reprovacao_modulo_livre_e_materia_repetida_nao_contam():
+    result = wrapped(
+        obrigatoria("a", semester="2026.1", grade=Grade.MI),
+        classroom("b", semester="2026.1", grade=Grade.SS, kind="free"),
+        obrigatoria("c", semester="2026.1", grade=Grade.MM),
+        obrigatoria("c", current=True),
+        workload=WORKLOAD,
+        integralization=33,
+    )
+
+    assert result.course_progress is not None
+    assert (result.course_progress.hours, result.course_progress.projected) == (
+        60,
+        False,
+    )
+
+
+def test_previsao_nao_passa_do_que_falta_na_categoria():
+    quase = WORKLOAD.model_copy(update={"pending_optional": 30})
+    result = wrapped(
+        classroom("a", kind="optional", current=True),
+        workload=quase,
+        integralization=33,
+    )
+
+    assert result.course_progress is not None
+    assert result.course_progress.hours == 30
+
+
+def test_sem_avanco_ou_com_curso_vazio_ou_concluido_nao_ha_progresso():
+    aprovada = obrigatoria("a", semester="2026.1", grade=Grade.SS)
+
+    assert wrapped(workload=WORKLOAD, integralization=33).course_progress is None
+    assert (
+        wrapped(aprovada, workload=WORKLOAD, integralization=0).course_progress is None
+    )
+    assert (
+        wrapped(aprovada, workload=WORKLOAD, integralization=100).course_progress
+        is None
+    )
+    assert wrapped(aprovada, integralization=33).course_progress is None

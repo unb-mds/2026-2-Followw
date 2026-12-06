@@ -5,13 +5,14 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, time
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
-from sigaa_client import ClassroomPost, Grade, PostType
+from sigaa_client import ClassroomPost, CurriculumWorkload, Grade, PostType
 
 from api.db.enums import LessonStatus
-from api.modules.classrooms.lessons import Lesson
+from api.modules.classrooms.lessons import Lesson, lesson_length
 from api.modules.classrooms.service import ClassroomMember
 from api.schemas import ProfessorRef, UnitRef, UserSubject
 
@@ -21,7 +22,9 @@ MORNING_BEFORE = time(8, 30)
 NIGHT_FROM = time(18)
 LEAST_LOVED_LIMIT = 3
 PROFESSORS_LIMIT = 3
-CLASSMATES_LIMIT = 5
+CLASSMATES_LIMIT = 6
+# Módulo livre não integraliza, como na previsão do perfil.
+INTEGRALIZING_KINDS = ("mandatory", "optional")
 
 
 class Persona(StrEnum):
@@ -44,6 +47,9 @@ class YearClassroom:
     subject: UserSubject
     professors: Sequence[ProfessorRef] = ()
     grade: Grade | None = None
+    # Tipo na matriz do aluno e se a turma ainda está em curso.
+    kind: Literal["mandatory", "optional", "free"] | None = None
+    current: bool = False
     lessons: Sequence[Lesson] = ()
     students: Sequence[ClassroomMember] = ()
     posts: Sequence[ClassroomPost] = ()
@@ -62,19 +68,23 @@ class SubjectsSummary(BaseModel):
 
 
 class WeekdayAttendance(BaseModel):
-    # 1 é segunda e 6 é sábado.
+    # 1 é segunda e 6 é sábado; presenças e faltas em horas-aula.
     weekday: int
     presences: int
     absences: int
 
 
 class AttendanceSummary(BaseModel):
+    # Aulas com chamada.
     lessons: int
+    # Em horas-aula, como o SIGAA conta.
     presences: int
     absences: int
     cancelled: int
+    # Horas de relógio em sala.
     hours: int
     percentage: int
+    # Aulas assistidas cedo e à noite, e a maior sequência de aulas sem falta.
     morning: int
     night: int
     longest_streak: int
@@ -86,6 +96,7 @@ class SubjectAttendance(BaseModel):
     classroom_id: UUID
     code: str
     name: str
+    # Em horas-aula.
     presences: int
     absences: int
     absence_rate: float
@@ -96,8 +107,8 @@ class Person(BaseModel):
     name: str
     photo: str | None
     classrooms: int
-    # Aulas com presença nas turmas em comum.
-    lessons: int
+    # Horas-aula com presença nas turmas em comum.
+    hours: int
     subjects: list[str]
 
 
@@ -127,10 +138,24 @@ class GradesSummary(BaseModel):
     counts: list[GradeCount]
     total: int
     best: list[str]
+    # Turmas do ano ainda sem menção lançada.
+    pending: int
+
+
+class CourseProgress(BaseModel):
+    """Integralização antes e depois do ano, com as matérias em curso previstas."""
+
+    start: float
+    end: float
+    hours: int
+    # Inclui matérias em curso, ainda fora do histórico.
+    projected: bool
 
 
 class Wrapped(BaseModel):
     year: int
+    # Ano do aluno na UnB contando o de ingresso; nulo sem semestre de ingresso.
+    campus_year: int | None
     subjects: SubjectsSummary
     attendance: AttendanceSummary | None
     least_loved: list[SubjectAttendance]
@@ -139,6 +164,7 @@ class Wrapped(BaseModel):
     classmates: ClassmatesSummary | None
     posts: PostsSummary | None
     grades: GradesSummary | None
+    course_progress: CourseProgress | None
     persona: Persona
 
 
@@ -149,6 +175,9 @@ def build_wrapped(
     classrooms: Sequence[YearClassroom],
     *,
     max_workload: int | None = None,
+    entry_semester: str | None = None,
+    workload: CurriculumWorkload | None = None,
+    integralization: float | None = None,
 ) -> Wrapped:
     """Junta as turmas do ano numa retrospectiva; só contam as aulas até `today`."""
     own = [item for item in classrooms if item.semester.startswith(f"{year}.")]
@@ -163,6 +192,7 @@ def build_wrapped(
     classmates = _classmates(own, registration, presences)
     return Wrapped(
         year=year,
+        campus_year=_campus_year(year, entry_semester),
         subjects=subjects,
         attendance=attendance,
         least_loved=sorted(
@@ -190,6 +220,7 @@ def build_wrapped(
         classmates=classmates,
         posts=_posts(own),
         grades=_grades(own),
+        course_progress=_course_progress(own, workload, integralization),
         persona=_persona(
             attendance,
             units=len(subjects.units),
@@ -198,6 +229,13 @@ def build_wrapped(
             max_workload=max_workload,
         ),
     )
+
+
+def _campus_year(year: int, entry_semester: str | None) -> int | None:
+    if entry_semester is None:
+        return None
+    campus_year = year - int(entry_semester[:4]) + 1
+    return campus_year if campus_year >= 1 else None
 
 
 def _past(lessons: Iterable[Lesson], today: date) -> list[Lesson]:
@@ -224,8 +262,8 @@ def _subjects(classrooms: Sequence[YearClassroom]) -> SubjectsSummary:
 def _subject_attendance(
     item: YearClassroom, lessons: Sequence[Lesson]
 ) -> SubjectAttendance:
-    presences = sum(lesson.status is LessonStatus.PRESENTE for lesson in lessons)
-    absences = sum(lesson.status is LessonStatus.FALTA for lesson in lessons)
+    presences = sum(_presence(lesson) for lesson in lessons)
+    absences = sum(_absence(lesson) for lesson in lessons)
     total = presences + absences
     return SubjectAttendance(
         classroom_id=item.id,
@@ -237,21 +275,42 @@ def _subject_attendance(
     )
 
 
+def _presence(lesson: Lesson) -> int:
+    """Horas-aula presentes, como a tela de frequência conta."""
+    if lesson.status is not LessonStatus.PRESENTE:
+        return 0
+    return lesson_length(lesson) - lesson.absences
+
+
+def _absence(lesson: Lesson) -> int:
+    return lesson.absences if _registered(lesson) else 0
+
+
+def _registered(lesson: Lesson) -> bool:
+    return lesson.status in (LessonStatus.PRESENTE, LessonStatus.FALTA)
+
+
 def _attendance(lessons: Sequence[Lesson]) -> AttendanceSummary | None:
-    attended = [lesson for lesson in lessons if lesson.status is LessonStatus.PRESENTE]
-    missed = [lesson for lesson in lessons if lesson.status is LessonStatus.FALTA]
-    total = len(attended) + len(missed)
-    if not total:
+    """Presenças e faltas em horas-aula; aulas, sequência e horários em aulas."""
+    registered = [lesson for lesson in lessons if _registered(lesson)]
+    if not registered:
         return None
+    attended = [lesson for lesson in registered if _presence(lesson)]
+    presences = sum(_presence(lesson) for lesson in registered)
+    absences = sum(_absence(lesson) for lesson in registered)
 
     weekdays = [
         WeekdayAttendance(
             weekday=weekday,
             presences=sum(
-                lesson.occurred_on.isoweekday() == weekday for lesson in attended
+                _presence(lesson)
+                for lesson in registered
+                if lesson.occurred_on.isoweekday() == weekday
             ),
             absences=sum(
-                lesson.occurred_on.isoweekday() == weekday for lesson in missed
+                _absence(lesson)
+                for lesson in registered
+                if lesson.occurred_on.isoweekday() == weekday
             ),
         )
         for weekday in SCHOOL_DAYS
@@ -267,12 +326,12 @@ def _attendance(lessons: Sequence[Lesson]) -> AttendanceSummary | None:
         if lesson.start_time and lesson.end_time
     )
     return AttendanceSummary(
-        lessons=total,
-        presences=len(attended),
-        absences=len(missed),
+        lessons=len(registered),
+        presences=presences,
+        absences=absences,
         cancelled=sum(lesson.status is LessonStatus.CANCELADA for lesson in lessons),
         hours=round(minutes / 60),
-        percentage=round(100 * len(attended) / total),
+        percentage=round(100 * presences / (presences + absences)),
         morning=sum(
             lesson.start_time is not None and lesson.start_time < MORNING_BEFORE
             for lesson in attended
@@ -281,7 +340,7 @@ def _attendance(lessons: Sequence[Lesson]) -> AttendanceSummary | None:
             lesson.start_time is not None and lesson.start_time >= NIGHT_FROM
             for lesson in attended
         ),
-        longest_streak=_longest_streak([*attended, *missed]),
+        longest_streak=_longest_streak(registered),
         weekdays=weekdays,
         toughest_weekday=toughest.weekday if toughest else None,
     )
@@ -311,18 +370,16 @@ def _rank(
     for item, key, name, photo in entries:
         person = people.setdefault(
             key,
-            Person(
-                key=key, name=name, photo=None, classrooms=0, lessons=0, subjects=[]
-            ),
+            Person(key=key, name=name, photo=None, classrooms=0, hours=0, subjects=[]),
         )
         person.photo = person.photo or photo
         person.classrooms += 1
-        person.lessons += presences.get(item.id, 0)
+        person.hours += presences.get(item.id, 0)
         if item.subject.name not in person.subjects:
             person.subjects.append(item.subject.name)
     return sorted(
         people.values(),
-        key=lambda person: (-person.classrooms, -person.lessons, person.name),
+        key=lambda person: (-person.classrooms, -person.hours, person.name),
     )
 
 
@@ -380,6 +437,54 @@ def _grades(classrooms: Sequence[YearClassroom]) -> GradesSummary | None:
         counts=ordered,
         total=len(graded),
         best=[item.subject.name for item in graded if item.grade is top],
+        pending=len(classrooms) - len(graded),
+    )
+
+
+def _course_progress(
+    classrooms: Sequence[YearClassroom],
+    workload: CurriculumWorkload | None,
+    integralization: float | None,
+) -> CourseProgress | None:
+    """Aprovadas de semestres encerrados já estão no histórico; as em curso entram na previsão."""
+    if workload is None or not workload.total or integralization is None:
+        return None
+    if not 0 < integralization < 100:
+        return None
+    pending = {
+        "mandatory": workload.pending_mandatory,
+        "optional": workload.pending_optional,
+    }
+    official = dict.fromkeys(INTEGRALIZING_KINDS, 0)
+    ongoing = dict.fromkeys(INTEGRALIZING_KINDS, 0)
+    seen: set[str] = set()
+    for item in classrooms:
+        hours, code = item.subject.hours, item.subject.code
+        if item.kind not in INTEGRALIZING_KINDS or not hours or code in seen:
+            continue
+        approved = item.grade is not None and item.grade.approved
+        if item.current and (item.grade is None or approved):
+            ongoing[item.kind] += hours
+        elif approved:
+            official[item.kind] += hours
+        else:
+            continue
+        seen.add(code)
+
+    forecast = sum(min(ongoing[kind], pending[kind]) for kind in INTEGRALIZING_KINDS)
+    concluded = sum(official.values())
+    if not concluded + forecast:
+        return None
+    completed = workload.total - (
+        workload.pending_mandatory
+        + workload.pending_optional
+        + workload.pending_complementary
+    )
+    return CourseProgress(
+        start=round(max(0, completed - concluded) * 100 / workload.total, 1),
+        end=round(min(workload.total, completed + forecast) * 100 / workload.total, 1),
+        hours=concluded + forecast,
+        projected=forecast > 0,
     )
 
 
@@ -391,7 +496,7 @@ def _persona(
     hours: int,
     max_workload: int | None,
 ) -> Persona:
-    presences = attendance.presences if attendance else 0
+    lessons = attendance.lessons if attendance else 0
     morning = attendance.morning if attendance else 0
     night = attendance.night if attendance else 0
     # Carga máxima por período, somada nos dois semestres do ano.
@@ -403,8 +508,8 @@ def _persona(
             and attendance.lessons >= 20
             and attendance.percentage >= 95,
         ),
-        (Persona.MATINAL, presences >= 10 and morning / presences >= 0.3),
-        (Persona.NOTURNA, presences >= 10 and night / presences >= 0.3),
+        (Persona.MATINAL, lessons >= 10 and morning / lessons >= 0.3),
+        (Persona.NOTURNA, lessons >= 10 and night / lessons >= 0.3),
         (
             Persona.ESTRATEGISTA,
             attendance is not None and attendance.percentage < 85,
