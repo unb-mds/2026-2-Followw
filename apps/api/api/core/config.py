@@ -3,6 +3,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from redis.asyncio.connection import parse_url
 
 
 class Settings(BaseSettings):
@@ -67,6 +68,18 @@ class Settings(BaseSettings):
     @classmethod
     def _empty_as_none(cls, value: str | None) -> str | None:
         return value or None
+
+    @field_validator("redis_url")
+    @classmethod
+    def _valid_redis_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parsed = parse_url(value)
+        if not parsed.get("host") and not parsed.get("path"):
+            raise ValueError(
+                "REDIS_URL precisa informar o host (ou caminho em unix://)."
+            )
+        return value
 
 
 settings = Settings()

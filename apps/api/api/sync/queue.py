@@ -44,13 +44,13 @@ async def _run(db: Database, jobs: tuple[Job, ...]) -> None:
 
 async def claim(job: Job) -> bool:
     """Reserva o job no Redis; sem Redis, todo job roda."""
-    redis = redis_client()
-    if redis is None:
-        return True
-
-    digest = hmac.digest(derive_key("followw:jobs"), job.key.encode(), "sha256")
-    key = f"followw:{settings.environment}:job:{digest.hex()}"
     try:
+        redis = redis_client()
+        if redis is None:
+            return True
+
+        digest = hmac.digest(derive_key("followw:jobs"), job.key.encode(), "sha256")
+        key = f"followw:{settings.environment}:job:{digest.hex()}"
         async with asyncio.timeout(settings.redis_timeout_seconds):
             return bool(await redis.set(key, "1", nx=True, ex=DEDUPLICATION_SECONDS))
     except Exception as error:  # noqa: BLE001 — Redis é opcional.

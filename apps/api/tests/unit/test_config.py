@@ -31,3 +31,34 @@ def test_cors_origins_remove_barra_final():
         }
     )
     assert config.cors_origins == ["https://followw.app", "http://localhost:3000"]
+
+
+def test_redis_url_invalida_impede_a_api_de_subir(subtests):
+    invalid = (
+        "localhost:6379",
+        "http://localhost:6379",
+        "redis://",
+        "rediss://:senha@",
+        "unix://",
+        "redis://localhost:abc",
+    )
+    for value in invalid:
+        with subtests.test(value=value), pytest.raises(ValidationError):
+            Settings(**{**settings.model_dump(), "redis_url": value})
+
+
+def test_redis_url_valida_ou_vazia_e_aceita(subtests):
+    cases = [
+        ("", None),
+        (None, None),
+        ("redis://localhost:6379", "redis://localhost:6379"),
+        (
+            "rediss://:senha@redis.followw.test:6380/2",
+            "rediss://:senha@redis.followw.test:6380/2",
+        ),
+        ("unix:///tmp/redis.sock", "unix:///tmp/redis.sock"),
+    ]
+    for value, expected in cases:
+        with subtests.test(value=value):
+            config = Settings(**{**settings.model_dump(), "redis_url": value})
+            assert config.redis_url == expected

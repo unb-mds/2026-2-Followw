@@ -101,16 +101,18 @@ def _retry_headers(result: Quota) -> dict[str, str]:
 
 async def _limit(group: str, key: str, limit: int, window: int) -> Quota | None:
     """Janela fixa: um contador por janela, que expira junto com ela."""
-    redis = redis_client()
-    if redis is None:
-        return None
-
-    identifier = hmac.digest(
-        derive_key("followw:rate-limit"), key.encode(), "sha256"
-    ).hex()
-    bucket = int(time()) // window
-    counter = f"followw:{settings.environment}:rate-limit:{group}:{identifier}:{bucket}"
     try:
+        redis = redis_client()
+        if redis is None:
+            return None
+
+        identifier = hmac.digest(
+            derive_key("followw:rate-limit"), key.encode(), "sha256"
+        ).hex()
+        bucket = int(time()) // window
+        counter = (
+            f"followw:{settings.environment}:rate-limit:{group}:{identifier}:{bucket}"
+        )
         async with asyncio.timeout(settings.redis_timeout_seconds):
             async with redis.pipeline(transaction=True) as pipe:
                 count, _ = (
