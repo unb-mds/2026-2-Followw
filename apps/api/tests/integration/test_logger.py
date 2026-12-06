@@ -143,9 +143,7 @@ def test_cancelamento_e_registrado_e_o_contexto_restaurado(caplog):
     assert "secret" not in caplog.text
 
 
-def test_duracao_da_requisicao_ignora_background_tasks_mesmo_quando_zera(
-    monkeypatch, caplog
-):
+def test_requisicao_conclui_antes_das_background_tasks(monkeypatch, caplog):
     relogio = 10.0
     monkeypatch.setattr("api.logger.perf_counter", lambda: relogio)
     app = FastAPI()
@@ -154,6 +152,7 @@ def test_duracao_da_requisicao_ignora_background_tasks_mesmo_quando_zera(
     def tarefa_lenta():
         nonlocal relogio
         relogio += 60.0
+        event("tarefa.completed")
 
     @app.get("/fast")
     async def fast(background: BackgroundTasks):
@@ -163,5 +162,12 @@ def test_duracao_da_requisicao_ignora_background_tasks_mesmo_quando_zera(
     with TestClient(app) as client:
         assert client.get("/fast").status_code == 200
 
-    completed = next(r for r in records(caplog) if r["event"] == "request.completed")
-    assert completed["duration_ms"] == 0.0
+    logs = records(caplog)
+    assert [r["event"] for r in logs] == [
+        "request.started",
+        "request.completed",
+        "tarefa.completed",
+    ]
+    assert logs[1]["duration_ms"] == 0.0
+    assert logs[1]["route"] == "/fast"
+    assert logs[2]["request_id"] == logs[1]["request_id"]

@@ -45,6 +45,14 @@ class Settings(BaseSettings):
             )
         return self
 
+    @field_validator("public_url")
+    @classmethod
+    def _absolute_url(cls, value: str) -> str:
+        # Ex.: SERVICE_URL_WEB vazio no compose vira só "/api".
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("PUBLIC_URL precisa ser uma URL absoluta (http/https).")
+        return value
+
     @field_validator("redis_url", "rate_limit_secret_key", mode="before")
     @classmethod
     def _empty_as_none(cls, value: str | None) -> str | None:
