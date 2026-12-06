@@ -14,21 +14,11 @@ from api.crypto import decrypt_claims, derive_key, encrypt_claims
 ACCESS_COOKIE_NAME = "access_token"
 REFRESH_COOKIE_NAME = "refresh_token"
 
-# Cliente nativo: sem cookies, os mesmos JWE trafegam nestes headers.
-MODE_HEADER = "X-Followw-Auth"
-ACCESS_HEADER = "X-Followw-Access"
-REFRESH_HEADER = "X-Followw-Refresh"
-_HEADERS = {ACCESS_COOKIE_NAME: ACCESS_HEADER, REFRESH_COOKIE_NAME: REFRESH_HEADER}
-
 _CLAIMS = jwt.JWTClaimsRegistry(exp={"essential": True})
 
 
-def is_native(request: Request) -> bool:
-    return request.headers.get(MODE_HEADER) == "header"
-
-
 def set_access_cookie(
-    response: Response, session_token: str, registration: str, *, native: bool = False
+    response: Response, session_token: str, registration: str
 ) -> None:
     """`registration` é o login que abriu a sessão, não a do perfil."""
     _set_cookie(
@@ -36,7 +26,6 @@ def set_access_cookie(
         ACCESS_COOKIE_NAME,
         {"session_token": session_token, "registration": registration},
         settings.access_token_expire_minutes,
-        native,
     )
 
 
@@ -64,8 +53,6 @@ def set_refresh_cookie(
     credentials: Credentials,
     session_id: str,
     started_at: datetime,
-    *,
-    native: bool = False,
 ) -> None:
     _set_cookie(
         response,
@@ -77,7 +64,6 @@ def set_refresh_cookie(
             "started_at": started_at.isoformat(),
         },
         settings.refresh_token_expire_minutes,
-        native,
     )
 
 
@@ -98,10 +84,7 @@ def read_refresh_cookie(request: Request) -> WebSession | None:
         return None
 
 
-def clear_cookies(response: Response, *, native: bool = False) -> None:
-    # No modo nativo o servidor não guarda nada: o cliente descarta os tokens.
-    if native:
-        return
+def clear_cookies(response: Response) -> None:
     for name in (ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME):
         response.delete_cookie(name)
 
@@ -127,17 +110,10 @@ def _key(name: str) -> OctKey:
 
 
 def _set_cookie(
-    response: Response,
-    name: str,
-    payload: dict,
-    expire_minutes: int,
-    native: bool = False,
+    response: Response, name: str, payload: dict, expire_minutes: int
 ) -> None:
     expires = datetime.now(UTC) + timedelta(minutes=expire_minutes)
     token = encrypt_cookie(name, {**payload, "exp": int(expires.timestamp())})
-    if native:
-        response.headers[_HEADERS[name]] = token
-        return
     # Gravar de novo na mesma resposta substitui o cookie em vez de repeti-lo.
     prefix = f"{name}=".encode("latin-1")
     response.raw_headers[:] = [
@@ -158,8 +134,5 @@ def _set_cookie(
 
 
 def _read_cookie(request: Request, name: str) -> dict | None:
-    if is_native(request):
-        token = request.headers.get(_HEADERS[name])
-    else:
-        token = request.cookies.get(name)
+    token = request.cookies.get(name)
     return decrypt_cookie(name, token) if token is not None else None
