@@ -5,7 +5,7 @@ import logging
 
 import httpx
 import pytest
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, BackgroundTasks, FastAPI
 from fastapi.testclient import TestClient
 
 from api.logger import RequestLoggingMiddleware, event, operation
@@ -141,3 +141,27 @@ def test_cancelamento_e_registrado_e_o_contexto_restaurado(caplog):
     assert logs[-2]["error_type"] == "CancelledError"
     assert "task" not in logs[-1]
     assert "secret" not in caplog.text
+
+
+def test_duracao_da_requisicao_ignora_background_tasks_mesmo_quando_zera(
+    monkeypatch, caplog
+):
+    relogio = 10.0
+    monkeypatch.setattr("api.logger.perf_counter", lambda: relogio)
+    app = FastAPI()
+    app.add_middleware(RequestLoggingMiddleware)
+
+    def tarefa_lenta():
+        nonlocal relogio
+        relogio += 60.0
+
+    @app.get("/fast")
+    async def fast(background: BackgroundTasks):
+        background.add_task(tarefa_lenta)
+        return {}
+
+    with TestClient(app) as client:
+        assert client.get("/fast").status_code == 200
+
+    completed = next(r for r in records(caplog) if r["event"] == "request.completed")
+    assert completed["duration_ms"] == 0.0

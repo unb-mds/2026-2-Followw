@@ -137,6 +137,8 @@ class RequestLoggingMiddleware:
                 "request.completed",
                 route=route,
                 status_code=status_code,
-                duration_ms=duration_ms or round((perf_counter() - started) * 1000, 2),
+                duration_ms=round((perf_counter() - started) * 1000, 2)
+                if duration_ms is None
+                else duration_ms,
             )
             _context.reset(token)

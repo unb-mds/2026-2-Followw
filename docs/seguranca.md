@@ -116,8 +116,6 @@ ou dispositivo comprometido também pode expor dados por outros meios.
   ([NIST SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final)), com IV aleatório de 96 bits a
   cada cookie emitido.
 - **HKDF-SHA256**: [RFC 5869](https://www.rfc-editor.org/rfc/rfc5869), para derivar as chaves.
-- **Fernet**: para as tarefas em segundo plano, que levam a credencial (AES-128-CBC com
-  HMAC-SHA256).
 - **Cookies** `HttpOnly`**,** `Secure` **e** `SameSite`:
   [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265) e extensões.
 

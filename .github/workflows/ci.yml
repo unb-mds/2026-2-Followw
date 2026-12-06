@@ -123,12 +123,16 @@ jobs:
           signature = hmac.new(secret.encode(), event, hashlib.sha256).hexdigest()
           request = Request(url, data=event, headers={
               "Content-Type": "application/json",
+              "User-Agent": "Followw-OCI-Deploy/1.0",
               "X-GitHub-Event": "push",
               "X-GitHub-Delivery": os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"],
               "X-Hub-Signature-256": "sha256=" + signature,
           })
           with urlopen(request, timeout=30) as response:
               deployments = json.load(response)
-          if not any(item.get("deployment_uuid") for item in deployments):
+          if not isinstance(deployments, list) or not any(
+              isinstance(item, dict) and item.get("deployment_uuid")
+              for item in deployments
+          ):
               raise SystemExit("O Coolify não confirmou o enfileiramento do commit.")
           PY

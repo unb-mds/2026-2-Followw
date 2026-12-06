@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from functools import partial
+from weakref import WeakKeyDictionary, WeakValueDictionary
 
 from sigaa_client import AuthenticationFailed
 from sqlalchemy.exc import IntegrityError
@@ -56,13 +57,24 @@ TASKS: dict[str, Task] = {
 MAX_ATTEMPTS = 2
 # Espera da retentativa das tarefas que falharam.
 RETRY_DELAY = 60
-# Cada job loga numa sessão própria: o limite só poupa o CAS de rajadas.
+# Cada job loga numa sessão própria: o limite por matrícula poupa o CAS de rajadas.
 _PARALLELISM = 4
+_slots: WeakKeyDictionary[
+    asyncio.AbstractEventLoop, WeakValueDictionary[str, asyncio.Semaphore]
+] = WeakKeyDictionary()
+
+
+def _user_slots(registration: str) -> asyncio.Semaphore:
+    per_user = _slots.setdefault(asyncio.get_running_loop(), WeakValueDictionary())
+    semaphore = per_user.get(registration)
+    if semaphore is None:
+        semaphore = asyncio.Semaphore(_PARALLELISM)
+        per_user[registration] = semaphore
+    return semaphore
 
 
 async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
     """Roda os jobs e os que eles gerarem, alguns ao mesmo tempo."""
-    slots = asyncio.Semaphore(_PARALLELISM)
     # Sem Redis, ao menos a mesma rodada não repete um job (ex.: a retentativa da conta).
     seen: set[str] = set()
 
@@ -76,7 +88,7 @@ async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
             if duplicate or not await claim(job):
                 event("job.duplicate", attempt=job.attempt)
                 return
-            async with slots:
+            async with _user_slots(job.registration):
                 try:
                     follow_ups = await run_job(db, job)
                 except Exception:  # noqa: BLE001 — já logado em `job.failed`.

@@ -18,6 +18,18 @@ x-api: &api
 services:
     redis:
         image: redis:8
+        command:
+            [
+                redis-server,
+                --save,
+                '',
+                --appendonly,
+                'no',
+                --maxmemory,
+                128mb,
+                --maxmemory-policy,
+                allkeys-lru
+            ]
         restart: unless-stopped
         networks:
             default:

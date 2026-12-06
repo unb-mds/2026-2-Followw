@@ -132,9 +132,10 @@ uma vez. O job roda as tarefas **sem rechecar o TTL**.
 | Gravação concorrente na requisição                    | Tenta gravar até 3 vezes; depois serve o que o outro sync gravou |
 | Cache continua vazio após sincronizar                 | `503` ("Cache is being updated, try again")                      |
 
-Os jobs de uma requisição (e os que eles geram) rodam no máximo **4 em paralelo**, para poupar o
-CAS. Os gerados por um job (um por turma, após o da conta) e a retentativa, 60 s depois, rodam no
-mesmo processo: na Vercel, todos cabem na duração máxima da função que respondeu.
+Os jobs de um mesmo usuário (entre requisições no mesmo processo e os que eles geram) rodam no
+máximo **4 em paralelo**, para poupar o CAS. Os gerados por um job (um por turma, após o da conta) e
+a retentativa, 60 s depois, rodam no mesmo processo: na Vercel, todos cabem na duração máxima da
+função que respondeu.
 
 ## Cardápio do RU (sem job)
 
