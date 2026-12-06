@@ -2,6 +2,7 @@ import asyncio
 import hmac
 import logging
 import os
+from dataclasses import dataclass
 from ipaddress import ip_address, ip_network
 from math import ceil
 from time import time
@@ -11,12 +12,18 @@ from starlette._utils import get_route_path
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
-from upstash_ratelimit.asyncio import FixedWindow, Ratelimit, Response
 
 from api.core.config import settings
 from api.crypto import derive_key
 from api.logger import event
 from api.redis import redis_client
+
+
+@dataclass(frozen=True)
+class Quota:
+    allowed: bool
+    # Fim da janela atual, em segundos desde a época.
+    reset: int
 
 
 class RateLimitMiddleware:
@@ -30,11 +37,6 @@ class RateLimitMiddleware:
 
         method = scope["method"]
         path = get_route_path(scope).rstrip("/")
-        # A assinatura e o controle de fluxo do QStash protegem a entrega dos jobs.
-        if method == "POST" and path == "/jobs":
-            await self.app(scope, receive, send)
-            return
-
         group, limit = _quota(method, path)
         result = await _limit(
             group,
@@ -90,28 +92,33 @@ async def limit_registration(registration: str) -> None:
         )
 
 
-def _retry_headers(result: Response) -> dict[str, str]:
+def _retry_headers(result: Quota) -> dict[str, str]:
     return {
         "Retry-After": str(max(1, ceil(result.reset - time()))),
         "Cache-Control": "no-store",
     }
 
 
-async def _limit(group: str, key: str, limit: int, window: int) -> Response | None:
-    redis = redis_client()
-    if redis is None:
-        return None
-
-    identifier = hmac.digest(
-        derive_key("followw:rate-limit"), key.encode(), "sha256"
-    ).hex()
+async def _limit(group: str, key: str, limit: int, window: int) -> Quota | None:
+    """Janela fixa: um contador por janela, que expira junto com ela."""
     try:
+        redis = redis_client()
+        if redis is None:
+            return None
+
+        identifier = hmac.digest(
+            derive_key("followw:rate-limit"), key.encode(), "sha256"
+        ).hex()
+        bucket = int(time()) // window
+        counter = (
+            f"followw:{settings.environment}:rate-limit:{group}:{identifier}:{bucket}"
+        )
         async with asyncio.timeout(settings.redis_timeout_seconds):
-            return await Ratelimit(
-                redis=redis,
-                limiter=FixedWindow(max_requests=limit, window=window),
-                prefix=f"followw:{settings.environment}:rate-limit:{group}",
-            ).limit(identifier)
+            async with redis.pipeline(transaction=True) as pipe:
+                count, _ = (
+                    await pipe.incr(counter).expire(counter, window, nx=True).execute()
+                )
+        return Quota(allowed=count <= limit, reset=(bucket + 1) * window)
     except Exception as error:  # noqa: BLE001 — Redis é opcional.
         event(
             "rate_limit.unavailable",

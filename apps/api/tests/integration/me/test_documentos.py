@@ -26,7 +26,7 @@ from .helpers import (
     ],
 )
 def test_download_documento_preserva_conteudo_cookies_e_nao_usa_cache(
-    client, cookies, documents, qstash, path, method, filename
+    client, cookies, documents, fila, path, method, filename
 ):
     def banco_proibido():
         pytest.fail("Download de documento não deve usar banco")
@@ -48,7 +48,7 @@ def test_download_documento_preserva_conteudo_cookies_e_nao_usa_cache(
         assert ACCESS_COOKIE_NAME in response.cookies
         assert REFRESH_COOKIE_NAME in response.cookies
     assert getattr(documents, method).await_count == 2
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
 @pytest.mark.parametrize("path,method", DOCUMENT_DOWNLOADS)

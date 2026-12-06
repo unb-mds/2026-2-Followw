@@ -1,19 +1,9 @@
-import base64
-import hashlib
-import json
-import time
-from collections import deque
-from typing import Self
-
 import httpx
-import jwt
 import pytest
 import respx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sigaa_client.config import CLASSROOMS_PATH
-
-QSTASH_SIGNING_KEY = "sig_atual_de_teste_com_32_bytes_ou_mais"
 
 PERFIL = """
 <html><body><div id="perfil-docente">
@@ -146,95 +136,65 @@ def sigaa():
         yield fake
 
 
-class FakeQStash:
-    """QStash de mentira: guarda o que a app publica e entrega em `POST /jobs`.
-
-    Entrega cada mensagem uma vez, assinada como o QStash assinaria, sem
-    retentativa nem deduplicação: essas regras ficam na conta do QStash.
-    """
+class Fila:
+    """Os jobs que a app agendou (e os que eles geraram) e os que quebraram."""
 
     def __init__(self) -> None:
-        self.published: list[dict] = []
-        self.pending: deque[dict] = deque()
-        self.deliveries: list[httpx.Response] = []
-        self.unavailable = False
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        if self.unavailable:
-            return httpx.Response(500, json={"error": "fora do ar"})
-
-        batch = json.loads(request.content)
-        # O QStash de verdade recusa ':' na deduplicação.
-        if any(":" in m["headers"].get("Upstash-Deduplication-Id", "") for m in batch):
-            return httpx.Response(
-                400, json={"error": "DeduplicationId cannot contain ':'"}
-            )
-        self.published.extend(batch)
-        self.pending.extend(batch)
-        return httpx.Response(
-            200, json=[{"messageId": f"msg_{n}"} for n in range(len(batch))]
-        )
-
-    def jobs(self) -> list:
-        """Os jobs publicados, decifrados como a própria app os leria."""
-        from api.sync.queue import decode_job
-
-        return [decode_job(message["body"].encode()) for message in self.published]
-
-    def deliver(self, client: TestClient) -> None:
-        while self.pending:
-            message = self.pending.popleft()
-            url = message["destination"]
-            response = client.post(
-                httpx.URL(url).path,
-                content=message["body"],
-                headers={"Upstash-Signature": self.sign(url, message["body"])},
-            )
-            self.deliveries.append(response)
-
-    @staticmethod
-    def sign(url: str, body: str, key: str = QSTASH_SIGNING_KEY) -> str:
-        """O `Upstash-Signature` que o QStash mandaria com este corpo."""
-        digest = hashlib.sha256(body.encode()).digest()
-        now = int(time.time())
-        claims = {
-            "iss": "Upstash",
-            "sub": url,
-            "exp": now + 300,
-            "nbf": now,
-            "body": base64.urlsafe_b64encode(digest).decode().rstrip("="),
-        }
-        return jwt.encode(claims, key, algorithm="HS256")
+        self.jobs: list = []
+        self.erros: list[Exception] = []
 
 
 @pytest.fixture
-def qstash():
-    """Intercepta só a API do QStash; os outros hosts seguem para o próximo mock."""
-    fake = FakeQStash()
-    with respx.MockRouter(assert_all_called=False) as router:
-        router.post(host="qstash.upstash.io", path="/v2/batch").mock(side_effect=fake)
-        yield fake
+def fila(monkeypatch):
+    """Registra cada job despachado e roda a retentativa sem a espera."""
+    from api.sync import worker
+
+    fila = Fila()
+    claim, run_job = worker.claim, worker.run_job
+
+    async def registrar(job):
+        fila.jobs.append(job)
+        return await claim(job)
+
+    async def rodar(db, job):
+        try:
+            return await run_job(db, job)
+        except Exception as error:
+            fila.erros.append(error)
+            raise
+
+    monkeypatch.setattr(worker, "claim", registrar)
+    monkeypatch.setattr(worker, "run_job", rodar)
+    monkeypatch.setattr(worker, "RETRY_DELAY", 0)
+    return fila
 
 
-class JobsClient(TestClient):
-    """Entrega os jobs publicados antes de devolver a resposta, como o QStash faria."""
+class RedisDeTeste:
+    """O Redis em memória que a app usa e um client síncrono para inspecioná-lo."""
 
-    def __init__(self, app: FastAPI, qstash: FakeQStash) -> None:
-        super().__init__(app)
-        self.qstash = qstash
-        # O QStash não carrega os cookies do usuário.
-        self._jobs = TestClient(app)
+    def __init__(self) -> None:
+        from fakeredis import FakeRedis, FakeServer
 
-    def __enter__(self) -> Self:
-        super().__enter__()
-        # O pool do banco vale num loop só: os jobs rodam no mesmo do client.
-        self._jobs.portal = self.portal
-        return self
+        self.server = FakeServer()
+        self.dados = FakeRedis(server=self.server, decode_responses=True)
 
-    def request(self, *args, **kwargs) -> httpx.Response:
-        response = super().request(*args, **kwargs)
-        self.qstash.deliver(self._jobs)
-        return response
+
+@pytest.fixture
+def redis(monkeypatch):
+    """Liga o Redis (fakeredis no lugar do servidor de `REDIS_URL`)."""
+    from fakeredis import FakeAsyncRedis
+
+    from api.core.config import settings
+
+    fake = RedisDeTeste()
+    monkeypatch.setattr(
+        settings, "redis_url", "redis://:redis-secret@redis.followw.test:6379"
+    )
+    monkeypatch.setattr("api.redis._client", None)
+    monkeypatch.setattr(
+        "api.redis._connect", lambda url: FakeAsyncRedis(server=fake.server)
+    )
+    return fake
 
 
 @pytest.fixture(scope="session")
@@ -283,7 +243,7 @@ def async_database(database):
 
 
 @pytest.fixture
-def client(async_database, qstash):
+def client(async_database, fila):
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
     from api.db.main import get_sessionmaker
@@ -293,10 +253,12 @@ def client(async_database, qstash):
     engine = create_async_engine(async_database.kw["bind"].url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     app.dependency_overrides[get_sessionmaker] = lambda: sessions
-    with JobsClient(app, qstash) as client:
+    with TestClient(app) as client:
         yield client
         client.portal.call(engine.dispose)
     app.dependency_overrides.clear()
+    # O worker engole o erro do job para não derrubar os outros; o teste não.
+    assert fila.erros == []
 
 
 @pytest.fixture

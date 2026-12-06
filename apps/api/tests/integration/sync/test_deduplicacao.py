@@ -1,0 +1,56 @@
+import logging
+
+from sigaa_client import SigaaError
+
+from api.db.models import User
+
+from .helpers import CREDENCIAIS, LOGIN, PERFIL, _envelhecer, _rodar, _telas
+
+
+def test_job_repetido_em_dez_minutos_nao_roda(client, stub_sigaa, fila, redis):
+    _rodar(client, fila, PERFIL)
+    _rodar(client, fila, PERFIL)
+
+    stub_sigaa.profile.get_profile.assert_awaited_once()
+    [chave] = redis.dados.keys()
+    assert 590 < redis.dados.ttl(chave) <= 600
+    # A chave não revela a matrícula.
+    assert CREDENCIAIS.registration not in chave
+
+
+def test_logins_seguidos_sincronizam_a_conta_uma_vez(client, conta, database, redis):
+    client.post("/auth/sigaa", json=LOGIN)
+    _envelhecer(database, User.profile_synced_at, hours=13)
+
+    client.post("/auth/sigaa", json=LOGIN)
+
+    # O segundo login agenda o mesmo job da conta, que já rodou há pouco.
+    assert conta.profile.get_profile.await_count == 1
+
+
+def test_retentativa_nao_cai_na_deduplicacao_da_primeira(
+    client, turma, fila, redis, id_da_turma
+):
+    turma.classrooms.list_classroom_members.side_effect = SigaaError("fora do ar")
+
+    _rodar(client, fila, _telas(id_da_turma("AAA")))
+
+    assert turma.classrooms.list_classroom_members.await_count == 2
+    assert len(redis.dados.keys()) == 2
+
+
+def test_redis_fora_nao_impede_o_job(client, stub_sigaa, fila, redis, caplog):
+    redis.server.connected = False
+
+    with caplog.at_level(logging.WARNING):
+        _rodar(client, fila, PERFIL)
+
+    stub_sigaa.profile.get_profile.assert_awaited_once()
+    assert '"event": "queue.deduplication_unavailable"' in caplog.text
+    assert CREDENCIAIS.registration not in caplog.text
+
+
+def test_sem_redis_a_mesma_rodada_nao_repete_o_job(client, stub_sigaa, fila):
+    _rodar(client, fila, PERFIL, PERFIL)
+
+    stub_sigaa.profile.get_profile.assert_awaited_once()

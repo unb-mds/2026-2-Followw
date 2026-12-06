@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } f
 let ssr: { url: string; cookie?: string; ip?: string; setCookie?: string[] } | null = null;
 const originalSecret = process.env.RATE_LIMIT_SECRET_KEY;
 const originalVercel = process.env.VERCEL;
+const originalApiOrigin = process.env.FOLLOWW_SSR_API_ORIGIN;
 let originalServer: typeof import('@tanstack/react-start/server');
 
 function inRequest() {
@@ -42,6 +43,8 @@ afterEach(() => {
     else process.env.RATE_LIMIT_SECRET_KEY = originalSecret;
     if (originalVercel === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = originalVercel;
+    if (originalApiOrigin === undefined) delete process.env.FOLLOWW_SSR_API_ORIGIN;
+    else process.env.FOLLOWW_SSR_API_ORIGIN = originalApiOrigin;
 });
 
 async function getMe(response: () => Response = () => Response.json(null)) {
@@ -63,12 +66,64 @@ describe('cliente da API', () => {
     });
 
     test('no SSR usa a origem e o cookie da requisição recebida', async () => {
+        delete process.env.FOLLOWW_SSR_API_ORIGIN;
         ssr = { url: 'https://followw.app/turmas?semestre=2026.2', cookie: 'access=abc' };
 
         const request = await getMe();
 
         expect(request.url).toBe('https://followw.app/api/me');
         expect(request.headers.get('cookie')).toBe('access=abc');
+    });
+
+    test('no SSR usa a API interna sem o prefixo do proxy e preserva o cookie', async () => {
+        process.env.FOLLOWW_SSR_API_ORIGIN = 'http://api:8000';
+        ssr = { url: 'https://followw.app/turmas', cookie: 'access=abc' };
+
+        const request = await getMe();
+
+        expect(request.url).toBe('http://api:8000/me');
+        expect(request.headers.get('cookie')).toBe('access=abc');
+    });
+
+    test('no SSR cai na origem pública quando a API interna não responde', async () => {
+        process.env.FOLLOWW_SSR_API_ORIGIN = 'http://api:8000';
+        ssr = { url: 'https://followw.app/perfil', cookie: 'access=abc' };
+        const warn = spyOn(console, 'warn').mockImplementation(() => {});
+        const requests: Request[] = [];
+        const fetch = async (request: Request) => {
+            requests.push(request);
+            if (requests.length === 1) throw new Error('getaddrinfo EAI_AGAIN api');
+            return Response.json({ registration: '200000000' });
+        };
+        try {
+            const { data } = await apiClient.GET('/me', { fetch });
+
+            expect(data?.registration).toBe('200000000');
+            expect(requests.map((request) => request.url)).toEqual([
+                'http://api:8000/me',
+                'https://followw.app/api/me'
+            ]);
+            expect(requests[1]?.headers.get('cookie')).toBe('access=abc');
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    test('no SSR não repete escrita pela origem pública', async () => {
+        process.env.FOLLOWW_SSR_API_ORIGIN = 'http://api:8000';
+        ssr = { url: 'https://followw.app/', cookie: 'access=abc' };
+        let calls = 0;
+        const fetch = async () => {
+            calls++;
+            throw new Error('getaddrinfo EAI_AGAIN api');
+        };
+
+        const error = await apiClient
+            .POST('/auth/sigaa/refresh', { fetch })
+            .catch((e: unknown) => e);
+
+        expect(error).toMatchObject({ message: 'getaddrinfo EAI_AGAIN api' });
+        expect(calls).toBe(1);
     });
 
     test('falha ao assinar o IP não descarta o cookie do SSR', async () => {

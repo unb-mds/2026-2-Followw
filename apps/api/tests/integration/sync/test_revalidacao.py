@@ -60,18 +60,15 @@ def test_cache_vencido_responde_na_hora_e_revalida_em_background(
     assert stub_sigaa.profile.get_profile.await_count == 2
 
 
-def test_cache_em_dia_nao_revalida(logado, stub_sigaa, database, monkeypatch):
+def test_cache_em_dia_nao_revalida(logado, stub_sigaa, database, fila):
     logado.get("/me")
     _envelhecer(database, User.profile_synced_at, hours=11)
-
-    def criar_client(*args, **kwargs):
-        pytest.fail("Cache em dia não deve construir o cliente do QStash")
-
-    monkeypatch.setattr("api.sync.queue.AsyncQStash", criar_client)
+    fila.jobs.clear()
 
     assert logado.get("/me").status_code == 200
 
     assert stub_sigaa.profile.get_profile.await_count == 1
+    assert fila.jobs == []
 
 
 def test_falha_na_revalidacao_nao_afeta_a_resposta(logado, stub_sigaa, database):
@@ -245,7 +242,7 @@ def test_cache_sem_access_token_sai_sem_login(logado, stub_sigaa):
 
 
 def test_cache_vencido_sem_access_token_revalida_sem_logar_na_requisicao(
-    logado, stub_sigaa, database, qstash
+    logado, stub_sigaa, database, fila
 ):
     logado.get("/me")
     _envelhecer(database, User.profile_synced_at, hours=13)
@@ -256,7 +253,7 @@ def test_cache_vencido_sem_access_token_revalida_sem_logar_na_requisicao(
 
     assert response.status_code == 200
     assert "set-cookie" not in response.headers
-    assert [job.steps for job in qstash.jobs()] == [(Step.of(sync_profile),)]
+    assert [job.steps for job in fila.jobs] == [(Step.of(sync_profile),)]
     # Quem logou foi o job, numa sessão própria que ele mesmo encerrou.
     assert stub_sigaa.created.call_count == 1
     assert stub_sigaa.created.call_args.kwargs["session_token"] is None

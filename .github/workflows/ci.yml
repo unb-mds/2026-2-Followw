@@ -42,3 +42,48 @@ jobs:
       - run: bun run check
       - run: bun run test
       - run: bun run build
+
+  deploy:
+    name: Implantação (compose)
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: deploy
+        shell: bash
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: followw
+          POSTGRES_PASSWORD: smoke-db
+          POSTGRES_DB: followw
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U followw -d followw"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://followw:smoke-db@172.17.0.1:5432/followw
+      SERVICE_URL_WEB: https://localhost
+      JWT_SECRET_KEY: segredo-de-sessao-somente-do-teste
+      OAUTH_SECRET_KEY: segredo-de-oauth-exclusivo-do-teste
+      RATE_LIMIT_SECRET_KEY: segredo-de-limite-somente-do-teste
+    steps:
+      - uses: actions/checkout@v7
+      - name: Subir a stack
+        run: docker compose up -d --build --wait
+      - name: Conferir Redis, dados semeados e frontend
+        run: |
+          docker compose exec -T api python -c "
+          import os
+          import json, urllib.request as u
+          from redis import Redis
+          assert Redis.from_url(os.environ['REDIS_URL']).ping()
+          assert any(i['code'] == 'MAT0025' for i in json.load(u.urlopen('http://127.0.0.1:8000/public/subjects?code=MAT0025'))['items'])
+          "
+          docker compose exec -T web bun -e "
+          fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1))
+          "
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

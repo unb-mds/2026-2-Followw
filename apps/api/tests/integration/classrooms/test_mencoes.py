@@ -12,7 +12,7 @@ from .helpers import (
 )
 
 
-def test_mencao_vem_com_a_turma_pelo_sync_do_login(client, sigaa, turmas, qstash):
+def test_mencao_vem_com_a_turma_pelo_sync_do_login(client, sigaa, turmas, fila):
     turmas.classrooms.list_grades.return_value = [
         ClassroomGrade(subject_code="FGA0146", semester="2026.2"),
         ClassroomGrade(subject_code="FGA0158", semester="2025.2", grade=Grade.MS),
@@ -27,7 +27,7 @@ def test_mencao_vem_com_a_turma_pelo_sync_do_login(client, sigaa, turmas, qstash
     }
     turmas.classrooms.list_grades.assert_awaited_once_with()
     assert all(
-        "sync_grades" not in [step.task for step in job.steps] for job in qstash.jobs()
+        "sync_grades" not in [step.task for step in job.steps] for job in fila.jobs
     )
 
 
@@ -134,7 +134,7 @@ def test_disciplina_ausente_do_relatorio_preserva_a_mencao(client, turmas, datab
 
 
 def test_falha_no_relatorio_preserva_mencoes_e_tenta_uma_vez(
-    client, turmas, database, qstash
+    client, turmas, database, fila
 ):
     turmas.classrooms.list_grades.return_value = [
         ClassroomGrade(subject_code="FGA0146", semester="2026.2", grade=Grade.MS)
@@ -150,10 +150,10 @@ def test_falha_no_relatorio_preserva_mencoes_e_tenta_uma_vez(
     assert client.get("/classrooms").json()[0]["grade"] == "MS"
     assert turmas.classrooms.list_grades.await_count == 2
     assert _mencoes_sincronizadas(database) == synced_at
-    assert qstash.jobs()[-1].attempt == 2
+    assert fila.jobs[-1].attempt == 2
 
 
-def test_falha_no_relatorio_nao_impede_jobs_das_turmas(client, turmas, qstash):
+def test_falha_no_relatorio_nao_impede_jobs_das_turmas(client, turmas, fila):
     turmas.classrooms.list_grades.side_effect = SigaaError("relatório indisponível")
 
     _login(client)
@@ -163,4 +163,3 @@ def test_falha_no_relatorio_nao_impede_jobs_das_turmas(client, turmas, qstash):
         for call in turmas.classrooms.list_classroom_members.await_args_list
     ) == ["AAA", "BBB"]
     assert turmas.classrooms.list_grades.await_count == 2
-    assert {response.status_code for response in qstash.deliveries} == {204}

@@ -7,7 +7,7 @@ from api.cache import CacheControl, CacheControlDep
 from api.db.main import Database, DatabaseDep
 from api.sigaa import OptionalSigaaConnectionDep, SigaaConnection, SigaaConnectionDep
 from api.sync.engine import Cached, Context, Item, Sync
-from api.sync.queue import JobQueueDep, QStashQueue
+from api.sync.queue import JobQueue, JobQueueDep
 
 __all__ = ["Cached", "Context", "Item", "OptionalSyncDep", "Sync", "SyncDep"]
 
@@ -16,11 +16,11 @@ async def _sync_lifecycle(
     db: Database,
     sigaa: SigaaConnection,
     cache: CacheControl,
-    queue: QStashQueue,
+    queue: JobQueue,
 ) -> AsyncGenerator[Sync]:
     sync = Sync(db, sigaa, cache)
     yield sync
-    # Nada roda depois da resposta: os jobs saem antes dela.
+    # Os jobs rodam depois da resposta, numa sessão própria do SIGAA.
     await queue.enqueue(*sync.jobs())
 
 

@@ -10,7 +10,7 @@ api/
   core/config.py        # Settings, lido de .env
   db/                   # Base, mixins, enums, modelos e SessionmakerDep
   modules/<feature>/    # router.py, service.py, repository.py da feature (e suas tarefas de sync)
-  sync/                 # Sync (SWR), Job, fila do QStash e a rota /jobs com o registro TASKS
+  sync/                 # Sync (SWR), Job, fila (BackgroundTasks) e worker com o registro TASKS
   academic_calendar.py  # todas as regras pelo calendário acadêmico (congelar sync, matrícula, status)
   sigaa.py              # SigaaConnection da requisição
   cookies.py            # cookies de sessão cifrados
@@ -47,9 +47,11 @@ tests/                  # unit/ (sem Docker) e integration/<feature>/
 - **Calendário acadêmico.** Toda regra que depende dele (datas de matrícula, fim do semestre,
   tolerâncias, dias letivos) fica em `academic_calendar.py`, como função nomeada. Services e
   repositories só a chamam e nunca leem `load_academic_calendar` nem comparam datas do calendário.
-- **Jobs.** Nada roda após a resposta: o que venceu vira job no QStash (um por turma e um da conta),
-  com a credencial cifrada e sessão própria do SIGAA, com logout no fim. Nunca use a sessão do
-  usuário num job. Falha da origem tem uma única retentativa.
+- **Jobs.** O que venceu vira job (um por turma e um da conta) que roda no próprio processo depois
+  da resposta (`BackgroundTasks`), sem serviço de fila. Cada job tem sessão própria do SIGAA, com
+  logout no fim; nunca use a sessão do usuário num job. O Redis, se houver, descarta o job repetido
+  em 10 min. Falha da origem tem uma única retentativa, 60 s depois. Um job perdido só deixa o dado
+  vencido até o próximo acesso (aceitável).
 - **Repositories** recebem `AsyncSession` e não fazem commit (`Database.write` faz). Nunca persista
   credenciais; grave em lote (turmas têm milhares de participantes).
 - **Modelos** herdam `Base, UUIDPrimaryKeyMixin, TimestampMixin`, salvo os de chave natural
@@ -67,12 +69,12 @@ Docker; `tests/integration/<feature>/` tem o resto, com fixtures da feature no `
 constantes e funções compartilhadas no `helpers.py` da pasta. Fixtures em
 `tests/integration/conftest.py`:
 
-- `client`: Postgres via testcontainers, limpo por teste; entrega os jobs publicados em `POST /jobs`
-  antes de responder.
+- `client`: Postgres via testcontainers, limpo por teste; os jobs rodam antes de o `TestClient`
+  devolver a resposta, sem a espera da retentativa, e um job que quebra falha o teste.
 - `api`: a app sem banco (usar o banco falha o teste), para validação e OpenAPI.
 - `sigaa` (SIGAA via respx), `stub_sigaa` (`SigaaClient` trocado por `AsyncMock`; cada job abre o
-  seu), `qstash` (`qstash.jobs()` decifra o que foi publicado) e `probe_app` (app isolada para
-  testar uma dependência).
+  seu), `fila` (`fila.jobs` lista os jobs despachados, inclusive os gerados por outros jobs) e
+  `probe_app` (app isolada para testar uma dependência).
 
 Casos de validação de um mesmo endpoint vão num teste só, com `subtests`. A tradução dos erros do
 SIGAA é testada uma vez em `test_errors.py`; cada rota testa só um caso de propagação.
@@ -81,7 +83,7 @@ SIGAA é testada uma vez em `test_errors.py`; cada rota testa só um caso de pro
 
 ```fish
 uv run pytest apps/api       # testes da api (da raiz do monorepo)
-docker compose up -d        # Postgres, Redis e QStash locais (compose.yml da raiz)
+docker compose up -d        # Postgres e Redis locais (compose.yml da raiz)
 uv run db-init               # cria as tabelas e semeia os CSVs existentes
 uv run api                   # api em dev (reload on)
 ```

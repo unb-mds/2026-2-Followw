@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 import httpx
 from fastapi import HTTPException, status
-from pydantic import BaseModel, ConfigDict, field_serializer
+from pydantic import BaseModel, ConfigDict
 from sigaa_client import (
     AuthenticationFailed,
     ClassroomNotFound,
@@ -109,19 +109,11 @@ class Job(BaseModel):
         parts = (self.registration, self.classroom_id, steps, f"#{self.attempt}")
         return ":".join(part for part in parts if part is not None)
 
-    @field_serializer("credentials")
-    def _reveal(self, credentials: Credentials) -> dict[str, str]:
-        # O job sai daqui cifrado: a senha só volta a ser legível na própria API.
-        return {
-            "registration": credentials.registration,
-            "password": credentials.password.get_secret_value(),
-        }
-
 
 class Sync:
     """Resolve o cache com a sessão da conexão e junta o que vencer em jobs.
 
-    Quem cria o motor publica `jobs()` no fim: cada job loga numa sessão própria.
+    Quem cria o motor agenda `jobs()` no fim: cada job loga numa sessão própria.
     """
 
     def __init__(

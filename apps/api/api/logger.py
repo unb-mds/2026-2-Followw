@@ -110,20 +110,11 @@ class RequestLoggingMiddleware:
         token = _context.set({"request_id": uuid4().hex, "method": scope["method"]})
         started = perf_counter()
         status_code = 500
+        completed = False
 
-        async def logged_send(message: Message) -> None:
-            nonlocal status_code
-            if message["type"] == "http.response.start":
-                status_code = message["status"]
-            await send(message)
-
-        event("request.started")
-        try:
-            await self.app(scope, receive, logged_send)
-        except BaseException as error:
-            event("request.failed", level=logging.ERROR, **error_fields(error))
-            raise
-        finally:
+        def complete() -> None:
+            nonlocal completed
+            completed = True
             # Routers incluídos no FastAPI guardam o caminho completo neste contexto.
             matched = scope.get("fastapi", {}).get("effective_route_context")
             route = getattr(matched or scope.get("route"), "path_format", None)
@@ -133,4 +124,23 @@ class RequestLoggingMiddleware:
                 status_code=status_code,
                 duration_ms=round((perf_counter() - started) * 1000, 2),
             )
+
+        async def logged_send(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = message["status"]
+            await send(message)
+            # A requisição termina no último byte; os jobs vêm depois.
+            if message["type"] == "http.response.body" and not message.get("more_body"):
+                complete()
+
+        event("request.started")
+        try:
+            await self.app(scope, receive, logged_send)
+        except BaseException as error:
+            event("request.failed", level=logging.ERROR, **error_fields(error))
+            raise
+        finally:
+            if not completed:
+                complete()
             _context.reset(token)

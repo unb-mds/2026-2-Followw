@@ -57,7 +57,7 @@ def test_only_if_cached_sem_historico_e_falha_na_origem(scene, stub_sigaa):
     assert scene.request().status_code == 502
 
 
-def test_mencoes_vencidas_com_swr_e_no_cache(scene, stub_sigaa, qstash):
+def test_mencoes_vencidas_com_swr_e_no_cache(scene, stub_sigaa, fila):
     scene.subject("A")
     # Trancada: sem menção, não conta como em andamento.
     link_id = scene.history("A", term="2026.2", status=ClassroomStatus.TRANCADO)
@@ -66,9 +66,7 @@ def test_mencoes_vencidas_com_swr_e_no_cache(scene, stub_sigaa, qstash):
         ClassroomGrade(subject_code="A", semester="2026.2", grade=Grade.MM)
     ]
     assert codes(scene.get()) == ["A"]
-    assert any(
-        step.task == "sync_grades" for job in qstash.jobs() for step in job.steps
-    )
+    assert any(step.task == "sync_grades" for job in fila.jobs for step in job.steps)
     assert scene.get() == []
     with scene.db.begin() as session:
         row = session.get(ClassroomParticipant, link_id)
@@ -110,7 +108,7 @@ def test_perfil_ausente_sincroniza_e_falhas(scene, stub_sigaa):
     stub_sigaa.profile.get_profile.assert_awaited_once()
 
 
-def test_perfil_vencido_sem_matriz_sincroniza_antes_do_422(scene, stub_sigaa, qstash):
+def test_perfil_vencido_sem_matriz_sincroniza_antes_do_422(scene, stub_sigaa, fila):
     scene.subject("A")
     scene.user(curriculum_id=None, profile_synced_at=NOW - timedelta(days=2))
     profile = stub_sigaa.profile.get_profile
@@ -122,7 +120,7 @@ def test_perfil_vencido_sem_matriz_sincroniza_antes_do_422(scene, stub_sigaa, qs
     assert codes(scene.get()) == ["A"]
     profile.assert_awaited_once()
     assert not any(
-        step.task == "sync_profile" for job in qstash.jobs() for step in job.steps
+        step.task == "sync_profile" for job in fila.jobs for step in job.steps
     )
     # Perfil em dia sem matriz responde 422 sem ir ao SIGAA.
     scene.user(curriculum_id=None)

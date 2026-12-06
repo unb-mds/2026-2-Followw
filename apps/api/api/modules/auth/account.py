@@ -19,11 +19,11 @@ from api.modules.me.repository import UserRepository
 from api.sigaa import SigaaConnection
 from api.sync import Context
 from api.sync.engine import Job, Step, Task, run_task
-from api.sync.queue import QStashQueue
+from api.sync.queue import JobQueue
 
 
 async def start_account(
-    connection: SigaaConnection, db: Database, queue: QStashQueue
+    connection: SigaaConnection, db: Database, queue: JobQueue
 ) -> None:
     """Confere a senha (logando, se não houver sessão) e agenda o sync do que venceu."""
     if not connection.authenticated:
@@ -32,7 +32,7 @@ async def start_account(
 
 
 async def schedule_account_sync(
-    credentials: Credentials, db: Database, queue: QStashQueue
+    credentials: Credentials, db: Database, queue: JobQueue
 ) -> None:
     await db.write(
         lambda session: UserRepository(session).register(credentials.registration)

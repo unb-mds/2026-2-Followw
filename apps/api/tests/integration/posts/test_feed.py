@@ -7,14 +7,14 @@ from api import academic_calendar
 from .helpers import CREDENTIALS
 
 
-def test_feed_sem_turmas_nao_agenda_jobs(client, cookies, posts_sigaa, qstash):
+def test_feed_sem_turmas_nao_agenda_jobs(client, cookies, posts_sigaa, fila):
     client.cookies.update(cookies(refresh=CREDENTIALS))
     posts_sigaa.classrooms.list_classrooms.return_value = []
     client.get("/classrooms")
-    qstash.published.clear()
+    fila.jobs.clear()
     response = client.get("/posts")
     assert response.json() == {"items": [], "updating": False}
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
 def test_feed_nao_busca_conteudo_das_noticias(client, cookies, posts_sigaa):
@@ -71,7 +71,7 @@ def test_noticias_agregadas_preservam_mesmo_titulo_dia_e_id_em_turmas_distintas(
 
 
 def test_feed_frio_le_a_home_e_devolve_cache_sem_esperar_a_turma(
-    client, cookies, posts_sigaa, qstash
+    client, cookies, posts_sigaa, fila
 ):
     client.cookies.update(cookies(refresh=CREDENTIALS))
     client.get("/classrooms")
@@ -79,8 +79,8 @@ def test_feed_frio_le_a_home_e_devolve_cache_sem_esperar_a_turma(
     response = client.get("/posts")
     assert response.json() == {"items": [], "updating": True}
     posts_sigaa.classrooms.list_classroom_posts.assert_awaited_once()
-    assert len(qstash.published) == 1
-    assert [step.task for step in qstash.jobs()[0].steps] == ["sync_dashboard_posts"]
+    assert len(fila.jobs) == 1
+    assert [step.task for step in fila.jobs[0].steps] == ["sync_dashboard_posts"]
     assert client.get("/posts").json()["items"][0]["post"]["id"] == "news:1"
 
 

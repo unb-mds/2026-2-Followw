@@ -2,7 +2,6 @@ import logging
 from typing import Any
 
 from fastapi import FastAPI
-from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import HTMLResponse
 
@@ -11,6 +10,7 @@ from api.errors import EXCEPTION_HANDLERS
 from api.logger import RequestLoggingMiddleware
 from api.modules.auth.router import router as auth_router
 from api.modules.classrooms.router import router as classrooms_router
+from api.modules.health.router import router as health_router
 from api.modules.institutional_evaluations.router import (
     router as institutional_evaluations_router,
 )
@@ -30,7 +30,6 @@ from api.modules.public_restaurant.router import router as public_restaurant_rou
 from api.modules.public_search.router import router as public_search_router
 from api.modules.public_subjects.router import router as public_subjects_router
 from api.rate_limit import RateLimitMiddleware
-from api.sync.router import router as jobs_router
 
 # desativa logs "HTTP Request: ..." que o httpx emite pra cada chamada ao SIGAA
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -168,9 +167,6 @@ async def mintlify_docs() -> HTMLResponse:
     )
 
 
-if settings.environment == "production":
-    app.add_middleware(HTTPSRedirectMiddleware)
-
 app.add_middleware(ProfileUploadGuard)
 app.add_middleware(RateLimitMiddleware)
 
@@ -178,6 +174,7 @@ app.add_middleware(FollowwCORS, origins=settings.cors_origins)
 
 app.add_middleware(RequestLoggingMiddleware)
 
+app.include_router(health_router, prefix="/health")
 app.include_router(auth_router, prefix="/auth", tags=["Auth"])
 app.include_router(oauth_router, prefix="/oauth", tags=["Auth"])
 app.include_router(authorization_router, prefix="/oauth", tags=["Auth"])
@@ -209,4 +206,3 @@ app.include_router(
     tags=["Me"],
 )
 app.include_router(posts_router, prefix="/posts", tags=["Posts"])
-app.include_router(jobs_router, prefix="/jobs", tags=["Jobs"])

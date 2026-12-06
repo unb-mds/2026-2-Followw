@@ -16,13 +16,13 @@
         "openapi-react-query": "^0.5.4"
     },
     "devDependencies": {
-        "@tanstack/react-query": "5.108.4",
+        "@tanstack/react-query": "5.108.6",
         "@types/bun": "^1.4.5",
         "@types/react": "^19.3.3",
         "react": "19.3.0"
     },
     "peerDependencies": {
-        "@tanstack/react-query": "5.108.4",
+        "@tanstack/react-query": "5.108.6",
         "react": "19.3.0"
     }
 }

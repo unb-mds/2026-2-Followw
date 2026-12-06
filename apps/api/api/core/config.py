@@ -1,9 +1,15 @@
+import re
+from urllib.parse import urlsplit, urlunsplit
+
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from redis.asyncio.connection import parse_url
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=(".env", "../../.env"), extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../../.env"), extra="ignore", hide_input_in_errors=True
+    )
 
     environment: str = "development"
     docs_url: str = "https://docs.followw.app"
@@ -12,22 +18,17 @@ class Settings(BaseSettings):
 
     database_url: str
 
-    # Deriva as chaves que cifram os cookies (JWE) e os jobs.
+    # Deriva as chaves que cifram os cookies (JWE) e assinam as chaves internas.
     jwt_secret_key: str = Field(min_length=32)
     oauth_secret_key: str = Field(min_length=32)
     access_token_expire_minutes: int = 40
     refresh_token_expire_minutes: int = 60 * 24 * 14  # 14 days
 
-    # URL pública da API: o QStash entrega os jobs em `{public_url}/jobs`.
+    # URL pública da API, que o DPoP do OAuth confere.
     public_url: str
-    qstash_url: str | None = None
-    qstash_token: str
-    qstash_current_signing_key: str
-    qstash_next_signing_key: str
 
-    # REST do Upstash; sem URL ou token, Redis e rate limit ficam desativados.
-    upstash_redis_rest_url: str | None = None
-    upstash_redis_rest_token: str | None = None
+    # redis:// ou rediss:// (TLS); sem ela, rate limit e deduplicação dos jobs ficam desligados.
+    redis_url: str | None = None
     redis_timeout_seconds: float = Field(default=1, gt=0, allow_inf_nan=False)
 
     # Cotas por IP em janela fixa; login tem uma cota própria, mais restrita.
@@ -50,10 +51,42 @@ class Settings(BaseSettings):
             )
         return self
 
-    @field_validator("rate_limit_secret_key", mode="before")
+    @field_validator("public_url")
+    @classmethod
+    def _absolute_url(cls, value: str) -> str:
+        # Ex.: SERVICE_URL_WEB vazio no compose vira "/api" ou com barra final vira "//api".
+        parts = urlsplit(value)
+        if parts.scheme not in {"http", "https"} or not parts.netloc:
+            raise ValueError("PUBLIC_URL precisa ser uma URL absoluta (http/https).")
+        path = re.sub(r"/+", "/", parts.path).rstrip("/")
+        return urlunsplit((parts.scheme, parts.netloc, path, "", ""))
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _normalize_cors_origins(cls, origins: list[str]) -> list[str]:
+        return [origin.rstrip("/") for origin in origins]
+
+    @field_validator("redis_url", "rate_limit_secret_key", mode="before")
     @classmethod
     def _empty_as_none(cls, value: str | None) -> str | None:
         return value or None
+
+    @field_validator("redis_url")
+    @classmethod
+    def _valid_redis_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            parsed = parse_url(value)
+        except ValueError:
+            raise ValueError(
+                "REDIS_URL inválida. Confira o esquema, a porta e as opções."
+            ) from None
+        if not parsed.get("host") and not parsed.get("path"):
+            raise ValueError(
+                "REDIS_URL precisa informar o host (ou caminho em unix://)."
+            )
+        return value
 
 
 settings = Settings()

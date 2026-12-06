@@ -1,11 +1,12 @@
+import asyncio
 import logging
 from functools import partial
+from weakref import WeakKeyDictionary, WeakValueDictionary
 
-from fastapi import APIRouter, HTTPException, status
 from sigaa_client import AuthenticationFailed
 from sqlalchemy.exc import IntegrityError
 
-from api.db.main import DatabaseDep
+from api.db.main import Database
 from api.logger import event, operation
 from api.modules.auth.account import sync_account
 from api.modules.classrooms.frequency import sync_frequency
@@ -34,9 +35,7 @@ from api.sync.engine import (
     Task,
     run_task,
 )
-from api.sync.queue import JobDep, JobQueueDep
-
-router = APIRouter()
+from api.sync.queue import claim
 
 TASKS: dict[str, Task] = {
     task.__name__: task
@@ -56,16 +55,53 @@ TASKS: dict[str, Task] = {
 }
 # A primeira tentativa e uma retentativa só com as tarefas que falharam.
 MAX_ATTEMPTS = 2
+# Espera da retentativa das tarefas que falharam.
+RETRY_DELAY = 60
+# Cada job loga numa sessão própria: o limite por matrícula poupa o CAS de rajadas.
+_PARALLELISM = 4
+_slots: WeakKeyDictionary[
+    asyncio.AbstractEventLoop, WeakValueDictionary[str, asyncio.Semaphore]
+] = WeakKeyDictionary()
 
 
-@router.post("", status_code=status.HTTP_204_NO_CONTENT, include_in_schema=False)
-async def run_job(job: JobDep, db: DatabaseDep, queue: JobQueueDep) -> None:
-    """Destino dos jobs do QStash: loga numa sessão própria, roda as tarefas e sai."""
-    if any(step.task not in TASKS for step in job.steps):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown task"
-        )
+def _user_slots(registration: str) -> asyncio.Semaphore:
+    per_user = _slots.setdefault(asyncio.get_running_loop(), WeakValueDictionary())
+    semaphore = per_user.get(registration)
+    if semaphore is None:
+        semaphore = asyncio.Semaphore(_PARALLELISM)
+        per_user[registration] = semaphore
+    return semaphore
 
+
+async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
+    """Roda os jobs e os que eles gerarem, alguns ao mesmo tempo."""
+    # Sem Redis, ao menos a mesma rodada não repete um job (ex.: a retentativa da conta).
+    seen: set[str] = set()
+
+    async with asyncio.TaskGroup() as group:
+
+        async def dispatch(job: Job) -> None:
+            if job.attempt > 1:
+                await asyncio.sleep(RETRY_DELAY)
+            duplicate = job.key in seen
+            seen.add(job.key)
+            if duplicate or not await claim(job):
+                event("job.duplicate", attempt=job.attempt)
+                return
+            async with _user_slots(job.registration):
+                try:
+                    follow_ups = await run_job(db, job)
+                except Exception:  # noqa: BLE001 — já logado em `job.failed`.
+                    return
+            for follow_up in follow_ups:
+                group.create_task(dispatch(follow_up))
+
+        for job in jobs:
+            group.create_task(dispatch(job))
+
+
+async def run_job(db: Database, job: Job) -> list[Job]:
+    """Loga numa sessão própria, roda as tarefas, sai e devolve os próximos jobs."""
     with operation("job", attempt=job.attempt, step_count=len(job.steps)):
         sigaa = SigaaConnection(job.credentials)
         sync = Sync(db, sigaa)
@@ -80,7 +116,7 @@ async def run_job(job: JobDep, db: DatabaseDep, queue: JobQueueDep) -> None:
                 job.model_copy(update={"steps": failed, "attempt": job.attempt + 1})
             )
         event("job.result", failed_count=len(failed), job_count=len(jobs))
-        await queue.enqueue(*jobs)
+        return jobs
 
 
 async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]:

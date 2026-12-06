@@ -90,7 +90,7 @@ def test_aulas_sem_horario_ficam_de_fora(logged, account, hoje):
 
 
 def test_responde_sem_esperar_a_frequencia_e_agenda_o_sync(
-    logged, scheduled, hoje, qstash, id_da_turma
+    logged, scheduled, hoje, fila, id_da_turma
 ):
     hoje(datetime(2026, 9, 17, 16, 0))
     scheduled.classrooms.get_classroom_frequency.return_value = _with_entries(
@@ -100,21 +100,20 @@ def test_responde_sem_esperar_a_frequencia_e_agenda_o_sync(
     first = _days(logged.get(LESSONS))["2026-09-15"]["lessons"][0]
 
     assert first["status"] == "nao_registrada"
-    assert [
-        (job.registration, job.classroom_id, job.steps) for job in qstash.jobs()
-    ] == [(CREDENCIAIS.registration, id_da_turma("HASH-A"), (Step.of(sync_frequency),))]
-    qstash.deliver(logged)
+    assert [(job.registration, job.classroom_id, job.steps) for job in fila.jobs] == [
+        (CREDENCIAIS.registration, id_da_turma("HASH-A"), (Step.of(sync_frequency),))
+    ]
     assert _days(logged.get(LESSONS))["2026-09-15"]["lessons"][0]["status"] == "falta"
 
 
-def test_frequencia_em_dia_nao_agenda_sync(logged, scheduled, hoje, qstash):
+def test_frequencia_em_dia_nao_agenda_sync(logged, scheduled, hoje, fila):
     hoje(datetime(2026, 9, 17, 15, 0))
     logged.get(FREQ)
-    published = len(qstash.published)
+    published = len(fila.jobs)
 
     assert logged.get(LESSONS).status_code == 200
 
-    assert len(qstash.published) == published
+    assert len(fila.jobs) == published
 
 
 def test_no_domingo_a_semana_comeca_no_proprio_dia(logged, scheduled, hoje):

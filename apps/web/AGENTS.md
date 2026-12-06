@@ -47,6 +47,9 @@ falta de dado usa `isLoadingError`; `isError` só onde há dado salvo para exibi
 falha.
 
 A API fica em `/api` da mesma origem. No SSR, a origem e os cookies vêm do contexto da requisição,
-nunca de variável de módulo (vazaria sessão entre usuários).
+nunca de variável de módulo (vazaria sessão entre usuários). Com `FOLLOWW_SSR_API_ORIGIN` (ex.:
+`http://api:8000`), o SSR chama a API por essa origem interna, sem o prefixo `/api`
+(`ssrApiTarget`). `FOLLOWW_TRUST_PROXY=1` faz o IP assinado para o rate limit vir do último
+`X-Forwarded-For`; só ligue atrás de um proxy confiável (veja `docs/limite-de-requisicoes.md`).
 
 Para pedir dado novo à API, use `refreshQuery(queryClient, options)`.

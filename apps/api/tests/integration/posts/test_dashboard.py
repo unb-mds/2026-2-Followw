@@ -43,7 +43,7 @@ def _home_vencida(database, idade=timedelta(minutes=61)):
         session.commit()
 
 
-def test_home_rele_so_a_turma_com_novidade(posts_client, posts_sigaa, qstash):
+def test_home_rele_so_a_turma_com_novidade(posts_client, posts_sigaa, fila):
     client = posts_client
     _duas_turmas(posts_sigaa)
     client.get("/classrooms/123/posts")
@@ -55,12 +55,12 @@ def test_home_rele_so_a_turma_com_novidade(posts_client, posts_sigaa, qstash):
     posts_sigaa.classrooms.list_classroom_posts.reset_mock()
     response = client.get("/posts")
     assert response.json()["updating"] is True
-    assert [step.task for step in qstash.jobs()[-1].steps] == ["sync_dashboard_posts"]
+    assert [step.task for step in fila.jobs[-1].steps] == ["sync_dashboard_posts"]
     assert _turmas_lidas(posts_sigaa) == ["BBB"]
 
 
 def test_home_sem_novidade_nao_rele_turmas_e_vale_uma_hora(
-    posts_client, posts_sigaa, database, qstash
+    posts_client, posts_sigaa, database, fila
 ):
     client = posts_client
     client.get("/classrooms/123/posts")
@@ -70,9 +70,9 @@ def test_home_sem_novidade_nao_rele_turmas_e_vale_uma_hora(
     posts_sigaa.classrooms.list_dashboard_posts.assert_awaited_once()
     assert _turmas_lidas(posts_sigaa) == []
 
-    qstash.published.clear()
+    fila.jobs.clear()
     assert client.get("/posts").json()["updating"] is False
-    assert qstash.published == []
+    assert fila.jobs == []
 
     _home_vencida(database)
     assert client.get("/posts").json()["updating"] is True

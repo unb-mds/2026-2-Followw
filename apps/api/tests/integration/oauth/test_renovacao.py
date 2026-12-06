@@ -29,7 +29,7 @@ def _prova(key):
 
 
 def test_refresh_publico_reutilizavel_exige_prova_nova_da_mesma_instalacao(
-    client, emitir, database, sigaa, qstash
+    client, emitir, database, sigaa, fila
 ):
     key = ECKey.generate_key("P-256")
     first = _prova(key)
@@ -57,7 +57,7 @@ def test_refresh_publico_reutilizavel_exige_prova_nova_da_mesma_instalacao(
     assert response.json()["expires_in"] == 2400
     access = response.json()["access_token"]
     # Como no refresh da web, o sync da conta sai num job com login próprio.
-    assert [job.steps for job in qstash.jobs()] == [(Step.of(sync_account),)]
+    assert [job.steps for job in fila.jobs] == [(Step.of(sync_account),)]
     logins = sigaa.logins
     for _ in range(2):
         response = client.get(

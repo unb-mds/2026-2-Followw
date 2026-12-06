@@ -5,19 +5,17 @@ version = "0.0.1"
 requires-python = ">=3.14"
 dependencies = [
     "asyncpg>=0.32.0",
-    "cryptography>=50.0.2",
-    "fastapi[standard]>=0.165.0",
+    "cryptography>=51.0.1",
+    "fastapi[standard]>=0.165.2",
     "joserfc>=1.8.0",
     "pillow>=13.0.0",
     "pydantic>=2.14.4",
-    "pydantic-settings>=2.16.3",
-    "qstash>=3.5.0",
+    "pydantic-settings>=2.16.4",
+    "redis>=8.2.0",
     "sigaa-client",
-    "sqlalchemy[asyncio]>=2.1.9",
+    "sqlalchemy[asyncio]>=2.1.10",
     "tzdata>=2026.6",
     "unb-browser",
-    "upstash-ratelimit>=1.2.0",
-    "upstash-redis>=1.10.0",
 ]
 
 [tool.uv.sources]
@@ -43,8 +41,8 @@ module-root = ""
 
 [dependency-groups]
 dev = [
+    "fakeredis>=2.41.0",
     "psycopg[binary]>=3.3.9",
-    "pyjwt>=2.15.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "respx>=0.23.1",
