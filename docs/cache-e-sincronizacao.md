@@ -14,8 +14,9 @@ sincroniza**. O código vive em `apps/api/api/sync/` (motor), `cache.py` (`Cache
    sessão do próprio usuário.
 
 Os jobs rodam no próprio processo da API, **depois** que a resposta sai (`BackgroundTasks`), o que
-funciona igual num servidor comum e na Vercel. Cada job loga numa **sessão própria** do SIGAA com a
-credencial cifrada, roda as tarefas e faz logout. A sessão do usuário nunca é usada num job.
+funciona igual num servidor comum e em ambiente serverless. Cada job loga numa **sessão própria** do
+SIGAA com a credencial em memória, roda as tarefas e faz logout. A sessão do usuário nunca é usada
+num job.
 
 ## TTLs
 

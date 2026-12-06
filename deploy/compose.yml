@@ -1,89 +1,89 @@
 name: followw
 
 x-api: &api
-  build:
-    context: ..
-    dockerfile: deploy/Dockerfile
-    target: api
-  environment: &api-env
-    ENVIRONMENT: production
-    DATABASE_URL: ${DATABASE_URL:?}
-    JWT_SECRET_KEY: ${JWT_SECRET_KEY:?}
-    OAUTH_SECRET_KEY: ${OAUTH_SECRET_KEY:?}
-    RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?}
-    PUBLIC_URL: ${SERVICE_URL_WEB}/api
-    CORS_ORIGINS: '["${SERVICE_URL_WEB}"]'
-    REDIS_URL: redis://followw-redis-${COOLIFY_RESOURCE_UUID:-local}:6379
+    build:
+        context: ..
+        dockerfile: deploy/Dockerfile
+        target: api
+    environment: &api-env
+        ENVIRONMENT: production
+        DATABASE_URL: ${DATABASE_URL:?}
+        JWT_SECRET_KEY: ${JWT_SECRET_KEY:?}
+        OAUTH_SECRET_KEY: ${OAUTH_SECRET_KEY:?}
+        RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?}
+        PUBLIC_URL: ${SERVICE_URL_WEB}/api
+        CORS_ORIGINS: '["${SERVICE_URL_WEB}"]'
+        REDIS_URL: redis://followw-redis-${COOLIFY_RESOURCE_UUID:-local}:6379
 
 services:
-  redis:
-    image: redis:8
-    restart: on-failure:5
-    networks:
-      default:
-        aliases: ["followw-redis-${COOLIFY_RESOURCE_UUID:-local}"]
+    redis:
+        image: redis:8
+        restart: unless-stopped
+        networks:
+            default:
+                aliases: ['followw-redis-${COOLIFY_RESOURCE_UUID:-local}']
 
-  db-init:
-    <<: *api
-    restart: 'no'
-    command: [db-init]
+    db-init:
+        <<: *api
+        restart: 'no'
+        command: [db-init]
 
-  api:
-    <<: *api
-    restart: on-failure:5
-    networks:
-      default:
-        aliases: ["followw-api-${COOLIFY_RESOURCE_UUID:-local}"]
-    environment:
-      <<: *api-env
-      SERVICE_URL_API_8000: /api
-      # Só redes privadas do Docker (onde está o proxy) podem informar o IP via X-Forwarded-For.
-      FORWARDED_ALLOW_IPS: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
-    depends_on:
-      db-init:
-        condition: service_completed_successfully
-      redis:
-        condition: service_started
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - 'import urllib.request as u; u.urlopen("http://127.0.0.1:8000/public/subjects?code=MAT0025", timeout=4).close()'
-      interval: 30s
-      timeout: 5s
-      retries: 6
-      start_period: 15s
-      start_interval: 2s
+    api:
+        <<: *api
+        restart: unless-stopped
+        networks:
+            default:
+                aliases: ['followw-api-${COOLIFY_RESOURCE_UUID:-local}']
+        environment:
+            <<: *api-env
+            SERVICE_URL_API_8000: /api
+            # Só redes privadas do Docker (onde está o proxy) podem informar o IP via X-Forwarded-For.
+            FORWARDED_ALLOW_IPS: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
+        depends_on:
+            db-init:
+                condition: service_completed_successfully
+            redis:
+                condition: service_started
+        healthcheck:
+            test:
+                - CMD
+                - python
+                - -c
+                - 'import urllib.request as u; u.urlopen("http://127.0.0.1:8000/public/subjects?code=MAT0025", timeout=4).close()'
+            interval: 30s
+            timeout: 5s
+            retries: 6
+            start_period: 15s
+            start_interval: 2s
 
-  web:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
-      target: web
-      args:
-        VITE_POSTHOG_KEY: ${VITE_POSTHOG_KEY:-}
-        VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-}
-    restart: on-failure:5
-    environment:
-      # O proxy (Traefik/Coolify) termina o TLS e redireciona http para https; a API não redireciona.
-      SERVICE_URL_WEB_3000: ''
-      # O SSR chama a API pela rede interna, sem o prefixo /api.
-      FOLLOWW_SSR_API_ORIGIN: http://followw-api-${COOLIFY_RESOURCE_UUID:-local}:8000
-      # Assina o último IP de X-Forwarded-For, o que o proxy confiável acrescentou.
-      FOLLOWW_TRUST_PROXY: '1'
-      RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?}
-    depends_on:
-      api:
-        condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - bun
-        - -e
-        - "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-      interval: 30s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
-      start_interval: 2s
+    web:
+        build:
+            context: ..
+            dockerfile: deploy/Dockerfile
+            target: web
+            args:
+                VITE_POSTHOG_KEY: ${VITE_POSTHOG_KEY:-}
+                VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-}
+        restart: unless-stopped
+        environment:
+            # O proxy (Traefik/Coolify) termina o TLS e redireciona http para https; a API não redireciona.
+            SERVICE_URL_WEB_3000: ''
+            # O SSR chama a API pela rede interna, sem o prefixo /api.
+            FOLLOWW_SSR_API_ORIGIN: http://followw-api-${COOLIFY_RESOURCE_UUID:-local}:8000
+            # Assina o último IP de X-Forwarded-For, o que o proxy confiável acrescentou.
+            FOLLOWW_TRUST_PROXY: '1'
+            RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?}
+        depends_on:
+            api:
+                condition: service_healthy
+        healthcheck:
+            test:
+                - CMD
+                - bun
+                - -e
+                - "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+            interval: 30s
+            timeout: 5s
+            retries: 6
+            start_period: 10s
+            start_interval: 2s

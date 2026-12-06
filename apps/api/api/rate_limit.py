@@ -113,7 +113,9 @@ async def _limit(group: str, key: str, limit: int, window: int) -> Quota | None:
     try:
         async with asyncio.timeout(settings.redis_timeout_seconds):
             async with redis.pipeline(transaction=True) as pipe:
-                count, _ = await pipe.incr(counter).expire(counter, window).execute()
+                count, _ = (
+                    await pipe.incr(counter).expire(counter, window, nx=True).execute()
+                )
         return Quota(allowed=count <= limit, reset=(bucket + 1) * window)
     except Exception as error:  # noqa: BLE001 — Redis é opcional.
         event(
