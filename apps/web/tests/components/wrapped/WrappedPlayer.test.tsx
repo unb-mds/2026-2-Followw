@@ -37,8 +37,22 @@ async function renderPlayer(list = stories) {
     return dom.testing.render(<RouterProvider router={router} />);
 }
 
-const current = (page: Awaited<ReturnType<typeof renderPlayer>>) =>
+type Page = Awaited<ReturnType<typeof renderPlayer>>;
+
+const current = (page: Page) =>
     page.container.querySelector('[aria-roledescription="história"]')?.getAttribute('aria-label');
+
+/** A história na tela depois que a anterior termina de sair. */
+async function shown(page: Page) {
+    await dom.testing.waitFor(
+        () =>
+            expect(
+                page.container.querySelectorAll('[aria-roledescription="história"]')
+            ).toHaveLength(1),
+        { timeout: 3000 }
+    );
+    return current(page);
+}
 
 // espera a troca terminar: o happy-dom rejeita animações nativas canceladas no meio
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
@@ -56,22 +70,22 @@ test('setas do teclado avançam e voltam entre as histórias', async () => {
 
     await press('ArrowRight');
     await press('ArrowRight');
-    expect(await page.findByText('Recomeçar Terceira')).toBeTruthy();
+    expect(await shown(page)).toBe('3 de 3: Terceira');
 
     await press('ArrowRight');
-    expect(page.queryByText('Recomeçar Terceira')).toBeTruthy();
+    expect(await shown(page)).toBe('3 de 3: Terceira');
 
     await press('ArrowLeft');
-    expect(await page.findByText('Recomeçar Segunda')).toBeTruthy();
+    expect(await shown(page)).toBe('2 de 3: Segunda');
 });
 
 test('recomeçar volta para a primeira história', async () => {
     const page = await renderPlayer();
     await press('ArrowRight');
-    const button = await page.findByText('Recomeçar Segunda');
-    dom.testing.fireEvent.click(button);
+    expect(await shown(page)).toBe('2 de 3: Segunda');
+    dom.testing.fireEvent.click(page.getByText('Recomeçar Segunda'));
 
-    expect(await page.findByText('Recomeçar Primeira')).toBeTruthy();
+    expect(await shown(page)).toBe('1 de 3: Primeira');
 });
 
 test('espaço pausa e retoma as histórias', async () => {

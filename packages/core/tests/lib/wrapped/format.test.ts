@@ -26,12 +26,13 @@ const person = (name: string) => ({
     name,
     photo: null,
     classrooms: 2,
-    lessons: 10,
+    hours: 10,
     subjects: ['CÁLCULO 1']
 });
 
 const summary: WrappedSummary = {
     year: 2026,
+    campus_year: 2,
     subjects: {
         count: 2,
         hours: 120,
@@ -68,7 +69,8 @@ const summary: WrappedSummary = {
     professors: [person('ANA SOUZA')],
     classmates: { total: 40, top: [person('EDUARDO GASPAR')] },
     posts: { materials: 1, news: 2, assessments: 0, chattiest: { name: 'CÁLCULO 1', count: 2 } },
-    grades: { counts: [{ grade: 'SS', count: 1 }], total: 1, best: ['CÁLCULO 1'] },
+    grades: { counts: [{ grade: 'SS', count: 1 }], total: 1, best: ['CÁLCULO 1'], pending: 0 },
+    course_progress: { start: 31.3, end: 35.3, hours: 120, projected: true },
     persona: 'estrategista'
 };
 
@@ -100,6 +102,7 @@ describe('Wrapped da API', () => {
         const wrapped = toWrapped(summary, user);
 
         expect(wrapped.attendance).toMatchObject({ longestStreak: 7, toughestWeekday: 3 });
+        expect(wrapped.campusYear).toBe(2);
         expect(wrapped.persona).toMatchObject({
             key: 'estrategista',
             title: 'Mestre do Cálculo de Faltas'

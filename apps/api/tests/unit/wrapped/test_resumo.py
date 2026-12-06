@@ -68,6 +68,7 @@ def test_distribui_as_mencoes_e_lista_as_materias_com_a_melhor():
         "counts": [{"grade": "SS", "count": 1}, {"grade": "MS", "count": 2}],
         "total": 3,
         "best": ["DISCIPLINA B1"],
+        "pending": 1,
     }
 
 
@@ -109,3 +110,10 @@ def test_carga_perto_da_maxima_nos_dois_semestres_e_maratona():
 
 def test_sem_destaque_o_ritmo_e_constante():
     assert wrapped(classroom("a")).persona is Persona.CONSTANTE
+
+
+def test_conta_o_ano_na_unb_a_partir_do_ingresso():
+    assert wrapped(entry_semester="2026.1").campus_year == 1
+    assert wrapped(entry_semester="2023.2").campus_year == 4
+    assert wrapped(entry_semester=None).campus_year is None
+    assert wrapped(entry_semester="2027.1").campus_year is None

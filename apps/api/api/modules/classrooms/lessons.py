@@ -222,7 +222,7 @@ def _totals(
     """Em horas-aula; sem chamada ou cancelada, presença só na porcentagem."""
     presences = absences = total = 0
     for lesson in lessons:
-        length = _length(lesson)
+        length = lesson_length(lesson)
         total += length
         absences += lesson.absences
         if _attendance(lesson):
@@ -252,7 +252,7 @@ def _progress(
         if not (attendance and attendance.status is LessonStatus.CANCELADA)
     )
     taught = sum(
-        _length(lesson)
+        lesson_length(lesson)
         for lesson in lessons
         if lesson.status is not LessonStatus.CANCELADA
     )
@@ -260,7 +260,7 @@ def _progress(
     return ClassroomProgress(taught=taught, total=total, percentage=percentage)
 
 
-def _length(lesson: Lesson) -> int:
+def lesson_length(lesson: Lesson) -> int:
     """Horas-aula da aula, ao menos as de falta."""
     return max(hours(lesson.start_time, lesson.end_time), lesson.absences)
 

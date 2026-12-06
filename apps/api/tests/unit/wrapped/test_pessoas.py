@@ -28,7 +28,7 @@ def test_professores_com_mais_turmas_e_aulas_assistidas_vem_primeiro_ate_tres():
     ]
     assert result.professors[0].classrooms == 2
     assert result.professors[0].subjects == ["DISCIPLINA A1", "DISCIPLINA C1"]
-    assert result.professors[1].lessons == 6
+    assert result.professors[1].hours == 12
 
 
 def test_professor_sem_siape_e_identificado_pelo_nome():
@@ -65,14 +65,14 @@ def test_colegas_dos_dois_semestres_do_ano_somam_as_turmas_em_comum():
     assert result.classmates.top[0].classrooms == 2
 
 
-def test_parceiros_de_turma_sao_no_maximo_cinco():
+def test_parceiros_de_turma_sao_no_maximo_seis():
     result = wrapped(
         classroom("a", students=tuple(student(str(index)) for index in range(8)))
     )
 
     assert result.classmates is not None
     assert result.classmates.total == 8
-    assert len(result.classmates.top) == 5
+    assert len(result.classmates.top) == 6
 
 
 def test_membros_de_turma_fora_do_ano_nao_entram():

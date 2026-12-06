@@ -26,7 +26,8 @@ export interface WrappedPerson {
     name: string;
     photo: string | null;
     classrooms: number;
-    lessons: number;
+    // horas-aula com presença nas turmas em comum
+    hours: number;
     subjects: string[];
 }
 
@@ -40,6 +41,8 @@ export type PersonaKey = components['schemas']['Persona'];
 
 export interface Wrapped {
     year: number;
+    // ano na UnB contando o de ingresso
+    campusYear: number | null;
     firstName: string;
     photo: string | null;
     course: string | null;
@@ -72,7 +75,14 @@ export interface Wrapped {
         assessments: number;
         chattiest: { name: string; count: number } | null;
     } | null;
-    grades: { counts: { grade: Grade; count: number }[]; total: number; best: string[] } | null;
+    grades: {
+        counts: { grade: Grade; count: number }[];
+        total: number;
+        best: string[];
+        pending: number;
+    } | null;
+    // integralização antes e depois do ano, com as matérias em curso previstas
+    courseProgress: { start: number; end: number; hours: number; projected: boolean } | null;
     persona: { key: PersonaKey; title: string; description: string };
 }
 
@@ -131,6 +141,7 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
     const { attendance, classmates, posts, grades } = summary;
     return {
         year: summary.year,
+        campusYear: summary.campus_year,
         firstName: titleCase(user.name.split(/\s+/)[0] ?? user.name),
         photo: user.photo,
         course: user.course ? titleCase(user.course.name) : null,
@@ -158,6 +169,7 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
             }
         },
         grades: grades && { ...grades, best: grades.best.map(titleCase) },
+        courseProgress: summary.course_progress,
         persona: { key: summary.persona, ...PERSONAS[summary.persona] }
     };
 }
