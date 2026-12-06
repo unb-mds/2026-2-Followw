@@ -1,3 +1,6 @@
+import re
+from urllib.parse import urlsplit, urlunsplit
+
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -48,10 +51,17 @@ class Settings(BaseSettings):
     @field_validator("public_url")
     @classmethod
     def _absolute_url(cls, value: str) -> str:
-        # Ex.: SERVICE_URL_WEB vazio no compose vira só "/api".
-        if not value.startswith(("http://", "https://")):
+        # Ex.: SERVICE_URL_WEB vazio no compose vira "/api" ou com barra final vira "//api".
+        parts = urlsplit(value)
+        if parts.scheme not in {"http", "https"} or not parts.netloc:
             raise ValueError("PUBLIC_URL precisa ser uma URL absoluta (http/https).")
-        return value
+        path = re.sub(r"/+", "/", parts.path).rstrip("/")
+        return urlunsplit((parts.scheme, parts.netloc, path, "", ""))
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _normalize_cors_origins(cls, origins: list[str]) -> list[str]:
+        return [origin.rstrip("/") for origin in origins]
 
     @field_validator("redis_url", "rate_limit_secret_key", mode="before")
     @classmethod
