@@ -110,11 +110,17 @@ class RequestLoggingMiddleware:
         token = _context.set({"request_id": uuid4().hex, "method": scope["method"]})
         started = perf_counter()
         status_code = 500
+        duration_ms = None
 
         async def logged_send(message: Message) -> None:
-            nonlocal status_code
+            nonlocal status_code, duration_ms
             if message["type"] == "http.response.start":
                 status_code = message["status"]
+            # Os jobs rodam depois do último byte e não contam na duração.
+            elif message["type"] == "http.response.body" and not message.get(
+                "more_body"
+            ):
+                duration_ms = round((perf_counter() - started) * 1000, 2)
             await send(message)
 
         event("request.started")
@@ -131,6 +137,6 @@ class RequestLoggingMiddleware:
                 "request.completed",
                 route=route,
                 status_code=status_code,
-                duration_ms=round((perf_counter() - started) * 1000, 2),
+                duration_ms=duration_ms or round((perf_counter() - started) * 1000, 2),
             )
             _context.reset(token)

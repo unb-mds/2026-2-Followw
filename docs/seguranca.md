@@ -14,9 +14,8 @@ decifra esses cookies em memória, usa o que precisa para falar com o SIGAA e de
 responder. A sessão por cookies é _stateless_.
 
 As tarefas que rodam em segundo plano (sincronizar turmas, por exemplo) abrem uma sessão própria no
-SIGAA, separada da sua, e a encerram ao terminar. Para isso cada tarefa leva a sua credencial
-cifrada com uma chave que só a API conhece: o serviço de fila (Upstash QStash) guarda a mensagem até
-entregá-la, mas só enxerga o conteúdo cifrado.
+SIGAA, separada da sua, e a encerram ao terminar. Elas rodam no próprio processo da API, logo depois
+da resposta, com a credencial só em memória: nenhum serviço de fila externo a recebe.
 
 ## Os dois cookies
 
@@ -60,13 +59,13 @@ Na prática:
 Cada autorização tem um registro com matrícula, aplicação, permissões concedidas, salt aleatório e
 vencimento. A API deriva chaves distintas para access e refresh com HKDF, o salt e
 `OAUTH_SECRET_KEY` (no mínimo 32 caracteres e diferente de `JWT_SECRET_KEY`). A senha do SIGAA fica
-cifrada no token do cliente. Cada chamada Bearer valida a
-autorização antes de servir o cache. Excluir o registro invalida imediatamente os dois tokens.
+cifrada no token do cliente. Cada chamada Bearer valida a autorização antes de servir o cache.
+Excluir o registro invalida imediatamente os dois tokens.
 
 O Followw não guarda a senha, mas precisa dela para sincronizar os dados do SIGAA. Por isso, ao
-aprovar o consentimento, a senha é cifrada e vai dentro do código de autorização e depois dos
-tokens entregues ao aplicativo. O aplicativo carrega esse conteúdo sem poder lê-lo: só o Followw tem
-a chave, então a senha nunca fica visível para o aplicativo. A tela de autorização informa isso ao
+aprovar o consentimento, a senha é cifrada e vai dentro do código de autorização e depois dos tokens
+entregues ao aplicativo. O aplicativo carrega esse conteúdo sem poder lê-lo: só o Followw tem a
+chave, então a senha nunca fica visível para o aplicativo. A tela de autorização informa isso ao
 usuário em linguagem simples. O código vale 5 minutos, é de uso único e é consumido mesmo quando a
 troca falha (verifier ou redirect incorretos).
 
@@ -75,19 +74,20 @@ agenda o sync da conta, como o refresh da web. A autorização é conferida nova
 sucesso estende por 14 dias o prazo do mesmo refresh. Para clientes públicos, `POST /oauth/token`
 recebe o formulário `grant_type=refresh_token`, `client_id`, `refresh_token` e uma prova DPoP ES256
 nova, vinculada à chave da instalação e à URL `PUBLIC_URL/oauth/token`. Clientes no navegador usam
-`credentials: "omit"`. O cadastro usa `/oauth/clients`; o aceite usa
-`GET/POST /oauth/authorize`. A troca inicial em `/oauth/token` exige PKCE S256 e devolve access e
-refresh tokens. Códigos duram cinco minutos e só podem ser usados uma vez. A chave de cada código
-usa um salt aleatório do banco, que não armazena as credenciais. Seu consumo e a criação da
-concessão são atômicos. O pedido de consentimento dura dez minutos e é vinculado à identidade
-cifrada da sessão web, preservada no refresh e substituída em um novo login.
+`credentials: "omit"`. O cadastro usa `/oauth/clients`; o aceite usa `GET/POST /oauth/authorize`. A
+troca inicial em `/oauth/token` exige PKCE S256 e devolve access e refresh tokens. Códigos duram
+cinco minutos e só podem ser usados uma vez. A chave de cada código usa um salt aleatório do banco,
+que não armazena as credenciais. Seu consumo e a criação da concessão são atômicos. O pedido de
+consentimento dura dez minutos e é vinculado à identidade cifrada da sessão web, preservada no
+refresh e substituída em um novo login.
 
 Para iniciar uma conexão, o aplicativo abre `/autorizar` no Followw com `response_type=code`,
-`client_id`, `redirect_uri`, `scope`, `state`, `code_challenge` e `code_challenge_method=S256`.
-O desafio é o SHA-256 do verifier aleatório (43–128 caracteres), codificado em base64url sem padding.
-O aplicativo confere o `state` recebido e troca o código por tokens com `grant_type=authorization_code`,
-`client_id`, `redirect_uri`, `code` e `code_verifier`. Clientes confidenciais incluem o segredo;
-clientes públicos incluem uma prova DPoP nova. O código nunca deve aparecer em logs ou analytics.
+`client_id`, `redirect_uri`, `scope`, `state`, `code_challenge` e `code_challenge_method=S256`. O
+desafio é o SHA-256 do verifier aleatório (43–128 caracteres), codificado em base64url sem padding.
+O aplicativo confere o `state` recebido e troca o código por tokens com
+`grant_type=authorization_code`, `client_id`, `redirect_uri`, `code` e `code_verifier`. Clientes
+confidenciais incluem o segredo; clientes públicos incluem uma prova DPoP nova. O código nunca deve
+aparecer em logs ou analytics.
 
 A tela `/autorizar` apresenta as permissões e mantém erros de validação no Followw. O login aceita
 somente caminhos locais como retorno. `/configuracoes` permite revogar cada concessão, invalidando

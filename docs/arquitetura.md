@@ -34,7 +34,7 @@ o mesmo cache da web.
 | **Sites UnB e calendário** | `unb-browser` (`httpx`, `bs4`, `pdfplumber`)                                 | Extração de cardápios do RU via `pdfplumber` e calendário acadêmico distribuído em JSON local.                                                                            |
 | **Banco de Dados**         | PostgreSQL 18+ (SQLAlchemy assíncrono + `asyncpg`)                           | Armazenamento de cache de turmas, postagens, currículos, disciplinas, cardápios e participantes.                                                                          |
 | **Rate Limit**             | Redis (redis-py assíncrono, qualquer servidor via `REDIS_URL`)               | Cotas distribuídas por IP e matrícula em janela fixa. O cache acadêmico fica no PostgreSQL.                                                                               |
-| **Fila Assíncrona**        | Upstash QStash                                                               | Execução desacoplada de jobs de sincronização via webhooks HTTP autenticados, com _flow control_ e deduplicação.                                                          |
+| **Jobs em Segundo Plano**  | FastAPI `BackgroundTasks` + Redis                                            | Jobs de sincronização rodam no próprio processo depois da resposta, na VPS ou na Vercel, com deduplicação no Redis e paralelismo limitado.                                |
 | **Segurança/Sessão**       | JWE (`AES-256-GCM`) + Fernet + HKDF; OAuth com escopos e DPoP na renovação   | Cookies e tokens cifrados; autorizações OAuth no banco; credenciais de jobs cifradas na fila. Senhas não são gravadas no banco nem nos logs.                              |
 | **Observabilidade**        | Logger JSON (`api/logger.py`) + PostHog (Web)                                | Telemetria de produto no cliente e logs estruturados por evento com `request_id` e `duration_ms` sem exposição de dados sensíveis.                                        |
 | **Infra & Qualidade**      | Vercel (`gru1`), GitHub Actions, `uv`, `bun`, Ruff, Oxlint/Oxfmt             | Hospedagem Serverless Multi-Service, resolução instantânea de dependências e pipeline de CI com lint e testes automatizados.                                              |
@@ -134,8 +134,8 @@ suas interações com as bibliotecas do monorepo e dados.
 
 - Chamadas a dados custosos do SIGAA utilizam o `Sync.resolve(tarefa, alvo, load)` (`api/sync/`):
   dados válidos são servidos instantaneamente; dados expirados (_stale_) são servidos de imediato
-  enquanto uma revalidação assíncrona é enfileirada no QStash; e requisições sem cache consultam o
-  SIGAA diretamente com a sessão ativa.
+  enquanto uma revalidação roda em segundo plano depois da resposta; e requisições sem cache
+  consultam o SIGAA diretamente com a sessão ativa.
 - Para a matriz completa de TTLs, diretivas `Cache-Control` do cliente e regras de sincronização,
   disponível em [`docs/cache-e-sincronizacao.md`](cache-e-sincronizacao.md).
 
@@ -150,12 +150,12 @@ suas interações com as bibliotecas do monorepo e dados.
   espacial relativo para lidar com células mescladas e formatos variados entre os campi da UnB. O
   calendário acadêmico vem de JSON estático distribuído pelo pacote, sem consulta de rede.
 
-### Orquestração de Background Jobs (QStash)
+### Orquestração de Background Jobs
 
-- **Sessões Efêmeras e Desacoplamento**: Operações lentas de sincronização rodam em segundo plano
-  via Upstash QStash. Cada job transporta a credencial cifrada em Fernet, autentica em sessão
-  própria e efêmera no SIGAA, executa as tarefas agendadas e encerra a sessão, sem interferir na
-  navegação do usuário.
+- **Sessões Efêmeras e Desacoplamento**: Operações lentas de sincronização rodam em segundo plano no
+  próprio processo da API, depois que a resposta sai. Cada job leva a credencial só em memória,
+  autentica em sessão própria e efêmera no SIGAA, executa as tarefas agendadas e encerra a sessão,
+  sem interferir na navegação do usuário.
 - Para detalhes de controle de fluxo (`parallelism`), retentativas e agendamento por turma,
   disponível em [`docs/cache-e-sincronizacao.md`](cache-e-sincronizacao.md).
 
@@ -218,7 +218,7 @@ suas interações com as bibliotecas do monorepo e dados.
 │   │   │   ├── core/               # Configurações e variáveis de ambiente
 │   │   │   ├── db/                 # Modelos SQLAlchemy, inicialização e seed (unidades, cursos, currículos, turmas)
 │   │   │   ├── modules/            # Uma pasta por feature: auth, classrooms, me, posts, public_*
-│   │   │   ├── sync/               # Motor de cache (SWR), fila do QStash e rota /jobs
+│   │   │   ├── sync/               # Motor de cache (SWR), fila e worker dos jobs
 │   │   │   ├── academic_calendar.py# Regras de congelamento de sync e status pelo calendário acadêmico
 │   │   │   ├── cache.py            # Diretivas de Cache-Control
 │   │   │   ├── cookies.py          # Cookies de sessão cifrados (JWE)
@@ -252,6 +252,6 @@ suas interações com as bibliotecas do monorepo e dados.
 │   └── diagrams/                   # Diagramas como código em C4-PlantUML (.puml)
 │
 ├── scripts/                        # Scripts utilitários locais (ex: geração de diagramas)
-├── compose.yml                     # Configuração local do PostgreSQL 18, Redis 8 e QStash Dev
+├── compose.yml                     # Configuração local do PostgreSQL 18 e Redis 8
 └── vercel.json                     # Configuração Serverless Multi-Service (web + api) na Vercel
 ```

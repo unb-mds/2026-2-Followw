@@ -148,9 +148,8 @@ def test_duas_trocas_concorrentes_emitem_apenas_uma_concessao(db, troca):
     assert sum(isinstance(result, InvalidToken) for result in results) == 1
 
 
-def test_troca_inicial_nao_depende_da_fila_de_sincronizacao(client, troca, qstash):
-    qstash.unavailable = True
+def test_troca_inicial_nao_agenda_sincronizacao(client, troca, fila):
     resposta = client.post("/oauth/token", data=troca)
     assert resposta.status_code == 200
     assert resposta.json()["refresh_token"]
-    assert qstash.published == []
+    assert fila.jobs == []

@@ -11,7 +11,7 @@ Container_Boundary(api_boundary, "FastAPI Application") {
     Component(oauth, "Autorização OAuth", "Bearer / HKDF / DPoP", "Valida autorização e escopos antes do cache; filtra campos; renova tokens de instalações existentes")
     Component(session, "Sessão e cookies", "JWE / HKDF", "Criptografa e decifra a sessão em cookies HttpOnly (AES-256-GCM)")
     Component(sync, "Sync & Calendário", "Stale-While-Revalidate", "Resolve o cache, congela semestres encerrados e junta o que venceu em um job por turma")
-    Component(jobs, "Rota /jobs", "QStash + Fernet", "Valida assinatura, decifra credencial, loga numa sessão própria do SIGAA, roda tarefas e faz logout")
+    Component(jobs, "Worker de jobs", "BackgroundTasks", "Depois da resposta, deduplica no Redis, loga numa sessão própria do SIGAA, roda tarefas e faz logout")
     Component(logger, "Observabilidade", "RequestLoggingMiddleware", "Emite logs estruturados JSON por evento com request_id e duration_ms sem dados sensíveis")
 }
 
@@ -19,8 +19,7 @@ Component_Ext(sigaa_client, "sigaa-client", "Python Package", "Abstração do SI
 Component_Ext(unb_browser, "unb-browser", "Python Package", "Scraper do RU via pdfplumber e calendário estático em JSON")
 
 ContainerDb(db, "PostgreSQL 18+", "Banco de dados relacional")
-System_Ext(redis, "Redis", "Armazenamento em memória de contadores de requisições")
-System_Ext(qstash, "Upstash QStash", "Fila de jobs")
+System_Ext(redis, "Redis", "Contadores de requisições e deduplicação de jobs")
 System_Ext(sigaa, "SIGAA / CAS", "Servidor UnB")
 System_Ext(ru_site, "Site do RU", "PDFs públicos")
 
@@ -32,8 +31,8 @@ Rel(oauth, db, "Confere autorização, permissões e vencimento")
 Rel(modules, sync, "Resolve dados com cache")
 Rel(modules, logger, "Registra métricas e eventos da requisição")
 Rel(sync, db, "Consulta / grava cache")
-Rel(sync, qstash, "Publica jobs com a credencial cifrada")
-Rel(qstash, jobs, "Entrega os jobs")
+Rel(sync, jobs, "Agenda jobs para depois da resposta")
+Rel(jobs, redis, "Descarta job repetido em 10 min", "REST / HTTPS")
 Rel(jobs, sync, "Roda as tarefas das features")
 Rel(sync, sigaa_client, "Solicita dados do SIGAA")
 Rel(modules, unb_browser, "Solicita cardápio do RU")

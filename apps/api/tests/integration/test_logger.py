@@ -52,7 +52,7 @@ def test_login_registra_tarefas_aninhadas_sem_segredos(client, sigaa, caplog):
     assert all(r["duration_ms"] >= 0 for r in tasks)
     assert len({r["request_id"] for r in tasks}) == 1
     assert any(r["event"] == "sigaa.connect.completed" for r in logs)
-    assert any(r.get("route") == "/jobs" and r["status_code"] == 204 for r in logs)
+    assert any(r["event"] == "job.completed" for r in logs)
     output = caplog.text
     for secret in (
         "senha123",

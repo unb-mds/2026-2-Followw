@@ -29,7 +29,6 @@ from api.modules.public_restaurant.router import router as public_restaurant_rou
 from api.modules.public_search.router import router as public_search_router
 from api.modules.public_subjects.router import router as public_subjects_router
 from api.rate_limit import RateLimitMiddleware
-from api.sync.router import router as jobs_router
 
 # desativa logs "HTTP Request: ..." que o httpx emite pra cada chamada ao SIGAA
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -205,4 +204,3 @@ app.include_router(
     tags=["Me"],
 )
 app.include_router(posts_router, prefix="/posts", tags=["Posts"])
-app.include_router(jobs_router, prefix="/jobs", tags=["Jobs"])

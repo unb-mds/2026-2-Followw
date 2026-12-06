@@ -32,7 +32,7 @@ from .helpers import (
     ],
 )
 def test_dados_privados_sem_banco_fila_ou_cache(
-    client, cookies, restaurant, qstash, path, method
+    client, cookies, restaurant, fila, path, method
 ):
     def banco_proibido():
         pytest.fail("Dados privados do RU não devem usar banco")
@@ -61,7 +61,7 @@ def test_dados_privados_sem_banco_fila_ou_cache(
         )
         assert client.get(f"/me/ru-{path}").json()["token"] == "NOVO"
     assert getattr(restaurant, method).await_count == 2
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
 @pytest.mark.parametrize("group", [1, 2, 3, 4])
@@ -106,7 +106,7 @@ def test_extrato_sem_saldo_responde_502(client, cookies, restaurant):
 
 
 def test_refresh_do_extrato_abre_sessao_nova_para_obter_saldo_atual(
-    client, cookies, sigaa, qstash, monkeypatch
+    client, cookies, sigaa, fila, monkeypatch
 ):
     sigaa.valid_tokens.add("app14~VIVO")
     client.cookies.update(cookies(access="app14~VIVO", refresh=CREDENCIAIS))
@@ -173,13 +173,13 @@ def test_refresh_do_extrato_abre_sessao_nova_para_obter_saldo_atual(
     assert (sigaa.logins, sigaa.logouts) == (1, 1)
     assert sigaa.valid_tokens == {"app14~VIVO"}
     assert client.get("/me/ru-statement").json()["balance"] == "49.50"
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
 @pytest.mark.parametrize("access", [None, "app14~VIVO"])
 @pytest.mark.parametrize("error", [None, SigaaParseError("layout mudou")])
 def test_refresh_do_extrato_fecha_client_e_sessao_mesmo_em_falha(
-    client, cookies, restaurant, stub_sigaa, qstash, access, error
+    client, cookies, restaurant, stub_sigaa, fila, access, error
 ):
     def banco_proibido():
         pytest.fail("Refresh do RU não deve usar banco")
@@ -199,7 +199,7 @@ def test_refresh_do_extrato_fecha_client_e_sessao_mesmo_em_falha(
     stub_sigaa.logout.assert_awaited_once()
     stub_sigaa.aclose.assert_awaited_once()
     restaurant.get_restaurant_statement.assert_awaited_once()
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
 def test_refresh_do_extrato_com_login_recusado_fecha_client_e_limpa_cookies(

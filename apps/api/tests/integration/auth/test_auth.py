@@ -57,10 +57,11 @@ def test_registered_at_marca_o_primeiro_login_e_sobrevive_ao_refresh(
         assert session.scalar(select(User)).registered_at == registered
 
 
-def test_registered_at_nao_depende_da_publicacao_do_job(
-    client, sigaa, qstash, database
-):
-    qstash.unavailable = True
+def test_registered_at_nao_depende_do_job(client, sigaa, fila, database, monkeypatch):
+    async def descartar(job):
+        return False
+
+    monkeypatch.setattr("api.sync.worker.claim", descartar)
     assert client.post("/auth/sigaa", json=LOGIN).status_code == 200
     with database() as session:
         user = session.scalar(select(User))
@@ -250,7 +251,7 @@ def test_logout_com_sigaa_lento_expira_os_dois_cookies(
 
 
 def test_refresh_com_access_token_valido_nao_loga_na_requisicao(
-    client, sigaa, cookies, qstash
+    client, sigaa, cookies, fila
 ):
     client.cookies.update(cookies(access="app14~VIVO", refresh=CREDENCIAIS))
 
@@ -259,28 +260,28 @@ def test_refresh_com_access_token_valido_nao_loga_na_requisicao(
     assert response.status_code == 204
     assert "set-cookie" not in response.headers
     # Sem nada no cache, o sync da conta sai num job, que loga sozinho e sai.
-    assert [job.steps for job in qstash.jobs()] == [(Step.of(sync_account),)]
+    assert [job.steps for job in fila.jobs] == [(Step.of(sync_account),)]
     assert (sigaa.logins, sigaa.logouts) == (1, 1)
 
 
-def test_refresh_com_tudo_em_dia_nao_agenda_nada(client, sigaa, qstash):
+def test_refresh_com_tudo_em_dia_nao_agenda_nada(client, sigaa, fila):
     client.post("/auth/sigaa", json=LOGIN)
-    qstash.published.clear()
+    fila.jobs.clear()
 
     response = client.post("/auth/sigaa/refresh")
 
     assert response.status_code == 204
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
-def test_refresh_sem_access_token_loga_e_agenda_o_sync(client, sigaa, cookies, qstash):
+def test_refresh_sem_access_token_loga_e_agenda_o_sync(client, sigaa, cookies, fila):
     client.cookies.update(cookies(refresh=CREDENCIAIS))
 
     response = client.post("/auth/sigaa/refresh")
 
     assert response.status_code == 204
     assert _payload(response, ACCESS_COOKIE_NAME)["session_token"] == "app14~TOKEN1"
-    [job] = qstash.jobs()
+    [job] = fila.jobs
     assert (job.credentials, job.steps) == (CREDENCIAIS, (Step.of(sync_account),))
     assert sigaa.valid_tokens == {"app14~TOKEN1"}
 

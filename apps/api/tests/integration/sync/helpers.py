@@ -14,7 +14,6 @@ from sqlalchemy import update
 from api.modules.classrooms.service import sync_members, sync_statistics
 from api.modules.me.profile import sync_profile
 from api.sync.engine import Job, Step
-from api.sync.queue import JOBS_URL
 
 CREDENCIAIS = Credentials(registration="251000000", password=SecretStr("senha123"))
 
@@ -86,6 +85,12 @@ def _telas(classroom_id: str) -> Job:
     return Job(credentials=CREDENCIAIS, classroom_id=classroom_id, steps=TELAS)
 
 
-def _entregar(client, qstash, body: str, *, signature: str | None = None):
-    signature = signature or qstash.sign(JOBS_URL, body)
-    return client.post("/jobs", content=body, headers={"Upstash-Signature": signature})
+def _rodar(client, fila, *jobs: Job) -> list[Job]:
+    """Roda os jobs como o worker faria e devolve os que eles geraram."""
+    from api.db.main import Database, get_sessionmaker
+    from api.sync.worker import run_jobs
+
+    db = Database(client.app.dependency_overrides[get_sessionmaker]())
+    antes = len(fila.jobs)
+    client.portal.call(run_jobs, db, jobs)
+    return fila.jobs[antes + len(jobs) :]

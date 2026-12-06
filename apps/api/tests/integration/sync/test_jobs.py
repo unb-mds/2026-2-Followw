@@ -1,7 +1,7 @@
-import hashlib
+import asyncio
 import json
-import logging
 from datetime import UTC, datetime, timedelta
+from time import perf_counter
 from uuid import uuid4
 
 import httpx
@@ -24,7 +24,6 @@ from api.modules.classrooms.service import (
     sync_teaching_plan,
 )
 from api.sync.engine import Step
-from api.sync.queue import JOBS_URL, encode_job
 
 from .helpers import (
     COLEGA,
@@ -32,8 +31,8 @@ from .helpers import (
     LOGIN,
     PERFIL,
     TELAS,
-    _entregar,
     _envelhecer,
+    _rodar,
     _telas,
 )
 
@@ -96,7 +95,7 @@ def test_segundo_aluno_aproveita_as_turmas_ja_sincronizadas(client, conta, datab
     ],
 )
 def test_turma_com_falha_nao_impede_o_sync_das_outras(
-    client, conta, database, qstash, erro
+    client, conta, database, fila, erro
 ):
     async def members(classroom_id: str) -> list[ClassroomMember]:
         if classroom_id == "AAA":
@@ -120,15 +119,14 @@ def test_turma_com_falha_nao_impede_o_sync_das_outras(
     assert synced["BBB"] is not None
     lidas = [c.args for c in conta.classrooms.list_classroom_members.await_args_list]
     assert sorted(lidas) == [("AAA",), ("AAA",), ("BBB",)]
-    assert {r.status_code for r in qstash.deliveries} == {204}
     estatisticas = conta.classrooms.get_classroom_statistics.await_args_list
     assert [c.args for c in estatisticas] == [("BBB",)]
 
 
-def test_login_sincroniza_cada_turma_em_um_job(client, conta, qstash, id_da_turma):
+def test_login_sincroniza_cada_turma_em_um_job(client, conta, fila, id_da_turma):
     client.post("/auth/sigaa", json=LOGIN)
 
-    conta_job, *turmas = qstash.jobs()
+    conta_job, *turmas = fila.jobs
     atual = (Step.of(sync_members), Step.of(sync_teaching_plan))
     antiga = (Step.of(sync_members), Step.of(sync_statistics))
     assert (conta_job.classroom_id, conta_job.steps) == (None, (Step.of(sync_account),))
@@ -150,32 +148,59 @@ def test_login_nao_espera_o_sync(client, conta):
     assert response.status_code == 200
 
 
-def test_login_publica_o_sync_da_conta_cifrado(client, stub_sigaa, qstash):
+def test_login_agenda_o_sync_da_conta(client, stub_sigaa, fila):
     client.post("/auth/sigaa", json=LOGIN)
 
-    [message] = qstash.published
-    [job] = qstash.jobs()
-    assert message["destination"] == "https://api.followw.test/jobs"
-    assert job.steps == (Step(task="sync_account"),)
+    job, *_ = fila.jobs
+    assert (job.classroom_id, job.steps) == (None, (Step(task="sync_account"),))
     assert job.credentials == CREDENCIAIS
-    # A Upstash não lê a credencial: ela só existe decifrada na própria API.
-    assert "senha123" not in message["body"]
-    assert "251000000" not in message["body"]
-    assert (
-        message["headers"]["Upstash-Deduplication-Id"]
-        == hashlib.sha256(b"251000000:sync_account:#1").hexdigest()
-    )
-    assert message["headers"]["Upstash-Flow-Control-Key"] == "sigaa-251000000"
-    assert message["headers"]["Upstash-Flow-Control-Value"] == "parallelism=4"
-    assert "Upstash-Delay" not in message["headers"]
 
 
-def test_job_loga_numa_sessao_propria_e_sai_no_fim(
-    client, stub_sigaa, qstash, database
-):
-    response = _entregar(client, qstash, encode_job(PERFIL))
+def test_login_responde_antes_de_rodar_o_job(client, stub_sigaa, monkeypatch):
+    from api.sync import worker
 
-    assert response.status_code == 204
+    enviadas, vistas = [], []
+
+    async def rodar(db, job):
+        vistas.append([message["type"] for message in enviadas])
+        return []
+
+    monkeypatch.setattr(worker, "run_job", rodar)
+    body = json.dumps(LOGIN).encode()
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/auth/sigaa",
+        "raw_path": b"/auth/sigaa",
+        "root_path": "",
+        "query_string": b"",
+        "headers": [
+            (b"host", b"testserver"),
+            (b"content-type", b"application/json"),
+            (b"content-length", str(len(body)).encode()),
+        ],
+        "client": ("127.0.0.1", 50000),
+        "server": ("testserver", 80),
+    }
+
+    async def receive():
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    async def send(message):
+        enviadas.append(message)
+
+    client.portal.call(client.app, scope, receive, send)
+
+    assert vistas == [["http.response.start", "http.response.body"]]
+    assert enviadas[0]["status"] == 200
+
+
+def test_job_loga_numa_sessao_propria_e_sai_no_fim(client, stub_sigaa, fila, database):
+    _rodar(client, fila, PERFIL)
+
     assert stub_sigaa.created.call_args.kwargs["credentials"] == CREDENCIAIS
     assert stub_sigaa.created.call_args.kwargs["session_token"] is None
     stub_sigaa.authenticate.assert_awaited_once()
@@ -185,7 +210,7 @@ def test_job_loga_numa_sessao_propria_e_sai_no_fim(
         assert session.scalar(select(User.profile_synced_at)) is not None
 
 
-def test_job_nao_usa_a_sessao_do_usuario(client, sigaa, qstash):
+def test_job_nao_usa_a_sessao_do_usuario(client, sigaa, fila):
     """O usuário segue logado com a sessão dele; a do job morre no fim do job."""
     response = client.post("/auth/sigaa", json=LOGIN)
 
@@ -195,35 +220,31 @@ def test_job_nao_usa_a_sessao_do_usuario(client, sigaa, qstash):
     assert sigaa.valid_tokens == {"app14~TOKEN1"}
 
 
-def test_sessao_do_job_sai_mesmo_quando_a_tarefa_falha(client, stub_sigaa, qstash):
+def test_sessao_do_job_sai_mesmo_quando_a_tarefa_falha(client, stub_sigaa, fila):
     stub_sigaa.profile.get_profile.side_effect = SigaaError("fora do ar")
 
-    _entregar(client, qstash, encode_job(PERFIL))
+    _rodar(client, fila, PERFIL)
 
     assert stub_sigaa.logout.await_count == 2  # o job e a retentativa
     assert stub_sigaa.aclose.await_count == 2
 
 
 def test_tarefa_que_falha_na_origem_tem_uma_unica_retentativa(
-    client, turma, qstash, database, caplog, id_da_turma
+    client, turma, fila, database, caplog, id_da_turma
 ):
     turma.classrooms.list_classroom_members.side_effect = SigaaError("fora do ar")
 
-    response = _entregar(client, qstash, encode_job(_telas(id_da_turma("AAA"))))
+    [retry] = _rodar(client, fila, _telas(id_da_turma("AAA")))
 
-    assert response.status_code == 204
     # A outra tarefa da turma não espera pela que falhou.
     turma.classrooms.get_classroom_statistics.assert_awaited_once()
-    [retry] = qstash.jobs()
     assert (retry.classroom_id, retry.steps, retry.attempt) == (
         id_da_turma("AAA"),
         (Step.of(sync_members),),
         2,
     )
-    assert qstash.published[0]["headers"]["Upstash-Delay"] == "60s"
     # A retentativa também falhou e não gerou uma terceira.
     assert turma.classrooms.list_classroom_members.await_count == 2
-    assert [r.status_code for r in qstash.deliveries] == [204]
     with database() as session:
         classroom = session.scalar(select(Classroom))
         assert classroom.members_synced_at is None
@@ -242,67 +263,60 @@ def test_tarefa_que_falha_na_origem_tem_uma_unica_retentativa(
     assert all(r["error_type"] == "SigaaError" for r in failures)
 
 
-def test_retentativa_nao_cai_na_deduplicacao_da_primeira(
-    client, turma, qstash, id_da_turma
+def test_retentativa_espera_antes_de_rodar(
+    client, turma, fila, monkeypatch, id_da_turma
 ):
+    monkeypatch.setattr("api.sync.worker.RETRY_DELAY", 0.2)
     turma.classrooms.list_classroom_members.side_effect = SigaaError("fora do ar")
-    classroom_id = id_da_turma("AAA")
+    inicio = perf_counter()
 
-    _entregar(client, qstash, encode_job(_telas(classroom_id)))
+    _rodar(client, fila, _telas(id_da_turma("AAA")))
 
-    retry = qstash.published[0]["headers"]["Upstash-Deduplication-Id"]
-    key = f"251000000:{classroom_id}:sync_members:#2".encode()
-    assert retry == hashlib.sha256(key).hexdigest()
+    assert perf_counter() - inicio >= 0.2
+    assert turma.classrooms.list_classroom_members.await_count == 2
 
 
 @pytest.mark.parametrize(
     "erro", [SigaaError("CAS fora do ar"), httpx.ConnectError("fora do ar")]
 )
 def test_login_do_job_com_sigaa_fora_reagenda_todas_as_tarefas(
-    client, turma, qstash, erro, id_da_turma
+    client, turma, fila, erro, id_da_turma
 ):
     turma.authenticate.side_effect = erro
 
-    _entregar(client, qstash, encode_job(_telas(id_da_turma("AAA"))))
+    retry = _rodar(client, fila, _telas(id_da_turma("AAA")))
 
-    [retry] = qstash.jobs()
-    assert (retry.steps, retry.attempt) == (TELAS, 2)
+    assert [(job.steps, job.attempt) for job in retry] == [(TELAS, 2)]
     turma.classrooms.list_classroom_members.assert_not_awaited()
 
 
 def test_senha_recusada_no_job_descarta_sem_retentativa(
-    client, turma, qstash, id_da_turma
+    client, turma, fila, id_da_turma
 ):
     turma.authenticate.side_effect = AuthenticationFailed("senha trocada")
 
-    response = _entregar(client, qstash, encode_job(_telas(id_da_turma("AAA"))))
-
-    assert response.status_code == 204
-    assert qstash.published == []
+    assert _rodar(client, fila, _telas(id_da_turma("AAA"))) == []
     turma.classrooms.list_classroom_members.assert_not_awaited()
 
 
 def test_tarefa_de_turma_que_sumiu_do_sigaa_e_descartada(
-    client, turma, qstash, database, id_da_turma
+    client, turma, fila, id_da_turma
 ):
     turma.classrooms.list_classroom_members.side_effect = ClassroomNotFound("sumiu")
-    job = _telas(id_da_turma("AAA"))
 
-    assert _entregar(client, qstash, encode_job(job)).status_code == 204
-    assert qstash.published == []
+    assert _rodar(client, fila, _telas(id_da_turma("AAA"))) == []
     turma.classrooms.get_classroom_statistics.assert_awaited_once()
 
 
-def test_job_de_turma_fora_da_lista_nao_busca_nada(client, turma, qstash):
-    job = _telas(str(uuid4()))
+def test_job_de_turma_fora_da_lista_nao_busca_nada(client, turma, fila):
+    _rodar(client, fila, _telas(str(uuid4())))
 
-    assert _entregar(client, qstash, encode_job(job)).status_code == 204
     turma.classrooms.list_classroom_members.assert_not_awaited()
     turma.logout.assert_awaited_once()
 
 
 def test_requisicao_junta_as_tarefas_num_job_por_turma(
-    client, turma, cookies, qstash, database, id_da_turma
+    client, turma, cookies, fila, database, id_da_turma
 ):
     """A lista vencida vai no job da conta; a tela da turma, no job da turma."""
     client.cookies.update(cookies(refresh=CREDENCIAIS))
@@ -312,11 +326,11 @@ def test_requisicao_junta_as_tarefas_num_job_por_turma(
         session.execute(update(User).values(classrooms_synced_at=vencido))
         session.execute(update(Classroom).values(members_synced_at=vencido))
         session.commit()
-    qstash.published.clear()
+    fila.jobs.clear()
 
     client.get(f"/classrooms/{id_da_turma('AAA')}/members")
 
-    jobs = {job.classroom_id: job.steps for job in qstash.jobs()}
+    jobs = {job.classroom_id: job.steps for job in fila.jobs}
     assert jobs == {
         None: (Step(task="sync_classrooms"),),
         id_da_turma("AAA"): (Step.of(sync_members),),
@@ -324,7 +338,7 @@ def test_requisicao_junta_as_tarefas_num_job_por_turma(
 
 
 def test_login_nao_sincroniza_estatistica_de_turma_atual_nem_a_ja_salva(
-    client, conta, database, qstash
+    client, conta, database, fila
 ):
     client.post("/auth/sigaa", json=LOGIN)
     _envelhecer(database, User.classrooms_synced_at, hours=73)
@@ -336,80 +350,41 @@ def test_login_nao_sincroniza_estatistica_de_turma_atual_nem_a_ja_salva(
     conta.classrooms.get_classroom_statistics.assert_not_awaited()
 
 
-def test_job_com_tarefa_desconhecida_retorna_400(client, stub_sigaa, qstash):
-    job = PERFIL.model_copy(update={"steps": (Step(task="apagar_tudo"),)})
+def test_no_maximo_quatro_jobs_rodam_ao_mesmo_tempo(client, fila, monkeypatch):
+    from api.sync import worker
 
-    assert _entregar(client, qstash, encode_job(job)).status_code == 400
-    stub_sigaa.created.assert_not_called()
+    rodando, picos = 0, []
 
+    async def rodar(db, job):
+        nonlocal rodando
+        rodando += 1
+        picos.append(rodando)
+        await asyncio.sleep(0.01)
+        rodando -= 1
+        return []
 
-def test_aceita_a_proxima_chave_de_assinatura(client, stub_sigaa, qstash):
-    body = encode_job(PERFIL)
-    signature = qstash.sign(
-        JOBS_URL, body, key="sig_proxima_de_teste_com_32_bytes_ou_mais"
-    )
+    monkeypatch.setattr(worker, "run_job", rodar)
+    jobs = [_telas(str(uuid4())) for _ in range(6)]
 
-    assert _entregar(client, qstash, body, signature=signature).status_code == 204
+    _rodar(client, fila, *jobs)
 
-
-@pytest.mark.parametrize(
-    "assinar",
-    [
-        lambda qstash, body: qstash.sign(
-            JOBS_URL, body, key="sig_de_outra_conta_com_32_bytes_ou_mais"
-        ),
-        lambda qstash, body: qstash.sign("https://outra.api/jobs", body),
-        lambda qstash, body: qstash.sign(JOBS_URL, encode_job(_telas("AAA"))),
-    ],
-    ids=["outra-chave", "outra-url", "outro-corpo"],
-)
-def test_job_sem_a_assinatura_do_qstash_retorna_401(
-    client, stub_sigaa, qstash, assinar
-):
-    body = encode_job(PERFIL)
-
-    response = _entregar(client, qstash, body, signature=assinar(qstash, body))
-
-    assert response.status_code == 401
-    stub_sigaa.created.assert_not_called()
+    assert len(picos) == 6
+    assert max(picos) == 4
 
 
-def test_job_que_nao_decifra_retorna_400(client, stub_sigaa, qstash):
-    assert _entregar(client, qstash, "nao-e-um-job").status_code == 400
-    stub_sigaa.created.assert_not_called()
+def test_job_que_quebra_nao_impede_os_outros(client, stub_sigaa, fila, monkeypatch):
+    from api.sync import worker
 
+    rodados = []
 
-def test_cada_requisicao_fecha_o_proprio_client_do_qstash(
-    client, stub_sigaa, qstash, monkeypatch, database
-):
-    from api.sync.queue import QStashQueue
+    async def rodar(db, job):
+        if job.classroom_id == "quebra":
+            raise RuntimeError("bug")
+        rodados.append(job.classroom_id)
+        return []
 
-    fechadas = []
-    aclose = QStashQueue.aclose
+    monkeypatch.setattr(worker, "run_job", rodar)
 
-    async def registrar(queue):
-        fechadas.append(queue)
-        await aclose(queue)
+    _rodar(client, fila, _telas("quebra"), _telas("segue"))
 
-    monkeypatch.setattr(QStashQueue, "aclose", registrar)
-
-    # Cada login publica um job; a entrega sem retentativa não abre outro cliente.
-    client.post("/auth/sigaa", json=LOGIN)
-    _envelhecer(database, User.profile_synced_at, hours=13)
-    client.post("/auth/sigaa", json=LOGIN)
-
-    clients = [queue._client for queue in fechadas if queue._client is not None]
-    assert len(clients) == 2 and clients[0] is not clients[1]
-    assert all(client.http._client.is_closed for client in clients)
-    assert any(queue._client is None for queue in fechadas)
-
-
-def test_qstash_fora_nao_derruba_o_login(client, stub_sigaa, qstash, caplog):
-    qstash.unavailable = True
-
-    with caplog.at_level(logging.WARNING):
-        response = client.post("/auth/sigaa", json=LOGIN)
-
-    assert response.status_code == 200
-    assert '"event": "queue.publish.failed"' in caplog.text
-    assert "251000000" not in caplog.text
+    assert rodados == ["segue"]

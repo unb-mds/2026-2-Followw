@@ -68,7 +68,7 @@ def browser(monkeypatch):
 
 
 def test_menu_publico_grava_antes_de_responder_e_reutiliza_cache(
-    client, browser, database, qstash
+    client, browser, database, fila
 ):
     response = client.get("/public/restaurant")
     assert response.status_code == 200
@@ -80,7 +80,7 @@ def test_menu_publico_grava_antes_de_responder_e_reutiliza_cache(
     browser.restaurant.get_menu.side_effect = UnbParseError("fora")
     assert client.get("/public/restaurant").json() == response.json()
     browser.restaurant.get_menu.assert_awaited_once_with(Campus.DARCY_RIBEIRO)
-    assert qstash.published == []
+    assert fila.jobs == []
     # Resposta do cache não abre o browser.
     assert browser.__aexit__.await_count == 1
 

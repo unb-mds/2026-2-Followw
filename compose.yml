@@ -20,16 +20,5 @@ services:
         ports:
             - '6379:6379'
 
-    qstash:
-        image: public.ecr.aws/upstash/qstash:latest
-        container_name: followw-qstash
-        restart: no
-        command: qstash dev
-        ports:
-            - '8080:8080'
-        # Entrega os jobs na API rodando no host.
-        extra_hosts:
-            - 'host.docker.internal:host-gateway'
-
 volumes:
     postgres_data:

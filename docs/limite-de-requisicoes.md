@@ -27,8 +27,7 @@ As cotas são compartilhadas entre instâncias e separadas por ambiente. As chav
 Nenhum dado pessoal, cookie ou credencial é gravado no Redis. Os padrões consideram redes da UnB
 atrás de NAT e evitam que os IPs de saída do Followw sejam bloqueados pela universidade.
 
-O excesso retorna `429` com `Cache-Control: no-store` e `Retry-After`. `OPTIONS` e `POST /jobs`
-(assinado pelo QStash) não consomem cota. Com a cota esgotada, `DELETE /auth/sigaa` ainda apaga os
+O excesso retorna `429` com `Cache-Control: no-store` e `Retry-After`. `OPTIONS` não consome cota. Com a cota esgotada, `DELETE /auth/sigaa` ainda apaga os
 cookies, só pula o logout no SIGAA.
 
 O IP vem de `request.client` ou, na Vercel, de

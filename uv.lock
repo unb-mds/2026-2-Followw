@@ -67,7 +67,6 @@ dependencies = [
     { name = "pillow" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
-    { name = "qstash" },
     { name = "redis" },
     { name = "sigaa-client" },
     { name = "sqlalchemy", extra = ["asyncio"] },
@@ -95,7 +94,6 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
-    { name = "qstash", specifier = ">=3.5.0" },
     { name = "redis", specifier = ">=8.2.0" },
     { name = "sigaa-client", editable = "packages/sigaa-client" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.9" },
@@ -1643,19 +1641,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/bb/85/62d54e223b4bc89ff85f087a5ce2648e5d929d3214d64613dbae17d5e045/pyyaml-6.0.4-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:a65339c24f2fb8d4419e06ceec1bda98bdcff727b3b533a81d5af6bb2dd34520", size = 845763, upload-time = "2026-11-20T23:37:01.331Z" },
     { url = "https://files.pythonhosted.org/packages/eb/40/6bd9090368664be984a83fd7fe64f8e044b067a52449679c309706e3199d/pyyaml-6.0.4-cp315-cp315t-win_amd64.whl", hash = "sha256:a3cc63af3d639d1609143711837b926183418260aae89ed95193c07b25b99d33", size = 163170, upload-time = "2026-11-20T23:37:02.3Z" },
     { url = "https://files.pythonhosted.org/packages/0d/22/468d36762a0c650cf2295052998eb1d419053335ea9ff48a043f5ae4d578/pyyaml-6.0.4-cp315-cp315t-win_arm64.whl", hash = "sha256:d276f23e2371deb5ee68dd252cc9c2402b806b54d8d2cc7efbb6c34c3a78d886", size = 156942, upload-time = "2026-11-20T23:37:03.209Z" },
-]
-
-[[package]]
-name = "qstash"
-version = "3.5.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "httpx" },
-    { name = "pyjwt" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/83/d4/5d8b32ef8769651667ce25db7afbe2afe5aa05ee8ed231b61d792ccda453/qstash-3.5.0.tar.gz", hash = "sha256:ff991021c6399eb5517098632d84afcb677346b8395705a78624627dfd9fe729", size = 30530, upload-time = "2026-11-24T08:00:14.323Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1b/b6/6304e66cf1b1ed0e08eea140c0159acd3a1433b5905a3814a31abb5d59c9/qstash-3.5.0-py3-none-any.whl", hash = "sha256:112d90d993e9834a81b1fbe8a0bd35fb6fc83dcbc04331ecabfd9cefa8314076", size = 42050, upload-time = "2026-11-24T08:00:12.888Z" },
 ]
 
 [[package]]

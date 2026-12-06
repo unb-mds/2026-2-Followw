@@ -84,9 +84,9 @@ function PrivacyPage() {
                                 Não guardamos sua senha sob nenhuma circunstância, nem no banco de
                                 dados, nem em logs. Elas ficam apenas em cookies cifrados no seu
                                 navegador e são necessárias para autenticar no CAS/SIGAA. Tarefas de
-                                sincronização também enviam credenciais cifradas à fila QStash
-                                (Upstash) para processamento. Extrato e QR code do RU são
-                                consultados sem cache no servidor.
+                                sincronização usam as credenciais só em memória, no próprio
+                                servidor, logo depois de responder à requisição. Extrato e QR code
+                                do RU são consultados sem cache no servidor.
                             </p>
                         </div>
                         <div>

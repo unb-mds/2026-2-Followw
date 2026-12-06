@@ -16,8 +16,7 @@ System_Boundary(c1, "Followw UnB") {
 
 System_Ext(sigaa, "SIGAA / CAS UnB", "Sistema Acadêmico Legado")
 System_Ext(portais, "Site do RU", "Cardápios públicos em PDF")
-System_Ext(qstash, "Upstash QStash", "Fila de jobs assíncronos")
-System_Ext(redis, "Redis", "Armazenamento em memória para Rate Limiting")
+System_Ext(redis, "Redis", "Rate limiting e deduplicação de jobs")
 
 Rel(estudante, web, "Utiliza", "HTTPS")
 Rel(web, api, "Consome endpoints REST (cookies JWE)", "HTTPS / JSON")
@@ -26,7 +25,5 @@ Rel(api, db, "Lê/Grava cache (SWR)", "Asyncpg / SQLAlchemy")
 Rel(api, redis, "Verifica e incrementa cotas de requisição", "Redis")
 Rel(api, sigaa, "Scraping com ciclo de vida JSF", "HTTPS")
 Rel(api, portais, "Extrai cardápios (pdfplumber)", "HTTPS")
-Rel(api, qstash, "Publica tasks em segundo plano", "HTTPS")
-Rel(qstash, api, "Entrega webhooks autenticados", "HTTPS / POST /jobs")
 
 @enduml

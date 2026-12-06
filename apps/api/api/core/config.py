@@ -12,19 +12,14 @@ class Settings(BaseSettings):
 
     database_url: str
 
-    # Deriva as chaves que cifram os cookies (JWE) e os jobs.
+    # Deriva as chaves que cifram os cookies (JWE) e assinam as chaves internas.
     jwt_secret_key: str = Field(min_length=32)
     oauth_secret_key: str = Field(min_length=32)
     access_token_expire_minutes: int = 40
     refresh_token_expire_minutes: int = 60 * 24 * 14  # 14 days
 
-    # URL pública da API
+    # URL pública da API, que o DPoP do OAuth confere.
     public_url: str
-    qstash_url: str | None = None
-    qstash_jobs_url: str | None = None
-    qstash_token: str
-    qstash_current_signing_key: str
-    qstash_next_signing_key: str
 
     redis_url: str
     redis_timeout_seconds: float = Field(default=1, gt=0, allow_inf_nan=False)

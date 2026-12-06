@@ -11,7 +11,7 @@ from api.sync.engine import Step
 
 
 def test_agenda_vencida_segue_o_cache_da_web_e_recusa_historico(
-    client, sigaa, emitir, database, qstash
+    client, sigaa, emitir, database, fila
 ):
     pair = emitir(Scope.CLASSROOMS)
     headers = {"Authorization": f"Bearer {pair.access_token}"}
@@ -22,10 +22,10 @@ def test_agenda_vencida_segue_o_cache_da_web_e_recusa_historico(
                 classrooms_synced_at=datetime.now(UTC) - timedelta(days=7)
             )
         )
-    qstash.published.clear()
+    fila.jobs.clear()
     agenda = client.get("/lessons", headers=headers)
     assert agenda.status_code == 200 and len(agenda.json()) == 7
-    assert Step.of(sync_classrooms) in {s for job in qstash.jobs() for s in job.steps}
+    assert Step.of(sync_classrooms) in {s for job in fila.jobs for s in job.steps}
 
     consultas = sigaa.classrooms_requests
     fresca = client.get("/lessons", headers={**headers, "Cache-Control": "no-cache"})

@@ -11,7 +11,7 @@ from .helpers import PATH, PLAN
 
 @pytest.mark.parametrize("plan", [PLAN, None])
 def test_cache_de_plano_ou_ausencia_e_compartilhado_pelos_identificadores(
-    logged, teaching_sigaa, qstash, plan, id_da_turma
+    logged, teaching_sigaa, fila, plan, id_da_turma
 ):
     teaching_sigaa.classrooms.get_classroom_teaching_plan.return_value = plan
     first = logged.get(PATH)
@@ -24,12 +24,12 @@ def test_cache_de_plano_ou_ausencia_e_compartilhado_pelos_identificadores(
     assert "age" in response.headers
     teaching_sigaa.classrooms.get_classroom_teaching_plan.assert_awaited_once()
     teaching_sigaa.created.assert_not_called()
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
 @pytest.mark.parametrize("plan", [PLAN, None])
 def test_plano_ou_ausencia_nao_vence_por_tempo(
-    logged, teaching_sigaa, database, qstash, plan
+    logged, teaching_sigaa, database, fila, plan
 ):
     fetch = teaching_sigaa.classrooms.get_classroom_teaching_plan
     fetch.return_value = plan
@@ -43,7 +43,7 @@ def test_plano_ou_ausencia_nao_vence_por_tempo(
     assert response.status_code == 200
     assert response.json() == first.json()
     fetch.assert_awaited_once()
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
 def test_no_cache_revalida_o_plano_ausente(logged, teaching_sigaa):

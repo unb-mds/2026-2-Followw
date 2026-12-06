@@ -11,7 +11,6 @@ dependencies = [
     "pillow>=13.0.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
-    "qstash>=3.5.0",
     "redis>=8.2.0",
     "sigaa-client",
     "sqlalchemy[asyncio]>=2.1.9",

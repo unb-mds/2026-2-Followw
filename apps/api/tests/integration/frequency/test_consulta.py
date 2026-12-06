@@ -40,7 +40,7 @@ from .helpers import (
 
 
 def test_sigaa_id_e_id_retornam_todos_os_campos_e_usam_o_mesmo_cache(
-    logged, account, database, qstash, id_da_turma
+    logged, account, database, fila, id_da_turma
 ):
     responses = [logged.get(FREQ)]
     responses += [logged.get(f"/classrooms/{id_da_turma('HASH-A')}/frequency")]
@@ -51,7 +51,7 @@ def test_sigaa_id_e_id_retornam_todos_os_campos_e_usam_o_mesmo_cache(
         assert response.headers["cache-control"] == "private, no-cache"
     assert len({str(response.json()) for response in responses}) == 1
     account.classrooms.get_classroom_frequency.assert_awaited_once_with("HASH-A")
-    assert qstash.published == []
+    assert fila.jobs == []
     with database() as session:
         link = session.scalar(
             select(ClassroomParticipant).where(
@@ -146,7 +146,7 @@ def test_refresh_agregado_atualiza_lista_e_so_consulta_turmas_que_continuam_ativ
 
 
 def test_cache_vencido_revalida_por_job_do_aluno_e_turma(
-    logged, account, database, qstash, id_da_turma
+    logged, account, database, fila, id_da_turma
 ):
     logged.get(FREQ)
     age_cache(database)
@@ -154,9 +154,9 @@ def test_cache_vencido_revalida_por_job_do_aluno_e_turma(
     response = logged.get("/classrooms/1614141/frequency")
     assert without_ids(response.json()) == FREQUENCY_JSON
     assert logged.get(FREQ).json() == NOT_REGISTERED_JSON
-    assert [
-        (job.registration, job.classroom_id, job.steps) for job in qstash.jobs()
-    ] == [(CREDENCIAIS.registration, id_da_turma("HASH-A"), (Step.of(sync_frequency),))]
+    assert [(job.registration, job.classroom_id, job.steps) for job in fila.jobs] == [
+        (CREDENCIAIS.registration, id_da_turma("HASH-A"), (Step.of(sync_frequency),))
+    ]
 
 
 def test_frequencia_de_semestre_passado_por_hash_nao_vence(

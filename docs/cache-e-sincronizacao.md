@@ -8,14 +8,14 @@ sincroniza**. O código vive em `apps/api/api/sync/` (motor), `cache.py` (`Cache
 
 1. A rota chama um service, que lê o cache do banco (Postgres) com `Sync.resolve`.
 2. **Cache dentro do TTL**: responde na hora, sem tocar no SIGAA.
-3. **Cache vencido**: responde na hora com o que tem e agenda um **job** no QStash para atualizar
+3. **Cache vencido**: responde na hora com o que tem e agenda um **job** para atualizar
    (_stale-while-revalidate_).
 4. **Sem cache** (ou o cliente exigiu revalidar): busca no SIGAA **antes de responder**, com a
    sessão do próprio usuário.
 
-Nada roda depois da resposta: os jobs são publicados no QStash antes dela. Cada job loga numa
-**sessão própria** do SIGAA com a credencial cifrada, roda as tarefas e faz logout. A sessão do
-usuário nunca é usada num job.
+Os jobs rodam no próprio processo da API, **depois** que a resposta sai (`BackgroundTasks`), o que
+funciona igual num servidor comum e na Vercel. Cada job loga numa **sessão própria** do SIGAA com a
+credencial cifrada, roda as tarefas e faz logout. A sessão do usuário nunca é usada num job.
 
 ## TTLs
 
@@ -72,7 +72,7 @@ Respostas com cache saem com `Cache-Control: private, no-cache` e `Age`. Rotas s
 Se a busca falhar e houver cache aceito pelo `stale-if-error`, ele é servido. Senão o erro sobe
 (`502` para falha da origem).
 
-### Em segundo plano (job no QStash)
+### Em segundo plano (job depois da resposta)
 
 - O dado foi servido **vencido** (idade > TTL): agenda a tarefa daquela turma, ou da conta.
 - A lista de turmas está vencida ao abrir qualquer turma: agenda o sync da conta.
@@ -105,10 +105,11 @@ uma vez. O job roda as tarefas **sem rechecar o TTL**.
 - **`only-if-cached`**: nunca vai ao SIGAA na requisição (`504` sem cache).
 - **Outro usuário sincronizou** a mesma turma há pouco: o `synced_at` compartilhado ainda está
   fresco.
-- **Job duplicado**: o QStash descarta o mesmo job (mesma matrícula, turma e tarefas) publicado em
-  até **10 min**. Pedidos seguidos de um dado vencido não geram uma fila de jobs.
-- **Falha ao agendar**: se o QStash não responder em 3 s ou recusar, o erro é só logado e nenhum job
-  existe; o dado segue vencido até o próximo acesso agendar de novo.
+- **Job duplicado**: com Redis configurado, o mesmo job (mesma matrícula, turma e tarefas) só roda
+  uma vez a cada **10 min**. Pedidos seguidos de um dado vencido não geram uma fila de jobs. Sem
+  Redis (ou com ele fora do ar), todo job roda.
+- **Job perdido**: o job só existe na memória do processo. Se a instância cair ou for substituída
+  por um deploy no meio dele, o dado segue vencido até o próximo acesso agendar de novo.
 - **Senha recusada no job**: o job é descartado em silêncio (sem retentativa). Na requisição vira
   `401` e apaga os cookies.
 - **Turma saiu da lista do usuário** depois de agendada: o job é descartado.
@@ -130,8 +131,9 @@ uma vez. O job roda as tarefas **sem rechecar o TTL**.
 | Gravação concorrente na requisição                    | Tenta gravar até 3 vezes; depois serve o que o outro sync gravou |
 | Cache continua vazio após sincronizar                 | `503` ("Cache is being updated, try again")                      |
 
-Os jobs de um mesmo usuário rodam no máximo **4 em paralelo** (`flow_control` do QStash), para
-poupar o CAS.
+Os jobs de uma requisição (e os que eles geram) rodam no máximo **4 em paralelo**, para poupar o
+CAS. Os gerados por um job (um por turma, após o da conta) e a retentativa, 60 s depois, rodam no
+mesmo processo: na Vercel, todos cabem na duração máxima da função que respondeu.
 
 ## Cardápio do RU (sem job)
 

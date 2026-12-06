@@ -20,7 +20,7 @@ from .helpers import CREDENTIALS, DETAIL_PATH, PATHS, _fetch, _post
 
 
 @pytest.mark.parametrize("path", PATHS[1:])
-def test_cache_de_turma_evita_nova_consulta(client, cookies, posts_sigaa, qstash, path):
+def test_cache_de_turma_evita_nova_consulta(client, cookies, posts_sigaa, fila, path):
     client.cookies.update(cookies(refresh=CREDENTIALS))
     first = client.get(path)
     assert first.status_code == 200
@@ -31,7 +31,7 @@ def test_cache_de_turma_evita_nova_consulta(client, cookies, posts_sigaa, qstash
     assert "age" in second.headers
     _fetch(posts_sigaa, path).assert_awaited_once()
     posts_sigaa.created.assert_not_called()
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
 def test_lista_vazia_tambem_tem_cache(client, cookies, posts_sigaa):
@@ -43,7 +43,7 @@ def test_lista_vazia_tambem_tem_cache(client, cookies, posts_sigaa):
 
 
 def test_lista_vencida_retorna_cache_e_atualiza_pela_fila(
-    client, cookies, posts_sigaa, database, qstash
+    client, cookies, posts_sigaa, database, fila
 ):
     client.cookies.update(cookies(refresh=CREDENTIALS))
     original = client.get("/classrooms/123/posts").json()
@@ -57,8 +57,7 @@ def test_lista_vencida_retorna_cache_e_atualiza_pela_fila(
     response = client.get("/classrooms/123/posts")
     assert response.json() == original
     assert int(response.headers["age"]) >= 25 * 3600
-    assert len(qstash.published) == 1
-    assert qstash.deliveries[0].status_code == 204
+    assert len(fila.jobs) == 1
     # O novo aviso foi acrescentado; o antigo não foi apagado.
     assert [n["id"] for n in client.get("/classrooms/123/posts").json()] == [
         "news:2",
@@ -79,7 +78,7 @@ def test_lista_de_turma_atual_vale_24_horas(client, cookies, posts_sigaa, databa
 
 
 def test_lista_de_turma_do_historico_nao_vence(
-    client, cookies, posts_sigaa, database, qstash, id_da_turma
+    client, cookies, posts_sigaa, database, fila, id_da_turma
 ):
     client.cookies.update(cookies(refresh=CREDENTIALS))
     historical = posts_sigaa.classrooms.list_classrooms.return_value[0].model_copy(
@@ -93,7 +92,7 @@ def test_lista_de_turma_do_historico_nao_vence(
         classroom.posts_synced_at = datetime.now(UTC) - timedelta(days=365)
         session.commit()
     assert client.get(f"/classrooms/{id_da_turma('BBB')}/posts").json() == original
-    assert qstash.published == []
+    assert fila.jobs == []
     posts_sigaa.classrooms.list_classroom_posts.assert_awaited_once()
 
 
@@ -120,7 +119,7 @@ def test_atualizar_lista_preserva_conteudo_e_noticias_removidas(
 @pytest.mark.parametrize("current", [True, False])
 @pytest.mark.parametrize("content", [None, "", "Texto"])
 def test_conteudo_nao_expira_inclusive_quando_vazio(
-    client, cookies, posts_sigaa, database, qstash, content, current
+    client, cookies, posts_sigaa, database, fila, content, current
 ):
     client.cookies.update(cookies(refresh=CREDENTIALS))
     posts_sigaa.classrooms.list_classrooms.return_value = [
@@ -140,7 +139,7 @@ def test_conteudo_nao_expira_inclusive_quando_vazio(
     assert response.status_code == 200
     assert response.json()["content"] == content
     assert fetch.await_count == 1
-    assert qstash.published == []
+    assert fila.jobs == []
 
 
 def test_no_cache_atualiza_conteudo_quando_solicitado(client, cookies, posts_sigaa):
@@ -217,7 +216,7 @@ def test_lista_nao_busca_conteudo_ate_primeira_abertura(client, cookies, posts_s
 
 @pytest.mark.parametrize("headers", [{}, {"Cache-Control": "max-age=0"}])
 def test_conteudo_antigo_nao_e_buscado_novamente(
-    client, cookies, posts_sigaa, database, qstash, headers
+    client, cookies, posts_sigaa, database, fila, headers
 ):
     client.cookies.update(cookies(refresh=CREDENTIALS))
     original = client.get(DETAIL_PATH).json()
@@ -227,7 +226,7 @@ def test_conteudo_antigo_nao_e_buscado_novamente(
         session.commit()
     posts_sigaa.created.reset_mock()
     assert client.get(DETAIL_PATH, headers=headers).json() == original
-    assert qstash.published == []
+    assert fila.jobs == []
     posts_sigaa.classrooms.get_classroom_news.assert_awaited_once()
     posts_sigaa.created.assert_not_called()
 

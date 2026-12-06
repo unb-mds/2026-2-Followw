@@ -194,13 +194,6 @@ def test_cors_funciona_quando_a_cota_esgota_e_preflight_nao_consulta_redis(redis
     assert redis.total() == consumed
 
 
-@pytest.mark.parametrize("path", ["/jobs", "/api/jobs", "/jobs/"])
-def test_jobs_nao_consultam_redis_e_continuam_exigindo_assinatura(redis, path):
-    response = TestClient(app).post(path, content="nao-e-um-job")
-    assert response.status_code == 422
-    assert redis.total() == 0
-
-
 def test_redis_url_e_obrigatoria(monkeypatch):
     monkeypatch.delenv("REDIS_URL")
     values = settings.model_dump()

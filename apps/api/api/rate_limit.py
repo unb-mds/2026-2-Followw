@@ -36,11 +36,6 @@ class RateLimitMiddleware:
 
         method = scope["method"]
         path = get_route_path(scope).rstrip("/")
-        # A assinatura e o controle de fluxo do QStash protegem a entrega dos jobs.
-        if method == "POST" and path == "/jobs":
-            await self.app(scope, receive, send)
-            return
-
         group, limit = _quota(method, path)
         result = await _limit(
             group,
