@@ -3,17 +3,18 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
     name: 'Followw',
     slug: 'followw',
+    owner: 'eliabexp',
     scheme: 'followw',
     version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     userInterfaceStyle: 'automatic',
     ios: {
-        bundleIdentifier: 'app.followw.unb',
+        bundleIdentifier: 'com.followw.app',
         supportsTablet: true
     },
     android: {
-        package: 'app.followw.unb',
+        package: 'com.followw.app',
         adaptiveIcon: {
             backgroundColor: '#171717',
             foregroundImage: './assets/images/adaptive-icon.png'
@@ -48,6 +49,9 @@ const config: ExpoConfig = {
             }
         ]
     ],
+    extra: {
+        eas: { projectId: '2e221aa9-bdf9-41c7-af32-73938c3555d9' }
+    },
     experiments: {
         typedRoutes: true,
         reactCompiler: true
