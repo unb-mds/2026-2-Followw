@@ -11,6 +11,7 @@ import { Button } from '#/components/ui/button';
 import { CalendarDayButton, CalendarDayContent } from '#/components/ui/calendar';
 import { Card, CardContent } from '#/components/ui/card';
 import { calendarDateKey, parseCalendarDate } from '#/lib/calendar-date';
+import { cn } from '#/lib/shadcn';
 
 const longDate = new Intl.DateTimeFormat('pt-BR', {
     day: 'numeric',
@@ -18,7 +19,10 @@ const longDate = new Intl.DateTimeFormat('pt-BR', {
     year: 'numeric'
 });
 const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
-const EVENT_MARKERS = [{ id: 'event', className: 'bg-primary' }];
+const EVENT_MARKERS = [
+    { id: 'event', className: 'bg-primary', label: 'Datas oficiais' },
+    { id: 'assessment', className: 'bg-warning', label: 'Avaliações das turmas' }
+];
 
 function AcademicDayButton({
     children,
@@ -27,7 +31,7 @@ function AcademicDayButton({
 }: ComponentProps<typeof CalendarDayButton>) {
     return (
         <CalendarDayButton {...props} locale={ptBR} modifiers={modifiers}>
-            <CalendarDayContent markers={modifiers.event ? EVENT_MARKERS : undefined}>
+            <CalendarDayContent markers={EVENT_MARKERS.filter(({ id }) => modifiers[id])}>
                 {children}
             </CalendarDayContent>
         </CalendarDayButton>
@@ -47,20 +51,17 @@ export function AcademicCalendarView({
 }) {
     const [selected, setSelected] = useState<Date>();
     const todayDate = parseCalendarDate(today);
-    const { byDay, eventDays } = useMemo(() => {
+    const byDay = useMemo(() => {
         const dateIndex = new Map<string, SemesterDate[]>();
         for (const entry of dates) {
             const day = dateIndex.get(entry.date);
             if (day) day.push(entry);
             else dateIndex.set(entry.date, [entry]);
         }
-        // feriados já aparecem em vermelho, sem marcador
-        const days = [...dateIndex]
-            .map(([date, entries]) => ({ date: parseCalendarDate(date), entries }))
-            .filter(({ date, entries }) => entries.some(({ title }) => title !== holidayName(date)))
-            .map(({ date }) => date);
-        return { byDay: dateIndex, eventDays: days };
+        return dateIndex;
     }, [dates]);
+    const entriesOn = (date: Date) => byDay.get(calendarDateKey(date)) ?? [];
+    const hasAssessments = dates.some(({ classroom }) => classroom);
     const visibleDates = selected
         ? (byDay.get(calendarDateKey(selected)) ?? [])
         : dates.filter(({ date }) => date >= today).slice(0, 8);
@@ -68,7 +69,7 @@ export function AcademicCalendarView({
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
-            <section aria-label="Calendário do semestre">
+            <section aria-label="Calendário acadêmico" className="flex flex-col gap-2">
                 <MonthCalendar
                     className="max-w-lg"
                     mode="single"
@@ -79,11 +80,18 @@ export function AcademicCalendarView({
                     selected={selected}
                     onSelect={setSelected}
                     showOutsideDays={false}
-                    modifiers={{ event: eventDays }}
+                    modifiers={{
+                        event: (date: Date) =>
+                            entriesOn(date).some(
+                                ({ classroom, title }) => !classroom && title !== holidayName(date)
+                            ),
+                        assessment: (date: Date) =>
+                            entriesOn(date).some(({ classroom }) => !!classroom)
+                    }}
                     components={{ DayButton: AcademicDayButton }}
                     labels={{
                         labelDayButton: (date) => {
-                            const items = byDay.get(calendarDateKey(date)) ?? [];
+                            const items = entriesOn(date);
                             const holiday = holidayName(date);
                             const titles = items.map(({ title }) => title);
                             if (holiday && !titles.includes(holiday)) titles.unshift(holiday);
@@ -92,6 +100,22 @@ export function AcademicCalendarView({
                         }
                     }}
                 />
+                {hasAssessments && (
+                    <ul
+                        aria-label="Legenda do calendário"
+                        className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground"
+                    >
+                        {EVENT_MARKERS.map(({ id, className, label }) => (
+                            <li key={id} className="flex items-center gap-1.5">
+                                <span
+                                    aria-hidden="true"
+                                    className={cn('size-1.5 rounded-full', className)}
+                                />
+                                {label}
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </section>
             <section aria-label="Datas importantes" className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">

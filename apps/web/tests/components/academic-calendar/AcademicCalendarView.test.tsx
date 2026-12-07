@@ -1,3 +1,5 @@
+import { getSemester } from '@followw/core/calendar.ts';
+import { semesterDates } from '@followw/core/lib/semester-dates.ts';
 import { expect, test } from 'bun:test';
 
 import { AcademicCalendarView } from '#/components/academic-calendar/AcademicCalendarView';
@@ -152,6 +154,29 @@ test('limita a lista às oito próximas datas e inclui a seguinte quando o dia p
 test('anuncia o nome do feriado mesmo quando não está na lista de datas', () => {
     const view = renderCalendar('2026-12-01', []);
     expect(view.getByRole('button', { name: '25 de dezembro de 2026: Natal' })).toBeTruthy();
+});
+
+test('marca o início e o fim da matrícula extraordinária no mês seguinte', async () => {
+    const view = renderCalendar('2026-12-07', semesterDates(getSemester('2026.4')!.events));
+    expect(
+        view
+            .getByRole('button', {
+                name: '24 de dezembro de 2026: Solicitação de Matrícula em Turma de Férias (início)'
+            })
+            .querySelector('[data-slot="calendar-day-markers"]')
+    ).toBeTruthy();
+    dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ir para o próximo mês' }));
+    await dom.testing.waitFor(() => expect(view.getAllByRole('grid')).toHaveLength(1));
+    const start = view.getByRole('button', {
+        name: '4 de janeiro de 2027: Matrícula Extraordinária em Turma de Férias (início)'
+    });
+    const end = view.getByRole('button', {
+        name: '8 de janeiro de 2027: Matrícula Extraordinária em Turma de Férias (fim)'
+    });
+    expect(start.querySelector('[data-slot="calendar-day-markers"]')).toBeTruthy();
+    expect(end.querySelector('[data-slot="calendar-day-markers"]')).toBeTruthy();
+    dom.testing.fireEvent.click(end);
+    expect(view.getByText('Matrícula Extraordinária em Turma de Férias (fim)')).toBeTruthy();
 });
 
 test('exibe todos os eventos de um dia selecionado mesmo acima do limite da visão geral', () => {

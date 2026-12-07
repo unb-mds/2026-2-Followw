@@ -1,16 +1,21 @@
 import type { SemesterCalendar } from '@followw/core/calendar.ts';
 
+import { listSemesters } from '@followw/core/calendar.ts';
 import { semesterDates } from '@followw/core/lib/semester-dates.ts';
-import { isEnrolled, semesterClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
-import { latestPostsQueryOptions } from '@followw/core/queries/posts.ts';
-import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import {
+    classroomPostsQueryOptions,
+    isEnrolled,
+    semesterClassroomsQueryOptions
+} from '@followw/core/queries/classrooms.ts';
+import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { AcademicCalendarView } from '#/components/academic-calendar/AcademicCalendarView';
 import { StaleDataNotice } from '#/components/ErrorState';
 import { LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { Button } from '#/components/ui/button';
 import { Skeleton } from '#/components/ui/skeleton';
+
+const officialEvents = listSemesters().flatMap(({ events }) => events);
 
 export function AcademicCalendarContent({
     today,
@@ -21,30 +26,27 @@ export function AcademicCalendarContent({
     semester: SemesterCalendar;
     loggedIn: boolean;
 }) {
-    const startDate = semester.events.reduce(
-        (start, event) => (event.start_date < start ? event.start_date : start),
-        semester.period.start
-    );
     const classroomsQuery = useQuery({
         ...semesterClassroomsQueryOptions(semester.semester),
         enabled: loggedIn
     });
-    const classrooms = loggedIn ? classroomsQuery.data : undefined;
-    const hasClassrooms = classrooms?.some(isEnrolled) ?? false;
-    const activities = useQuery({ ...latestPostsQueryOptions, enabled: hasClassrooms });
-    const posts = hasClassrooms ? activities.data?.items : undefined;
-    const dates = useMemo(
-        () => semesterDates(semester.events, classrooms, posts),
-        [classrooms, posts, semester.events]
+    const classrooms = (loggedIn ? classroomsQuery.data : undefined)?.filter(isEnrolled) ?? [];
+    const activities = useQueries({
+        queries: classrooms.map(({ id }) => classroomPostsQueryOptions(id))
+    });
+    const dates = semesterDates(
+        officialEvents,
+        classrooms.map((classroom, index) => ({ classroom, posts: activities[index].data ?? [] }))
     );
     const loading =
-        loggedIn && (classroomsQuery.isPending || (hasClassrooms && activities.isPending));
+        loggedIn && (classroomsQuery.isPending || activities.some((query) => query.isPending));
 
+    const failedActivities = activities.filter((query) => query.isError);
     const hasFeedback =
-        loading || (loggedIn && classroomsQuery.isError) || (hasClassrooms && activities.isError);
+        loading || (loggedIn && classroomsQuery.isError) || failedActivities.length > 0;
 
     return (
-        <AcademicCalendarView today={today} startDate={startDate} dates={dates}>
+        <AcademicCalendarView today={today} startDate={dates[0]?.date ?? today} dates={dates}>
             {hasFeedback && (
                 <>
                     {loading && (
@@ -75,23 +77,27 @@ export function AcademicCalendarContent({
                         ) : classroomsQuery.isError ? (
                             <StaleDataNotice subject="as turmas" />
                         ) : null)}
-                    {hasClassrooms &&
-                        (activities.isLoadingError ? (
+                    {failedActivities.length > 0 &&
+                        (failedActivities.some((query) => query.isLoadingError) ? (
                             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                                 <p className="text-muted-foreground">
-                                    Não foi possível carregar as avaliações.
+                                    Não foi possível carregar todas as avaliações.
                                 </p>
                                 <Button
                                     variant="link"
                                     size="sm"
-                                    onClick={() => void activities.refetch()}
+                                    onClick={() =>
+                                        void Promise.all(
+                                            failedActivities.map((query) => query.refetch())
+                                        )
+                                    }
                                 >
                                     Tentar novamente
                                 </Button>
                             </div>
-                        ) : activities.isError ? (
+                        ) : (
                             <StaleDataNotice subject="as avaliações" />
-                        ) : null)}
+                        ))}
                 </>
             )}
         </AcademicCalendarView>
