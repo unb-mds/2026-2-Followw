@@ -28,7 +28,7 @@ def test_csv_do_repositorio_aponta_para_unidades_que_existem():
     subjects = read_subjects(SUBJECTS_CSV)
 
     assert {s.unit_id for s in subjects if s.unit_id is not None} <= units
-    assert all(s.hours for s in subjects)
+    assert all(s.hours is None or s.hours > 0 for s in subjects)
     assert any(s.prerequisites for s in subjects)
 
 
@@ -37,6 +37,8 @@ def test_catalogo_inclui_nomes_dos_requisitos_sem_oferta():
 
     assert subjects["IQD0051"].name == "QUÍMICA GERAL"
     assert subjects["FGA0138"].name == "MÉTODOS DE DESENVOLVIMENTO DE SOFTWARE"
+    assert subjects["MAT0030"].name == "INTRODUCAO A ALGEBRA LINEAR"
+    assert subjects["FGA0032"].name == "TÓPICOS ESPECIAIS EM FÍSICA APLICADA"
 
 
 async def test_seed_preserva_materia_do_banco_ausente_no_csv(async_database, tmp_path):
