@@ -32,6 +32,7 @@ bun install             # instala o workspace TypeScript
 bun dev                 # API e web em paralelo
 bun run check           # check do core e web
 bun run test            # testes do core e web
+bun run generate        # sincroniza docs no Mintlify, exporta openapi.json e gera schema.gen.ts no core
 uv run pytest -n auto   # testes em paralelo (requer Docker ativo para a api)
 uv run pytest <pasta>   # roda apenas o pacote ou diretório desejado
 uv run ruff format .    # sempre formate ao alterar o código
@@ -53,5 +54,7 @@ uv run ruff format .    # sempre formate ao alterar o código
   português (ex.: `test_turma_fora_da_lista_retorna_404`, `test('carrega a conta autenticada')`).
 - Evite longos blocos de comentários/documentação. Tente usar apenas uma linha e apenas onde for
   necessário/muito útil.
+- Ao adicionar novos documentos em `docs/` ou alterar rotas da API, rode `bun run generate` para
+  atualizar `docs/docs.json`, `docs/mintlify/openapi.json` e `packages/core/src/queries/schema.gen.ts`.
 - Use meios de validar suas alterações, se necessário, você pode utilizar as envs TEST_REGISTRATION
   e TEST_PASSWORD para fazer login pela api ou pelo navegador.
