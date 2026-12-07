@@ -20,7 +20,9 @@ def export_openapi(docs_dir: Path) -> None:
     out_path = docs_dir / "mintlify" / "openapi.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(
-        json.dumps(schema, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        json.dumps(schema, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
     print(f"[OK] OpenAPI exportado para {out_path.relative_to(docs_dir.parent)}.")
 
@@ -91,7 +93,9 @@ def sync_missing(config_path: Path, missing: set[str]) -> dict[str, list[str]]:
 
     if added_by_group:
         config_path.write_text(
-            json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            json.dumps(config, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+            newline="\n",
         )
     return added_by_group
 
