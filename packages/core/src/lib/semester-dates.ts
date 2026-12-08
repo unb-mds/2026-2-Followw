@@ -1,7 +1,7 @@
 import type { CalendarEvent, SemesterCalendar } from '../calendar.ts';
 import type { Classroom, ClassroomPost } from '../queries/classrooms.ts';
 
-import { listSemesters } from '../calendar.ts';
+import { listDisplaySemesters } from '../calendar.ts';
 import { isEnrolled } from '../queries/classrooms.ts';
 import { daysFrom } from './classroom-details.ts';
 
@@ -30,7 +30,7 @@ function previousYearSemester(semester: string): string {
 /** Semestres do calendário a partir do mesmo período do ano anterior (inclusive). */
 export function calendarSemesters(
     today: string,
-    semesters: readonly SemesterCalendar[] = listSemesters()
+    semesters: readonly SemesterCalendar[] = listDisplaySemesters()
 ): SemesterCalendar[] {
     const reference =
         semesters.find(
@@ -55,7 +55,7 @@ export function calendarSemesters(
 /** Semestres do calendário cujo período cruza o mês `YYYY-MM`. */
 export function calendarSemestersForMonth(
     month: string,
-    semesters: readonly SemesterCalendar[] = listSemesters()
+    semesters: readonly SemesterCalendar[] = listDisplaySemesters()
 ): string[] {
     const [year, m] = month.split('-').map(Number);
     const lastDay = new Date(Date.UTC(year, m, 0)).getUTCDate();
