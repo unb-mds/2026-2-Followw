@@ -25,7 +25,33 @@ export function CountUp({
         const controls = animate(count, value, { delay, duration, ease: [0.16, 1, 0.3, 1] });
         return () => controls.stop();
     }, [count, value, delay, duration]);
-    return <m.span className="tabular-nums">{text}</m.span>;
+    return (
+        <>
+            <span className="sr-only">{format(value)}</span>
+            <m.span aria-hidden className="tabular-nums">
+                {text}
+            </m.span>
+        </>
+    );
+}
+
+/** `CountUp` seguido do substantivo no singular ou plural. */
+export function CountPlural({
+    count,
+    one,
+    many,
+    delay = 0
+}: {
+    count: number;
+    one: string;
+    many: string;
+    delay?: number;
+}) {
+    return (
+        <>
+            <CountUp value={count} delay={delay} duration={1} /> {count === 1 ? one : many}
+        </>
+    );
 }
 
 /** Palavras que sobem de trás de uma máscara, uma a uma. */

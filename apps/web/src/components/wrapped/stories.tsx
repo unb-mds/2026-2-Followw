@@ -1,6 +1,5 @@
 import type { Wrapped, WrappedPerson, WrappedSubject } from '@followw/core/lib/wrapped.ts';
 
-import { plural } from '@followw/core/lib/plural.ts';
 import { Link } from '@tanstack/react-router';
 import {
     Download,
@@ -22,6 +21,7 @@ import { FollowwLogo } from '#/components/FollowwLogo';
 import {
     Blob,
     Confetti,
+    CountPlural,
     CountUp,
     Marquee,
     Pop,
@@ -47,7 +47,6 @@ const WEEKDAYS = [
     'Sábado'
 ];
 const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-const number = (value: number) => value.toLocaleString('pt-BR');
 
 function Page({ className, children }: { className?: string; children: React.ReactNode }) {
     return (
@@ -172,7 +171,12 @@ function CampusYear({ year, campusYear }: { year: number; campusYear: number }) 
                 <Title text={`${year} foi o seu`} delay={0.5} className="text-4xl" />
                 <Pop delay={1.1} rotate={8} className="w-fit">
                     <span className="block text-9xl leading-none font-black tracking-tighter">
-                        {campusYear}º
+                        <CountUp
+                            value={campusYear}
+                            delay={1.2}
+                            duration={1}
+                            format={(value) => `${Math.round(value)}º`}
+                        />
                     </span>
                 </Pop>
                 <Rise delay={1.5} className="text-4xl font-black tracking-tighter">
@@ -188,6 +192,7 @@ function CampusYear({ year, campusYear }: { year: number; campusYear: number }) 
 
 const decimal = (value: number) =>
     value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const percent = (value: number) => `${decimal(value)}%`;
 
 function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) {
     const gain = Math.max(0, course.end - course.start);
@@ -235,12 +240,29 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
                         />
                     </div>
                     <Rise delay={2.2} className="flex justify-between text-sm font-bold">
-                        <span>Começo do ano: {decimal(course.start)}%</span>
-                        <span>Agora: {decimal(course.end)}%</span>
+                        <span>
+                            Começo do ano:{' '}
+                            <CountUp
+                                value={course.start}
+                                delay={2.2}
+                                duration={1.2}
+                                format={percent}
+                            />
+                        </span>
+                        <span>
+                            Agora:{' '}
+                            <CountUp
+                                value={course.end}
+                                delay={2.2}
+                                duration={1.2}
+                                format={percent}
+                            />
+                        </span>
                     </Rise>
                 </div>
                 <Rise delay={2.6} className="max-w-xs text-lg font-medium">
-                    São {course.hours.toLocaleString('pt-BR')}h a menos até o diploma
+                    São <CountUp value={course.hours} delay={2.6} duration={1.2} />h a menos até o
+                    diploma
                     {course.projected
                         ? ', contando as matérias que você ainda está cursando.'
                         : '.'}
@@ -317,7 +339,7 @@ function Units({ wrapped: { subjects } }: { wrapped: Wrapped }) {
             </Rise>
             <Rise delay={1.8} className="text-xl font-medium">
                 <strong className="font-black">{top.name}</strong> foi sua segunda casa:{' '}
-                {plural(top.count, 'turma', 'turmas')} por lá.
+                <CountPlural count={top.count} one="turma" many="turmas" delay={1.8} /> por lá.
             </Rise>
         </Page>
     );
@@ -346,7 +368,7 @@ function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendanc
                             <span className="text-white/80">
                                 Isso dá umas{' '}
                                 <strong className="font-black text-white">
-                                    {number(attendance.hours)} horas
+                                    <CountUp value={attendance.hours} delay={1.6} /> horas
                                 </strong>{' '}
                                 em sala.
                             </span>
@@ -476,7 +498,11 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                             className="flex h-full flex-1 flex-col items-center justify-end gap-2"
                         >
                             <Rise delay={1.4 + index * 0.08} className="text-sm font-black">
-                                {day.absences}
+                                <CountUp
+                                    value={day.absences}
+                                    delay={1.4 + index * 0.08}
+                                    duration={1}
+                                />
                             </Rise>
                             <m.div
                                 className={cn(
@@ -502,7 +528,8 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                     ))}
                 </div>
                 <Rise delay={2} className="text-xl font-medium">
-                    {plural(absences, 'falta', 'faltas')} só nesse dia. A cama venceu algumas vezes.
+                    <CountPlural count={absences} one="falta" many="faltas" delay={2} /> só nesse
+                    dia. A cama venceu algumas vezes.
                 </Rise>
             </Page>
         </>
@@ -585,8 +612,19 @@ function LeastLoved({ subjects }: { subjects: WrappedSubject[] }) {
                                     {subject.name}
                                 </span>
                                 <span className="text-sm text-white/80">
-                                    {plural(subject.absences, 'falta', 'faltas')} e{' '}
-                                    {plural(subject.presences, 'presença', 'presenças')}
+                                    <CountPlural
+                                        count={subject.absences}
+                                        one="falta"
+                                        many="faltas"
+                                        delay={1.4 + index * 0.3}
+                                    />{' '}
+                                    e{' '}
+                                    <CountPlural
+                                        count={subject.presences}
+                                        one="presença"
+                                        many="presenças"
+                                        delay={1.4 + index * 0.3}
+                                    />
                                 </span>
                             </span>
                         </>
@@ -610,8 +648,14 @@ function Perfect({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                 </Pop>
                 <Title text="faltas no ano inteiro." delay={0.7} className="text-5xl" />
                 <Rise delay={1.4} className="max-w-xs text-xl font-medium">
-                    Em {plural(attendance.lessons, 'aula registrada', 'aulas registradas')}, você
-                    não faltou nenhuma. Lendário.
+                    Em{' '}
+                    <CountPlural
+                        count={attendance.lessons}
+                        one="aula registrada"
+                        many="aulas registradas"
+                        delay={1.4}
+                    />
+                    , você não faltou nenhuma. Lendário.
                 </Rise>
             </Page>
         </>
@@ -644,10 +688,21 @@ function MostLoved({ subject }: { subject: WrappedSubject }) {
                 </Rise>
                 <Rise delay={1.6} className="flex flex-wrap gap-2 text-lg font-bold">
                     <span className="rounded-full bg-wrapped-ink px-4 py-1 text-white">
-                        {plural(subject.presences, 'presença', 'presenças')}
+                        <CountPlural
+                            count={subject.presences}
+                            one="presença"
+                            many="presenças"
+                            delay={1.6}
+                        />
                     </span>
                     <span className="rounded-full bg-white px-4 py-1">
-                        {percentage}% de frequência
+                        <CountUp
+                            value={percentage}
+                            delay={1.6}
+                            duration={1}
+                            format={(value) => `${Math.round(value)}%`}
+                        />{' '}
+                        de frequência
                     </span>
                 </Rise>
             </Page>
@@ -723,39 +778,6 @@ function numberTiles({ attendance, posts }: Wrapped) {
     return tiles.filter((tile) => tile.value > 0);
 }
 
-function People({
-    people,
-    detail
-}: {
-    people: WrappedPerson[];
-    detail: (person: WrappedPerson) => string;
-}) {
-    return (
-        <RankedList
-            items={people}
-            delay={1}
-            keyOf={(person) => person.key}
-            render={(person) => (
-                <>
-                    <Portrait
-                        name={person.name}
-                        photo={person.photo}
-                        className="aspect-3/4 w-16 rounded-xl text-lg shadow-lg"
-                    />
-                    <span className="flex min-w-0 flex-col">
-                        <span className="line-clamp-2 text-lg leading-tight font-black">
-                            {person.name}
-                        </span>
-                        <span className="line-clamp-2 text-sm leading-tight opacity-80">
-                            {detail(person)}
-                        </span>
-                    </span>
-                </>
-            )}
-        />
-    );
-}
-
 function Professors({ professors }: { professors: WrappedPerson[] }) {
     return (
         <>
@@ -766,13 +788,38 @@ function Professors({ professors }: { professors: WrappedPerson[] }) {
             />
             <Page>
                 <Title text="Seus professores do ano" />
-                <People
-                    people={professors}
-                    detail={(person) =>
-                        person.hours > 0
-                            ? `${plural(person.hours, 'presença', 'presenças')} nas aulas · ${person.subjects.join(', ')}`
-                            : person.subjects.join(', ')
-                    }
+                <RankedList
+                    items={professors}
+                    delay={1}
+                    keyOf={(person) => person.key}
+                    render={(person, index) => (
+                        <>
+                            <Portrait
+                                name={person.name}
+                                photo={person.photo}
+                                className="aspect-3/4 w-16 rounded-xl text-lg shadow-lg"
+                            />
+                            <span className="flex min-w-0 flex-col">
+                                <span className="line-clamp-2 text-lg leading-tight font-black">
+                                    {person.name}
+                                </span>
+                                <span className="line-clamp-2 text-sm leading-tight opacity-80">
+                                    {person.hours > 0 && (
+                                        <>
+                                            <CountPlural
+                                                count={person.hours}
+                                                one="presença"
+                                                many="presenças"
+                                                delay={1.2 + index * 0.3}
+                                            />{' '}
+                                            nas aulas ·{' '}
+                                        </>
+                                    )}
+                                    {person.subjects.join(', ')}
+                                </span>
+                            </span>
+                        </>
+                    )}
                 />
             </Page>
         </>
@@ -830,7 +877,12 @@ function Classmates({
                                 {person.name.split(' ')[0]}
                             </span>
                             <span className="text-xs opacity-80">
-                                {plural(person.classrooms, 'turma', 'turmas')}
+                                <CountPlural
+                                    count={person.classrooms}
+                                    one="turma"
+                                    many="turmas"
+                                    delay={1.8 + index * 0.18}
+                                />
                             </span>
                         </Pop>
                     ))}
@@ -894,7 +946,13 @@ function Posts({ posts }: { posts: NonNullable<Wrapped['posts']> }) {
                         <span className="text-base">
                             A turma mais tagarela foi{' '}
                             <strong className="font-black">{posts.chattiest.name}</strong>, com{' '}
-                            {plural(posts.chattiest.count, 'notícia', 'notícias')}.
+                            <CountPlural
+                                count={posts.chattiest.count}
+                                one="notícia"
+                                many="notícias"
+                                delay={2.2}
+                            />
+                            .
                         </span>
                     </Pop>
                 )}
@@ -940,7 +998,11 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
                                 }}
                             />
                             <Rise delay={1.2 + index * 0.15} className="text-xl font-black">
-                                {item.count}
+                                <CountUp
+                                    value={item.count}
+                                    delay={1.2 + index * 0.15}
+                                    duration={1}
+                                />
                             </Rise>
                         </div>
                     ))}
@@ -969,8 +1031,13 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
                     >
                         <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
                         <span>
-                            {plural(grades.pending, 'turma ainda está', 'turmas ainda estão')} sem
-                            menção: alguns professores podem não ter lançado.
+                            <CountPlural
+                                count={grades.pending}
+                                one="turma ainda está"
+                                many="turmas ainda estão"
+                                delay={2.4}
+                            />{' '}
+                            sem menção: alguns professores podem não ter lançado.
                         </span>
                     </Rise>
                 )}
