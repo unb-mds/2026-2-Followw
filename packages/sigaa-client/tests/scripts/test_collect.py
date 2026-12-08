@@ -51,7 +51,7 @@ def curricula_script(helpers, monkeypatch):
     return module
 
 
-def test_curriculos_recentes_incluem_base_anterior_e_preservam_turno(curricula_script):
+def test_coleta_padrao_mantem_curriculos_ativos_antigos_e_inativos(curricula_script):
     def item(id, year, active=True, shift="D"):
         return CurriculumSummary(
             sigaa_id=id,
@@ -73,16 +73,20 @@ def test_curriculos_recentes_incluem_base_anterior_e_preservam_turno(curricula_s
         item(8, 2026),
     ]
     assert {x.sigaa_id for x in curricula_script.select_curricula(items, 2026)} == {
+        1,
         2,
         3,
         4,
+        5,
         7,
         8,
     }
     assert {
         x.sigaa_id for x in curricula_script.select_curricula(items, 2026, True)
     } == {4, 7, 8}
-    assert curricula_script.select_curricula([item(9, 2020, False)], 2026) == []
+    assert curricula_script.select_curricula([item(9, 2020, False)], 2026) == [
+        item(9, 2020, False)
+    ]
     assert curricula_script.select_curricula([item(10, 2027)], 2026) == [item(10, 2027)]
 
 

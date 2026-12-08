@@ -37,8 +37,12 @@ const evaluation: InstitutionalEvaluation = {
     answered: false
 };
 
-function dashboard(profile: UserProfile | null, evaluations: InstitutionalEvaluation[] = []) {
-    const day = { date: '2026-11-28', weekday: 6 };
+function dashboard(
+    profile: UserProfile | null,
+    evaluations: InstitutionalEvaluation[] = [],
+    date = '2026-11-28'
+) {
+    const day = { date, weekday: 6 };
     const client = new QueryClient();
     client.setQueryData(evaluationsQueryOptions.queryKey, evaluations);
     return renderWithRouter(
@@ -73,6 +77,18 @@ test.each<{ name: string; evaluations: InstitutionalEvaluation[] }>([
 
 test('atalho para avaliação institucional não aparece sem login', () => {
     expect(dashboard(null, [evaluation])).not.toContain('Avaliação institucional');
+});
+
+test.each([
+    ['2026-12-19', true],
+    ['2027-01-02', false]
+] as const)('mantém a avaliação aberta e o calendário nas férias em %s', (date, fullWidth) => {
+    const html = dashboard(user, [evaluation], date);
+    expect(html).toContain('aria-label="Semestre"');
+    expect(html).toContain('href="/avaliacao-institucional/7"');
+    expect(html).toContain('href="/calendario-academico"');
+    const link = html.match(/<a[^>]*href="\/calendario-academico"[^>]*>/)?.[0] ?? '';
+    expect(link.includes('col-span-full')).toBe(fullWidth);
 });
 
 test('avaliação respondida continua visível com sua situação', () => {

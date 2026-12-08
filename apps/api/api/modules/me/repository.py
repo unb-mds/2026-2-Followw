@@ -9,7 +9,7 @@ from api.db.enums import UserLevel
 from api.db.models import ClassroomParticipant, Course, OAuthClient, OAuthGrant, User
 from api.modules.me.transcript import TranscriptRepository
 from api.modules.public_courses.repository import PublicCourseRepository
-from api.modules.recommendations.ranking import CurriculumInfo, select_curriculum
+from api.modules.public_courses.service import select_curriculum
 
 MAX_PROFILE_BIO_LENGTH = 1024
 
@@ -191,20 +191,13 @@ class UserRepository:
         account.photo = account.photo or photo
 
     async def _infer_curriculum(self, user: User) -> None:
-        """Define a matriz pelo semestre de entrada, só enquanto ela ainda não existe."""
-        if (
-            user.curriculum_id is not None
-            or user.course_id is None
-            or user.entry_semester is None
-        ):
+        """Reavalia a matriz no sync do perfil para incorporar correções do catálogo."""
+        if user.course_id is None or user.entry_semester is None:
             return
         course = await self._session.get(Course, user.course_id)
         assert course is not None
-        options = [
-            CurriculumInfo.model_validate(c)
-            for c in await PublicCourseRepository(self._session).list_curricula(
-                user.course_id
-            )
-        ]
+        options = await PublicCourseRepository(self._session).list_curricula(
+            user.course_id
+        )
         selected = select_curriculum(options, user.entry_semester, course.shift)
         user.curriculum_id = selected.id if selected else None

@@ -63,7 +63,11 @@ from ..utils.parsing import (
 )
 from .classroom_navigation import open_menu, open_topics
 from .materials import download_material
-from .posts import _parse_assessments, _parse_dashboard_posts, _parse_topics
+from .posts import (
+    _parse_assessments,
+    _parse_dashboard_posts,
+    _parse_topics,
+)
 from .session import Session
 from .statistics_chart import legend_percentages
 from .teaching_plan import _parse_teaching_plan
@@ -140,7 +144,7 @@ class Classrooms:
         return merged + [entry for key, entry in active.items() if key not in history]
 
     async def list_dashboard_posts(self) -> list[DashboardPost]:
-        """Notícias e avaliações recentes da home, de todas as turmas atuais."""
+        """Notícias, avaliações e tarefas recentes da home, de todas as turmas atuais."""
         page = await self._get(DASHBOARD_PATH)
         return _parse_dashboard_posts(
             BeautifulSoup(page, "lxml"), _parse_dashboard(page).values()

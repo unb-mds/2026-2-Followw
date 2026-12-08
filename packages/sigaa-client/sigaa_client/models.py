@@ -4,9 +4,19 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from functools import cached_property
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, computed_field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+    computed_field,
+)
+
+SIAPE_PATTERN = r"^[0-9]+$"
+Siape = Annotated[str, StringConstraints(pattern=SIAPE_PATTERN)]
 
 
 class InstitutionalEvaluation(BaseModel):
@@ -528,7 +538,7 @@ class Unit(BaseModel):
 class Professor(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    siape: str
+    siape: Siape
     name: str
     unit: Unit
     photo: str | None = None
@@ -695,3 +705,4 @@ class DashboardPost(BaseModel):
     title: str
     published_on: date | None = None
     starts_on: date | None = None
+    ends_on: date | None = None

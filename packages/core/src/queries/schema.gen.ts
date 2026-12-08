@@ -225,7 +225,7 @@ export interface paths {
         };
         /**
          * Consultar posts de uma turma
-         * @description Notícias, tópicos, materiais e avaliações. Materiais se vinculam ao tópico por topic_id; texto e anexos das notícias ficam no detalhe.
+         * @description Notícias, tópicos, materiais e avaliações. Materiais se vinculam ao tópico por topic_id; tarefas aparecem como material (`material_kind=action`) com prazo em `ends_on`; texto e anexos das notícias ficam no detalhe.
          */
         get: operations["get_classroom_posts_classrooms__classroom_id__posts_get"];
         put?: never;
@@ -393,15 +393,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/classrooms/units": {
+    "/public/units": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Listar unidades do SIGAA */
-        get: operations["list_units_public_classrooms_units_get"];
+        /**
+         * Listar unidades
+         * @description Com `type=classrooms` (padrão), consulta as unidades no SIGAA; com `type=professors`, lista os departamentos do catálogo local de docentes.
+         */
+        get: operations["list_units_public_units_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -967,8 +970,6 @@ export interface components {
          * @description O componente com as turmas do semestre consultado e os requisitos.
          */
         CatalogSubject: {
-            curriculum_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
-            curriculum_corequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Code */
             code: string;
@@ -1113,6 +1114,13 @@ export interface components {
             matrix: string;
             /** Shift */
             shift: ("D" | "N") | null;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Track */
+            track?: string | null;
             /** Total Workload */
             total_workload: number | null;
             /** Required Workload */
@@ -1135,11 +1143,13 @@ export interface components {
             periods: components["schemas"]["CurriculumPeriod"][];
             /** Complementary */
             complementary: components["schemas"]["CurriculumSubject"][];
+            /** Alternatives */
+            alternatives?: components["schemas"]["CurriculumOption"][];
         };
         /** CoursePage */
         CoursePage: {
             /** Items */
-            items: components["schemas"]["PublicCourse"][];
+            items: components["schemas"]["CourseResult"][];
             /** Total */
             total: number;
             /** Page */
@@ -1156,6 +1166,44 @@ export interface components {
             /** Shift */
             shift: string | null;
         };
+        /** CourseResult */
+        CourseResult: {
+            /** Id */
+            id: number;
+            /** Sigaa Id */
+            sigaa_id: number | null;
+            /** Name */
+            name: string;
+            /** Shift */
+            shift: string | null;
+            unit: components["schemas"]["UnitRef"];
+            /** Degree */
+            degree: string | null;
+            /** Track */
+            track?: string | null;
+            /** Matrix */
+            matrix?: number | null;
+        };
+        /** CurriculumOption */
+        CurriculumOption: {
+            /** Sigaa Id */
+            sigaa_id: number;
+            /** Code */
+            code: string;
+            /** Valid From */
+            valid_from: string;
+            /** Matrix */
+            matrix: string;
+            /** Shift */
+            shift: ("D" | "N") | null;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Track */
+            track?: string | null;
+        };
         /** CurriculumPeriod */
         CurriculumPeriod: {
             /** Period */
@@ -1165,8 +1213,6 @@ export interface components {
         };
         /** CurriculumSubject */
         CurriculumSubject: {
-            curriculum_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
-            curriculum_corequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Code */
             code: string;
@@ -3509,7 +3555,7 @@ export interface operations {
     search_classrooms_public_classrooms_get: {
         parameters: {
             query?: {
-                /** @description ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/classrooms/units. */
+                /** @description ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/units. */
                 unit?: number | string | null;
                 /** @description Semestre da oferta. */
                 semester?: string | null;
@@ -3560,11 +3606,13 @@ export interface operations {
             };
         };
     };
-    list_units_public_classrooms_units_get: {
+    list_units_public_units_get: {
         parameters: {
             query?: {
                 /** @description Trecho do nome da unidade. */
                 q?: string | null;
+                /** @description Origem da listagem: unidades do SIGAA (`classrooms`) ou departamentos do catálogo de docentes (`professors`). */
+                type?: "classrooms" | "professors";
             };
             header?: never;
             path?: never;
@@ -3602,7 +3650,7 @@ export interface operations {
     list_courses_public_courses_get: {
         parameters: {
             query?: {
-                /** @description Termos do nome do curso. */
+                /** @description Termos do nome ou da trilha do curso. */
                 q?: string | null;
                 /** @description ID ou sigla da unidade. */
                 unit?: number | string | null;
@@ -3677,7 +3725,7 @@ export interface operations {
             query: {
                 /** @description Semestre de ingresso. */
                 entry_semester: string;
-                /** @description ID da matriz no SIGAA, entre as de mesma vigência. */
+                /** @description ID de uma das matrizes do curso no SIGAA. */
                 curriculum_sigaa_id?: number | null;
             };
             header?: never;
@@ -3698,7 +3746,7 @@ export interface operations {
                     "application/json": components["schemas"]["CourseCurriculum"];
                 };
             };
-            /** @description Curso inexistente, sem currículo ativo ou matriz indisponível para o ingresso. */
+            /** @description Curso inexistente, sem currículos ou sem a matriz solicitada. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3719,7 +3767,7 @@ export interface operations {
     list_professors_public_professors_get: {
         parameters: {
             query?: {
-                /** @description Termos do nome do docente. */
+                /** @description Termos do nome do docente, nome ou sigla do departamento. */
                 q?: string | null;
                 /** @description ID ou sigla da unidade. */
                 unit?: number | string | null;

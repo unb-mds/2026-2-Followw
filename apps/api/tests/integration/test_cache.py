@@ -7,7 +7,7 @@ import pytest
         "/me/ru-statement",
         "/me/ru-token",
         "/public/classrooms",
-        "/public/classrooms/units",
+        "/public/units",
     ],
 )
 def test_rotas_sem_cache_nao_documentam_diretivas(api, path):

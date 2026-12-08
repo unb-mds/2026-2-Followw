@@ -2,14 +2,13 @@ import type { ComponentProps } from 'react';
 
 import { getHoliday } from '@followw/core/calendar.ts';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { AnimatePresence, m } from 'motion/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ptBR } from 'react-day-picker/locale';
 
 import { Button } from '#/components/ui/button';
 import { Calendar, calendarNavButtonClassName } from '#/components/ui/calendar';
 import { calendarDateKey } from '#/lib/calendar-date';
-import { ease, slide, useReducedMotionPreference, useSlideDirection } from '#/lib/motion';
+import { ease, useReducedMotionPreference } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 
 const monthIndex = (date: Date) => date.getFullYear() * 12 + date.getMonth();
@@ -32,6 +31,7 @@ export function MonthCalendar({
     initialMonth,
     startMonth,
     endMonth,
+    onMonthChange,
     className,
     modifiers,
     modifiersClassNames,
@@ -39,13 +39,26 @@ export function MonthCalendar({
     ...props
 }: MonthCalendarProps) {
     const reducedMotion = useReducedMotionPreference();
+    const monthPanel = useRef<HTMLDivElement>(null);
     const [selected, setSelected] = useState(() => monthIndex(initialMonth));
     const first = monthIndex(startMonth);
     const last = monthIndex(endMonth);
     const clamp = (index: number) => Math.min(last, Math.max(first, index));
     const current = clamp(selected);
-    const moveMonth = (step: -1 | 1) => setSelected((index) => clamp(clamp(index) + step));
-    const direction = useSlideDirection(current);
+    const changeMonth = (next: number) => {
+        const clamped = clamp(next);
+        setSelected(clamped);
+        if (clamped !== current) onMonthChange?.(monthDate(clamped));
+    };
+    const moveMonth = (step: -1 | 1) => {
+        changeMonth(current + step);
+        if (!reducedMotion) {
+            monthPanel.current?.animate?.(
+                { opacity: [0, 1], transform: [`translateX(${step * 24}px)`, 'none'] },
+                { duration: 250, easing: `cubic-bezier(${ease.join(', ')})` }
+            );
+        }
+    };
     const caption = monthLabel.format(monthDate(current));
 
     const calendar = (
@@ -55,7 +68,7 @@ export function MonthCalendar({
             month={monthDate(current)}
             startMonth={startMonth}
             endMonth={endMonth}
-            onMonthChange={(month) => setSelected(clamp(monthIndex(month)))}
+            onMonthChange={(month) => changeMonth(monthIndex(month))}
             hideNavigation
             modifiers={{ ...modifiers, holiday: (date: Date) => !!holidayName(date) }}
             modifiersClassNames={{ ...modifiersClassNames, holiday: '*:text-destructive' }}
@@ -94,26 +107,8 @@ export function MonthCalendar({
                     <ChevronRight />
                 </Button>
             </nav>
-            <div className="grid">
-                {reducedMotion ? (
-                    <div data-calendar-month>{calendar}</div>
-                ) : (
-                    <AnimatePresence initial={false} custom={direction}>
-                        <m.div
-                            key={current}
-                            data-calendar-month
-                            className="col-start-1 row-start-1 min-w-0"
-                            custom={direction}
-                            variants={slide}
-                            initial="enter"
-                            animate="center"
-                            exit="exit"
-                            transition={{ duration: 0.25, ease }}
-                        >
-                            {calendar}
-                        </m.div>
-                    </AnimatePresence>
-                )}
+            <div ref={monthPanel} data-calendar-month>
+                {calendar}
             </div>
         </div>
     );

@@ -26,7 +26,7 @@ describe('textos do fluxo', () => {
         expect(creditText(0, 'short')).toBe('0 cr');
         expect(creditText(null, 'short')).toBe('Créditos indisponíveis');
     });
-    test('separa as alternativas em grupos e descarta grupos com matéria sem nome no catálogo', () => {
+    test('separa as alternativas em grupos e usa o código quando falta o nome', () => {
         expect(
             requirementGroups(
                 requirements([
@@ -37,9 +37,17 @@ describe('textos do fluxo', () => {
                     [['C', 'ALTERNATIVA']]
                 ])
             )
-        ).toEqual([['Base', 'Fundamentos'], ['Alternativa']]);
+        ).toEqual([
+            [
+                { code: 'A', name: 'Base' },
+                { code: 'EXTERNA', name: 'Fundamentos' }
+            ],
+            [{ code: 'C', name: 'Alternativa' }]
+        ]);
         expect(requirementGroups(null)).toBeNull();
-        expect(requirementGroups(requirements([[], [['DESCONHECIDA', null]]]))).toBeNull();
+        expect(requirementGroups(requirements([[], [['DESCONHECIDA', null]]]))).toEqual([
+            [{ code: 'DESCONHECIDA', name: 'DESCONHECIDA' }]
+        ]);
         expect(
             requirementGroups(
                 requirements([
@@ -50,7 +58,13 @@ describe('textos do fluxo', () => {
                     [['C', 'ALTERNATIVA']]
                 ])
             )
-        ).toEqual([['Alternativa']]);
+        ).toEqual([
+            [
+                { code: 'A', name: 'Base' },
+                { code: 'DESCONHECIDA', name: 'DESCONHECIDA' }
+            ],
+            [{ code: 'C', name: 'Alternativa' }]
+        ]);
     });
     test('descreve a relação com os semestres e o grupo alternativo', () => {
         const { byCode } = normalizeCurriculum(

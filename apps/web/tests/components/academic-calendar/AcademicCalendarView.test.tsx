@@ -156,6 +156,16 @@ test('anuncia o nome do feriado mesmo quando não está na lista de datas', () =
     expect(view.getByRole('button', { name: '25 de dezembro de 2026: Natal' })).toBeTruthy();
 });
 
+test('consulta o último período quando ainda não há novas datas oficiais', () => {
+    const view = renderCalendar('2027-01-02', [
+        { id: 'end', date: '2026-12-18', title: 'Término do período letivo' }
+    ]);
+    dom.testing.fireEvent.click(
+        view.getByRole('button', { name: '18 de dezembro de 2026: Término do período letivo' })
+    );
+    expect(view.getByText('Término do período letivo')).toBeTruthy();
+});
+
 test('marca o início e o fim da matrícula extraordinária no mês seguinte', async () => {
     const view = renderCalendar('2026-12-07', semesterDates(getSemester('2026.4')!.events));
     expect(

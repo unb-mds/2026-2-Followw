@@ -34,15 +34,19 @@ export const Route = createFileRoute('/_app/cursos/$id')({
     },
     validateSearch: validateFlowSearch,
     staticData: { presentation: 'fullscreen' },
-    loader: async ({ context: { queryClient }, params: { id: courseId } }) => {
+    loaderDeps: ({ search }) => ({ matrix: search.matrix }),
+    loader: async ({ context: { queryClient }, params: { id: courseId }, deps }) => {
         const user = await loadQuery(queryClient, meQueryOptions);
         const { ownCourse, loggedIn, entrySemester } = flowTarget(user, courseId);
-        const [course] = await Promise.all([
+        const [course, curriculum] = await Promise.all([
             ownCourse
                 ? user?.course
                 : loadQuery(queryClient, courseQueryOptions(courseId)).catch(noop),
             entrySemester &&
-                loadQuery(queryClient, curriculumQueryOptions(courseId, entrySemester)).catch(noop),
+                loadQuery(
+                    queryClient,
+                    curriculumQueryOptions(courseId, entrySemester, deps?.matrix ?? undefined)
+                ).catch(noop),
             loggedIn &&
                 entrySemester &&
                 loadQuery(queryClient, allClassroomsQueryOptions).catch(noop),
@@ -50,7 +54,10 @@ export const Route = createFileRoute('/_app/cursos/$id')({
                 entrySemester &&
                 loadQuery(queryClient, completedSubjectsQueryOptions).catch(noop)
         ]);
-        return { courseName: course?.name };
+        return {
+            courseName:
+                course && [course.name, curriculum && curriculum.track].filter(Boolean).join(' · ')
+        };
     },
     head: ({ loaderData }) => ({
         meta: [
@@ -85,6 +92,7 @@ function FlowContent({
     loggedIn,
     course,
     entrySemester,
+    matrixId,
     currentPeriod,
     subject,
     desktop,
@@ -96,6 +104,7 @@ function FlowContent({
     loggedIn: boolean;
     course: UserProfile['course'] | undefined;
     entrySemester?: string | null;
+    matrixId?: number;
     currentPeriod: number | null;
     subject?: string | null;
     desktop: boolean | null;
@@ -123,10 +132,11 @@ function FlowContent({
     }
     return (
         <CurriculumView
-            key={course.id}
+            key={`${course.id}:${matrixId ?? ''}`}
             courseId={course.id}
             courseName={course.name}
             entrySemester={entrySemester}
+            matrixId={matrixId}
             currentPeriod={currentPeriod}
             selected={subject ?? undefined}
             ownCourse={ownCourse}
@@ -140,7 +150,8 @@ function FlowPage() {
     const eligible = useDesktop();
     const { ref, width } = useWidth<HTMLDivElement>();
     const desktop = width ? eligible : null;
-    const [{ subject }] = useFlowSearch();
+    const [{ subject, matrix }, setSearch] = useFlowSearch();
+    const matrixId = matrix ?? undefined;
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const { id: courseId } = Route.useParams();
     const { ownCourse, loggedIn, entrySemester, currentPeriod } = flowTarget(user, courseId);
@@ -155,6 +166,10 @@ function FlowPage() {
                     <CourseSummary
                         course={course}
                         entrySemester={entrySemester}
+                        matrixId={matrixId}
+                        onMatrixChange={(selected) =>
+                            void setSearch({ matrix: selected, subject: null })
+                        }
                         estimate={loggedIn && !ownCourse}
                     />
                 )}
@@ -164,6 +179,7 @@ function FlowPage() {
                 loggedIn={loggedIn}
                 course={course}
                 entrySemester={entrySemester}
+                matrixId={matrixId}
                 currentPeriod={currentPeriod}
                 subject={subject}
                 desktop={desktop}

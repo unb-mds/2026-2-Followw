@@ -83,7 +83,7 @@ async function renderDetails(item = subject, state?: AcademicState, unlocks?: Fl
 
 test('lista as relações por alternativa, sem código e apenas pelos nomes do catálogo', async () => {
     const page = await renderDetails(subject, 'enrolled');
-    await page.findByText('Alternativa 1');
+    await page.findByText('Alternativa 1 · Todas as disciplinas deste grupo');
     const [prerequisites] = page.getAllByRole('definition');
     const items = [...prerequisites.querySelectorAll('li li')].map((item) => item.textContent);
     expect(items).toEqual(['Cálculo 1', 'Álgebra Linear', 'Programação']);
@@ -107,7 +107,7 @@ test('lista as matérias que ela desbloqueia', async () => {
     ]);
 });
 
-test('oculta seções sem relações ou sem nomes disponíveis no catálogo', async () => {
+test('usa o código do requisito quando o nome não está no catálogo', async () => {
     const page = await renderDetails(
         flowSubject({
             code: 'B',
@@ -117,42 +117,26 @@ test('oculta seções sem relações ou sem nomes disponíveis no catálogo', as
             equivalences: null
         })
     );
-    expect(page.queryByText('Pré-requisitos')).toBeNull();
+    expect(page.queryByText('Pré-requisitos')).toBeTruthy();
     expect(page.queryByText('Correquisitos')).toBeNull();
     expect(page.queryByText('Equivalências')).toBeNull();
     expect(page.queryByText('Desbloqueia')).toBeNull();
-    expect(page.container.textContent).not.toContain('DESCONHECIDA');
+    expect(page.container.textContent).toContain('DESCONHECIDA');
 });
 
-test('exibe somente os requisitos que a API seleciona, como na busca de turmas', async () => {
+test('exibe o grupo conjunto dentro e fora da matriz e a alternativa separada', async () => {
     const page = await renderDetails(
         flowSubject({
             code: 'B',
             name: 'ESTRUTURAS DE DADOS 1',
             prerequisites: [['A', 'EXTERNA'], ['C']],
-            curriculum_prerequisites: [['C']],
             equivalences: [['A'], ['C']],
             offered_equivalences: [['A']]
         })
     );
     expect(page.getByText('Programação')).toBeDefined();
-    expect(page.getByText('Cálculo 1')).toBeDefined();
-    expect(page.container.textContent).not.toContain('Álgebra Linear');
-});
-
-test('avisa quando nenhum requisito está na matriz ou tem turmas', async () => {
-    const page = await renderDetails(
-        flowSubject({
-            code: 'B',
-            name: 'ESTRUTURAS DE DADOS 1',
-            prerequisites: [['A', 'EXTERNA']],
-            curriculum_prerequisites: []
-        })
-    );
-    expect(page.getByText('Pré-requisitos')).toBeDefined();
-    expect(
-        page.getByText('Nenhuma alternativa na matriz ou com turmas no semestre.')
-    ).toBeDefined();
+    expect(page.getAllByText('Cálculo 1')).toHaveLength(2);
+    expect(page.container.textContent).toContain('Álgebra Linear');
 });
 
 test('omite o estado acadêmico ao consultar uma matéria de outro curso', async () => {

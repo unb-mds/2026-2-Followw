@@ -186,6 +186,32 @@ def test_me_traz_componentes_da_matriz_vinculada_mesmo_com_vigencia_mais_recente
     assert profile["period_max_workload"] == 420
 
 
+def test_me_infere_matriz_ativa_mesmo_com_inativa_mais_recente(client, sigaa, database):
+    sigaa.profile = PERFIL
+    client.post(
+        "/auth/sigaa", json={"registration": "251000000", "password": "senha123"}
+    )
+    with database.begin() as session:
+        user = session.scalars(select(User)).one()
+        for number, active in enumerate((True, False), start=1):
+            session.add(
+                Curriculum(
+                    course_id=user.course_id,
+                    sigaa_id=number,
+                    code=f"6360/{number}",
+                    valid_from=f"2000.{number}",
+                    created_year=2000,
+                    active=active,
+                    matrix="ENGENHARIA DE SOFTWARE",
+                    period_max_workload=420 if active else 360,
+                )
+            )
+
+    response = client.get("/me", headers=NO_CACHE)
+    assert response.status_code == 200
+    assert response.json()["period_max_workload"] == 420
+
+
 def test_me_traz_carga_exigida_por_categoria_da_matriz(client, sigaa, database):
     sigaa.profile = PERFIL
     client.post(

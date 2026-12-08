@@ -56,7 +56,7 @@ export function SemesterProgress({
             />
             <button
                 type="button"
-                aria-label="Mostrar porcentagem de aulas ministradas"
+                aria-label="Mostrar porcentagem do período de aulas"
                 aria-pressed={showPercentage}
                 data-overlay
                 className="absolute inset-0 z-20 cursor-pointer rounded-[inherit] outline-none"
@@ -106,7 +106,7 @@ export function SemesterProgress({
                         )}
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                        {showPercentage ? 'das aulas ministradas' : countdownLabel}
+                        {showPercentage ? 'do período de aulas' : countdownLabel}
                     </p>
                 </div>
             </div>

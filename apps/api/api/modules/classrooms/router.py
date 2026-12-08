@@ -127,7 +127,7 @@ async def get_classroom_teaching_plan(
     openapi_extra=oauth(Scope.POSTS),
     response_model=list[ClassroomPost],
     summary="Consultar posts de uma turma",
-    description="Notícias, tópicos, materiais e avaliações. Materiais se vinculam ao tópico por topic_id; texto e anexos das notícias ficam no detalhe.",
+    description="Notícias, tópicos, materiais e avaliações. Materiais se vinculam ao tópico por topic_id; tarefas aparecem como material (`material_kind=action`) com prazo em `ends_on`; texto e anexos das notícias ficam no detalhe.",
     responses={
         **CLASSROOM_ERRORS,
         503: {"description": "Cache em atualização."},

@@ -183,7 +183,7 @@ def test_busca_sem_resultados_retorna_lista_vazia(client, public_sigaa):
 )
 def test_unidades_vem_do_formulario_sem_login(client, public_sigaa, contains, expected):
     params = {"q": contains} if contains is not None else {}
-    response = client.get("/public/classrooms/units", params=params)
+    response = client.get("/public/units", params=params)
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
     assert [unit["id"] for unit in response.json()] == expected
@@ -191,7 +191,7 @@ def test_unidades_vem_do_formulario_sem_login(client, public_sigaa, contains, ex
 
 
 def test_unidades_trazem_a_sigla_gravada(client, public_sigaa):
-    response = client.get("/public/classrooms/units")
+    response = client.get("/public/units")
 
     assert response.json() == [
         {"id": 672, "code": None, "name": "CAMPUS UNB CEILÂNDIA"},
@@ -199,9 +199,7 @@ def test_unidades_trazem_a_sigla_gravada(client, public_sigaa):
     ]
 
 
-@pytest.mark.parametrize(
-    "path", ["/public/classrooms?unit=673", "/public/classrooms/units"]
-)
+@pytest.mark.parametrize("path", ["/public/classrooms?unit=673", "/public/units"])
 @pytest.mark.parametrize("error", ["http", "html"])
 def test_falha_do_sigaa_publico_retorna_502(client, public_sigaa, path, error):
     if error == "http":
@@ -233,7 +231,7 @@ def test_openapi_publico_documenta_filtros(api):
     assert number_schema["maximum"] == 99
     assert {"404", "422", "502"} <= route["responses"].keys()
     assert "401" not in route["responses"]
-    assert "/public/classrooms/units" in paths
+    assert "/public/units" in paths
 
 
 @pytest.mark.parametrize(

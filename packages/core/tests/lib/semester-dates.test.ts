@@ -38,6 +38,7 @@ test.each([
     [{ status: 'denied' }, false, false],
     [{ status: 'pending_enrollment' }, true, false],
     [{ status: 'cursando', sigaa_id: null }, true, false],
+    [{ status: 'concluido', current: false, sigaa_id: null }, true, true],
     [{ status: 'cursando' }, true, true]
 ] satisfies [Partial<Classroom>, boolean, boolean][])(
     'turma %o conta no semestre e tem matrícula efetivada',

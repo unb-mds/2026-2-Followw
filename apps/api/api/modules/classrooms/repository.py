@@ -10,6 +10,7 @@ from sqlalchemy.orm import contains_eager, joinedload, undefer
 
 from api import academic_calendar
 from api.academic_calendar import parse_semester
+from api.db.base import POSTGRES_INTEGER_MAX
 from api.db.courses import course_ids
 from api.db.enums import ClassroomRole, ClassroomStatus, LessonStatus
 from api.db.models import (
@@ -127,12 +128,15 @@ class ClassroomRepository:
 
     async def get_by_sigaa_id(self, user_id: UUID, sigaa_id: str) -> OwnLink | None:
         # Cabe no INTEGER da coluna; fora disso nem chega ao banco.
-        if not sigaa_id.isdecimal() or int(sigaa_id) >= 2**31:
+        if (
+            not sigaa_id.isdecimal()
+            or (numeric_id := int(sigaa_id)) > POSTGRES_INTEGER_MAX
+        ):
             return None
         return await self._own(
             ClassroomParticipant.user_id == user_id,
             ClassroomParticipant.front_end_id.is_not(None),
-            Classroom.sigaa_id == int(sigaa_id),
+            Classroom.sigaa_id == numeric_id,
         )
 
     async def save_grades(
@@ -542,7 +546,11 @@ class PostsRepository:
             select(ClassroomPosts)
             .where(ClassroomPosts.classroom_id == classroom_id)
             .order_by(
-                func.coalesce(ClassroomPosts.published_on, ClassroomPosts.starts_on)
+                func.coalesce(
+                    ClassroomPosts.published_on,
+                    ClassroomPosts.starts_on,
+                    ClassroomPosts.ends_on,
+                )
                 .desc()
                 .nulls_last(),
                 ClassroomPosts.source_id.desc(),
@@ -565,8 +573,17 @@ class PostsRepository:
 
     async def dashboard_keys(
         self, classroom_ids: Collection[UUID]
-    ) -> set[tuple[UUID, sigaa_client.PostType, str, date | None, date | None]]:
-        """Notícias e avaliações em cache, no formato em que a home as mostra."""
+    ) -> set[
+        tuple[
+            UUID,
+            sigaa_client.PostType,
+            str,
+            date | None,
+            date | None,
+            date | None,
+        ]
+    ]:
+        """Notícias, avaliações e tarefas em cache, no formato em que a home as mostra."""
         rows = await self._session.execute(
             select(
                 ClassroomPosts.classroom_id,
@@ -574,14 +591,29 @@ class PostsRepository:
                 ClassroomPosts.title,
                 ClassroomPosts.published_on,
                 ClassroomPosts.starts_on,
+                ClassroomPosts.ends_on,
             ).where(
                 ClassroomPosts.classroom_id.in_(classroom_ids),
                 ClassroomPosts.type.in_(
                     [sigaa_client.PostType.NEWS, sigaa_client.PostType.ASSESSMENT]
+                )
+                | (
+                    (ClassroomPosts.type == sigaa_client.PostType.MATERIAL)
+                    & ClassroomPosts.ends_on.is_not(None)
                 ),
             )
         )
-        return {tuple(row) for row in rows}
+        return {
+            (
+                classroom_id,
+                post_type,
+                title,
+                published_on,
+                starts_on if post_type == sigaa_client.PostType.ASSESSMENT else None,
+                ends_on if post_type == sigaa_client.PostType.MATERIAL else None,
+            )
+            for classroom_id, post_type, title, published_on, starts_on, ends_on in rows
+        }
 
     async def save_list(
         self,
@@ -618,6 +650,10 @@ class PostsRepository:
                     cached.content_synced_at is not None
                     and not refresh
                     and item.type != sigaa_client.PostType.ASSESSMENT
+                    and not (
+                        item.type == sigaa_client.PostType.MATERIAL
+                        and (item.ends_on is not None or cached.ends_on is not None)
+                    )
                 ):
                     continue
                 cached.type = item.type

@@ -149,7 +149,7 @@ describe('rota de perfil do professor (/professores/$siape)', () => {
             });
         });
 
-        test.each(['abc', '1.5', '-1', '123456789'])(
+        test.each(['abc', '1.5', '-1'])(
             'SIAPE inválido (%s) exibe a página não encontrada sem chamar a API',
             async (siape) => {
                 const page = renderAt(`/professores/${siape}`);
@@ -159,6 +159,15 @@ describe('rota de perfil do professor (/professores/$siape)', () => {
                 expect(requests).toEqual([]);
             }
         );
+
+        test('SIAPE longo mantém os zeros iniciais ao pedir o perfil', async () => {
+            renderAt('/professores/0123456789');
+            await dom.testing.waitFor(() => {
+                expect(requests.map((url) => new URL(url).pathname)).toEqual([
+                    '/api/public/professors/0123456789'
+                ]);
+            });
+        });
 
         test('falha da API exibe erro com nova tentativa', async () => {
             const page = renderAt('/professores/99999', 502);

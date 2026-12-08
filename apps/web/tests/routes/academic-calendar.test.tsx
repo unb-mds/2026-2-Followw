@@ -11,10 +11,10 @@ test('o calendário acadêmico é uma página independente com retorno e título
     expect(result.now.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(Route.options.staticData?.hideNavigation).toBe(true);
     expect(callRoute(Route.options.head)).toMatchObject({
-        meta: [{ title: 'Calendário acadêmico | Followw' }]
+        meta: [{ title: 'Calendário | Followw' }]
     });
     const header = Route.options.staticData!.header!;
     const html = renderWithRouter(createElement(header));
-    expect(html).toContain('Calendário acadêmico');
+    expect(html).toContain('Calendário');
     expect(html).toContain('href="/"');
 });

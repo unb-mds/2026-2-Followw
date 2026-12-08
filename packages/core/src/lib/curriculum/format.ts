@@ -15,18 +15,17 @@ export function hoursText(hours: number | null | undefined) {
     return hours == null ? 'Carga horária indisponível' : `${numbers.format(hours)} h`;
 }
 
-/** Alternativas (OU) de matérias (E); grupos com alguma matéria sem nome no catálogo ficam de fora. */
+/** Alternativas (OU) de matérias (E), com o código quando falta o nome no catálogo. */
 export function requirementGroups(requirements: Requirements | null | undefined) {
-    const groups = new Map<string, string[]>();
-    for (const group of requirements ?? []) {
-        const names = [
-            ...new Map(group.map(({ code, subject }) => [code, subject?.name.trim()])).values()
-        ];
-        if (!names.length || names.some((name) => !name)) continue;
-        const titles = names.map((name) => titleCase(name!));
-        groups.set(titles.join('|'), titles);
-    }
-    return groups.size ? [...groups.values()] : null;
+    const groups = (requirements ?? [])
+        .filter((group) => group.length)
+        .map((group) =>
+            group.map(({ code, subject }) => {
+                const name = subject?.name.trim();
+                return { code, name: name ? titleCase(name) : code };
+            })
+        );
+    return groups.length ? groups : null;
 }
 
 export function edgeLabel(edge: FlowEdge, byCode: ReadonlyMap<string, FlowSubject>) {

@@ -10,9 +10,10 @@ from api.modules.public_courses.service import (
     PublicCourse,
     PublicCourseServiceDep,
 )
-from api.schemas import SearchText, UnitFilter
+from api.schemas import PositiveSmallInteger, SearchText, UnitFilter
 
 router = APIRouter()
+CourseId = Annotated[PositiveSmallInteger, Path(description="ID do curso no Followw.")]
 
 
 @router.get(
@@ -27,7 +28,7 @@ async def list_courses(
     service: PublicCourseServiceDep,
     q: Annotated[
         SearchText | None,
-        Query(description="Termos do nome do curso."),
+        Query(description="Termos do nome ou da trilha do curso."),
     ] = None,
     unit: Annotated[
         UnitFilter | None,
@@ -48,10 +49,7 @@ async def list_courses(
 )
 async def get_course(
     service: PublicCourseServiceDep,
-    course_id: Annotated[
-        int,
-        Path(gt=0, le=2**15 - 1, description="ID do curso no Followw."),
-    ],
+    course_id: CourseId,
 ) -> PublicCourse:
     return await service.get_course(course_id)
 
@@ -63,21 +61,14 @@ async def get_course(
     description="Matérias agrupadas por período, com optativas no período 0 e complementares em lista própria.",
     responses={
         404: {
-            "description": "Curso inexistente, sem currículo ativo ou matriz indisponível para o ingresso."
+            "description": "Curso inexistente, sem currículos ou sem a matriz solicitada."
         },
     },
     dependencies=[NoStore],
 )
 async def get_curriculum(
     service: PublicCourseServiceDep,
-    course_id: Annotated[
-        int,
-        Path(
-            gt=0,
-            le=2**15 - 1,
-            description="ID do curso no Followw.",
-        ),
-    ],
+    course_id: CourseId,
     entry_semester: Annotated[
         str,
         Query(
@@ -89,7 +80,7 @@ async def get_curriculum(
         int | None,
         Query(
             gt=0,
-            description="ID da matriz no SIGAA, entre as de mesma vigência.",
+            description="ID de uma das matrizes do curso no SIGAA.",
         ),
     ] = None,
 ) -> CourseCurriculum:

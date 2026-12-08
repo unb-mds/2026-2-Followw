@@ -115,6 +115,34 @@ async def test_seed_atualiza_pelo_codigo_e_nao_duplica(async_database, tmp_path)
     assert subject.prerequisites == [["A", "B"], ["C"]]
 
 
+async def test_seed_preserva_carga_horaria_e_unidade_quando_csv_omite(
+    async_database, tmp_path
+):
+    async with async_database.begin() as session:
+        session.add(
+            Subject(
+                code="DPG0266",
+                name="PRÁTICA ANTIGA",
+                hours=60,
+                unit_id=673,
+            )
+        )
+    async with async_database.begin() as session:
+        await seed_subjects(
+            session,
+            _csv(tmp_path, "DPG0266,PRÁTICA DE ENSINO EM CONTABILIDADE,,,,,"),
+        )
+
+    async with async_database() as session:
+        subject = await session.get(Subject, "DPG0266")
+        assert subject is not None
+        assert (subject.name, subject.hours, subject.unit_id) == (
+            "PRÁTICA DE ENSINO EM CONTABILIDADE",
+            60,
+            673,
+        )
+
+
 async def test_indice_acha_as_unidades_pelo_prefixo_e_ignora_prefixo_maior(
     async_database,
 ):

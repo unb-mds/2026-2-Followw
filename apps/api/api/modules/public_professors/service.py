@@ -77,6 +77,12 @@ class ProfessorService:
     def __init__(self, db: DatabaseDep) -> None:
         self._db = db
 
+    async def units(self, q: str | None) -> list[UnitRef]:
+        units = await self._db.read(
+            lambda session: ProfessorRepository(session).units(q)
+        )
+        return [UnitRef.model_validate(unit) for unit in units]
+
     async def list(
         self,
         q: str | None,

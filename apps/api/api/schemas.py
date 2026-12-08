@@ -3,11 +3,14 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from api.db.base import POSTGRES_SMALLINT_MAX
 from api.db.models import Course, Professor, Requirements, Subject, Unit
+
+PositiveSmallInteger = Annotated[int, Field(gt=0, le=POSTGRES_SMALLINT_MAX)]
 
 # Número dentro do limite vira o id; o resto é sigla ou nome, nunca só dígitos.
 UnitFilter = Annotated[
-    Annotated[int, Field(gt=0, le=2**15 - 1)]
+    PositiveSmallInteger
     | Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"[^0-9]")],
     Field(union_mode="left_to_right"),
 ]
@@ -99,46 +102,21 @@ def normalize(code: str) -> str:
 
 
 class DisplayedRequirements(BaseModel):
-    """Requisitos filtrados para exibição no currículo e na oferta."""
+    """Equivalências com oferta, usadas no seletor de turmas."""
 
-    # Grupos inteiros na matriz ou, sem nenhum, os com turmas; nulo sem matriz.
-    curriculum_prerequisites: CatalogRequirements | None = None
-    curriculum_corequisites: CatalogRequirements | None = None
-    # Só os grupos com turmas no semestre.
     offered_equivalences: CatalogRequirements | None = None
 
 
 def displayed_requirements(
     subject: Subject,
     names: dict[str, str],
-    curriculum: Container[str] | None,
     offered: set[str],
 ) -> dict[str, CatalogRequirements | None]:
-    """Campos de `DisplayedRequirements`; `curriculum` e `offered` normalizados."""
     return {
-        "curriculum_prerequisites": _curriculum_requirements(
-            subject.prerequisites, names, curriculum, offered
-        ),
-        "curriculum_corequisites": _curriculum_requirements(
-            subject.corequisites, names, curriculum, offered
-        ),
         "offered_equivalences": _requirements_within(
             subject.equivalences, names, offered
         ),
     }
-
-
-def _curriculum_requirements(
-    requirements: Requirements | None,
-    names: dict[str, str],
-    curriculum: Container[str] | None,
-    offered: set[str],
-) -> CatalogRequirements | None:
-    if not curriculum or requirements is None:
-        return None
-    return _requirements_within(
-        requirements, names, curriculum
-    ) or _requirements_within(requirements, names, offered)
 
 
 def groups_within(requirements: Requirements, codes: Container[str]) -> Requirements:

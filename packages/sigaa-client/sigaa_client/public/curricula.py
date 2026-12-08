@@ -221,7 +221,9 @@ def _parse_limits(metadata: dict[str, str], sigaa_id: int) -> dict[str, int | No
                 f"Carga horária '{label}' ausente ou inválida no currículo {sigaa_id}."
             )
         limits[field] = int(match[1]) if match[1] else None
-    deadline = _DEADLINE_RE.fullmatch(lookup_key(metadata.get(_DEADLINE_LABEL, "")))
+    deadline = _DEADLINE_RE.fullmatch(
+        lookup_key(metadata.get(_DEADLINE_LABEL, "").replace("&nbsp", " "))
+    )
     if not deadline:
         raise SigaaParseError(
             f"Prazo para conclusão ausente ou inválido no currículo {sigaa_id}."

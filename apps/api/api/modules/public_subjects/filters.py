@@ -4,9 +4,9 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from api.modules.public_classrooms.code import ClassroomCode
 from api.modules.public_subjects.schedule_search import ScheduleFilter
-from api.schemas import SearchText, SubjectKind, UnitFilter
+from api.schemas import PositiveSmallInteger, SearchText, SubjectKind, UnitFilter
 
-type WorkloadFilter = Annotated[int, Field(gt=0, le=2**15 - 1)] | Literal["90+"]
+type WorkloadFilter = PositiveSmallInteger | Literal["90+"]
 type ClockTime = Annotated[
     str, StringConstraints(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
 ]

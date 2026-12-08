@@ -42,7 +42,7 @@ DETAIL = """
 <tr><th>Carga Horária Máxima por Período Letivo: </th><td>420h</td></tr>
 <tr><th>Carga Horária Mínima por Período Letivo: </th><td>210h</td></tr>
 <tr><th>Prazo Para Conclusão (em semestres): </th><td><table><tr>
-<th>Mínimo: </th><td> 8 </td><th>Médio: </th><td> 9 </td><th>Máximo: </th><td> 16 </td>
+<th>Mínimo: </th><td> 8 &amp;nbsp </td><th>Médio: </th><td> 9 &amp;nbsp </td><th>Máximo: </th><td> 16 &amp;nbsp </td>
 </tr></table></td></tr>
 </table>
 <div id="optativas"><table><tr class="linhaPar">

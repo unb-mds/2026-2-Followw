@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
+from sigaa_client.models import Siape
 
 from api.cache import NoStore
 from api.modules.public_professors.service import (
@@ -26,7 +27,7 @@ async def list_professors(
     q: Annotated[
         SearchText | None,
         Query(
-            description="Termos do nome do docente.",
+            description="Termos do nome do docente, nome ou sigla do departamento.",
         ),
     ] = None,
     unit: Annotated[
@@ -54,8 +55,6 @@ async def list_professors(
 )
 async def get_professor(
     service: ProfessorServiceDep,
-    siape: Annotated[
-        str, Path(pattern=r"^[0-9]{1,8}$", description="SIAPE do docente.")
-    ],
+    siape: Annotated[Siape, Path(description="SIAPE do docente.")],
 ) -> ProfessorDetails:
     return await service.get(siape)

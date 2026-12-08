@@ -1,5 +1,8 @@
+from types import SimpleNamespace
+
 import pytest
 
+from api.modules.public_courses.service import select_curriculum
 from api.modules.recommendations.ranking import (
     CatalogSubject,
     Component,
@@ -7,8 +10,7 @@ from api.modules.recommendations.ranking import (
     components_by_code,
     dependency_graph,
     descendants,
-    eligible,
-    scoped_catalog,
+    rank,
     scoped_rules,
     target_period,
 )
@@ -76,17 +78,61 @@ def _legacy_catalog():
     }
 
 
-def test_materia_com_pre_requisito_legado_nao_e_elegivel_sem_requisito_da_matriz():
-    catalog = scoped_catalog(_legacy_catalog(), {"FGA0313", "FGA0314"})
-    assert eligible(catalog, {"FGA0314"}, {"FGA0138"}) == set()
-    assert eligible(catalog, {"FGA0314"}, {"FGA0313"}) == {"FGA0314"}
-
-
-def test_pre_requisito_legado_ja_cumprido_continua_valendo():
-    catalog = scoped_catalog(_legacy_catalog(), {"FGA0313", "FGA0314", "FGA0138"})
-    assert eligible(catalog, {"FGA0314"}, {"FGA0138"}) == {"FGA0314"}
+@pytest.mark.parametrize("kind", ["required", "optional"])
+@pytest.mark.parametrize("field", ["prerequisites", "corequisites"])
+@pytest.mark.parametrize(
+    ("approved", "expected"), [({"EXTERNA"}, []), ({"EXTERNA", "SEM_OFERTA"}, ["ALVO"])]
+)
+def test_rank_aceita_grupo_fora_da_matriz_apenas_quando_completo(
+    kind, field, approved, expected
+):
+    subject = CatalogSubject(
+        code="ALVO", hours=60, unit_id=673, prerequisites=None, corequisites=None
+    ).model_copy(update={field: [["DA_MATRIZ"], ["EXTERNA", "SEM_OFERTA"]]})
+    curriculum = components_by_code(
+        [
+            Component(subject_code="ALVO", kind=kind, period=2),
+            Component(subject_code="DA_MATRIZ", kind="required", period=1),
+        ]
+    )
+    items = rank(
+        catalog={"ALVO": subject},
+        offered={"ALVO"},
+        curriculum=curriculum,
+        completed=set(),
+        enrolled=approved,
+        unit_id=673,
+    )
+    assert [item.code for item in items] == expected
 
 
 def test_grafo_de_dependencias_ignora_pre_requisito_legado():
-    pending = scoped_catalog(_legacy_catalog(), {"FGA0313", "FGA0314"})
-    assert dependency_graph(pending) == {"FGA0313": {"FGA0314"}}
+    assert dependency_graph(_legacy_catalog(), {"FGA0313", "FGA0314"}) == {
+        "FGA0313": {"FGA0314"}
+    }
+
+
+@pytest.mark.parametrize(
+    ("entry", "active_dates", "expected"),
+    [
+        ("2026.2", {"2027.1"}, "2019.1"),
+        ("2026.2", {"2014.1", "2027.1"}, "2014.1"),
+        ("2026.2", set(), "2019.1"),
+        ("2010.1", {"2014.1", "2027.1"}, "2014.1"),
+    ],
+)
+def test_matriz_prioriza_ativa_vigente_e_tem_fallback_historico(
+    entry, active_dates, expected
+):
+    options = [
+        SimpleNamespace(
+            code=f"5/{i}",
+            sigaa_id=i,
+            valid_from=term,
+            shift="D",
+            active=term in active_dates,
+        )
+        for i, term in enumerate(("2014.1", "2019.1", "2027.1"), 1)
+    ]
+    selection = select_curriculum(options, entry, "DIURNO")
+    assert selection is not None and selection.valid_from == expected

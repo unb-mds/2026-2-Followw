@@ -8,7 +8,9 @@ from api.modules.public_professors.repository import ProfessorRepository
 @pytest.fixture
 def catalog(database):
     with database.begin() as session:
-        session.add(Unit(id=508, name="DEPTO CIÊNCIAS DA COMPUTAÇÃO - BRASÍLIA"))
+        session.add(
+            Unit(id=508, code="CIC", name="DEPTO CIÊNCIAS DA COMPUTAÇÃO - BRASÍLIA")
+        )
         session.add(
             Subject(code="CIC0205", name="FUNDAMENTOS DE SISTEMAS OPERACIONAIS")
         )
@@ -107,6 +109,19 @@ def test_detalhe_traz_perfil_e_disciplinas_com_nome_do_catalogo(client, catalog)
     assert client.get("/public/professors/999").status_code == 404
 
 
+def test_rota_compartilhada_lista_unidades_com_docentes_do_catalogo(client, catalog):
+    response = client.get("/public/units", params={"type": "professors"})
+    assert response.status_code == 200
+    assert {unit["id"] for unit in response.json()} == {508, 673}
+
+
+@pytest.mark.parametrize("query", ["CIC", "computacao", "alva CIC", "computacao maria"])
+def test_busca_combina_nome_do_docente_e_departamento(client, catalog, query):
+    response = client.get("/public/professors", params={"q": query})
+    assert response.status_code == 200
+    assert [item["siape"] for item in response.json()["items"]] == ["123"]
+
+
 async def test_listagem_carrega_apenas_campos_do_resumo(async_database):
     async with async_database.begin() as session:
         session.add(Professor(siape="123", name="MARIA", unit_id=673, disciplines=[]))
@@ -136,11 +151,18 @@ def test_nome_curto_e_paginacao_invalida_retornam_422(client, catalog):
         "/public/professors?unit=",
         "/public/professors?page=0",
         "/public/professors?page_size=101",
-        "/public/professors/123456789",
         "/public/professors/12a4",
         "/public/professors/%C2%B2",
     ):
         assert client.get(path).status_code == 422
+
+
+def test_docente_listado_com_siape_longo_abre_o_perfil(client, database):
+    with database.begin() as session:
+        session.add(Professor(siape="0123456789", name="DOCENTE", unit_id=673))
+    professor = client.get("/public/professors").json()["items"][0]
+    assert professor["siape"] == "0123456789"
+    assert client.get(f"/public/professors/{professor['siape']}").status_code == 200
 
 
 def test_docente_sem_siape_fica_fora_do_catalogo(client, catalog, database):

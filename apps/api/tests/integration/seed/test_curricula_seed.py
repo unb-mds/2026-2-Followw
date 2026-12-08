@@ -48,7 +48,16 @@ def test_dataset_tem_curriculos_validos_e_cursos_conhecidos():
     courses = {item.sigaa_id for item in read_courses()}
     curricula = read_curricula()
     assert {item.course_sigaa_id for item in curricula} <= courses
-    assert all(item.active and item.required_by_period for item in curricula)
+    assert all(item.required_by_period for item in curricula)
+    ambiental = [item for item in curricula if item.course_sigaa_id == 414345]
+    assert ambiental and not any(item.active for item in ambiental)
+    assert any(item.active and item.course_sigaa_id == 20559118 for item in curricula)
+    direito = {
+        item.code: item.active for item in curricula if item.course_sigaa_id == 414220
+    }
+    assert all(
+        direito[code] for code in ("8486/1", "8486/-2", "8486/-3", "8486/-4", "8486/-5")
+    )
     with COMPONENTS_CSV.open(encoding="utf-8", newline="") as file:
         components = list(csv.DictReader(file))
     assert components

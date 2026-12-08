@@ -151,7 +151,8 @@ a chave do tópico deriva do título e período; editar esses campos produz outr
 preservam o identificador de origem em `sigaa_id`; `url` só é preenchida quando há um link HTTP
 direto. Arquivos que exigem postback não recebem URLs fictícias, e seus bytes não são armazenados.
 `material_kind` (`MaterialKind`) diz o que o material é: `file` (baixável pelo download abaixo),
-`link` (em `url`) ou `action` (ação do SIGAA, como enviar tarefa, só disponível lá). Avaliações
+`link` (em `url`) ou `action` (ação do SIGAA, como enviar tarefa, só disponível lá; tarefas com
+período na descrição também expõem `starts_on` e `ends_on`). Avaliações
 preservam data e horário (`starts_at` quando preciso, `time_label` para textos como “Hora da aula”),
 sem notas individuais nem datas de publicação inventadas. O vínculo da avaliação ao tópico só existe
 se informado pela origem.
@@ -168,8 +169,8 @@ reabertos a cada download e após renovação de sessão. Ausência do arquivo l
 continuam em `url`; a tela Materiais → Arquivos e o ZIP não são consultados.
 
 `await client.classrooms.list_dashboard_posts()` lê a home do SIGAA e devolve `DashboardPost`: as
-notícias das "Últimas Atualizações" e as avaliações de "Minhas atividades". A home não traz IDs,
-então o detalhe fica nos posts da turma (`classroom_sigaa_id`); avaliação de disciplina que não casa
+notícias das "Últimas Atualizações" e as avaliações e tarefas de "Minhas atividades". A home não traz IDs,
+então o detalhe fica nos posts da turma (`classroom_sigaa_id`); atividade de disciplina que não casa
 com uma única turma do portal vem sem turma.
 
 ### Editar perfil

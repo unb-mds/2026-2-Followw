@@ -21,8 +21,13 @@ const longDate = new Intl.DateTimeFormat('pt-BR', {
 const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
 const EVENT_MARKERS = [
     { id: 'event', className: 'bg-primary', label: 'Datas oficiais' },
-    { id: 'assessment', className: 'bg-warning', label: 'Avaliações das turmas' }
+    { id: 'assessment', className: 'bg-warning', label: 'Avaliações das turmas' },
+    { id: 'task', className: 'bg-muted-foreground', label: 'Tarefas' }
 ];
+const isTask = (entry: SemesterDate) => entry.kind === 'task';
+const isAssessment = (entry: SemesterDate) =>
+    entry.kind === 'assessment' || (!entry.kind && Boolean(entry.classroom));
+const isOfficial = (entry: SemesterDate) => !isAssessment(entry) && !isTask(entry);
 
 function AcademicDayButton({
     children,
@@ -42,11 +47,13 @@ export function AcademicCalendarView({
     today,
     startDate,
     dates,
+    onMonthChange,
     children
 }: {
     today: string;
     startDate: string;
     dates: SemesterDate[];
+    onMonthChange?: (month: string) => void;
     children?: ReactNode;
 }) {
     const [selected, setSelected] = useState<Date>();
@@ -61,7 +68,8 @@ export function AcademicCalendarView({
         return dateIndex;
     }, [dates]);
     const entriesOn = (date: Date) => byDay.get(calendarDateKey(date)) ?? [];
-    const hasAssessments = dates.some(({ classroom }) => classroom);
+    const hasAssessments = dates.some(isAssessment);
+    const hasTasks = dates.some(isTask);
     const visibleDates = selected
         ? (byDay.get(calendarDateKey(selected)) ?? [])
         : dates.filter(({ date }) => date >= today).slice(0, 8);
@@ -69,24 +77,28 @@ export function AcademicCalendarView({
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
-            <section aria-label="Calendário acadêmico" className="flex flex-col gap-2">
+            <section aria-label="Calendário" className="flex flex-col gap-2">
                 <MonthCalendar
                     className="max-w-lg"
                     mode="single"
                     today={todayDate}
                     initialMonth={todayDate}
                     startMonth={parseCalendarDate(startDate > today ? today : startDate)}
-                    endMonth={parseCalendarDate(lastDate < today ? today : lastDate)}
+                    endMonth={parseCalendarDate(lastDate)}
+                    onMonthChange={(month) => {
+                        setSelected(undefined);
+                        onMonthChange?.(calendarDateKey(month).slice(0, 7));
+                    }}
                     selected={selected}
                     onSelect={setSelected}
                     showOutsideDays={false}
                     modifiers={{
                         event: (date: Date) =>
                             entriesOn(date).some(
-                                ({ classroom, title }) => !classroom && title !== holidayName(date)
+                                (entry) => isOfficial(entry) && entry.title !== holidayName(date)
                             ),
-                        assessment: (date: Date) =>
-                            entriesOn(date).some(({ classroom }) => !!classroom)
+                        assessment: (date: Date) => entriesOn(date).some(isAssessment),
+                        task: (date: Date) => entriesOn(date).some(isTask)
                     }}
                     components={{ DayButton: AcademicDayButton }}
                     labels={{
@@ -100,12 +112,15 @@ export function AcademicCalendarView({
                         }
                     }}
                 />
-                {hasAssessments && (
+                {(hasAssessments || hasTasks) && (
                     <ul
                         aria-label="Legenda do calendário"
                         className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground"
                     >
-                        {EVENT_MARKERS.map(({ id, className, label }) => (
+                        {EVENT_MARKERS.filter(
+                            ({ id }) =>
+                                id === 'event' || (id === 'assessment' ? hasAssessments : hasTasks)
+                        ).map(({ id, className, label }) => (
                             <li key={id} className="flex items-center gap-1.5">
                                 <span
                                     aria-hidden="true"
@@ -130,7 +145,7 @@ export function AcademicCalendarView({
                     <CardContent>
                         {visibleDates.length > 0 ? (
                             <ul className="divide-y divide-border">
-                                {visibleDates.map(({ id, date, title, classroom }) => (
+                                {visibleDates.map(({ id, date, title, classroom, kind }) => (
                                     <li
                                         key={id}
                                         className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
@@ -160,6 +175,7 @@ export function AcademicCalendarView({
                                                         {title}
                                                     </Link>
                                                     <p className="text-xs wrap-anywhere text-muted-foreground">
+                                                        {kind === 'task' ? 'Tarefa · ' : ''}
                                                         {classroom.subject.code} ·{' '}
                                                         {classroom.subject.name}
                                                     </p>

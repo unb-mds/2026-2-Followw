@@ -76,7 +76,7 @@ async def sync_posts(ctx: Context[OwnLink]) -> None:
 
 
 async def sync_dashboard_posts(ctx: Context[None]) -> None:
-    """Lê a home e relê só as turmas atuais com notícia ou avaliação fora do cache."""
+    """Lê a home e relê só as turmas atuais com notícia, avaliação ou tarefa fora do cache."""
     home = await ctx.client.classrooms.list_dashboard_posts()
     user, links = await ctx.sync.db.read(partial(_current_links, ctx.sync.registration))
     if user is None:
@@ -112,7 +112,7 @@ def _changed_links(
     changed: dict[str, OwnLink] = {}
     for post in home:
         link = by_sigaa_id.get(post.classroom_sigaa_id)
-        key = (post.type, post.title, post.published_on, post.starts_on)
+        key = (post.type, post.title, post.published_on, post.starts_on, post.ends_on)
         if link is not None and (link.row.classroom_id, *key) not in cached:
             changed[link.front_end_id] = link
     return list(changed.values())

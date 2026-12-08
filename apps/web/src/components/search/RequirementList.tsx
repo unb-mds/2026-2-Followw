@@ -6,12 +6,7 @@ import { SubjectDisclosure } from '#/components/search/SubjectDisclosure';
 import { SubjectSearchLink } from '#/components/search/SubjectSearchLink';
 
 export function RequirementList({ requirements }: { requirements: Requirements }) {
-    if (!requirements.length)
-        return (
-            <p className="text-xs text-muted-foreground">
-                Nenhuma alternativa completa no currículo ou com turmas no semestre consultado.
-            </p>
-        );
+    if (!requirements.length) return null;
     const alternatives = requirements.length > 1;
 
     return (

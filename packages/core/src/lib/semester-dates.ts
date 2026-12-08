@@ -1,6 +1,7 @@
 import type { CalendarEvent, SemesterCalendar } from '../calendar.ts';
 import type { Classroom, ClassroomPost } from '../queries/classrooms.ts';
 
+import { listSemesters } from '../calendar.ts';
 import { isEnrolled } from '../queries/classrooms.ts';
 import { daysFrom } from './classroom-details.ts';
 
@@ -14,14 +15,66 @@ export function semesterProgress({ classes: { start, end } }: SemesterCalendar, 
     return { remaining, percent };
 }
 
+function semesterEnd(semester: SemesterCalendar): string {
+    const consolidation = semester.events.find(({ id }) => id === 'grades_consolidation')?.end_date;
+    return consolidation && consolidation > semester.period.end
+        ? consolidation
+        : semester.period.end;
+}
+
+function previousYearSemester(semester: string): string {
+    const [year, term] = semester.split('.');
+    return `${Number(year) - 1}.${term}`;
+}
+
+/** Semestres do calendário a partir do mesmo período do ano anterior (inclusive). */
+export function calendarSemesters(
+    today: string,
+    semesters: readonly SemesterCalendar[] = listSemesters()
+): SemesterCalendar[] {
+    const reference =
+        semesters.find(
+            (semester) => semester.period.start <= today && today <= semesterEnd(semester)
+        ) ??
+        semesters
+            .filter(({ period }) => period.start > today)
+            .reduce<SemesterCalendar | undefined>(
+                (next, semester) =>
+                    !next || semester.period.start < next.period.start ? semester : next,
+                undefined
+            ) ??
+        semesters.reduce<SemesterCalendar | undefined>(
+            (last, semester) => (!last || semester.semester > last.semester ? semester : last),
+            undefined
+        );
+    if (!reference) return [];
+    const earliest = previousYearSemester(reference.semester);
+    return semesters.filter(({ semester }) => semester >= earliest);
+}
+
+/** Semestres do calendário cujo período cruza o mês `YYYY-MM`. */
+export function calendarSemestersForMonth(
+    month: string,
+    semesters: readonly SemesterCalendar[] = listSemesters()
+): string[] {
+    const [year, m] = month.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(year, m, 0)).getUTCDate();
+    const start = `${month}-01`;
+    const end = `${month}-${String(lastDay).padStart(2, '0')}`;
+    return semesters
+        .filter((semester) => semester.period.start <= end && semesterEnd(semester) >= start)
+        .map(({ semester }) => semester);
+}
+
 export interface SemesterDate {
     id: string;
     date: string;
     title: string;
     classroom?: Classroom;
+    kind?: 'assessment' | 'task';
 }
 
-/** Datas oficiais e avaliações das turmas, sem duplicatas e em ordem cronológica. */
+/** Datas oficiais, avaliações e tarefas das turmas, sem duplicatas e em ordem cronológica. */
 export function semesterDates(
     calendar: readonly CalendarEvent[],
     classroomPosts: readonly { classroom: Classroom; posts: readonly ClassroomPost[] }[] = []
@@ -42,10 +95,14 @@ export function semesterDates(
 
     for (const { classroom, posts } of classroomPosts) {
         if (!isEnrolled(classroom)) continue;
-        for (const { type, starts_on, title } of posts) {
-            if (type !== 'assessment' || !starts_on) continue;
-            const id = `assessment:${classroom.id}:${starts_on}:${title}`;
-            dates.set(id, { id, date: starts_on, title, classroom });
+        for (const { id: postId, type, material_kind, starts_on, ends_on, title } of posts) {
+            if (type === 'assessment' && starts_on) {
+                const id = `assessment:${classroom.id}:${postId}`;
+                dates.set(id, { id, date: starts_on, title, classroom, kind: 'assessment' });
+            } else if (type === 'material' && material_kind === 'action' && ends_on) {
+                const id = `task:${classroom.id}:${postId}`;
+                dates.set(id, { id, date: ends_on, title, classroom, kind: 'task' });
+            }
         }
     }
 

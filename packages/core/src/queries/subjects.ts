@@ -13,12 +13,7 @@ export type SubjectKind = components['schemas']['SubjectKind'];
 export const SUBJECT_KINDS = ['mandatory', 'optional', 'free'] as const satisfies SubjectKind[];
 type RequirementFields = Pick<
     CatalogSubject,
-    | 'prerequisites'
-    | 'corequisites'
-    | 'equivalences'
-    | 'curriculum_prerequisites'
-    | 'curriculum_corequisites'
-    | 'offered_equivalences'
+    'prerequisites' | 'corequisites' | 'equivalences' | 'offered_equivalences'
 >;
 
 export const subjectKindLabels: Record<SubjectKind, string> = {
@@ -30,11 +25,11 @@ export type SubjectsQuery = NonNullable<
     operations['search_subjects_public_subjects_get']['parameters']['query']
 >;
 
-/** Requisitos que a API filtra para exibição; sem o filtro, os completos. */
+/** Pré-requisitos e correquisitos completos. Equivalências usam a lista com oferta. */
 export function displayedRequirements(subject: RequirementFields) {
     return {
-        prerequisites: subject.curriculum_prerequisites ?? subject.prerequisites,
-        corequisites: subject.curriculum_corequisites ?? subject.corequisites,
+        prerequisites: subject.prerequisites,
+        corequisites: subject.corequisites,
         equivalences: subject.offered_equivalences ?? subject.equivalences
     };
 }

@@ -1,8 +1,9 @@
 from datetime import UTC, date, datetime, timedelta
 
-from sigaa_client import ClassroomPost, DashboardPost, PostType
+from sigaa_client import ClassroomPost, DashboardPost, MaterialKind, PostType
 from sqlalchemy import select
 
+from api.db.models import Classroom as DBClassroom
 from api.db.models import User
 
 from .helpers import DETAIL_PATH, _post
@@ -19,6 +20,55 @@ PROVA = ClassroomPost(
     title="Avaliação A2",
     starts_on=date(2026, 10, 29),
 )
+
+
+def test_tarefa_nova_ou_adiada_na_home_atualiza_a_turma(
+    posts_client, posts_sigaa, database
+):
+    client = posts_client
+    fetch = posts_sigaa.classrooms.list_classroom_posts
+    tarefa = ClassroomPost(
+        id="material:" + "a" * 64,
+        type=PostType.MATERIAL,
+        material_kind=MaterialKind.ACTION,
+        title="Relatório do laboratório",
+        starts_on=date(2026, 11, 30),
+        ends_on=date(2026, 12, 2),
+    )
+    fetch.return_value = [tarefa]
+    client.get("/classrooms/123/posts")
+    home = DashboardPost(
+        type=PostType.MATERIAL,
+        classroom_sigaa_id=123,
+        title="Relatório do laboratório",
+        ends_on=date(2026, 12, 2),
+    )
+    posts_sigaa.classrooms.list_dashboard_posts.return_value = [home]
+    client.get("/posts")
+    assert fetch.await_count == 1
+
+    adiada = date(2026, 12, 5)
+    posts_sigaa.classrooms.list_dashboard_posts.return_value = [
+        home.model_copy(update={"ends_on": adiada})
+    ]
+    fetch.return_value = [tarefa.model_copy(update={"ends_on": adiada})]
+    _home_vencida(database)
+    client.get("/posts")
+    assert fetch.await_count == 2
+    posts = client.get("/classrooms/123/posts").json()
+    assert posts[0]["ends_on"] == "2026-12-05"
+
+    with database() as session:
+        classroom = session.scalar(select(DBClassroom))
+        classroom.posts_synced_at = datetime.now(UTC) - timedelta(hours=25)
+        session.commit()
+    fetch.return_value = [
+        tarefa.model_copy(update={"starts_on": None, "ends_on": None})
+    ]
+    client.get("/classrooms/123/posts")
+    assert fetch.await_count == 3
+    posts = client.get("/classrooms/123/posts").json()
+    assert posts[0]["ends_on"] is None
 
 
 def _duas_turmas(posts_sigaa):

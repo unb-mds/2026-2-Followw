@@ -22,7 +22,7 @@ const renderSection = (today: string) =>
 
 test('o calendário abre uma nova rota sem expandir datas na home', () => {
     const view = renderSection('2026-12-01');
-    const calendar = view.getByRole('link', { name: 'Calendário acadêmico' });
+    const calendar = view.getByRole('link', { name: 'Calendário' });
     expect(calendar.getAttribute('href')).toBe('/calendario-academico');
     expect(calendar.hasAttribute('aria-expanded')).toBe(false);
     expect(view.getByRole('heading', { name: 'Semestre', level: 2 })).toBeTruthy();
@@ -55,15 +55,15 @@ test('atualiza a porcentagem de progresso conforme o semestre avança', () => {
     expect(progress().getAttribute('value')).toBe('100');
 });
 
-test('alterna entre os dias restantes e a porcentagem de aulas ministradas', () => {
+test('alterna entre os dias restantes e a porcentagem do período de aulas', () => {
     const view = renderSection('2026-12-01');
-    const toggle = view.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' });
+    const toggle = view.getByRole('button', { name: 'Mostrar porcentagem do período de aulas' });
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
 
     dom.testing.fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
     expect(view.getByRole('heading', { name: '90%' })).toBeTruthy();
-    expect(view.getByText('das aulas ministradas')).toBeTruthy();
+    expect(view.getByText('do período de aulas')).toBeTruthy();
     dom.testing.fireEvent.pointerOut(toggle, { pointerType: 'mouse' });
     expect(toggle.closest('[data-preview-progress]')?.getAttribute('data-preview-progress')).toBe(
         'true'
@@ -78,7 +78,7 @@ test('alterna entre os dias restantes e a porcentagem de aulas ministradas', () 
 
 test('mostra a prévia com o mouse e oculta ao sair do card', () => {
     const view = renderSection('2026-12-02');
-    const toggle = view.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' });
+    const toggle = view.getByRole('button', { name: 'Mostrar porcentagem do período de aulas' });
     const preview = () =>
         toggle.closest('[data-preview-progress]')?.getAttribute('data-preview-progress');
 
@@ -93,7 +93,7 @@ test('mostra a prévia com o mouse e oculta ao sair do card', () => {
 
 test('repete a animação da porcentagem sem voltar para a contagem de dias', () => {
     const view = renderSection('2026-12-02');
-    const toggle = view.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' });
+    const toggle = view.getByRole('button', { name: 'Mostrar porcentagem do período de aulas' });
     const replayName = 'Repetir animação do progresso';
 
     expect(view.queryByRole('button', { name: replayName })).toBeNull();

@@ -25,6 +25,7 @@ const course: PublicCourse = {
     degree: 'Bacharelado'
 };
 const matrix: CourseCurriculum = {
+    active: true,
     sigaa_id: 2,
     code: '0123',
     course_id: 42,
@@ -86,6 +87,33 @@ test('resume unidade, turno, grau e matriz do curso com os dados já salvos', ()
     expect(page.getByText('2 semestres · 2 matérias obrigatórias')).toBeDefined();
     expect(page.queryByText(matrix.matrix)).toBeNull();
     expect(requests).toEqual([]);
+});
+
+test('mostra o aviso de matriz inativa ao lado do seletor', () => {
+    client.setQueryData(curriculumQueryOptions(course.id, '2026.2').queryKey, {
+        ...matrix,
+        active: false,
+        alternatives: [matrix, { ...matrix, sigaa_id: 3, code: '0124' }]
+    });
+    const page = renderSummary({ course, entrySemester: '2026.2', onMatrixChange: () => {} });
+    expect(page.getByRole('combobox', { name: 'Escolher matriz curricular' })).toBeTruthy();
+    expect(page.getByText('Matriz inativa')).toBeTruthy();
+});
+
+test('mantém o seletor ao abrir uma trilha com uma única matriz', () => {
+    const selected = { ...matrix, track: 'Primeira trilha' };
+    const other = { ...matrix, sigaa_id: 3, code: '0124', track: 'Segunda trilha' };
+    client.setQueryData(curriculumQueryOptions(course.id, '2026.2', selected.sigaa_id).queryKey, {
+        ...selected,
+        alternatives: [selected, other]
+    });
+    const page = renderSummary({
+        course,
+        entrySemester: '2026.2',
+        matrixId: selected.sigaa_id,
+        onMatrixChange: () => {}
+    });
+    expect(page.getByRole('combobox', { name: 'Escolher matriz curricular' })).toBeTruthy();
 });
 
 test('consulta a matriz do curso exibido sem reaproveitar a de outro curso', async () => {

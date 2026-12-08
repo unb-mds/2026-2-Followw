@@ -1,5 +1,5 @@
 import csv
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 
 from sqlalchemy import select
@@ -45,6 +45,8 @@ async def upsert[M: Base](
     rows: Sequence[M],
     key: Key,
     fields: Sequence[str],
+    *,
+    preserve_when_none: Collection[str] = (),
 ) -> None:
     """Cria as linhas novas e atualiza `fields` das já gravadas, achadas por `key`."""
     filled = [getattr(model, field).is_not(None) for field in key]
@@ -58,5 +60,8 @@ async def upsert[M: Base](
             session.add(row)
             continue
         for field in fields:
-            setattr(current, field, getattr(row, field))
+            value = getattr(row, field)
+            if value is None and field in preserve_when_none:
+                continue
+            setattr(current, field, value)
     await session.flush()

@@ -34,10 +34,10 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
                 ),
                 Course(
                     id=12,
-                    name="CRIADO NO SYNC",
+                    name="MESTRADO EM ADMINISTRAÇÃO",
                     unit_id=999,
                     shift="DIURNO",
-                    degree="Bacharelado",
+                    degree="Mestrado",
                     modality="Presencial",
                 ),
                 Course(
@@ -100,7 +100,7 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
     assert response.headers["cache-control"] == "no-store"
     assert "set-cookie" not in response.headers
     data = response.json()
-    assert (data["total"], data["page"], data["page_size"]) == (4, 1, 25)
+    assert (data["total"], data["page"], data["page_size"]) == (3, 1, 25)
     assert data["items"] == [
         {
             "id": 10,
@@ -119,14 +119,6 @@ def test_lista_cursos_com_ids_turnos_e_unidades(client, database):
             "degree": "Licenciatura",
         },
         {
-            "id": 12,
-            "sigaa_id": None,
-            "name": "CRIADO NO SYNC",
-            "shift": "DIURNO",
-            "unit": {"id": 999, "code": None, "name": "UNIDADE SEM SIGLA"},
-            "degree": "Bacharelado",
-        },
-        {
             "id": 50,
             "sigaa_id": 500,
             "name": "TURISMO",
@@ -141,6 +133,54 @@ def test_lista_vazia_quando_nao_ha_cursos(client):
     response = client.get("/public/courses")
     assert response.status_code == 200
     assert response.json() == {"items": [], "total": 0, "page": 1, "page_size": 25}
+
+
+def test_busca_lista_trilhas_separadas_e_escolhe_matriz_vigente_por_trilha(
+    client, database
+):
+    with database.begin() as session:
+        session.add(
+            Course(
+                id=90,
+                sigaa_id=900,
+                name="CIÊNCIAS AMBIENTAIS",
+                unit_id=673,
+                shift="NOTURNO",
+            )
+        )
+        session.flush()
+        for sigaa_id, track, active, year in (
+            (9001, "PLANEJAMENTO AMBIENTAL", False, 2020),
+            (9002, "PLANEJAMENTO AMBIENTAL", True, 2024),
+            (9003, "CONSERVAÇÃO", False, 2020),
+        ):
+            session.add(
+                Curriculum(
+                    course_id=90,
+                    sigaa_id=sigaa_id,
+                    code=str(sigaa_id),
+                    active=active,
+                    created_year=year,
+                    valid_from=f"{year}.1",
+                    shift="N",
+                    matrix=f"CIÊNCIAS AMBIENTAIS/FDD - Bacharelado - Presencial - {track} - N",
+                )
+            )
+
+    def results(**params):
+        return client.get("/public/courses", params=params).json()
+
+    first = results(q="ciencias ambientais", page_size=1)
+    second = results(q="ciencias ambientais", page_size=1, page=2)
+    assert first["total"] == second["total"] == 2
+    assert [page["items"][0]["matrix"] for page in (first, second)] == [9003, 9002]
+    assert results(q="planejamento")["items"][0]["track"] == "PLANEJAMENTO AMBIENTAL"
+    detail = client.get(
+        "/public/courses/90/curriculum",
+        params={"entry_semester": "2026.1", "curriculum_sigaa_id": 9003},
+    )
+    assert detail.json()["track"] == "CONSERVAÇÃO"
+    assert detail.json()["active"] is False
 
 
 @pytest.fixture
@@ -259,7 +299,7 @@ def test_id_da_listagem_pode_ser_usado_para_consultar_curriculo(catalog):
     response = catalog.get("/public/courses")
     assert response.status_code == 200
     courses = response.json()["items"]
-    assert [course["id"] for course in courses] == [77, 78, 79]
+    assert [course["id"] for course in courses] == [77, 78]
     selected = next(course for course in courses if course["sigaa_id"] == 414924)
     curriculum = catalog.get(
         f"/public/courses/{selected['id']}/curriculum",
@@ -436,6 +476,8 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
     assert "no-store" in response.headers["cache-control"]
     assert "set-cookie" not in response.headers
     result = response.json()
+    assert result.pop("active") is True
+    assert len(result.pop("alternatives")) == 4
     assert result == {
         "course_id": 77,
         "sigaa_id": 201,
@@ -463,8 +505,6 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                         "prerequisites": None,
                         "corequisites": None,
                         "equivalences": None,
-                        "curriculum_prerequisites": None,
-                        "curriculum_corequisites": None,
                         "offered_equivalences": None,
                     }
                 ],
@@ -493,15 +533,6 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                             ]
                         ],
                         "equivalences": [[{"code": "CIC0001", "subject": None}]],
-                        "curriculum_prerequisites": [],
-                        "curriculum_corequisites": [
-                            [
-                                {
-                                    "code": "FGA0002",
-                                    "subject": {"code": "FGA0002", "name": "OPTATIVA"},
-                                }
-                            ]
-                        ],
                         "offered_equivalences": [],
                     }
                 ],
@@ -517,8 +548,6 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                         "prerequisites": None,
                         "corequisites": None,
                         "equivalences": None,
-                        "curriculum_prerequisites": None,
-                        "curriculum_corequisites": None,
                         "offered_equivalences": None,
                     }
                 ],
@@ -533,8 +562,6 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                 "prerequisites": None,
                 "corequisites": None,
                 "equivalences": None,
-                "curriculum_prerequisites": None,
-                "curriculum_corequisites": None,
                 "offered_equivalences": None,
             }
         ],
@@ -545,13 +572,11 @@ def _displayed(client):
     subject = _get(client).json()["periods"][1]["subjects"][0]
     return {
         field: [[item["code"] for item in group] for group in subject[field]]
-        for field in ("curriculum_prerequisites", "offered_equivalences")
+        for field in ("prerequisites", "offered_equivalences")
     }
 
 
-def test_requisitos_exibidos_preferem_a_matriz_e_depois_os_com_turmas(
-    catalog, database
-):
+def test_requisitos_completos_independem_da_matriz_e_da_oferta(catalog, database):
     codes = ("MAT0001", "MAT0002", "MAT0003", "CIC0001")
     with database.begin() as session:
         session.add_all(Subject(code=code, name=code) for code in codes)
@@ -566,7 +591,7 @@ def test_requisitos_exibidos_preferem_a_matriz_e_depois_os_com_turmas(
             ]
         )
     assert _displayed(catalog) == {
-        "curriculum_prerequisites": [["MAT0003"]],
+        "prerequisites": [["MAT0001", "MAT0002"], ["MAT0003"]],
         "offered_equivalences": [["CIC0001"]],
     }
 
@@ -578,7 +603,7 @@ def test_requisitos_exibidos_preferem_a_matriz_e_depois_os_com_turmas(
             )
             for code in ("MAT0001", "MAT0002")
         )
-    assert _displayed(catalog)["curriculum_prerequisites"] == [["MAT0001", "MAT0002"]]
+    assert _displayed(catalog)["prerequisites"] == [["MAT0001", "MAT0002"], ["MAT0003"]]
 
 
 def test_grau_e_modalidade_vem_do_curso(catalog, database):
@@ -666,9 +691,28 @@ def test_empate_usa_maior_revisao_e_permite_escolher_matriz(
     assert exclusive["periods"][1]["subjects"][0]["code"] == "EXCLUSIVA"
 
 
-@pytest.mark.parametrize("wanted", [101, 301, 401, 501, 999])
-def test_id_escolhido_deve_pertencer_as_opcoes_do_curso_e_ingresso(catalog, wanted):
+@pytest.mark.parametrize("wanted", [501, 999])
+def test_id_escolhido_deve_pertencer_ao_curso(catalog, wanted):
     assert _get(catalog, curriculum_sigaa_id=wanted).status_code == 404
+
+
+def test_matriz_inativa_pode_ser_escolhida_sem_mudar_o_padrao_ativo(catalog):
+    default = _get(catalog).json()
+    assert default["sigaa_id"] == 201
+    assert {item["sigaa_id"]: item["active"] for item in default["alternatives"]}[
+        401
+    ] is False
+    inactive = _get(catalog, curriculum_sigaa_id=401).json()
+    assert (inactive["sigaa_id"], inactive["active"]) == (401, False)
+
+
+def test_curso_com_apenas_matriz_inativa_tem_fluxograma(catalog, database):
+    with database.begin() as session:
+        for matrix in session.query(Curriculum).filter_by(course_id=77):
+            matrix.active = False
+    response = _get(catalog)
+    assert response.status_code == 200
+    assert response.json()["active"] is False
 
 
 def test_matriz_do_turno_do_curso_tem_prioridade_na_mesma_vigencia(client, database):

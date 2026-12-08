@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 from sigaa_client import (
     ClassroomPost,
     DashboardPost,
+    MaterialKind,
     News,
     PostType,
     SigaaParseError,
@@ -82,6 +83,39 @@ def test_ids_nao_dependem_dos_indices_gerados_pelo_jsf():
         BeautifulSoup(TOPICS.replace("lista:0", "outro:99"), "lxml")
     )
     assert [post.id for post in original] == [post.id for post in reordered]
+
+
+def test_tarefa_no_topico_extrai_periodo_sem_afetar_outros_materiais():
+    html = """
+    <form id="formAva">
+      <div class="topico-aula">
+        <div class="titulo">Laboratório (30/11/2026 - 02/12/2026)</div>
+        <div class="conteudotopico">
+          <div class="item">
+            <img src="/sigaa/img/porta_arquivos/icones/tarefa.png"/>
+            <a href="#" id="formAva:10:idEnviarMaterialTarefa"
+               onclick="jsfcljs(f,{'id':'24484551'},'')">Relatório do laboratório</a>
+            <div class="descricao-item">
+              <span>Inicia em 30/11/2026 às 0h 0 e finaliza em 02/12/2026 às 23h 59</span>
+            </div>
+          </div>
+          <div class="item">
+            <a href="#" onclick="jsfcljs(f,{'id':'999'},'_blank')">Roteiro.pdf</a>
+            <div class="descricao-item">Inicia em 30/11/2026 e finaliza em 02/12/2026</div>
+          </div>
+        </div>
+      </div>
+    </form>
+    """
+    _, task, file = _parse_topics(BeautifulSoup(html, "lxml"))
+    assert task.type == PostType.MATERIAL
+    assert task.material_kind == MaterialKind.ACTION
+    assert task.title == "Relatório do laboratório"
+    assert task.sigaa_id == "24484551"
+    assert task.starts_on == date(2026, 11, 30)
+    assert task.ends_on == date(2026, 12, 2)
+    assert file.starts_on is None
+    assert file.ends_on is None
 
 
 def test_agenda_preserva_horario_sem_inventar_hora_nem_data_publicacao():
@@ -260,8 +294,9 @@ async def _dashboard_posts(page: str) -> list[DashboardPost]:
     return await Classrooms(session).list_dashboard_posts()
 
 
-async def test_home_reune_noticias_e_avaliacoes_das_turmas():
-    assert await _dashboard_posts(HOME) == [
+@pytest.mark.parametrize("label", ["Tarefa:", "Tarafa:"])
+async def test_home_reune_noticias_avaliacoes_e_tarefas_das_turmas(label):
+    assert await _dashboard_posts(HOME.replace("Tarefa:", label)) == [
         DashboardPost(
             type=PostType.NEWS,
             classroom_sigaa_id=1615025,
@@ -280,7 +315,28 @@ async def test_home_reune_noticias_e_avaliacoes_das_turmas():
             title="Prova 2",
             starts_on=date(2026, 10, 30),
         ),
+        DashboardPost(
+            type=PostType.MATERIAL,
+            classroom_sigaa_id=1615025,
+            title="Lista 3",
+            ends_on=date(2026, 10, 31),
+        ),
     ]
+
+
+async def test_tarefa_da_home_usa_id_turma_do_link_quando_presente():
+    html = HOME.replace(
+        "<strong>Tarefa:</strong> Lista 3",
+        "<strong>Tarefa:</strong> "
+        "<a href=\"#\" onclick=\"jsfcljs(x,{'id':'24484551','idTurma':'1614586'},'')\">Relatório do laboratório</a>",
+    )
+    posts = await _dashboard_posts(html)
+    assert posts[-1] == DashboardPost(
+        type=PostType.MATERIAL,
+        classroom_sigaa_id=1614586,
+        title="Relatório do laboratório",
+        ends_on=date(2026, 10, 31),
+    )
 
 
 async def test_home_sem_paineis_nao_tem_posts():

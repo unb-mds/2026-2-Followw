@@ -125,7 +125,7 @@ function AccountSection({
                 <div className="-mx-3">
                     <EditProfile user={user} displayName={displayName} />
                 </div>
-                {courseId != null && (
+                {user.level === 'Graduação' && courseId != null && (
                     <div className="-mx-3">
                         <Link
                             to="/cursos/$id"

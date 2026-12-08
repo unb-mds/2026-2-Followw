@@ -12,7 +12,7 @@ import { ProfessorHeader } from '#/components/professor/ProfessorHeader';
 
 // mesmo padrão do `Path` da API; fora dele o docente não existe
 function parseSiape(value: string): string {
-    if (!/^[0-9]{1,8}$/.test(value)) throw notFound({ routeId: rootRouteId });
+    if (!/^[0-9]+$/.test(value)) throw notFound({ routeId: rootRouteId });
     return value;
 }
 

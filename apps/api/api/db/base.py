@@ -4,6 +4,9 @@ from datetime import datetime
 from sqlalchemy import DateTime, Uuid, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+POSTGRES_SMALLINT_MAX = 2**15 - 1
+POSTGRES_INTEGER_MAX = 2**31 - 1
+
 
 class Base(DeclarativeBase):
     pass

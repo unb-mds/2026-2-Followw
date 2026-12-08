@@ -16,6 +16,7 @@ from ..config import (
 )
 from ..exceptions import SigaaParseError, SigaaSearchError
 from ..models import (
+    SIAPE_PATTERN,
     Professor,
     ProfessorDegree,
     ProfessorDiscipline,
@@ -212,7 +213,7 @@ def _parse_results(
         ):
             raise SigaaParseError("Link público do docente fora do portal do SIGAA.")
         siape = parse_qs(parsed.query).get("siape", [""])[0]
-        if not siape.isdigit():
+        if not re.fullmatch(SIAPE_PATTERN, siape):
             raise SigaaParseError("Link público do docente sem siape numérico.")
         image = row.select_one("td.foto img[src]")
         photo = photo_url(str(image["src"])) if isinstance(image, Tag) else None

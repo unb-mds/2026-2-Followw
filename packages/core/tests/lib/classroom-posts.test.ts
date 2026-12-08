@@ -22,6 +22,9 @@ describe('postagens da turma', () => {
     test('datas ausentes não ganham data de publicação fictícia', () => {
         expect(postDateLabel(post)).toBeNull();
         expect(postDateLabel({ ...post, type: 'material' })).toBeNull();
+        expect(postDateLabel({ ...post, type: 'material', ends_on: '2026-12-02' })).toBe(
+            '02/12/2026'
+        );
     });
 
     test('tópicos mostram o período sem deslocamento de fuso nem dia repetido', () => {

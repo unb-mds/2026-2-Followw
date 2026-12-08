@@ -2,6 +2,7 @@ import json
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from sigaa_client import SigaaParseError, SigaaPublicClient, SigaaSearchError
 from sigaa_client.config import (
@@ -10,6 +11,7 @@ from sigaa_client.config import (
     PUBLIC_PROFESSOR_PROFILE_PATH,
     PUBLIC_PROFESSORS_PATH,
 )
+from sigaa_client.models import Professor
 from sigaa_client.public.professors import _same_professor
 
 FORM = """
@@ -77,8 +79,9 @@ class FakeSigaa:
         return httpx.Response(200, text=self.results)
 
 
-async def test_busca_usa_departamento_viewstate_e_link_siape():
-    fake = FakeSigaa()
+@pytest.mark.parametrize("siape", ["1234567", "0123456789"])
+async def test_busca_usa_departamento_viewstate_e_link_siape(siape):
+    fake = FakeSigaa(results=RESULTS.replace("siape=1234567", f"siape={siape}"))
     async with SigaaPublicClient(transport=httpx.MockTransport(fake)) as client:
         professors = await client.professors.search(508)
 
@@ -90,9 +93,27 @@ async def test_busca_usa_departamento_viewstate_e_link_siape():
     assert fake.payloads[0]["form:departamento"] == "508"
     assert fake.payloads[0]["javax.faces.ViewState"] == "j_id1"
     assert fake.payloads[0]["form:buscar"] == "Buscar"
-    assert professors[0].siape == "1234567"
+    assert professors[0].siape == siape
     assert professors[0].unit.id == 508
     assert professors[0].photo is None
+
+
+async def test_busca_rejeita_siape_com_digitos_fora_de_ascii():
+    fake = FakeSigaa(results=RESULTS.replace("siape=1234567", "siape=%C2%B2"))
+    async with SigaaPublicClient(transport=httpx.MockTransport(fake)) as client:
+        with pytest.raises(SigaaParseError, match="siape numérico"):
+            await client.professors.search(508)
+
+
+def test_modelo_docente_valida_siape_e_preserva_os_zeros_iniciais():
+    data = {
+        "name": "Maria Silva",
+        "unit": {"id": 508, "name": "Computação"},
+        "url": "https://sigaa.unb.br/perfil",
+    }
+    assert Professor(siape="0123456789", **data).siape == "0123456789"
+    with pytest.raises(ValidationError, match="siape"):
+        Professor(siape="12a4", **data)
 
 
 async def test_busca_por_departamento_usa_a_unidade_buscada_sem_casar_o_texto():

@@ -1,13 +1,16 @@
-import type { SemesterCalendar } from '@followw/core/calendar.ts';
-
-import { listSemesters } from '@followw/core/calendar.ts';
-import { semesterDates } from '@followw/core/lib/semester-dates.ts';
 import {
+    calendarSemesters,
+    calendarSemestersForMonth,
+    semesterDates
+} from '@followw/core/lib/semester-dates.ts';
+import {
+    allClassroomsQueryOptions,
     classroomPostsQueryOptions,
-    isEnrolled,
-    semesterClassroomsQueryOptions
+    isEnrolled
 } from '@followw/core/queries/classrooms.ts';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { latestPostsQueryOptions } from '@followw/core/queries/posts.ts';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 
 import { AcademicCalendarView } from '#/components/academic-calendar/AcademicCalendarView';
 import { StaleDataNotice } from '#/components/ErrorState';
@@ -15,22 +18,52 @@ import { LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { Button } from '#/components/ui/button';
 import { Skeleton } from '#/components/ui/skeleton';
 
-const officialEvents = listSemesters().flatMap(({ events }) => events);
-
-export function AcademicCalendarContent({
-    today,
-    semester,
-    loggedIn
-}: {
-    today: string;
-    semester: SemesterCalendar;
-    loggedIn: boolean;
-}) {
+export function AcademicCalendarContent({ today, loggedIn }: { today: string; loggedIn: boolean }) {
+    const semesters = useMemo(() => calendarSemesters(today), [today]);
+    const officialEvents = useMemo(() => semesters.flatMap(({ events }) => events), [semesters]);
+    const lastOfficialDate = useMemo(
+        () => semesterDates(officialEvents).at(-1)?.date,
+        [officialEvents]
+    );
+    const initialMonth = (
+        lastOfficialDate && today > lastOfficialDate ? lastOfficialDate : today
+    ).slice(0, 7);
+    const [viewedMonth, setViewedMonth] = useState(initialMonth);
+    const queryClient = useQueryClient();
     const classroomsQuery = useQuery({
-        ...semesterClassroomsQueryOptions(semester.semester),
+        ...allClassroomsQueryOptions,
         enabled: loggedIn
     });
-    const classrooms = (loggedIn ? classroomsQuery.data : undefined)?.filter(isEnrolled) ?? [];
+    const todaySemesters = calendarSemestersForMonth(today.slice(0, 7), semesters);
+    const viewedSemesters = calendarSemestersForMonth(viewedMonth, semesters);
+    const visibleSemesters = new Set([...todaySemesters, ...viewedSemesters]);
+    const includeCurrent = todaySemesters.length === 0 || viewedSemesters.length === 0;
+    const classrooms =
+        (loggedIn ? classroomsQuery.data : undefined)?.filter(
+            (classroom) =>
+                isEnrolled(classroom) &&
+                (visibleSemesters.has(classroom.semester) || (includeCurrent && classroom.current))
+        ) ?? [];
+    const currentIdsKey = classrooms
+        .filter(({ current }) => current)
+        .map(({ id }) => id)
+        .join(',');
+    const feed = useQuery({
+        ...latestPostsQueryOptions,
+        enabled: loggedIn && currentIdsKey.length > 0
+    });
+    const updating = feed.data?.updating ?? false;
+
+    useEffect(() => {
+        if (!updating || !currentIdsKey) return undefined;
+        return () => {
+            for (const id of currentIdsKey.split(',')) {
+                void queryClient.invalidateQueries({
+                    queryKey: classroomPostsQueryOptions(id).queryKey
+                });
+            }
+        };
+    }, [currentIdsKey, queryClient, updating]);
     const activities = useQueries({
         queries: classrooms.map(({ id }) => classroomPostsQueryOptions(id))
     });
@@ -46,7 +79,12 @@ export function AcademicCalendarContent({
         loading || (loggedIn && classroomsQuery.isError) || failedActivities.length > 0;
 
     return (
-        <AcademicCalendarView today={today} startDate={dates[0]?.date ?? today} dates={dates}>
+        <AcademicCalendarView
+            today={today}
+            startDate={dates[0]?.date ?? today}
+            dates={dates}
+            onMonthChange={setViewedMonth}
+        >
             {hasFeedback && (
                 <>
                     {loading && (

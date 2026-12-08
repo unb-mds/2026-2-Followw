@@ -8,19 +8,10 @@ import { Badge } from '#/components/ui/badge';
 import { Card } from '#/components/ui/card';
 import { cn } from '#/lib/shadcn';
 
-export function InstitutionalEvaluationSection({
-    semester,
-    today
-}: {
-    semester: string;
-    today: string;
-}) {
+export function InstitutionalEvaluationSection({ today }: { today: string }) {
     const { data = [] } = useQuery(evaluationsQueryOptions);
     const evaluations = data.filter(
-        (item) =>
-            item.semester === semester &&
-            item.response_starts_on <= today &&
-            today <= item.response_ends_on
+        (item) => item.response_starts_on <= today && today <= item.response_ends_on
     );
     if (evaluations.length === 0) return null;
 
