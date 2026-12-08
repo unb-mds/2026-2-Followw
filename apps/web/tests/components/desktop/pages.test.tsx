@@ -101,7 +101,7 @@ test.each([1440, 390])(
         expect(view.getByText('3,55')).toBeDefined();
         const progress = view.getByRole('region', { name: 'Progresso do curso' });
         expect(dom.testing.within(progress).getByText('Complementares')).toBeDefined();
-        expect(dom.testing.within(progress).getByText('1.140h')).toBeDefined();
+        expect(await dom.testing.within(progress).findByText('1.140h')).toBeDefined();
         const documents = view.getByRole('region', { name: 'Documentos' });
         expect(dom.testing.within(documents).getAllByRole('button')).toHaveLength(3);
         const account = view.getByRole('region', { name: 'Conta' });
@@ -110,8 +110,12 @@ test.each([1440, 390])(
         const courseProgress = dom.testing.within(progress);
         expect(courseProgress.getByTitle(/^Integralização do curso: 37%/)).toBeDefined();
         expect(await courseProgress.findByText('37')).toBeDefined();
-        expect(courseProgress.getByText('+5%')).toBeDefined();
-        expect(courseProgress.getByText('+120h')).toBeDefined();
+        dom.testing.fireEvent.click(
+            courseProgress.getByRole('button', { name: 'Mostrar integralização em andamento' })
+        );
+        expect(courseProgress.getByTitle('Integralização prevista: 42%')).toBeDefined();
+        expect(await courseProgress.findByText('1.260h')).toBeDefined();
+        expect(courseProgress.queryByText('+120h')).toBeNull();
         expect(view.getByRole('button', { name: 'Baixar histórico acadêmico' })).toBeDefined();
         expect(
             view.getByRole('link', { name: 'Visualizar fluxo acadêmico' }).getAttribute('href')

@@ -2,7 +2,7 @@ import type { SemesterDate } from '@followw/core/lib/semester-dates.ts';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { Link } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ptBR } from 'react-day-picker/locale';
 
 import { holidayName, MonthCalendar } from '#/components/MonthCalendar';
@@ -21,7 +21,7 @@ const longDate = new Intl.DateTimeFormat('pt-BR', {
 const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
 const EVENT_MARKERS = [
     { id: 'event', className: 'bg-primary', label: 'Datas oficiais' },
-    { id: 'assessment', className: 'bg-warning', label: 'Avaliações das turmas' },
+    { id: 'assessment', className: 'bg-info', label: 'Avaliações' },
     { id: 'task', className: 'bg-muted-foreground', label: 'Tarefas' }
 ];
 const isTask = (entry: SemesterDate) => entry.kind === 'task';
@@ -45,19 +45,47 @@ function AcademicDayButton({
 
 export function AcademicCalendarView({
     today,
-    startDate,
+    startMonth,
+    endMonth,
+    month,
     dates,
     onMonthChange,
     children
 }: {
     today: string;
-    startDate: string;
+    startMonth: string;
+    endMonth: string;
+    month: string;
     dates: SemesterDate[];
-    onMonthChange?: (month: string) => void;
+    onMonthChange: (month: string) => void;
     children?: ReactNode;
 }) {
     const [selected, setSelected] = useState<Date>();
-    const todayDate = parseCalendarDate(today);
+    const dayKey = selected ? calendarDateKey(selected) : undefined;
+    const selectedDay = dayKey?.startsWith(month) ? dayKey : undefined;
+    const calendarSection = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        if (!selectedDay) return undefined;
+        function clearOnOutsideClick(event: MouseEvent) {
+            const target = event.target;
+            if (
+                target instanceof Element &&
+                calendarSection.current?.contains(target.closest('button[data-day]'))
+            )
+                return;
+            setSelected(undefined);
+        }
+        function clearOnEscape(event: KeyboardEvent) {
+            if (event.key === 'Escape' && !event.defaultPrevented) setSelected(undefined);
+        }
+        document.addEventListener('click', clearOnOutsideClick, true);
+        document.addEventListener('keydown', clearOnEscape);
+        return () => {
+            document.removeEventListener('click', clearOnOutsideClick, true);
+            document.removeEventListener('keydown', clearOnEscape);
+        };
+    }, [selectedDay]);
     const byDay = useMemo(() => {
         const dateIndex = new Map<string, SemesterDate[]>();
         for (const entry of dates) {
@@ -70,26 +98,25 @@ export function AcademicCalendarView({
     const entriesOn = (date: Date) => byDay.get(calendarDateKey(date)) ?? [];
     const hasAssessments = dates.some(isAssessment);
     const hasTasks = dates.some(isTask);
-    const visibleDates = selected
-        ? (byDay.get(calendarDateKey(selected)) ?? [])
-        : dates.filter(({ date }) => date >= today).slice(0, 8);
-    const lastDate = dates.at(-1)?.date ?? today;
+    const visibleDates = selectedDay
+        ? (byDay.get(selectedDay) ?? [])
+        : dates.filter(({ date }) => date.startsWith(month));
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
-            <section aria-label="Calendário" className="flex flex-col gap-2">
+            <section ref={calendarSection} aria-label="Calendário" className="flex flex-col gap-2">
                 <MonthCalendar
                     className="max-w-lg"
                     mode="single"
-                    today={todayDate}
-                    initialMonth={todayDate}
-                    startMonth={parseCalendarDate(startDate > today ? today : startDate)}
-                    endMonth={parseCalendarDate(lastDate)}
-                    onMonthChange={(month) => {
+                    today={parseCalendarDate(today)}
+                    month={parseCalendarDate(`${month}-01`)}
+                    startMonth={parseCalendarDate(`${startMonth}-01`)}
+                    endMonth={parseCalendarDate(`${endMonth}-01`)}
+                    onMonthChange={(nextMonth) => {
                         setSelected(undefined);
-                        onMonthChange?.(calendarDateKey(month).slice(0, 7));
+                        onMonthChange(calendarDateKey(nextMonth).slice(0, 7));
                     }}
-                    selected={selected}
+                    selected={selectedDay ? selected : undefined}
                     onSelect={setSelected}
                     showOutsideDays={false}
                     modifiers={{
@@ -115,7 +142,7 @@ export function AcademicCalendarView({
                 {(hasAssessments || hasTasks) && (
                     <ul
                         aria-label="Legenda do calendário"
-                        className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground"
+                        className="my-2 flex flex-wrap justify-center gap-4 text-xs text-muted-foreground"
                     >
                         {EVENT_MARKERS.filter(
                             ({ id }) =>
@@ -135,7 +162,7 @@ export function AcademicCalendarView({
             <section aria-label="Datas importantes" className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <SectionHeader title="Datas importantes" className="mb-0" />
-                    {selected && (
+                    {selectedDay && (
                         <Button variant="link" size="sm" onClick={() => setSelected(undefined)}>
                             Ver todas as datas
                         </Button>
@@ -191,9 +218,9 @@ export function AcademicCalendarView({
                             </ul>
                         ) : (
                             <p className="text-sm text-muted-foreground">
-                                {selected
+                                {selectedDay
                                     ? 'Nenhum evento previsto para este dia.'
-                                    : 'Nenhuma próxima data prevista para este semestre.'}
+                                    : 'Nenhum evento previsto para este mês.'}
                             </p>
                         )}
                         {children && <div className="mt-4 flex flex-col gap-3">{children}</div>}

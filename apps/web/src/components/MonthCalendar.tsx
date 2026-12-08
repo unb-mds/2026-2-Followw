@@ -19,16 +19,15 @@ export const holidayName = (date: Date) => getHoliday(calendarDateKey(date))?.na
 
 const HiddenMonthCaption = () => <span hidden />;
 
-// o mês exibido e a navegação ficam por conta deste componente
 type MonthCalendarProps = ComponentProps<typeof Calendar> & {
-    initialMonth: Date;
     startMonth: Date;
     endMonth: Date;
-};
+} & ({ initialMonth: Date; month?: never } | { initialMonth?: never; month: Date });
 
 /** Calendário de um mês por vez, com feriados em vermelho e troca de mês deslizando. */
 export function MonthCalendar({
     initialMonth,
+    month,
     startMonth,
     endMonth,
     onMonthChange,
@@ -40,14 +39,14 @@ export function MonthCalendar({
 }: MonthCalendarProps) {
     const reducedMotion = useReducedMotionPreference();
     const monthPanel = useRef<HTMLDivElement>(null);
-    const [selected, setSelected] = useState(() => monthIndex(initialMonth));
+    const [selected, setSelected] = useState(() => monthIndex(initialMonth ?? startMonth));
     const first = monthIndex(startMonth);
     const last = monthIndex(endMonth);
     const clamp = (index: number) => Math.min(last, Math.max(first, index));
-    const current = clamp(selected);
+    const current = clamp(month ? monthIndex(month) : selected);
     const changeMonth = (next: number) => {
         const clamped = clamp(next);
-        setSelected(clamped);
+        if (!month) setSelected(clamped);
         if (clamped !== current) onMonthChange?.(monthDate(clamped));
     };
     const moveMonth = (step: -1 | 1) => {
@@ -68,7 +67,7 @@ export function MonthCalendar({
             month={monthDate(current)}
             startMonth={startMonth}
             endMonth={endMonth}
-            onMonthChange={(month) => changeMonth(monthIndex(month))}
+            onMonthChange={(nextMonth) => changeMonth(monthIndex(nextMonth))}
             hideNavigation
             modifiers={{ ...modifiers, holiday: (date: Date) => !!holidayName(date) }}
             modifiersClassNames={{ ...modifiersClassNames, holiday: '*:text-destructive' }}

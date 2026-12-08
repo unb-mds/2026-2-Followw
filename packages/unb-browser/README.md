@@ -19,7 +19,7 @@ async with UnbBrowser() as browser:
   `breakfast`, `lunch` e `dinner`, com as seções do PDF; refeição que não é servida vem `null`. Lê a
   página central do RU e só recorre à página dedicada do campus se a central falhar ou não cobrir de
   hoje em diante.
-- **Calendário:** os dados oficiais de 2026 e 2027 ficam em um JSON estático, sem requisição de
-  rede.
+- **Calendário:** as datas principais de 2025.2 e os dados oficiais de 2026 e 2027 ficam em um
+  JSON estático, sem requisição de rede. Para 2025.2, consulte o [calendário da SAA](https://saa.unb.br/wp-content/uploads/2026/01/2025_2_Calend_Ativ_Grad_06_10_2025.pdf).
 
 Os erros derivam de `UnbBrowserError`.

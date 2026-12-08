@@ -11,11 +11,14 @@ describeSearchPage('Semestre da busca', (fixture) => {
     const selectedTab = (page: ReturnType<typeof fixture.renderPage>) =>
         page.getByRole('tab', { selected: true }).textContent;
 
-    test('a página oferece os três semestres fora do cabeçalho móvel', () => {
+    test('a página oferece os três semestres no fim da barra de categorias', () => {
         const page = fixture.renderPage('?category=classrooms');
         const tabs = page.getAllByRole('tab').map((tab) => tab.textContent);
         expect(tabs).toEqual(['2026.2', '2026.4', '2027.1']);
         expect(selectedTab(page)).toBe('2027.1');
+        expect(
+            page.getByRole('tablist', { name: 'Semestre das turmas' }).closest('.ml-auto')
+        ).toBeTruthy();
     });
 
     test('o seletor marca o verão escolhido pela URL', () => {

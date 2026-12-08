@@ -24,12 +24,12 @@ from api.modules.oauth.router import router as oauth_router
 from api.modules.oauth.scopes import PERMISSIONS
 from api.modules.posts.router import router as posts_router
 from api.modules.public_classrooms.router import router as public_classrooms_router
-from api.modules.public_classrooms.router import units_router
 from api.modules.public_courses.router import router as public_courses_router
 from api.modules.public_professors.router import router as public_professors_router
 from api.modules.public_restaurant.router import router as public_restaurant_router
 from api.modules.public_search.router import router as public_search_router
 from api.modules.public_subjects.router import router as public_subjects_router
+from api.modules.public_units.router import router as public_units_router
 from api.rate_limit import RateLimitMiddleware
 
 # desativa logs "HTTP Request: ..." que o httpx emite pra cada chamada ao SIGAA
@@ -184,7 +184,9 @@ app.include_router(classrooms_router, prefix="/classrooms", tags=["Classrooms"])
 app.include_router(
     public_classrooms_router, prefix="/public/classrooms", tags=["Public Classrooms"]
 )
-app.include_router(units_router, prefix="/public/units", tags=["Public Classrooms"])
+app.include_router(
+    public_units_router, prefix="/public/units", tags=["Public Classrooms"]
+)
 app.include_router(
     public_courses_router, prefix="/public/courses", tags=["Public Courses"]
 )

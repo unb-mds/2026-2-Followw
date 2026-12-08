@@ -98,7 +98,8 @@ function FlowContent({
     desktop,
     isPending,
     isError,
-    onRetry
+    onRetry,
+    renderSummary
 }: {
     ownCourse: boolean;
     loggedIn: boolean;
@@ -111,6 +112,7 @@ function FlowContent({
     isPending: boolean;
     isError: boolean;
     onRetry: () => void;
+    renderSummary: (download?: React.ReactNode) => React.ReactNode;
 }) {
     if (!ownCourse && isPending)
         return <LoadingText className="p-4">Carregando curso...</LoadingText>;
@@ -124,10 +126,13 @@ function FlowContent({
     if (!course) return <p className="p-4">Curso não encontrado no catálogo.</p>;
     if (!entrySemester) {
         return (
-            <p className="p-4">
-                Semestre de referência indisponível. Não foi possível identificar a matriz deste
-                curso.
-            </p>
+            <>
+                {renderSummary()}
+                <p className="p-4">
+                    Semestre de referência indisponível. Não foi possível identificar a matriz deste
+                    curso.
+                </p>
+            </>
         );
     }
     return (
@@ -142,6 +147,7 @@ function FlowContent({
             ownCourse={ownCourse}
             loggedIn={loggedIn}
             desktop={desktop}
+            renderSummary={renderSummary}
         />
     );
 }
@@ -158,21 +164,25 @@ function FlowPage() {
     const listed = useQuery({ ...courseQueryOptions(courseId), enabled: !ownCourse });
     const unlisted = listed.error instanceof ApiError && listed.error.isNotFound;
     const course = ownCourse ? user?.course : listed.data;
+    const renderSummary = (download?: React.ReactNode) =>
+        course && (
+            <div className="shrink-0 px-4 pb-5 lg:px-6">
+                <CourseSummary
+                    course={course}
+                    entrySemester={entrySemester}
+                    matrixId={matrixId}
+                    onMatrixChange={(selected) =>
+                        void setSearch({ matrix: selected, subject: null })
+                    }
+                    estimate={loggedIn}
+                    download={download}
+                />
+            </div>
+        );
     return (
         <div ref={ref} className="flex min-h-0 flex-1 flex-col">
-            <div className="shrink-0 px-4 pb-5 lg:px-6">
+            <div className="shrink-0 px-4 lg:px-6">
                 <FlowHeader />
-                {course && (
-                    <CourseSummary
-                        course={course}
-                        entrySemester={entrySemester}
-                        matrixId={matrixId}
-                        onMatrixChange={(selected) =>
-                            void setSearch({ matrix: selected, subject: null })
-                        }
-                        estimate={loggedIn && !ownCourse}
-                    />
-                )}
             </div>
             <FlowContent
                 ownCourse={ownCourse}
@@ -186,6 +196,7 @@ function FlowPage() {
                 isPending={listed.isPending}
                 isError={listed.isLoadingError && !unlisted}
                 onRetry={() => listed.refetch()}
+                renderSummary={renderSummary}
             />
         </div>
     );

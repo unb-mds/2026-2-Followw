@@ -234,3 +234,10 @@ test('limita os semestres do calendário até o mesmo período do ano anterior',
     expect(semesterNames('2027-12-20')).toEqual(['2026.4', '2027.1', '2027.2', '2027.4']);
     expect(semesterNames('2028-05-10')).toEqual(['2026.4', '2027.1', '2027.2', '2027.4']);
 });
+
+test('inclui o semestre 2025.2 no histórico em dezembro de 2026', () => {
+    const semesters = calendarSemesters('2026-12-08');
+
+    expect(semesters[0]?.semester).toBe('2025.2');
+    expect(calendarSemestersForMonth('2025-12', semesters)).toEqual(['2025.2']);
+});

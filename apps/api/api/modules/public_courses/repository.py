@@ -1,11 +1,13 @@
 import re
 import uuid
+from typing import NamedTuple
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.models import Course, Curriculum, CurriculumComponent, Subject
+from api.db.pagination import paginate_rows
 from api.db.search import contains_all_terms
 
 _TRACK_PATTERN = r" - (?:Presencial|[AÀ] Distância) - (.+) - [DN]$"
@@ -17,13 +19,20 @@ def curriculum_track(matrix: str) -> str | None:
     return match[1] if match else None
 
 
+class CourseVariant(NamedTuple):
+    course: Course
+    track: str | None
+    matrix: int | None
+    shift: str | None
+
+
 class PublicCourseRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
     async def list_courses(
         self, q: str | None, unit_id: int | None, page: int, page_size: int
-    ) -> tuple[list[tuple[Course, str | None, int | None, str | None]], int]:
+    ) -> tuple[list[CourseVariant], int]:
         track = func.substring(Curriculum.matrix, f"(?i){_TRACK_PATTERN}").label(
             "track"
         )
@@ -56,23 +65,13 @@ class PublicCourseRepository:
             .outerjoin(variants, variants.c.course_id == Course.id)
             .where(*conditions)
         )
-        total = (
-            await self._session.scalar(
-                select(func.count()).select_from(query.subquery())
-            )
-            or 0
+        rows, total = await paginate_rows(
+            self._session,
+            query.order_by(Course.name, Course.id, variants.c.track, variants.c.shift),
+            page,
+            page_size,
         )
-        offset = (page - 1) * page_size
-        if offset >= total:
-            return [], total
-        rows = await self._session.execute(
-            query.order_by(Course.name, Course.id, variants.c.track, variants.c.shift)
-            .offset(offset)
-            .limit(page_size)
-        )
-        return [
-            (course, name, matrix, shift) for course, name, matrix, shift in rows
-        ], total
+        return [CourseVariant(*row) for row in rows], total
 
     async def get_course(self, course_id: int) -> Course | None:
         return await self._session.get(Course, course_id)

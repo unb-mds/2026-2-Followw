@@ -77,19 +77,22 @@ function renderSummary(props: CourseSummaryProps = { course, entrySemester: '202
     );
 }
 
-test('resume unidade, turno, grau e matriz do curso com os dados já salvos', () => {
+test('exibe a matriz ao lado do nome do curso e omite a unidade', () => {
     const page = renderSummary();
     expect(page.getByRole('heading', { name: 'ENGENHARIA DE SOFTWARE' })).toBeDefined();
-    expect(page.getByText('FCTE').parentElement?.textContent).toBe('FCTE · Matriz 0123 - 2024.1');
+    expect(page.getByText('Matriz 2024.1').parentElement?.previousElementSibling?.tagName).toBe(
+        'H2'
+    );
+    expect(page.queryByText('FCTE')).toBeNull();
     expect(page.getByText('Diurno · Presencial')).toBeDefined();
     expect(page.getByText('Bacharelado')).toBeDefined();
-    expect(page.getByText('Faculdade de Ciências e Tecnologias em Engenharia')).toBeDefined();
+    expect(page.queryByText('Faculdade de Ciências e Tecnologias em Engenharia')).toBeNull();
     expect(page.getByText('2 semestres · 2 matérias obrigatórias')).toBeDefined();
     expect(page.queryByText(matrix.matrix)).toBeNull();
     expect(requests).toEqual([]);
 });
 
-test('mostra o aviso de matriz inativa ao lado do seletor', () => {
+test('mostra apenas a vigência no seletor, inclusive para matriz inativa', () => {
     client.setQueryData(curriculumQueryOptions(course.id, '2026.2').queryKey, {
         ...matrix,
         active: false,
@@ -97,7 +100,8 @@ test('mostra o aviso de matriz inativa ao lado do seletor', () => {
     });
     const page = renderSummary({ course, entrySemester: '2026.2', onMatrixChange: () => {} });
     expect(page.getByRole('combobox', { name: 'Escolher matriz curricular' })).toBeTruthy();
-    expect(page.getByText('Matriz inativa')).toBeTruthy();
+    expect(page.getByText('Matriz 2024.1')).toBeTruthy();
+    expect(page.queryByText('Matriz inativa')).toBeNull();
 });
 
 test('mantém o seletor ao abrir uma trilha com uma única matriz', () => {
@@ -127,13 +131,13 @@ test('consulta a matriz do curso exibido sem reaproveitar a de outro curso', asy
     expect(page.queryByText('Bacharelado')).toBeNull();
 });
 
-test('sem semestre nem catálogo exibe apenas o que está disponível', async () => {
+test('sem semestre nem catálogo exibe apenas o que está disponível', () => {
     client.removeQueries({ queryKey: courseQueryOptions(course.id).queryKey });
     const page = renderSummary({ course: { ...course, shift: null } });
     expect(page.getByText('Turno não informado')).toBeDefined();
-    expect(page.getByText('Unidade não informada')).toBeDefined();
+    expect(page.queryByText('Unidade não informada')).toBeNull();
     expect(page.queryByText(/semestres/)).toBeNull();
-    await dom.testing.waitFor(() => expect(requests).toEqual(['/api/public/courses/42']));
+    expect(requests).toEqual([]);
 });
 
 test('turno da matriz cobre o curso sem turno no catálogo', () => {

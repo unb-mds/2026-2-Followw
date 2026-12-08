@@ -120,17 +120,12 @@ def subject_kind(curriculum: dict[str, Component], code: str) -> SubjectKind:
 
 
 def dependency_graph(
-    pending: dict[str, CatalogSubject], scope: Container[str] | None = None
+    pending: dict[str, CatalogSubject], scope: Container[str]
 ) -> dict[str, set[str]]:
     """Para cada código, as pendentes que o têm como pré-requisito."""
     graph: dict[str, set[str]] = defaultdict(set)
     for code, subject in pending.items():
-        rules = (
-            scoped_rules(subject.prerequisites, scope)
-            if scope is not None
-            else subject.prerequisites
-        )
-        for group in rules or []:
+        for group in scoped_rules(subject.prerequisites, scope) or []:
             for reference in group:
                 if normalize(reference) != code:
                     graph[normalize(reference)].add(code)

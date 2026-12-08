@@ -11,7 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api import academic_calendar
 from api.cache import Freshness, freshness
 from api.db.models import ClassroomPosts, OwnLink, User
-from api.modules.classrooms.repository import ClassroomRepository, PostsRepository
+from api.modules.classrooms.posts_repository import (
+    DashboardPostKey,
+    PostsRepository,
+    dashboard_post_key,
+)
+from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.classrooms.service import (
     ClassroomServiceDep,
     ParticipantClassroom,
@@ -102,7 +107,7 @@ async def _current_links(
 
 
 def _changed_links(
-    home: list[DashboardPost], links: list[OwnLink], cached: set[tuple]
+    home: list[DashboardPost], links: list[OwnLink], cached: set[DashboardPostKey]
 ) -> list[OwnLink]:
     by_sigaa_id = {
         link.row.classroom.sigaa_id: link
@@ -112,8 +117,10 @@ def _changed_links(
     changed: dict[str, OwnLink] = {}
     for post in home:
         link = by_sigaa_id.get(post.classroom_sigaa_id)
-        key = (post.type, post.title, post.published_on, post.starts_on, post.ends_on)
-        if link is not None and (link.row.classroom_id, *key) not in cached:
+        if (
+            link is not None
+            and dashboard_post_key(link.row.classroom_id, post) not in cached
+        ):
             changed[link.front_end_id] = link
     return list(changed.values())
 

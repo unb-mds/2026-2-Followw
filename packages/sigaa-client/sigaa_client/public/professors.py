@@ -33,6 +33,7 @@ NAME_FIELD = "form:nome"
 DEPARTMENT_FIELD = "form:departamento"
 SEARCH_BUTTON = "Buscar"
 _NO_RESULTS = "nenhum docente foi encontrado"
+_SIAPE_RE = re.compile(SIAPE_PATTERN)
 _CURRICULUM_RE = re.compile(r"\bvar\s+curriculo\s*=\s*")
 _LEVELS = {
     "graduacao": "GRADUAÇÃO",
@@ -213,7 +214,7 @@ def _parse_results(
         ):
             raise SigaaParseError("Link público do docente fora do portal do SIGAA.")
         siape = parse_qs(parsed.query).get("siape", [""])[0]
-        if not re.fullmatch(SIAPE_PATTERN, siape):
+        if not _SIAPE_RE.fullmatch(siape):
             raise SigaaParseError("Link público do docente sem siape numérico.")
         image = row.select_one("td.foto img[src]")
         photo = photo_url(str(image["src"])) if isinstance(image, Tag) else None

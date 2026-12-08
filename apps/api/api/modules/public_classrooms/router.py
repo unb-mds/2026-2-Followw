@@ -1,4 +1,4 @@
-from typing import Annotated, Literal, Self
+from typing import Annotated, Self
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field, model_validator
@@ -7,11 +7,9 @@ from sigaa_client import PublicClassroom
 from api.cache import NoStore
 from api.modules.public_classrooms.code import ClassroomCode
 from api.modules.public_classrooms.service import PublicClassroomServiceDep
-from api.modules.public_professors.service import ProfessorServiceDep
-from api.schemas import UnitFilter, UnitRef
+from api.schemas import UnitFilter
 
 router = APIRouter()
-units_router = APIRouter()
 
 
 class ClassroomSearch(BaseModel):
@@ -81,30 +79,3 @@ async def search_classrooms(
         code=query.code,
         number=query.number,
     )
-
-
-@units_router.get(
-    "",
-    response_model=list[UnitRef],
-    summary="Listar unidades",
-    description="Com `type=classrooms` (padrão), consulta as unidades no SIGAA; com `type=professors`, lista os departamentos do catálogo local de docentes.",
-    responses={502: {"description": "SIGAA indisponível ou resposta ilegível."}},
-    dependencies=[NoStore],
-)
-async def list_units(
-    service: PublicClassroomServiceDep,
-    professors: ProfessorServiceDep,
-    q: Annotated[
-        str | None,
-        Query(description="Trecho do nome da unidade."),
-    ] = None,
-    type: Annotated[
-        Literal["classrooms", "professors"],
-        Query(
-            description="Origem da listagem: unidades do SIGAA (`classrooms`) ou departamentos do catálogo de docentes (`professors`)."
-        ),
-    ] = "classrooms",
-) -> list[UnitRef]:
-    if type == "professors":
-        return await professors.units(q)
-    return await service.list_units(q)

@@ -1,3 +1,6 @@
+import type { UseQueryResult } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
+
 import {
     calendarSemesters,
     calendarSemestersForMonth,
@@ -8,64 +11,61 @@ import {
     classroomPostsQueryOptions,
     isEnrolled
 } from '@followw/core/queries/classrooms.ts';
-import { latestPostsQueryOptions } from '@followw/core/queries/posts.ts';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { ApiError } from '@followw/core/queries/errors.ts';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 
 import { AcademicCalendarView } from '#/components/academic-calendar/AcademicCalendarView';
+import { useCalendarFeed } from '#/components/academic-calendar/useCalendarFeed';
 import { StaleDataNotice } from '#/components/ErrorState';
 import { LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { Button } from '#/components/ui/button';
 import { Skeleton } from '#/components/ui/skeleton';
 
+const classroomQueryBehavior = {
+    retry: false,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
+} as const;
+
+function canRetry(error: unknown) {
+    return !(error instanceof ApiError) || error.isServerError || error.isTooManyRequests;
+}
+
 export function AcademicCalendarContent({ today, loggedIn }: { today: string; loggedIn: boolean }) {
     const semesters = useMemo(() => calendarSemesters(today), [today]);
     const officialEvents = useMemo(() => semesters.flatMap(({ events }) => events), [semesters]);
-    const lastOfficialDate = useMemo(
-        () => semesterDates(officialEvents).at(-1)?.date,
-        [officialEvents]
-    );
-    const initialMonth = (
-        lastOfficialDate && today > lastOfficialDate ? lastOfficialDate : today
-    ).slice(0, 7);
-    const [viewedMonth, setViewedMonth] = useState(initialMonth);
-    const queryClient = useQueryClient();
+    const officialDates = useMemo(() => semesterDates(officialEvents), [officialEvents]);
+    const currentMonth = today.slice(0, 7);
+    const firstOfficialMonth = officialDates[0]?.date.slice(0, 7) ?? currentMonth;
+    const startMonth = firstOfficialMonth < currentMonth ? firstOfficialMonth : currentMonth;
+    const endMonth = officialDates.at(-1)?.date.slice(0, 7) ?? currentMonth;
+    const [month, setMonth] = useState(currentMonth);
+    const viewedMonth = month < startMonth ? startMonth : month > endMonth ? endMonth : month;
+
     const classroomsQuery = useQuery({
         ...allClassroomsQueryOptions,
+        ...classroomQueryBehavior,
         enabled: loggedIn
     });
-    const todaySemesters = calendarSemestersForMonth(today.slice(0, 7), semesters);
-    const viewedSemesters = calendarSemestersForMonth(viewedMonth, semesters);
-    const visibleSemesters = new Set([...todaySemesters, ...viewedSemesters]);
-    const includeCurrent = todaySemesters.length === 0 || viewedSemesters.length === 0;
+    const viewedSemesters = new Set(calendarSemestersForMonth(viewedMonth, semesters));
     const classrooms =
         (loggedIn ? classroomsQuery.data : undefined)?.filter(
             (classroom) =>
                 isEnrolled(classroom) &&
-                (visibleSemesters.has(classroom.semester) || (includeCurrent && classroom.current))
+                (viewedSemesters.has(classroom.semester) ||
+                    (viewedSemesters.size === 0 &&
+                        viewedMonth === currentMonth &&
+                        classroom.current))
         ) ?? [];
-    const currentIdsKey = classrooms
-        .filter(({ current }) => current)
-        .map(({ id }) => id)
-        .join(',');
-    const feed = useQuery({
-        ...latestPostsQueryOptions,
-        enabled: loggedIn && currentIdsKey.length > 0
-    });
-    const updating = feed.data?.updating ?? false;
-
-    useEffect(() => {
-        if (!updating || !currentIdsKey) return undefined;
-        return () => {
-            for (const id of currentIdsKey.split(',')) {
-                void queryClient.invalidateQueries({
-                    queryKey: classroomPostsQueryOptions(id).queryKey
-                });
-            }
-        };
-    }, [currentIdsKey, queryClient, updating]);
+    const currentClassroomIds = classrooms.filter(({ current }) => current).map(({ id }) => id);
+    const feed = useCalendarFeed(currentClassroomIds);
     const activities = useQueries({
-        queries: classrooms.map(({ id }) => classroomPostsQueryOptions(id))
+        queries: classrooms.map(({ id }) => ({
+            ...classroomPostsQueryOptions(id),
+            ...classroomQueryBehavior
+        }))
     });
     const dates = semesterDates(
         officialEvents,
@@ -73,17 +73,21 @@ export function AcademicCalendarContent({ today, loggedIn }: { today: string; lo
     );
     const loading =
         loggedIn && (classroomsQuery.isPending || activities.some((query) => query.isPending));
-
-    const failedActivities = activities.filter((query) => query.isError);
     const hasFeedback =
-        loading || (loggedIn && classroomsQuery.isError) || failedActivities.length > 0;
+        loading ||
+        (loggedIn && classroomsQuery.isError) ||
+        activities.some((query) => query.isError) ||
+        feed.failed ||
+        feed.timedOut;
 
     return (
         <AcademicCalendarView
             today={today}
-            startDate={dates[0]?.date ?? today}
+            startMonth={startMonth}
+            endMonth={endMonth}
+            month={viewedMonth}
             dates={dates}
-            onMonthChange={setViewedMonth}
+            onMonthChange={setMonth}
         >
             {hasFeedback && (
                 <>
@@ -98,46 +102,101 @@ export function AcademicCalendarContent({ today, loggedIn }: { today: string; lo
                             </div>
                         </LoadingSkeleton>
                     )}
-                    {loggedIn &&
-                        (classroomsQuery.isLoadingError ? (
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                                <p className="text-muted-foreground">
-                                    Não foi possível carregar as turmas.
-                                </p>
-                                <Button
-                                    variant="link"
-                                    size="sm"
-                                    onClick={() => void classroomsQuery.refetch()}
-                                >
-                                    Tentar novamente
-                                </Button>
-                            </div>
-                        ) : classroomsQuery.isError ? (
-                            <StaleDataNotice subject="as turmas" />
-                        ) : null)}
-                    {failedActivities.length > 0 &&
-                        (failedActivities.some((query) => query.isLoadingError) ? (
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                                <p className="text-muted-foreground">
-                                    Não foi possível carregar todas as avaliações.
-                                </p>
-                                <Button
-                                    variant="link"
-                                    size="sm"
-                                    onClick={() =>
-                                        void Promise.all(
-                                            failedActivities.map((query) => query.refetch())
-                                        )
-                                    }
-                                >
-                                    Tentar novamente
-                                </Button>
-                            </div>
-                        ) : (
-                            <StaleDataNotice subject="as avaliações" />
-                        ))}
+                    {loggedIn && (
+                        <CalendarQueryNotice
+                            queries={[classroomsQuery]}
+                            subject="as turmas"
+                            loadError="Não foi possível carregar as turmas."
+                        />
+                    )}
+                    <CalendarQueryNotice
+                        queries={activities}
+                        subject="as avaliações"
+                        loadError="Não foi possível carregar todas as avaliações."
+                    />
+                    {(feed.failed || feed.timedOut) && (
+                        <CalendarNotice
+                            message={
+                                feed.timedOut
+                                    ? 'A sincronização das avaliações demorou mais que o esperado.'
+                                    : 'Não foi possível verificar se há novas avaliações.'
+                            }
+                            onRetry={feed.timedOut || canRetry(feed.error) ? feed.retry : undefined}
+                            fetching={feed.fetching}
+                        />
+                    )}
                 </>
             )}
         </AcademicCalendarView>
+    );
+}
+
+type CalendarQuery = Pick<
+    UseQueryResult<unknown, unknown>,
+    'isError' | 'isLoadingError' | 'isFetching' | 'error' | 'refetch'
+>;
+
+function CalendarQueryNotice({
+    queries,
+    subject,
+    loadError
+}: {
+    queries: readonly CalendarQuery[];
+    subject: string;
+    loadError: string;
+}) {
+    const failures = queries.filter((query) => query.isError);
+    if (failures.length === 0) return null;
+    const retryable = failures.filter((query) => canRetry(query.error));
+    return (
+        <CalendarNotice
+            message={
+                failures.some((query) => query.isLoadingError) ? (
+                    loadError
+                ) : (
+                    <StaleDataNotice subject={subject} />
+                )
+            }
+            onRetry={
+                retryable.length === 0
+                    ? undefined
+                    : () => {
+                          for (const query of retryable)
+                              void query.refetch({ cancelRefetch: false });
+                      }
+            }
+            fetching={retryable.some((query) => query.isFetching)}
+        />
+    );
+}
+
+function CalendarNotice({
+    message,
+    onRetry,
+    fetching
+}: {
+    message: string | ReactElement;
+    onRetry?: () => void;
+    fetching: boolean;
+}) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            {typeof message === 'string' ? (
+                <output className="text-muted-foreground">{message}</output>
+            ) : (
+                message
+            )}
+            {onRetry && (
+                <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    disabled={fetching}
+                    onClick={onRetry}
+                >
+                    Tentar novamente
+                </Button>
+            )}
+        </div>
     );
 }

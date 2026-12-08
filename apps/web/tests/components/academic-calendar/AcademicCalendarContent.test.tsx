@@ -6,6 +6,7 @@ import {
     classroomPostsQueryOptions
 } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { latestPostsQueryOptions } from '@followw/core/queries/posts.ts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -51,7 +52,7 @@ const renderCalendar = (client: QueryClient, loggedIn = true, today = '2026-11-2
         </QueryClientProvider>
     );
 
-test('intercala avaliações das turmas matriculadas e datas oficiais no limite de oito itens', () => {
+test('intercala avaliações das turmas matriculadas e datas oficiais do mês exibido', () => {
     const client = new QueryClient();
     client.setQueryData(allClassroomsQueryOptions.queryKey, [
         classroom,
@@ -71,23 +72,22 @@ test('intercala avaliações das turmas matriculadas e datas oficiais no limite 
     const html = renderCalendar(client);
     const dates = Array.from(html.matchAll(/<time dateTime="([^"]+)"/g), ([, date]) => date);
     expect(dates).toEqual([
-        '2026-11-23',
-        '2026-12-14',
-        '2026-12-16',
-        '2026-12-18',
-        '2026-12-19',
-        '2026-12-21',
-        '2026-12-21',
-        '2026-12-24'
+        '2026-11-02',
+        '2026-11-12',
+        '2026-11-12',
+        '2026-11-15',
+        '2026-11-20',
+        '2026-11-22',
+        '2026-11-23'
     ]);
     expect(html).toContain('href="/turmas/1?tab=posts"');
     expect(html).toContain('Prova final');
-    expect(html).toContain('Entrega do projeto');
+    expect(html).not.toContain('Entrega do projeto');
     const pastExamDay = html.match(
         /<button\b[^>]*aria-label="22 de novembro de 2026: Prova passada"[^>]*>.*?<\/button>/
     )?.[0];
     expect(pastExamDay).toContain('data-slot="calendar-day-markers"');
-    expect(pastExamDay).toContain('bg-warning');
+    expect(pastExamDay).toContain('bg-info');
     expect(html).not.toContain('Prova da turma trancada');
     expect(html).not.toContain('Prova da matrícula pendente');
 });
@@ -123,8 +123,7 @@ test('acompanha o período visualizado ao navegar para o mês do semestre anteri
     );
 
     dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ir para o mês anterior' }));
-    const day = view.getByRole('button', { name: '17 de dezembro de 2026: Prova P3' });
-    dom.testing.fireEvent.click(day);
+    expect(view.getByRole('button', { name: '17 de dezembro de 2026: Prova P3' })).toBeTruthy();
     expect(view.getByText('Prova P3')).toBeTruthy();
 });
 
@@ -191,8 +190,7 @@ test('mostra datas públicas sem expor avaliações nem tarefas do cache quando 
         }
     ]);
     const html = renderCalendar(client, false);
-    expect(html).toContain('Término do Período de Aulas');
-    expect(html).toContain('Trancamento Geral de Matrícula (Verão) (início)');
+    expect(html).toContain('Proclamação da República');
     expect(html).not.toContain('Prova final');
     expect(html).not.toContain('Lista privada');
     expect(html).not.toContain('Carregando as avaliações');
@@ -216,7 +214,7 @@ test('mostra o prazo final das tarefas das turmas com marcador próprio e link p
         /<button\b[^>]*aria-label="23 de novembro de 2026: Relatório do laboratório"[^>]*>.*?<\/button>/
     )?.[0];
     expect(taskDay).toContain('bg-muted-foreground');
-    expect(taskDay).not.toContain('bg-warning');
+    expect(taskDay).not.toContain('bg-info');
     expect(html).toContain('Tarefas');
     expect(html).toContain('href="/turmas/1?tab=posts"');
     expect(html).toContain('Relatório do laboratório');
@@ -241,10 +239,66 @@ test('mantém as provas carregadas quando as postagens de outra turma falham', (
     expect(html).toContain('Tentar novamente');
 });
 
+test('tenta novamente só os posts com falha recuperável e preserva as avaliações carregadas', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(latestPostsQueryOptions.queryKey, { items: [], updating: false });
+    client.setQueryData(allClassroomsQueryOptions.queryKey, [
+        classroom,
+        { ...classroom, id: '2', sigaa_id: 102 },
+        { ...classroom, id: '3', sigaa_id: 103 }
+    ] satisfies Classroom[]);
+    setPosts(client, '1', [{}]);
+    for (const [id, status] of [
+        ['2', 502],
+        ['3', 404]
+    ] as const) {
+        setPosts(client, id, []);
+        client
+            .getQueryCache()
+            .find({ queryKey: classroomPostsQueryOptions(id).queryKey })!
+            .setState({ status: 'error', data: undefined, error: new ApiError(status, 'Falha') });
+    }
+    const requests: string[] = [];
+    const middleware: Middleware = {
+        onRequest: ({ request }) => {
+            requests.push(new URL(request.url).pathname);
+            return Response.json([{ ...assessment, title: 'Prova recuperada' }]);
+        }
+    };
+    apiClient.use(middleware);
+    try {
+        const router = createRouter({
+            routeTree: createRootRoute(),
+            history: createMemoryHistory()
+        });
+        const view = dom.testing.render(
+            <RouterContextProvider router={router}>
+                <QueryClientProvider client={client}>
+                    <AcademicCalendarContent today="2026-11-23" loggedIn />
+                </QueryClientProvider>
+            </RouterContextProvider>
+        );
+        expect(requests).toEqual([]);
+        expect(view.getByRole('link', { name: 'Prova final' })).toBeTruthy();
+        dom.testing.fireEvent.click(view.getByRole('button', { name: 'Tentar novamente' }));
+
+        expect(await view.findByRole('link', { name: 'Prova recuperada' })).toBeTruthy();
+        expect(view.getByRole('link', { name: 'Prova final' })).toBeTruthy();
+        expect(requests).toEqual(['/api/classrooms/2/posts']);
+        expect(
+            view.queryByRole('button', { name: 'Tentar novamente' })?.textContent
+        ).toBeUndefined();
+    } finally {
+        dom.testing.cleanup();
+        client.clear();
+        apiClient.eject(middleware);
+    }
+});
+
 test('exibe o calendário público enquanto carrega as avaliações pessoais', () => {
     const html = renderCalendar(new QueryClient());
     expect(html).toContain('Carregando as avaliações das turmas');
-    expect(html).toContain('Término do Período de Aulas');
+    expect(html).toContain('Proclamação da República');
 });
 
 test('uma falha nas turmas preserva as datas oficiais e oferece tentar novamente', () => {
@@ -258,7 +312,7 @@ test('uma falha nas turmas preserva as datas oficiais e oferece tentar novamente
     const html = renderCalendar(client);
     expect(html).toContain('Não foi possível carregar as turmas.');
     expect(html).toContain('Tentar novamente');
-    expect(html).toContain('Término do Período de Aulas');
+    expect(html).toContain('Proclamação da República');
 });
 
 test('aciona a verificação da home e atualiza prazos das turmas atuais quando a sincronização termina', async () => {

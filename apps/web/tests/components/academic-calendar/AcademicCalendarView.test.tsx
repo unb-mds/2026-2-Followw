@@ -1,6 +1,7 @@
 import { getSemester } from '@followw/core/calendar.ts';
 import { semesterDates } from '@followw/core/lib/semester-dates.ts';
 import { expect, test } from 'bun:test';
+import { useState } from 'react';
 
 import { AcademicCalendarView } from '#/components/academic-calendar/AcademicCalendarView';
 
@@ -15,12 +16,26 @@ const dates = [
     { id: 'christmas', date: '2026-12-25', title: 'Natal' }
 ];
 
-const renderCalendar = (today = '2026-12-01', entries = dates) =>
-    dom.testing.render(
-        <AcademicCalendarView today={today} startDate="2026-07-24" dates={entries} />
+function CalendarFixture({ today, entries }: { today: string; entries: typeof dates }) {
+    const currentMonth = today.slice(0, 7);
+    const endMonth = entries.at(-1)?.date.slice(0, 7) ?? currentMonth;
+    const [month, setMonth] = useState(currentMonth);
+    return (
+        <AcademicCalendarView
+            today={today}
+            startMonth="2026-07"
+            endMonth={endMonth}
+            month={month > endMonth ? endMonth : month}
+            dates={entries}
+            onMonthChange={setMonth}
+        />
     );
+}
 
-test('marca os dias com eventos e mantém todas as próximas datas em outro card', () => {
+const renderCalendar = (today = '2026-12-01', entries = dates) =>
+    dom.testing.render(<CalendarFixture today={today} entries={entries} />);
+
+test('marca os dias com eventos e lista as datas do mês em outro card', () => {
     const view = renderCalendar();
     expect(view.queryByRole('heading', { name: 'Datas do semestre' })).toBeNull();
     expect(view.queryByText('2026.2')).toBeNull();
@@ -75,13 +90,13 @@ test('selecionar um dia filtra a lista e permite voltar a todas as datas', () =>
     expect(view.getAllByRole('listitem')).toHaveLength(5);
 });
 
-test('informa quando um dia não tem eventos e quando não há próximas datas', () => {
+test('informa quando o dia ou mês não tem eventos', () => {
     const view = renderCalendar();
     dom.testing.fireEvent.click(view.getByRole('button', { name: '15 de dezembro de 2026' }));
     expect(view.getByText('Nenhum evento previsto para este dia.')).toBeTruthy();
-    view.rerender(<AcademicCalendarView today="2026-12-01" startDate="2026-07-24" dates={[]} />);
+    view.rerender(<CalendarFixture today="2026-12-01" entries={[]} />);
     dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ver todas as datas' }));
-    expect(view.getByText('Nenhuma próxima data prevista para este semestre.')).toBeTruthy();
+    expect(view.getByText('Nenhum evento previsto para este mês.')).toBeTruthy();
 });
 
 test('navega entre meses e mantém o dia atual usando a data de Brasília', async () => {
@@ -96,7 +111,7 @@ test('navega entre meses e mantém o dia atual usando a data de Brasília', asyn
     expect(view.getByRole('button', { name: /14 de dezembro de 2026:/ })).toBeTruthy();
 });
 
-test('volta aos meses anteriores e exibe eventos passados somente ao selecionar o dia', async () => {
+test('volta aos meses anteriores e lista seus eventos passados', async () => {
     const view = renderCalendar('2026-12-01', [
         { id: 'past', date: '2026-11-20', title: 'Evento passado' },
         ...dates
@@ -105,6 +120,8 @@ test('volta aos meses anteriores e exibe eventos passados somente ao selecionar 
     dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ir para o mês anterior' }));
     await dom.testing.waitFor(() => expect(view.getAllByRole('grid')).toHaveLength(1));
     expect(view.getByRole('grid').getAttribute('aria-label')).toBe('novembro 2026');
+    expect(view.getByText('Evento passado')).toBeTruthy();
+    expect(view.queryByText('Prova final')?.textContent).toBeUndefined();
     const day = () =>
         view.getByRole('button', {
             name: '20 de novembro de 2026: Dia de Zumbi e da Consciência Negra; Evento passado'
@@ -117,38 +134,42 @@ test('volta aos meses anteriores e exibe eventos passados somente ao selecionar 
     expect(view.getByText('Evento passado')).toBeTruthy();
     dom.testing.fireEvent.click(day());
     expect(view.getByRole('heading', { name: 'Datas importantes' })).toBeTruthy();
-    expect(view.getAllByRole('listitem')).toHaveLength(5);
-    expect(view.queryByText('Evento passado')).toBeNull();
+    expect(view.getAllByRole('listitem')).toHaveLength(1);
+    expect(view.getByText('Evento passado')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Ver todas as datas' })).toBeNull();
 });
 
-test('limita a lista às oito próximas datas e inclui a seguinte quando o dia passa', () => {
+test('lista todos os eventos do mês mesmo quando o dia atual avança', () => {
     const entries = Array.from({ length: 10 }, (_, index) => ({
         id: `event-${index}`,
         date: `2026-12-${String(index + 1).padStart(2, '0')}`,
         title: `Evento ${index + 1}`
     }));
     const view = renderCalendar('2026-12-01', entries);
-    const listedDates = () =>
-        [...view.container.querySelectorAll('time')].map((time) => time.dateTime);
-    expect(view.getAllByRole('listitem')).toHaveLength(8);
-    expect(listedDates()).toEqual(entries.slice(0, 8).map(({ date }) => date));
-    expect(view.queryByText('Evento 9')).toBeNull();
-    expect(view.getByRole('button', { name: '10 de dezembro de 2026: Evento 10' })).toBeTruthy();
+    view.rerender(<CalendarFixture today="2026-12-08" entries={entries} />);
 
-    dom.testing.fireEvent.click(
-        view.getByRole('button', { name: '10 de dezembro de 2026: Evento 10' })
-    );
-    expect(view.getByText('Evento 10')).toBeTruthy();
-    dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ver todas as datas' }));
-    expect(listedDates()).toEqual(entries.slice(0, 8).map(({ date }) => date));
+    const listedDates = [...view.container.querySelectorAll('time')].map((time) => time.dateTime);
+    expect(listedDates).toEqual(entries.map(({ date }) => date));
+});
 
-    view.rerender(
-        <AcademicCalendarView today="2026-12-02" startDate="2026-07-24" dates={entries} />
-    );
-    expect(view.getAllByRole('listitem')).toHaveLength(8);
-    expect(listedDates()).toEqual(entries.slice(1, 9).map(({ date }) => date));
-    expect(view.queryByText('Evento 1')).toBeNull();
-    expect(view.getByText('Evento 9')).toBeTruthy();
+test('troca o dia selecionado e limpa a seleção ao clicar fora ou pressionar Escape', () => {
+    const view = renderCalendar();
+    const firstDay = () => view.getByRole('button', { name: /14 de dezembro de 2026:/ });
+    const secondDay = () => view.getByRole('button', { name: /18 de dezembro de 2026:/ });
+    dom.testing.fireEvent.click(firstDay());
+    expect(view.getByText('Prova final')).toBeTruthy();
+    dom.testing.fireEvent.click(secondDay());
+    expect(view.queryByText('Prova final')?.textContent).toBeUndefined();
+    expect(view.getByText('Término do período letivo')).toBeTruthy();
+
+    dom.testing.fireEvent.click(view.getByRole('heading', { name: 'Datas importantes' }));
+    expect(view.getAllByRole('listitem')).toHaveLength(5);
+    expect(view.queryByRole('button', { name: 'Ver todas as datas' })).toBeNull();
+
+    dom.testing.fireEvent.click(firstDay());
+    dom.testing.fireEvent.keyDown(firstDay(), { key: 'Escape' });
+    expect(view.getAllByRole('listitem')).toHaveLength(5);
+    expect(view.queryByRole('button', { name: 'Ver todas as datas' })).toBeNull();
 });
 
 test('anuncia o nome do feriado mesmo quando não está na lista de datas', () => {
@@ -185,18 +206,20 @@ test('marca o início e o fim da matrícula extraordinária no mês seguinte', a
     });
     expect(start.querySelector('[data-slot="calendar-day-markers"]')).toBeTruthy();
     expect(end.querySelector('[data-slot="calendar-day-markers"]')).toBeTruthy();
-    dom.testing.fireEvent.click(end);
     expect(view.getByText('Matrícula Extraordinária em Turma de Férias (fim)')).toBeTruthy();
+    expect(view.queryByText('Solicitação de Matrícula em Turma de Férias (início)')).toBeNull();
+    dom.testing.fireEvent.click(end);
+    expect(view.getAllByRole('listitem')).toHaveLength(1);
 });
 
-test('exibe todos os eventos de um dia selecionado mesmo acima do limite da visão geral', () => {
+test('mantém todos os eventos do dia ao selecionar uma data com várias avaliações', () => {
     const entries = Array.from({ length: 9 }, (_, index) => ({
         id: `event-${index}`,
         date: '2026-12-14',
         title: `Evento ${index + 1}`
     }));
     const view = renderCalendar('2026-12-01', entries);
-    expect(view.getAllByRole('listitem')).toHaveLength(8);
+    expect(view.getAllByRole('listitem')).toHaveLength(9);
     dom.testing.fireEvent.click(view.getByRole('button', { name: /^14 de dezembro de 2026:/ }));
     expect(view.getAllByRole('listitem')).toHaveLength(9);
 });
