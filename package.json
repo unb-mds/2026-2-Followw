@@ -14,7 +14,7 @@
         "test": "bun run --filter \"*\" test",
         "fmt": "oxfmt apps/web packages/core package.json bunfig.toml .oxfmtrc.json .oxlintrc.json && uv run ruff format .",
         "lint": "oxlint apps/web packages/core --fix && uv run ruff check --fix .",
-        "generate": "uv run python scripts/generate_docs.py && bunx openapi-typescript docs/mintlify/openapi.json -o packages/core/src/queries/schema.gen.ts"
+        "generate": "uv run python scripts/generate_docs.py && bunx openapi-typescript docs/mintlify/openapi.json -o packages/core/src/queries/schema.gen.ts && bun run --filter web generate-routes"
     },
     "devDependencies": {
         "@oxlint/plugins": "1.96.0",

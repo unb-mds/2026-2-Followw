@@ -37,7 +37,7 @@ o mesmo cache da web.
 | **Jobs em Segundo Plano**  | FastAPI `BackgroundTasks` + Redis                                            | Jobs de sincronização rodam no próprio processo depois da resposta, na VPS ou na Vercel, com deduplicação no Redis e paralelismo limitado.                                |
 | **Segurança/Sessão**       | JWE (`AES-256-GCM`) + HKDF; OAuth com escopos e DPoP na renovação   | Cookies e tokens cifrados; autorizações OAuth no banco; credenciais de jobs só em memória. Senhas não são gravadas no banco nem nos logs.                              |
 | **Observabilidade**        | Logger JSON (`api/logger.py`) + PostHog (Web)                                | Telemetria de produto no cliente e logs estruturados por evento com `request_id` e `duration_ms` sem exposição de dados sensíveis.                                        |
-| **Infra & Qualidade**      | Oracle Cloud (Docker Compose + Traefik), Vercel (`gru1`), GitHub Actions, `uv`, `bun`, Ruff, Oxlint/Oxfmt | Implantação em VPS via containers (`deploy/compose.yml`) ou Serverless Multi-Service na Vercel, resolução instantânea de dependências e pipeline de CI com lint e testes automatizados. |
+| **Infra & Qualidade**      | Oracle Cloud (Docker Compose + Traefik), GitHub Actions, `uv`, `bun`, Ruff, Oxlint/Oxfmt | Implantação em VPS via containers (`deploy/compose.yml`), resolução instantânea de dependências e pipeline de CI com lint e testes automatizados. |
 
 ---
 

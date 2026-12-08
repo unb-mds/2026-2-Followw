@@ -10,17 +10,13 @@
 
 ## Ambiente local
 
-Siga o passo a passo de instalação e configuração na seção
-[Executar localmente](README.md#executar-localmente) do `README.md`.
 
 ## Estrutura do monorepo
 
-- `apps/api/` — API pública em FastAPI (Python 3.14+ / `uv`)
-- `apps/web/` — Front-end web em TanStack Start (TypeScript / `bun`)
-- `packages/core/` — Queries, tipos e regras compartilhados em TypeScript
-- `packages/sigaa-client/` — Cliente assíncrono do SIGAA
-- `packages/unb-browser/` — Cliente dos serviços públicos da UnB (RU e calendário)
-- `docs/` — Documentação publicada no Mintlify (`docs.followw.app`)
+A organização completa das pastas, apps e pacotes do repositório está detalhada na seção
+[Estrutura de Diretórios do Projeto](docs/arquitetura.md#estrutura-de-diretórios-do-projeto) da
+documentação de arquitetura.
+
 
 ## Fluxo de trabalho
 
@@ -76,7 +72,7 @@ bun run build
 ## Segurança e privacidade
 
 - Nunca commite arquivos `.env`, chaves secretas, tokens ou credenciais reais do SIGAA.
-- Em testes, exemplos e capturas de tela, use sempre dados fictícios ou anonimizados — nunca dados
+- Em testes, exemplos e capturas de tela, tenha preferencia por dados fictícios ou anonimizados — nunca dados
   pessoais reais de estudantes.
 - Para relatar vulnerabilidades de segurança ou dúvidas sobre integração OAuth, entre em contato
   pelo e-mail [developers@followw.app](mailto:developers@followw.app).
@@ -85,3 +81,7 @@ bun run build
 
 Preencha o template de PR descrevendo **o que** mudou e **por quê**, e vincule a issue com
 `Closes #<id>`. Após o review, mantenha o histórico limpo e aguarde todos os checks do CI passarem.
+
+Ao enviar uma Pull Request, você concorda que os revisores possam fazer ajustes diretamente na sua
+branch antes da aprovação; quando isso acontecer, as alterações feitas também passarão pela sua
+revisão antes do merge.
