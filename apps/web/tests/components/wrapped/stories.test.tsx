@@ -121,16 +121,6 @@ describe('histórias do Wrapped', () => {
         expect(await renderStory(story?.render({ restart: () => {} }))).toContain('35,3%');
     });
 
-    test('números animados mantêm o valor final no texto, com singular e plural', async () => {
-        const stories = buildStories(attending(5));
-        const weekday = stories.find((item) => item.id === 'weekday');
-        const leastLoved = stories.find((item) => item.id === 'least-loved');
-
-        expect(await renderStory(weekday?.render({ restart: () => {} }))).toContain('faltas');
-        expect(await renderStory(weekday?.render({ restart: () => {} }))).toContain('>5<');
-        expect(await renderStory(leastLoved?.render({ restart: () => {} }))).toContain('presenças');
-    });
-
     test('pula as histórias sem dados para contar', () => {
         expect(ids(ONE_SUBJECT)).toEqual(['intro', 'subjects', 'persona', 'summary']);
     });

@@ -35,25 +35,6 @@ export function CountUp({
     );
 }
 
-/** `CountUp` seguido do substantivo no singular ou plural. */
-export function CountPlural({
-    count,
-    one,
-    many,
-    delay = 0
-}: {
-    count: number;
-    one: string;
-    many: string;
-    delay?: number;
-}) {
-    return (
-        <>
-            <CountUp value={count} delay={delay} duration={1} /> {count === 1 ? one : many}
-        </>
-    );
-}
-
 /** Palavras que sobem de trás de uma máscara, uma a uma. */
 export function Words({
     text,
