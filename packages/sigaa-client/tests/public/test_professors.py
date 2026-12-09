@@ -79,7 +79,7 @@ class FakeSigaa:
         return httpx.Response(200, text=self.results)
 
 
-@pytest.mark.parametrize("siape", ["1234567", "0123456789"])
+@pytest.mark.parametrize("siape", ["1234567", "0123456"])
 async def test_busca_usa_departamento_viewstate_e_link_siape(siape):
     fake = FakeSigaa(results=RESULTS.replace("siape=1234567", f"siape={siape}"))
     async with SigaaPublicClient(transport=httpx.MockTransport(fake)) as client:
@@ -111,9 +111,10 @@ def test_modelo_docente_valida_siape_e_preserva_os_zeros_iniciais():
         "unit": {"id": 508, "name": "Computação"},
         "url": "https://sigaa.unb.br/perfil",
     }
-    assert Professor(siape="0123456789", **data).siape == "0123456789"
-    with pytest.raises(ValidationError, match="siape"):
-        Professor(siape="12a4", **data)
+    assert Professor(siape="0123456", **data).siape == "0123456"
+    for invalid in ("12a4", "12345678"):
+        with pytest.raises(ValidationError, match="siape"):
+            Professor(siape=invalid, **data)
 
 
 async def test_busca_por_departamento_usa_a_unidade_buscada_sem_casar_o_texto():

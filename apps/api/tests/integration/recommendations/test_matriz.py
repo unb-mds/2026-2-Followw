@@ -62,14 +62,14 @@ def test_sem_matriz_a_busca_comum_continua_funcionando(scene, stub_sigaa):
     stub_sigaa.classrooms.list_classrooms.assert_not_awaited()
 
 
-async def test_sync_do_perfil_corrige_matriz_futura_ja_gravada(scene, assign):
+async def test_sync_do_perfil_nao_reavalia_matriz_ja_gravada(scene, assign):
     future = scene.curriculum(valid_from="2027.1")
     with scene.db.begin() as session:
         session.get(Curriculum, scene.matrix).active = False
     scene.user(curriculum_id=future)
     await assign(entry="2025.1")
     with scene.db.begin() as session:
-        assert session.get(User, scene.user_id).curriculum_id == scene.matrix
+        assert session.get(User, scene.user_id).curriculum_id == future
 
 
 async def test_sync_do_perfil_zera_a_matriz_so_quando_o_curso_muda(scene, assign):

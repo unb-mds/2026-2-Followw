@@ -8,7 +8,7 @@ import { BackHeader } from '#/components/HeaderBar';
 import { useBrasiliaClock } from '#/lib/clock';
 import { meQueryOptions } from '#/queries/me';
 
-export const Route = createFileRoute('/_app/calendario-academico')({
+export const Route = createFileRoute('/_app/calendario')({
     loader: () => ({ now: nowInBrasilia() }),
     head: () => ({ meta: [{ title: 'Calendário | Followw' }] }),
     staticData: { header: AcademicCalendarHeader, hideNavigation: true },

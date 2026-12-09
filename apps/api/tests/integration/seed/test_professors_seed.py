@@ -73,7 +73,7 @@ def test_formacao_precisa_ser_lista_de_titulacoes(tmp_path):
         read_professors(profiles)
 
 
-@pytest.mark.parametrize("siape", ["12a4", "²", "-1", "12 34"])
+@pytest.mark.parametrize("siape", ["12a4", "²", "-1", "12 34", "12345678"])
 def test_siape_fora_do_padrao_e_rejeitado(tmp_path, siape):
     profiles = _files(tmp_path)
     with profiles.open("r", encoding="utf-8", newline="") as file:
@@ -84,14 +84,14 @@ def test_siape_fora_do_padrao_e_rejeitado(tmp_path, siape):
         read_professors(profiles)
 
 
-def test_siape_longo_com_zeros_iniciais_e_aceito(tmp_path):
+def test_siape_com_zeros_iniciais_e_aceito(tmp_path):
     profiles = _files(tmp_path)
     with profiles.open("r", encoding="utf-8", newline="") as file:
         row = next(csv.DictReader(file))
-    row["siape"] = "0123456789"
+    row["siape"] = "0123456"
     _csv(profiles, row.keys(), [row])
     (professor,) = read_professors(profiles)
-    assert professor.siape == "0123456789"
+    assert professor.siape == "0123456"
 
 
 async def test_seed_atualiza_perfil_e_disciplinas(async_database, tmp_path):

@@ -178,35 +178,13 @@ def test_busca_sem_resultados_retorna_lista_vazia(client, public_sigaa):
     assert response.headers["cache-control"] == "no-store"
 
 
-@pytest.mark.parametrize(
-    "contains,expected", [(None, [672, 673]), ("ceilandia", [672])]
-)
-def test_unidades_vem_do_formulario_sem_login(client, public_sigaa, contains, expected):
-    params = {"q": contains} if contains is not None else {}
-    response = client.get("/public/units", params=params)
-    assert response.status_code == 200
-    assert response.headers["cache-control"] == "no-store"
-    assert [unit["id"] for unit in response.json()] == expected
-    assert public_sigaa.payloads == []
-
-
-def test_unidades_trazem_a_sigla_gravada(client, public_sigaa):
-    response = client.get("/public/units")
-
-    assert response.json() == [
-        {"id": 672, "code": None, "name": "CAMPUS UNB CEILÂNDIA"},
-        {"id": 673, "code": "FCTE", "name": "CAMPUS UNB GAMA"},
-    ]
-
-
-@pytest.mark.parametrize("path", ["/public/classrooms?unit=673", "/public/units"])
 @pytest.mark.parametrize("error", ["http", "html"])
-def test_falha_do_sigaa_publico_retorna_502(client, public_sigaa, path, error):
+def test_falha_do_sigaa_publico_retorna_502(client, public_sigaa, error):
     if error == "http":
         public_sigaa.status = 503
     else:
         public_sigaa.form = "<html>layout mudou</html>"
-    assert client.get(path).status_code == 502
+    assert client.get("/public/classrooms?unit=673").status_code == 502
 
 
 def test_classrooms_continua_privado(client, public_sigaa):

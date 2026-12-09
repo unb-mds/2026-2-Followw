@@ -1769,7 +1769,7 @@
           "Public Classrooms"
         ],
         "summary": "Listar unidades",
-        "description": "Com `type=classrooms` (padrão), consulta as unidades no SIGAA; com `type=professors`, lista os departamentos do catálogo local de docentes.",
+        "description": "Unidades acadêmicas cadastradas, em ordem alfabética.",
         "operationId": "list_units_public_units_get",
         "parameters": [
           {
@@ -1785,26 +1785,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Trecho do nome da unidade.",
+              "description": "Termos da sigla ou do nome da unidade.",
               "title": "Q"
             },
-            "description": "Trecho do nome da unidade."
-          },
-          {
-            "name": "type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "classrooms",
-                "professors"
-              ],
-              "type": "string",
-              "description": "Origem da listagem: unidades do SIGAA (`classrooms`) ou departamentos do catálogo de docentes (`professors`).",
-              "default": "classrooms",
-              "title": "Type"
-            },
-            "description": "Origem da listagem: unidades do SIGAA (`classrooms`) ou departamentos do catálogo de docentes (`professors`)."
+            "description": "Termos da sigla ou do nome da unidade."
           }
         ],
         "responses": {
@@ -1821,9 +1805,6 @@
                 }
               }
             }
-          },
-          "502": {
-            "description": "SIGAA indisponível ou resposta ilegível."
           },
           "422": {
             "description": "Validation Error",
@@ -2190,7 +2171,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9]+$",
+              "pattern": "^[0-9]{1,7}$",
               "description": "SIAPE do docente.",
               "title": "Siape"
             },

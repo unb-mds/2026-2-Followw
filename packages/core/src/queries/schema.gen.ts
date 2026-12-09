@@ -402,7 +402,7 @@ export interface paths {
         };
         /**
          * Listar unidades
-         * @description Com `type=classrooms` (padrão), consulta as unidades no SIGAA; com `type=professors`, lista os departamentos do catálogo local de docentes.
+         * @description Unidades acadêmicas cadastradas, em ordem alfabética.
          */
         get: operations["list_units_public_units_get"];
         put?: never;
@@ -3609,10 +3609,8 @@ export interface operations {
     list_units_public_units_get: {
         parameters: {
             query?: {
-                /** @description Trecho do nome da unidade. */
+                /** @description Termos da sigla ou do nome da unidade. */
                 q?: string | null;
-                /** @description Origem da listagem: unidades do SIGAA (`classrooms`) ou departamentos do catálogo de docentes (`professors`). */
-                type?: "classrooms" | "professors";
             };
             header?: never;
             path?: never;
@@ -3637,13 +3635,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
-            };
-            /** @description SIGAA indisponível ou resposta ilegível. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

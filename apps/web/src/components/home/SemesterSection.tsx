@@ -33,11 +33,11 @@ export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: 
             <div className="grid grid-cols-3 gap-3">
                 {progress && <SemesterProgress {...progress} countdownLabel={countdownLabel} />}
                 <Link
-                    to="/calendario-academico"
+                    to="/calendario"
                     className={buttonVariants({
                         variant: 'ghost',
                         className: cn(
-                            'group/calendar relative flex h-auto min-h-24 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-card px-2 py-3 text-foreground shadow-card hover:bg-card dark:hover:bg-card',
+                            'group/calendar relative flex h-auto min-h-24 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-card px-2 py-3 text-foreground shadow-card ring-1 ring-foreground/8 hover:bg-card dark:hover:bg-card',
                             !progress && 'col-span-full'
                         )
                     })}

@@ -1,10 +1,9 @@
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Query
 
 from api.cache import NoStore
-from api.modules.public_classrooms.service import PublicClassroomServiceDep
-from api.modules.public_professors.service import ProfessorServiceDep
+from api.modules.public_units.service import PublicUnitServiceDep
 from api.schemas import UnitRef
 
 router = APIRouter()
@@ -14,24 +13,14 @@ router = APIRouter()
     "",
     response_model=list[UnitRef],
     summary="Listar unidades",
-    description="Com `type=classrooms` (padrão), consulta as unidades no SIGAA; com `type=professors`, lista os departamentos do catálogo local de docentes.",
-    responses={502: {"description": "SIGAA indisponível ou resposta ilegível."}},
+    description="Unidades acadêmicas cadastradas, em ordem alfabética.",
     dependencies=[NoStore],
 )
 async def list_units(
-    service: PublicClassroomServiceDep,
-    professors: ProfessorServiceDep,
+    service: PublicUnitServiceDep,
     q: Annotated[
         str | None,
-        Query(description="Trecho do nome da unidade."),
+        Query(description="Termos da sigla ou do nome da unidade."),
     ] = None,
-    type: Annotated[
-        Literal["classrooms", "professors"],
-        Query(
-            description="Origem da listagem: unidades do SIGAA (`classrooms`) ou departamentos do catálogo de docentes (`professors`)."
-        ),
-    ] = "classrooms",
 ) -> list[UnitRef]:
-    if type == "professors":
-        return await professors.units(q)
-    return await service.list_units(q)
+    return await service.list(q)

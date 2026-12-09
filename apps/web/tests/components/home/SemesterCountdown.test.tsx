@@ -23,7 +23,7 @@ const renderSection = (today: string) =>
 test('o calendário abre uma nova rota sem expandir datas na home', () => {
     const view = renderSection('2026-12-01');
     const calendar = view.getByRole('link', { name: 'Calendário' });
-    expect(calendar.getAttribute('href')).toBe('/calendario-academico');
+    expect(calendar.getAttribute('href')).toBe('/calendario');
     expect(calendar.hasAttribute('aria-expanded')).toBe(false);
     expect(view.getByRole('heading', { name: 'Semestre', level: 2 })).toBeTruthy();
     expect(view.getByRole('heading', { name: '13 dias' })).toBeTruthy();

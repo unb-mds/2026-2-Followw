@@ -86,8 +86,8 @@ test.each([
     const html = dashboard(user, [evaluation], date);
     expect(html).toContain('aria-label="Semestre"');
     expect(html).toContain('href="/avaliacao-institucional/7"');
-    expect(html).toContain('href="/calendario-academico"');
-    const link = html.match(/<a[^>]*href="\/calendario-academico"[^>]*>/)?.[0] ?? '';
+    expect(html).toContain('href="/calendario"');
+    const link = html.match(/<a[^>]*href="\/calendario"[^>]*>/)?.[0] ?? '';
     expect(link.includes('col-span-full')).toBe(fullWidth);
 });
 

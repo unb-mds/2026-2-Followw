@@ -191,8 +191,12 @@ class UserRepository:
         account.photo = account.photo or photo
 
     async def _infer_curriculum(self, user: User) -> None:
-        """Reavalia a matriz no sync do perfil para incorporar correções do catálogo."""
-        if user.course_id is None or user.entry_semester is None:
+        """Define a matriz pelo semestre de entrada, só enquanto ela ainda não existe."""
+        if (
+            user.curriculum_id is not None
+            or user.course_id is None
+            or user.entry_semester is None
+        ):
             return
         course = await self._session.get(Course, user.course_id)
         assert course is not None

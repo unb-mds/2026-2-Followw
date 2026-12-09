@@ -11,15 +11,6 @@ class ProfessorRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def units(self, q: str | None) -> list[Unit]:
-        unit_ids = select(Professor.unit_id).where(Professor.siape.is_not(None))
-        statement = select(Unit).where(Unit.id.in_(unit_ids))
-        if q and q.strip():
-            statement = statement.where(
-                contains_all_terms(func.concat_ws(" ", Unit.code, Unit.name), q)
-            )
-        return list(await self._session.scalars(statement.order_by(Unit.name, Unit.id)))
-
     async def list(
         self,
         q: str | None,

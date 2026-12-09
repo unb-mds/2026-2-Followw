@@ -28,9 +28,9 @@ filtro e ordem do catálogo.
 
 ## Fontes e inferência
 
-A oferta é o semestre mais recente entre as turmas gravadas, comparado por ano/período.
-O seed lê o `classrooms.csv` gerado localmente para o semestre escolhido. A lotação do CSV
-reflete o momento da coleta. [Como atualizar a oferta](coletas-sigaa.md).
+A oferta é o semestre mais recente entre as turmas gravadas, comparado por ano/período. O seed lê o
+`classrooms.csv` gerado localmente para o semestre escolhido. A lotação do CSV reflete o momento da
+coleta. [Como atualizar a oferta](coletas-sigaa.md).
 
 Perfil, lista própria de turmas e menções usam `Sync.resolve` e as tarefas existentes. Cache ausente
 exige sincronização; histórico sincronizado vazio é válido. Só vínculos próprios de aluno com
@@ -53,11 +53,10 @@ A matriz é inferida pelo semestre de entrada do perfil (`entry_semester`), com 
 perfil armazenado: entre as vigentes até a entrada, matrizes ativas têm prioridade, escolhendo a
 vigência mais recente; se a entrada preceder todas, vale a vigência mais antiga (também preferindo
 ativa). Revisão do código e ID SIGAA desempatam, e matriz de turno oposto nunca é escolhida. O turno
-vem do curso resolvido pelo sync, não de uma confirmação adicional. A inferência roda a cada sync
-do perfil e atualiza `users.curriculum_id` para incorporar correções do catálogo; trocar de curso
-ou de matrícula a zera antes da nova leitura. A consulta pública da matriz por ingresso aplica o
-mesmo filtro de turno. Sem entrada ou sem matriz elegível, o usuário fica sem matriz e a
-recomendação responde como para visitante (422).
+vem do curso resolvido pelo sync, não de uma confirmação adicional. A inferência só roda enquanto
+`users.curriculum_id` está vazio; trocar de curso ou de matrícula o zera antes da nova leitura. A
+consulta pública da matriz por ingresso aplica o mesmo filtro de turno. Sem entrada ou sem matriz
+elegível, o usuário fica sem matriz e a recomendação responde como para visitante (422).
 
 O período alvo é a mediana inferior dos períodos obrigatórios em andamento + 1. Sem eles, é o
 primeiro período com menos da metade das obrigatórias concluídas; depois, o último com pendências;

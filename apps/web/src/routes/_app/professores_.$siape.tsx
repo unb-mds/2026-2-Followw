@@ -1,4 +1,5 @@
 import { titleCase } from '@followw/core/lib/profile.ts';
+import { isSiape } from '@followw/core/lib/siape.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
 import { professorQueryOptions } from '@followw/core/queries/professors.ts';
@@ -10,9 +11,8 @@ import { BackHeader } from '#/components/HeaderBar';
 import { ProfessorDetailsSection } from '#/components/professor/ProfessorDetailsSection';
 import { ProfessorHeader } from '#/components/professor/ProfessorHeader';
 
-// mesmo padrão do `Path` da API; fora dele o docente não existe
 function parseSiape(value: string): string {
-    if (!/^[0-9]+$/.test(value)) throw notFound({ routeId: rootRouteId });
+    if (!isSiape(value)) throw notFound({ routeId: rootRouteId });
     return value;
 }
 

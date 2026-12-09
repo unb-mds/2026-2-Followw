@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createElement } from 'react';
 
-import { Route } from '#/routes/_app/calendario-academico';
+import { Route } from '#/routes/_app/calendario';
 
 import { callRoute, runLoader } from '../helpers/route';
 import { renderWithRouter } from '../helpers/router';

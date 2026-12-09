@@ -15,7 +15,7 @@ from pydantic import (
     computed_field,
 )
 
-SIAPE_PATTERN = r"^[0-9]+$"
+SIAPE_PATTERN = r"^[0-9]{1,7}$"
 Siape = Annotated[str, StringConstraints(pattern=SIAPE_PATTERN)]
 
 
