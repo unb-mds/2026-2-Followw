@@ -20,7 +20,7 @@ da resposta, com a credencial só em memória: nenhum serviço de fila externo a
 ## Os dois cookies
 
 | Cookie          | O que carrega            | Validade |
-| --------------- | ------------------------ | -------- |
+| --- | --- | --- |
 | `access_token`  | token de sessão do SIGAA | 40 min   |
 | `refresh_token` | matrícula e senha        | 14 dias  |
 

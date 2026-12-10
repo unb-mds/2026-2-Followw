@@ -24,7 +24,7 @@ o mesmo cache da web.
 ## Stack Tecnológica
 
 | Camada / Função            | Tecnologia                                                                   | Justificativa                                                                                                                                                             |
-| :------------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| :--- | :--- | :--- |
 | **Frontend Web**           | TanStack Start (React 19 / Vite / Nitro)                                     | SSR/SPA unificado, tipagem estrita de rotas com TanStack Router e cache de estado via TanStack Query.                                                                     |
 | **Estilização**            | Tailwind CSS v4                                                              | Estilização utilitária atômica e performática com tema customizado (`@theme`).                                                                                            |
 | **API Client (Web)**       | `openapi-fetch` + `openapi-react-query`                                      | Consumo _type-safe_ sincronizado diretamente com o schema OpenAPI da API FastAPI (`schema.gen.ts`).                                                                       |
@@ -37,7 +37,7 @@ o mesmo cache da web.
 | **Jobs em Segundo Plano**  | FastAPI `BackgroundTasks` + Redis                                            | Jobs de sincronização rodam no próprio processo depois da resposta, na VPS ou na Vercel, com deduplicação no Redis e paralelismo limitado.                                |
 | **Segurança/Sessão**       | JWE (`AES-256-GCM`) + HKDF; OAuth com escopos e DPoP na renovação   | Cookies e tokens cifrados; autorizações OAuth no banco; credenciais de jobs só em memória. Senhas não são gravadas no banco nem nos logs.                              |
 | **Observabilidade**        | Logger JSON (`api/logger.py`) + PostHog (Web)                                | Telemetria de produto no cliente e logs estruturados por evento com `request_id` e `duration_ms` sem exposição de dados sensíveis.                                        |
-| **Infra & Qualidade**      | Vercel (`gru1`), GitHub Actions, `uv`, `bun`, Ruff, Oxlint/Oxfmt             | Hospedagem Serverless Multi-Service, resolução instantânea de dependências e pipeline de CI com lint e testes automatizados.                                              |
+| **Infra & Qualidade**      | Oracle Cloud (Docker Compose + Traefik), GitHub Actions, `uv`, `bun`, Ruff, Oxlint/Oxfmt | Implantação em VPS via containers (`deploy/compose.yml`), resolução instantânea de dependências e pipeline de CI com lint e testes automatizados. |
 
 ---
 
@@ -251,7 +251,8 @@ suas interações com as bibliotecas do monorepo e dados.
 │   ├── assets/                     # Diagramas renderizados em SVG e imagens
 │   └── diagrams/                   # Diagramas como código em C4-PlantUML (.puml)
 │
-├── scripts/                        # Scripts utilitários locais (ex: geração de diagramas)
+├── deploy/                         # Docker Compose, Dockerfile e configuração de produção (Oracle Cloud + Traefik)
+├── scripts/                        # Scripts utilitários locais (ex: geração de diagramas e documentação)
 ├── compose.yml                     # Configuração local do PostgreSQL 18 e Redis 8
 └── vercel.json                     # Configuração Serverless Multi-Service (web + api) na Vercel
 ```

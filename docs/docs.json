@@ -45,7 +45,9 @@
               "limite-de-requisicoes",
               "recomendacoes",
               "observabilidade",
-              "AI-USAGE"
+              "AI-USAGE",
+              "coletas-sigaa",
+              "fonte-de-dados"
             ]
           },
           {
@@ -80,7 +82,11 @@
       "display": "interactive"
     },
     "examples": {
-      "languages": ["curl", "python", "javascript"],
+      "languages": [
+        "curl",
+        "python",
+        "javascript"
+      ],
       "defaults": "required",
       "autogenerate": true
     }

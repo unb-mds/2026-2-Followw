@@ -79,7 +79,7 @@ também é removida. Isso não verifica compatibilidade de horários entre as tu
 Critérios absolutos:
 
 | Parcela                  | Pontos |
-| ------------------------ | -----: |
+| --- | ---: |
 | Obrigatória da matriz    |     50 |
 | Próximo período do fluxo |     25 |
 | Obrigatória atrasada     |     15 |
@@ -88,7 +88,7 @@ Critérios absolutos:
 Critérios acumulativos:
 
 | Parcela                            |                                Pontos |
-| ---------------------------------- | ------------------------------------: |
+| --- | ---: |
 | Cadeia mais longa (`chain_length`) |                       10 por semestre |
 | Cadeia mais larga (`chain_width`)  |                         5 por matéria |
 | Carga horária (`hours`)            | 1 a cada 15 h, arredondado para baixo |

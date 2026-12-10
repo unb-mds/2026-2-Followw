@@ -7,7 +7,12 @@
   },
   "servers": [
     {
-      "url": "/api"
+      "url": "https://api.followw.app",
+      "description": "Produção"
+    },
+    {
+      "url": "http://localhost:8000",
+      "description": "Desenvolvimento local"
     }
   ],
   "paths": {

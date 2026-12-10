@@ -27,7 +27,7 @@ async with SigaaPublicClient() as client:
 ```
 
 | Client              | Login | Módulos                                                                                              |
-| ------------------- | ----- | ---------------------------------------------------------------------------------------------------- |
+| --- | --- | --- |
 | `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.restaurant`, `.internships`, `.institutional_evaluations` |
 | `SigaaPublicClient` | não   | `.classrooms`, `.courses`, `.subjects`, `.curricula`, `.professors`                                  |
 
