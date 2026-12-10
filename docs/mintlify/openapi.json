@@ -1766,7 +1766,7 @@
     "/public/units": {
       "get": {
         "tags": [
-          "Public Classrooms"
+          "Public Units"
         ],
         "summary": "Listar unidades",
         "description": "Unidades acadêmicas cadastradas, em ordem alfabética.",
@@ -1779,7 +1779,8 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -3789,6 +3790,83 @@
           }
         ]
       }
+    },
+    "/posts/calendar": {
+      "get": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Consultar avaliações e tarefas das turmas do calendário",
+        "description": "Retorna avaliações e tarefas em cache, agrupadas por turma. Uma turma sincronizada sem eventos aparece com uma lista vazia. `updating` indica que há sincronização pendente em segundo plano; `retry=true` força nova tentativa das turmas pendentes. Com OAuth, turmas de semestres anteriores exigem `classrooms.history:read`.",
+        "operationId": "get_calendar_posts_posts_calendar_get",
+        "parameters": [
+          {
+            "name": "classroom_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 50,
+              "title": "Classroom Id"
+            }
+          },
+          {
+            "name": "retry",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Retry"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarPosts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O aplicativo não possui a permissão exigida."
+          }
+        },
+        "x-oauth-scope": "classrooms.posts:read",
+        "security": [
+          {
+            "FollowwCookie": []
+          },
+          {
+            "OAuthBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3967,6 +4045,90 @@
           "photo_action"
         ],
         "title": "Body_update_profile_me_profile_patch"
+      },
+      "CalendarPost": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/PostType"
+          },
+          "material_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MaterialKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "title"
+        ],
+        "title": "CalendarPost",
+        "description": "Avaliação ou tarefa com data para o calendário."
+      },
+      "CalendarPosts": {
+        "properties": {
+          "items": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/CalendarPost"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Items"
+          },
+          "updating": {
+            "type": "boolean",
+            "title": "Updating"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "updating"
+        ],
+        "title": "CalendarPosts"
       },
       "CatalogRequirements": {
         "items": {
@@ -8322,7 +8484,7 @@
     },
     {
       "name": "Public Classrooms",
-      "description": "Turmas e unidades do SIGAA.",
+      "description": "Turmas ofertadas no SIGAA.",
       "x-displayName": "Classrooms"
     },
     {
@@ -8349,6 +8511,11 @@
       "name": "Public Subjects",
       "description": "Matérias de graduação e suas turmas.",
       "x-displayName": "Subjects"
+    },
+    {
+      "name": "Public Units",
+      "description": "Unidades acadêmicas cadastradas.",
+      "x-displayName": "Units"
     },
     {
       "name": "Posts",
@@ -8421,7 +8588,8 @@
         "Public Professors",
         "Public Restaurant",
         "Public Search",
-        "Public Subjects"
+        "Public Subjects",
+        "Public Units"
       ]
     },
     {

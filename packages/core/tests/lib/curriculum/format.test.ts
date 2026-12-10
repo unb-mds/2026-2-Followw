@@ -65,6 +65,26 @@ describe('textos do fluxo', () => {
             ],
             [{ code: 'C', name: 'Alternativa' }]
         ]);
+        expect(
+            requirementGroups(
+                requirements([
+                    [
+                        ['A', 'BASE'],
+                        ['A', 'BASE'],
+                        ['B', 'OUTRA']
+                    ],
+                    [
+                        ['B', 'OUTRA'],
+                        ['A', 'BASE']
+                    ]
+                ])
+            )
+        ).toEqual([
+            [
+                { code: 'A', name: 'Base' },
+                { code: 'B', name: 'Outra' }
+            ]
+        ]);
     });
     test('descreve a relação com os semestres e o grupo alternativo', () => {
         const { byCode } = normalizeCurriculum(

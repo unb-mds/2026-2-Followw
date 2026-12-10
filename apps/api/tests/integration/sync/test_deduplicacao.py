@@ -3,6 +3,7 @@ import logging
 from sigaa_client import SigaaError
 
 from api.db.models import User
+from api.sync.queue import claim, finish
 
 from .helpers import CREDENCIAIS, LOGIN, PERFIL, _envelhecer, _rodar, _telas
 
@@ -37,6 +38,34 @@ def test_retentativa_nao_cai_na_deduplicacao_da_primeira(
 
     assert turma.classrooms.list_classroom_members.await_count == 2
     assert len(redis.dados.keys()) == 2
+
+
+def test_job_forcado_ignora_deduplicacao_e_renova_reserva(
+    client, turma, fila, redis, id_da_turma
+):
+    job = _telas(id_da_turma("AAA"))
+    fetch = turma.classrooms.list_classroom_members
+    fetch.side_effect = SigaaError("fora do ar")
+
+    _rodar(client, fila, job)
+    _rodar(client, fila, job)
+    assert fetch.await_count == 2
+
+    fetch.side_effect = None
+    _rodar(client, fila, job.model_copy(update={"force": True}))
+    _rodar(client, fila, job)
+    assert fetch.await_count == 3
+
+
+async def test_job_forcado_nao_duplica_execucao_em_andamento(redis):
+    forced = PERFIL.model_copy(update={"force": True})
+
+    assert await claim(PERFIL) is True
+    assert await claim(forced) is False
+
+    await finish(PERFIL)
+    assert await claim(forced) is True
+    await finish(forced)
 
 
 def test_redis_fora_nao_impede_o_job(client, stub_sigaa, fila, redis, caplog):

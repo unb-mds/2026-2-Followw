@@ -170,9 +170,9 @@ reabertos a cada download e após renovação de sessão. Ausência do arquivo l
 continuam em `url`; a tela Materiais → Arquivos e o ZIP não são consultados.
 
 `await client.classrooms.list_dashboard_posts()` lê a home do SIGAA e devolve `DashboardPost`: as
-notícias das "Últimas Atualizações" e as avaliações e tarefas de "Minhas atividades". A home não
-traz IDs, então o detalhe fica nos posts da turma (`classroom_sigaa_id`); atividade de disciplina
-que não casa com uma única turma do portal vem sem turma.
+notícias das "Últimas Atualizações" e as avaliações e tarefas de "Minhas atividades". O detalhe
+fica nos posts da turma (`classroom_sigaa_id`). Tarefas com ID no link trazem `sigaa_id`.
+Atividades de disciplinas sem vínculo inequívoco com uma turma vêm sem turma.
 
 ### Editar perfil
 

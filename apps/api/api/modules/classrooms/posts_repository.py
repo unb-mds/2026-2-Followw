@@ -1,40 +1,56 @@
+import re
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass
 from datetime import date, datetime
 from uuid import UUID
 
 import sigaa_client
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
 from api.db.models import Classroom, ClassroomPosts
 
-
-@dataclass(frozen=True, slots=True)
-class DashboardPostKey:
-    classroom_id: UUID
-    type: sigaa_client.PostType
-    title: str
-    date: date | None
-
-
-def dashboard_post_key(
-    classroom_id: UUID, post: sigaa_client.DashboardPost | ClassroomPosts
-) -> DashboardPostKey:
-    match post.type:
-        case sigaa_client.PostType.NEWS:
-            event_date = post.published_on
-        case sigaa_client.PostType.ASSESSMENT:
-            event_date = post.starts_on
-        case _:
-            event_date = post.ends_on
-    return DashboardPostKey(classroom_id, post.type, post.title, event_date)
+_TOPIC_DEADLINE_RE = re.compile(r"finaliza em\s+\d{2}/\d{2}/\d{4}", re.IGNORECASE)
 
 
 class PostsRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def calendar_posts(
+        self, classroom_ids: Collection[UUID]
+    ) -> Sequence[ClassroomPosts]:
+        return (
+            await self._session.scalars(
+                select(ClassroomPosts)
+                .options(
+                    load_only(
+                        ClassroomPosts.classroom_id,
+                        ClassroomPosts.source_id,
+                        ClassroomPosts.type,
+                        ClassroomPosts.material_kind,
+                        ClassroomPosts.title,
+                        ClassroomPosts.starts_on,
+                        ClassroomPosts.ends_on,
+                    )
+                )
+                .where(
+                    ClassroomPosts.classroom_id.in_(classroom_ids),
+                    or_(
+                        and_(
+                            ClassroomPosts.type == sigaa_client.PostType.ASSESSMENT,
+                            ClassroomPosts.starts_on.is_not(None),
+                        ),
+                        and_(
+                            ClassroomPosts.type == sigaa_client.PostType.MATERIAL,
+                            ClassroomPosts.material_kind
+                            == sigaa_client.MaterialKind.ACTION,
+                            ClassroomPosts.ends_on.is_not(None),
+                        ),
+                    ),
+                )
+            )
+        ).all()
 
     async def latest_feed(
         self, classroom_ids: Collection[UUID], today: date, news_limit: int
@@ -107,10 +123,9 @@ class PostsRepository:
             stmt.with_for_update() if for_update else stmt
         )
 
-    async def dashboard_keys(
+    async def dashboard_posts(
         self, classroom_ids: Collection[UUID]
-    ) -> set[DashboardPostKey]:
-        """Notícias, avaliações e tarefas em cache, no formato da home."""
+    ) -> Sequence[ClassroomPosts]:
         rows = await self._session.scalars(
             select(ClassroomPosts)
             .options(
@@ -118,6 +133,8 @@ class PostsRepository:
                     ClassroomPosts.classroom_id,
                     ClassroomPosts.type,
                     ClassroomPosts.title,
+                    ClassroomPosts.sigaa_id,
+                    ClassroomPosts.material_kind,
                     ClassroomPosts.published_on,
                     ClassroomPosts.starts_on,
                     ClassroomPosts.ends_on,
@@ -130,11 +147,11 @@ class PostsRepository:
                 )
                 | (
                     (ClassroomPosts.type == sigaa_client.PostType.MATERIAL)
-                    & ClassroomPosts.ends_on.is_not(None)
+                    & (ClassroomPosts.material_kind == sigaa_client.MaterialKind.ACTION)
                 ),
             )
         )
-        return {dashboard_post_key(post.classroom_id, post) for post in rows}
+        return rows.all()
 
     async def save_list(
         self,
@@ -210,8 +227,20 @@ class PostsRepository:
         cached: ClassroomPosts, post: sigaa_client.ClassroomPost, synced_at: datetime
     ) -> None:
         cached.published_at = post.published_at
+        # Prazo vindo só da home (sem data/período no tópico anterior) é preservado em releituras comuns.
+        had_topic_deadline = cached.starts_on is not None or bool(
+            cached.content and _TOPIC_DEADLINE_RE.search(cached.content)
+        )
+        preserve_home_deadline = (
+            post.material_kind
+            == cached.material_kind
+            == sigaa_client.MaterialKind.ACTION
+            and post.ends_on is None
+            and not had_topic_deadline
+        )
         cached.starts_on = post.starts_on
-        cached.ends_on = post.ends_on
+        if not preserve_home_deadline:
+            cached.ends_on = post.ends_on
         cached.starts_at = post.starts_at
         cached.time_label = post.time_label
         cached.url = post.url

@@ -211,11 +211,9 @@ def _parse_home_activities(
         if not name or not title:
             raise SigaaParseError("Atividade da home sem turma ou descrição.")
         anchor = cells[2].find("a")
-        linked_id = (
-            link_params(anchor).get(CLASSROOM_SIGAA_ID_FIELD)
-            if isinstance(anchor, Tag)
-            else None
-        )
+        params = link_params(anchor) if isinstance(anchor, Tag) else {}
+        linked_id = params.get(CLASSROOM_SIGAA_ID_FIELD)
+        task_id = params.get("id", "") if post_type == PostType.MATERIAL else ""
         classroom_sigaa_id = (
             int(linked_id)
             if linked_id is not None and linked_id.isdecimal()
@@ -228,6 +226,7 @@ def _parse_home_activities(
             DashboardPost(
                 type=post_type,
                 classroom_sigaa_id=classroom_sigaa_id,
+                sigaa_id=task_id if task_id.isdecimal() else None,
                 title=title,
                 starts_on=activity_date if post_type == PostType.ASSESSMENT else None,
                 ends_on=activity_date if post_type == PostType.MATERIAL else None,

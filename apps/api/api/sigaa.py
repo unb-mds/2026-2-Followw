@@ -57,6 +57,7 @@ class SigaaConnection:
         self._session_token = session_token
         self._response = response
         self._client: SigaaClient | None = None
+        self._navigation_lock: asyncio.Lock | None = None
         self._opening = asyncio.Lock()
         self._resources = AsyncExitStack()
 
@@ -76,9 +77,10 @@ class SigaaConnection:
 
             async with AsyncExitStack() as resources:
                 if self._session_token is not None:
-                    await resources.enter_async_context(
-                        sigaa_session_lock(self._session_token)
-                    )
+                    lock = sigaa_session_lock(self._session_token)
+                    await lock.acquire()
+                    self._navigation_lock = lock
+                    resources.callback(self.release_navigation)
                 client = SigaaClient(
                     credentials=self.credentials,
                     session_token=self._session_token,
@@ -91,6 +93,12 @@ class SigaaConnection:
                 self._resources = resources.pop_all()
                 self._client = client
                 return client
+
+    def release_navigation(self) -> None:
+        """Libera a sessão quando só falta consumir os bytes de um download já aberto."""
+        lock, self._navigation_lock = self._navigation_lock, None
+        if lock is not None:
+            lock.release()
 
     async def aclose(self, *, logout: bool = False) -> None:
         """Fecha o client; com `logout`, encerra antes a sessão no SIGAA."""

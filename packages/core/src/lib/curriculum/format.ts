@@ -17,15 +17,20 @@ export function hoursText(hours: number | null | undefined) {
 
 /** Alternativas (OU) de matérias (E), com o código quando falta o nome no catálogo. */
 export function requirementGroups(requirements: Requirements | null | undefined) {
-    const groups = (requirements ?? [])
-        .filter((group) => group.length)
-        .map((group) =>
-            group.map(({ code, subject }) => {
-                const name = subject?.name.trim();
-                return { code, name: name ? titleCase(name) : code };
-            })
-        );
-    return groups.length ? groups : null;
+    const groups = new Map<string, { code: string; name: string }[]>();
+    for (const group of requirements ?? []) {
+        const items = new Map<string, { code: string; name: string }>();
+        for (const { code, subject } of group) {
+            if (items.has(code)) continue;
+            const name = subject?.name.trim();
+            items.set(code, { code, name: name ? titleCase(name) : code });
+        }
+        if (!items.size) continue;
+        const subjects = [...items.values()];
+        const key = [...items.keys()].toSorted().join('|');
+        if (!groups.has(key)) groups.set(key, subjects);
+    }
+    return groups.size ? [...groups.values()] : null;
 }
 
 export function edgeLabel(edge: FlowEdge, byCode: ReadonlyMap<string, FlowSubject>) {

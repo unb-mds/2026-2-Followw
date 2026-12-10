@@ -14,7 +14,7 @@ from sigaa_client import (
     SigaaParseError,
 )
 from sigaa_client.config import CLASSROOMS_PATH
-from sigaa_client.private.classroom_navigation import open_topics
+from sigaa_client.private.classroom_navigation import open_menu, open_topics
 from sigaa_client.private.classrooms import Classrooms
 from sigaa_client.private.posts import _parse_assessments, _parse_topics
 
@@ -233,6 +233,54 @@ async def test_posts_da_turma_reunem_topicos_avaliacoes_e_noticias():
     )
 
 
+def test_topico_de_dia_unico_usa_a_mesma_data_como_inicio_e_fim():
+    html = """
+    <form id="formAva">
+      <div class="topico-aula">
+        <div class="titulo"><span>Não Haverá Aula</span><span> (21/09/2026) </span></div>
+        <div class="conteudotopico">Feriado</div>
+      </div>
+    </form>
+    """
+    [topic] = _parse_topics(BeautifulSoup(html, "lxml"))
+    assert topic.title == "Não Haverá Aula"
+    assert topic.starts_on == date(2026, 9, 21)
+    assert topic.ends_on == date(2026, 9, 21)
+
+
+async def test_posts_da_turma_entram_uma_vez_e_reaproveitam_o_menu_da_tela():
+    calls: list[tuple[str, str]] = []
+
+    class FastClassroomSession:
+        async def get(self, url, **_):
+            calls.append(("GET", url))
+            return httpx.Response(200, text=HISTORY_FORM)
+
+        async def post(self, url, data, **_):
+            calls.append(("POST", url))
+            if "avaliacoes" in data:
+                return httpx.Response(200, text=ASSESSMENTS + MENU + CONTEXT)
+            if "noticias" in data:
+                return httpx.Response(200, text=NEWS + CONTEXT)
+            return httpx.Response(200, text=TOPICS + MENU + CONTEXT)
+
+    posts = await Classrooms(FastClassroomSession()).list_classroom_posts("AAA")
+
+    assert {post.type for post in posts} == set(PostType)
+    assert [method for method, _ in calls] == ["GET", "POST", "POST", "POST"]
+    assert calls[0] == ("GET", CLASSROOMS_PATH)
+
+
+async def test_menu_parcial_sem_link_ou_viewstate_busca_o_menu_principal():
+    partial_menu = '<form id="formMenu" action="/sigaa/ava/index.jsf"><a onclick="jsfcljs(f,{},"")">Avaliações</a></form>'
+    session = AsyncMock()
+    session.get.return_value = httpx.Response(200, text=MENU)
+    session.post.return_value = httpx.Response(200, text=NEWS)
+
+    assert await open_menu(session, "Notícias", True, page=partial_menu) == NEWS
+    session.get.assert_awaited_once()
+
+
 HOME = """
 <html><body>
 <div id="turmas-portal"><table><tbody>
@@ -334,6 +382,7 @@ async def test_tarefa_da_home_usa_id_turma_do_link_quando_presente():
     assert posts[-1] == DashboardPost(
         type=PostType.MATERIAL,
         classroom_sigaa_id=1614586,
+        sigaa_id="24484551",
         title="Relatório do laboratório",
         ends_on=date(2026, 10, 31),
     )

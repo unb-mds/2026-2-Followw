@@ -20,7 +20,10 @@ async def list_units(
     service: PublicUnitServiceDep,
     q: Annotated[
         str | None,
-        Query(description="Termos da sigla ou do nome da unidade."),
+        Query(
+            pattern=r"^[^\x00-\x1f\x7f]*$",
+            description="Termos da sigla ou do nome da unidade.",
+        ),
     ] = None,
 ) -> list[UnitRef]:
     return await service.list(q)

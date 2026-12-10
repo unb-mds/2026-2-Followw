@@ -60,6 +60,23 @@ def test_agenda_separa_horarios_da_frequencia(client, emitir, turmas, hoje):
     assert all({"marked", "status"} <= lesson.keys() for lesson in attendance)
 
 
+def test_calendario_exige_escopo_de_historico_para_turmas_antigas(
+    client, emitir, noticias, id_da_turma
+):
+    def headers(*escopos):
+        token = emitir(Scope.CLASSROOMS, Scope.POSTS, *escopos).access_token
+        return {"Authorization": f"Bearer {token}"}
+
+    permitido = headers(Scope.HISTORY)
+    assert client.get("/classrooms?semester=all", headers=permitido).status_code == 200
+    params = {"classroom_id": id_da_turma("BBB")}
+    sem_historico = client.get("/posts/calendar", params=params, headers=headers())
+    com_historico = client.get("/posts/calendar", params=params, headers=permitido)
+
+    assert sem_historico.status_code == 403
+    assert com_historico.status_code == 200
+
+
 def test_busca_publica_com_bearer_so_oferece_catalogo(client, emitir):
     pair = emitir()
     response = client.get(

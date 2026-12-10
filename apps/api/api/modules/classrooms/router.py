@@ -55,10 +55,14 @@ MaterialId = Annotated[
 
 
 async def _open_material(
-    service: ClassroomServiceDep, classroom_id: ClassroomId, post_id: MaterialId
+    service: ClassroomServiceDep,
+    connection: SigaaConnectionDep,
+    classroom_id: ClassroomId,
+    post_id: MaterialId,
 ) -> AsyncIterator[MaterialFile]:
     # Com yield, erros saem antes dos headers e o stream fecha após a resposta.
     async with service.open_material(classroom_id, post_id) as file:
+        connection.release_navigation()
         yield file
 
 

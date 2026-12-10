@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from urllib.parse import quote
 
 import pytest
@@ -5,11 +6,13 @@ from pydantic import SecretStr
 from sigaa_client import (
     ClassroomNotFound,
     Credentials,
+    MaterialFile,
     MaterialNotFound,
     SigaaParseError,
 )
 
 from api.cookies import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
+from api.sigaa import sigaa_session_lock
 
 POST_ID = "material:" + "a" * 64
 PATH = f"/classrooms/123/posts/{POST_ID}/download"
@@ -56,6 +59,30 @@ def test_sem_login_nao_consulta_nem_baixa(material_api):
     assert api.post(PATH).status_code == 401
     service.get_link.assert_not_awaited()
     sigaa.created.assert_not_called()
+
+
+def test_download_libera_navegacao_antes_de_enviar_o_arquivo(material_api, cookies):
+    api, _, sigaa = material_api
+    token = "app14~ATIVO"
+    api.cookies.update(cookies(access=token, refresh=CREDENTIALS))
+
+    @asynccontextmanager
+    async def open_material(*_):
+        lock = sigaa_session_lock(token)
+        assert lock.locked()
+
+        async def chunks():
+            assert not lock.locked()
+            sigaa.aclose.assert_not_awaited()
+            yield b"arquivo"
+
+        yield MaterialFile(
+            content=chunks(), filename="aula.txt", content_type="text/plain"
+        )
+
+    sigaa.classrooms.download_classroom_material.side_effect = open_material
+    assert api.post(PATH).content == b"arquivo"
+    sigaa.aclose.assert_awaited_once()
 
 
 def test_turma_sem_acesso_nao_abre_cliente_de_download(material_api, cookies):

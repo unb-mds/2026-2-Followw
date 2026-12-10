@@ -1,5 +1,6 @@
 import type { CalendarEvent, SemesterCalendar } from '../calendar.ts';
-import type { Classroom, ClassroomPost } from '../queries/classrooms.ts';
+import type { Classroom } from '../queries/classrooms.ts';
+import type { CalendarPost } from '../queries/posts.ts';
 
 import { listSemesters } from '../calendar.ts';
 import { isEnrolled } from '../queries/classrooms.ts';
@@ -79,7 +80,7 @@ export interface SemesterDate {
 /** Datas oficiais, avaliações e tarefas das turmas, sem duplicatas e em ordem cronológica. */
 export function semesterDates(
     calendar: readonly CalendarEvent[],
-    classroomPosts: readonly { classroom: Classroom; posts: readonly ClassroomPost[] }[] = []
+    classroomPosts: readonly { classroom: Classroom; posts: readonly CalendarPost[] }[] = []
 ): SemesterDate[] {
     const dates = new Map<string, SemesterDate>();
     const addOfficialDate = (date: string, title: string, until?: string) => {

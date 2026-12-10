@@ -17,7 +17,7 @@ from ..utils.parsing import clean_text, parse_datetime
 TOPICS_FORM_ID = "formAva"
 
 _TOPIC_DATES_RE = re.compile(
-    r"^(.*?)\s*\((\d{2}/\d{2}/\d{4})\s*-\s*(\d{2}/\d{2}/\d{4})\)"
+    r"^(.*?)\s*\((\d{2}/\d{2}/\d{4})(?:\s*-\s*(\d{2}/\d{2}/\d{4}))?\)"
 )
 
 
@@ -51,11 +51,17 @@ def read_topics(form: Tag) -> Iterator[Topic]:
         title, start, end = match.groups()
         # A lista não expõe o ID do tópico; nunca use o índice instável do JSF.
         topic_id = f"topic:{_fingerprint(match.group(0))}"
+        starts_on = parse_datetime(start, "%d/%m/%Y", "do tópico").date()
+        ends_on = (
+            parse_datetime(end, "%d/%m/%Y", "do tópico").date()
+            if end is not None
+            else starts_on
+        )
         yield Topic(
             id=topic_id,
             title=title.strip(),
-            starts_on=parse_datetime(start, "%d/%m/%Y", "do tópico").date(),
-            ends_on=parse_datetime(end, "%d/%m/%Y", "do tópico").date(),
+            starts_on=starts_on,
+            ends_on=ends_on,
             tag=tag,
             materials=tuple(_read_materials(topic_id, tag)),
         )

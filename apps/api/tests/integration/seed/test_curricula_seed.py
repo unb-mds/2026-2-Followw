@@ -274,12 +274,13 @@ async def test_seed_inativa_matrizes_que_sairam_do_csv(
     assert "courses_without_active_curriculum" in caplog.text
 
 
-async def test_dataset_completo_pode_ser_semeado_duas_vezes(async_database):
+async def test_dataset_completo_pode_ser_semeado_duas_vezes(async_database, caplog):
     async with async_database.begin() as session:
         await seed_units(session)
         await seed_courses(session)
         await seed_curricula(session)
         await seed_curricula(session)
+    assert "courses_without_active_curriculum" not in caplog.text
     async with async_database() as session:
         saved = (await session.scalars(select(Curriculum))).all()
         assert len(saved) == len(read_curricula())

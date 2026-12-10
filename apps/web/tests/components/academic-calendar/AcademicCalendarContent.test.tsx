@@ -7,7 +7,7 @@ import {
 } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
-import { latestPostsQueryOptions } from '@followw/core/queries/posts.ts';
+import { calendarPostsQueryOptions } from '@followw/core/queries/posts.ts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
     createMemoryHistory,
@@ -40,11 +40,20 @@ const assessment: ClassroomPost = {
     title: 'Prova final',
     attachments: []
 };
-const setPosts = (client: QueryClient, id: string, posts: Partial<ClassroomPost>[]) =>
-    client.setQueryData(
-        classroomPostsQueryOptions(id).queryKey,
-        posts.map((post) => ({ ...assessment, ...post }))
-    );
+const setPosts = (
+    client: QueryClient,
+    classroomIds: string[],
+    posts: Record<string, Partial<ClassroomPost>[]>
+) =>
+    client.setQueryData(calendarPostsQueryOptions(classroomIds).queryKey, {
+        items: Object.fromEntries(
+            Object.entries(posts).map(([id, items]) => [
+                id,
+                items.map((post) => ({ ...assessment, ...post }))
+            ])
+        ),
+        updating: false
+    });
 const renderCalendar = (client: QueryClient, loggedIn = true, today = '2026-11-23') =>
     renderWithRouter(
         <QueryClientProvider client={client}>
@@ -59,16 +68,18 @@ test('intercala avaliações das turmas matriculadas e datas oficiais do mês ex
         { ...classroom, id: '2', sigaa_id: 102, status: 'trancado' },
         { ...classroom, id: '3', sigaa_id: 103, status: 'pending_enrollment' }
     ] satisfies Classroom[]);
-    setPosts(client, '1', [
-        { id: 'assessment:2', starts_on: '2026-12-16', title: 'Entrega do projeto' },
-        {},
-        {},
-        { id: 'assessment:3', starts_on: '2026-11-22', title: 'Prova passada' },
-        { id: 'news:1', type: 'news', title: 'Notícia da turma' },
-        { id: 'assessment:4', starts_on: null, title: 'Prova sem data' }
-    ]);
-    setPosts(client, '2', [{ title: 'Prova da turma trancada' }]);
-    setPosts(client, '3', [{ title: 'Prova da matrícula pendente' }]);
+    setPosts(client, ['1'], {
+        '1': [
+            { id: 'assessment:2', starts_on: '2026-12-16', title: 'Entrega do projeto' },
+            {},
+            {},
+            { id: 'assessment:3', starts_on: '2026-11-22', title: 'Prova passada' },
+            { id: 'news:1', type: 'news', title: 'Notícia da turma' },
+            { id: 'assessment:4', starts_on: null, title: 'Prova sem data' }
+        ],
+        '2': [{ title: 'Prova da turma trancada' }],
+        '3': [{ title: 'Prova da matrícula pendente' }]
+    });
     const html = renderCalendar(client);
     const dates = Array.from(html.matchAll(/<time dateTime="([^"]+)"/g), ([, date]) => date);
     expect(dates).toEqual([
@@ -97,7 +108,9 @@ test('mantém a prova de 17/12 visível na virada de 18/12 para 19/12', () => {
     client.setQueryData(allClassroomsQueryOptions.queryKey, [
         { ...classroom, current: false, sigaa_id: null, status: 'concluido' }
     ] satisfies Classroom[]);
-    setPosts(client, '1', [{ id: 'assessment:17', starts_on: '2026-12-17', title: 'Prova P3' }]);
+    setPosts(client, ['1'], {
+        '1': [{ id: 'assessment:17', starts_on: '2026-12-17', title: 'Prova P3' }]
+    });
     for (const today of ['2026-12-18', '2026-12-19']) {
         const html = renderCalendar(client, true, today);
         expect(html).toContain('aria-label="17 de dezembro de 2026: Prova P3"');
@@ -109,7 +122,9 @@ test('acompanha o período visualizado ao navegar para o mês do semestre anteri
     client.setQueryData(allClassroomsQueryOptions.queryKey, [
         { ...classroom, current: false, sigaa_id: null, status: 'concluido' }
     ] satisfies Classroom[]);
-    setPosts(client, '1', [{ id: 'assessment:17', starts_on: '2026-12-17', title: 'Prova P3' }]);
+    setPosts(client, ['1'], {
+        '1': [{ id: 'assessment:17', starts_on: '2026-12-17', title: 'Prova P3' }]
+    });
     const router = createRouter({
         routeTree: createRootRoute(),
         history: createMemoryHistory()
@@ -139,9 +154,9 @@ test('limita a navegação a janeiro de 2026 mesmo com tarefas mais antigas', ()
             status: 'concluido'
         }
     ] satisfies Classroom[]);
-    setPosts(client, 'antiga-2025-2', [
-        { id: 'assessment:252', starts_on: '2025-12-10', title: 'Prova 2025.2' }
-    ]);
+    setPosts(client, ['antiga-2025-2'], {
+        'antiga-2025-2': [{ id: 'assessment:252', starts_on: '2025-12-10', title: 'Prova 2025.2' }]
+    });
     const router = createRouter({
         routeTree: createRootRoute(),
         history: createMemoryHistory()
@@ -165,17 +180,19 @@ test('limita a navegação a janeiro de 2026 mesmo com tarefas mais antigas', ()
 test('mostra datas públicas sem expor avaliações nem tarefas do cache quando não há login', () => {
     const client = new QueryClient();
     client.setQueryData(allClassroomsQueryOptions.queryKey, [classroom]);
-    setPosts(client, '1', [
-        {},
-        {
-            id: 'material:tarefa',
-            type: 'material',
-            material_kind: 'action',
-            title: 'Lista privada',
-            starts_on: '2026-11-20',
-            ends_on: '2026-11-23'
-        }
-    ]);
+    setPosts(client, ['1'], {
+        '1': [
+            {},
+            {
+                id: 'material:tarefa',
+                type: 'material',
+                material_kind: 'action',
+                title: 'Lista privada',
+                starts_on: '2026-11-20',
+                ends_on: '2026-11-23'
+            }
+        ]
+    });
     const html = renderCalendar(client, false);
     expect(html).toContain('Proclamação da República');
     expect(html).not.toContain('Prova final');
@@ -186,16 +203,18 @@ test('mostra datas públicas sem expor avaliações nem tarefas do cache quando 
 test('mostra o prazo final das tarefas das turmas com marcador próprio e link para a turma', () => {
     const client = new QueryClient();
     client.setQueryData(allClassroomsQueryOptions.queryKey, [classroom]);
-    setPosts(client, '1', [
-        {
-            id: 'material:tarefa',
-            type: 'material',
-            material_kind: 'action',
-            title: 'Relatório do laboratório',
-            starts_on: '2026-11-20',
-            ends_on: '2026-11-23'
-        }
-    ]);
+    setPosts(client, ['1'], {
+        '1': [
+            {
+                id: 'material:tarefa',
+                type: 'material',
+                material_kind: 'action',
+                title: 'Relatório do laboratório',
+                starts_on: '2026-11-20',
+                ends_on: '2026-11-23'
+            }
+        ]
+    });
     const html = renderCalendar(client);
     const taskDay = html.match(
         /<button\b[^>]*aria-label="23 de novembro de 2026: Relatório do laboratório"[^>]*>.*?<\/button>/
@@ -208,48 +227,43 @@ test('mostra o prazo final das tarefas das turmas com marcador próprio e link p
     expect(html).toContain('Tarefa · Disciplina');
 });
 
-test('mantém as provas carregadas quando as postagens de outra turma falham', () => {
+test('mantém as provas carregadas quando a atualização do calendário falha', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
     client.setQueryData(allClassroomsQueryOptions.queryKey, [
         classroom,
         { ...classroom, id: '2', sigaa_id: 102 }
     ]);
-    setPosts(client, '1', [{}]);
-    setPosts(client, '2', []);
+    setPosts(client, ['1', '2'], { '1': [{}] });
     client
         .getQueryCache()
-        .find({ queryKey: classroomPostsQueryOptions('2').queryKey })!
-        .setState({ status: 'error', data: undefined, error: new Error('Falha') });
+        .find({ queryKey: calendarPostsQueryOptions(['1', '2']).queryKey })!
+        .setState({ status: 'error', error: new Error('Falha') });
     const html = renderCalendar(client);
     expect(html).toContain('Prova final');
-    expect(html).toContain('Não foi possível carregar todas as avaliações.');
     expect(html).toContain('Tentar novamente');
 });
 
-test('tenta novamente só os posts com falha recuperável e preserva as avaliações carregadas', async () => {
+test('tenta atualizar o calendário e preserva as avaliações carregadas', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    client.setQueryData(latestPostsQueryOptions.queryKey, { items: [], updating: false });
     client.setQueryData(allClassroomsQueryOptions.queryKey, [
         classroom,
         { ...classroom, id: '2', sigaa_id: 102 },
         { ...classroom, id: '3', sigaa_id: 103 }
     ] satisfies Classroom[]);
-    setPosts(client, '1', [{}]);
-    for (const [id, status] of [
-        ['2', 502],
-        ['3', 404]
-    ] as const) {
-        setPosts(client, id, []);
-        client
-            .getQueryCache()
-            .find({ queryKey: classroomPostsQueryOptions(id).queryKey })!
-            .setState({ status: 'error', data: undefined, error: new ApiError(status, 'Falha') });
-    }
+    setPosts(client, ['1', '2', '3'], { '1': [{}] });
+    client
+        .getQueryCache()
+        .find({ queryKey: calendarPostsQueryOptions(['1', '2', '3']).queryKey })!
+        .setState({ status: 'error', error: new ApiError(502, 'Falha') });
     const requests: string[] = [];
     const middleware: Middleware = {
         onRequest: ({ request }) => {
-            requests.push(new URL(request.url).pathname);
-            return Response.json([{ ...assessment, title: 'Prova recuperada' }]);
+            const url = new URL(request.url);
+            requests.push(`${url.pathname}${url.search}`);
+            return Response.json({
+                items: { '1': [assessment], '2': [{ ...assessment, title: 'Prova recuperada' }] },
+                updating: false
+            });
         }
     };
     apiClient.use(middleware);
@@ -271,7 +285,9 @@ test('tenta novamente só os posts com falha recuperável e preserva as avaliaç
 
         expect(await view.findByRole('link', { name: 'Prova recuperada' })).toBeTruthy();
         expect(view.getByRole('link', { name: 'Prova final' })).toBeTruthy();
-        expect(requests).toEqual(['/api/classrooms/2/posts']);
+        expect(requests).toEqual([
+            '/api/posts/calendar?classroom_id=1&classroom_id=2&classroom_id=3&retry=true'
+        ]);
         expect(
             view.queryByRole('button', { name: 'Tentar novamente' })?.textContent
         ).toBeUndefined();
@@ -288,6 +304,14 @@ test('exibe o calendário público enquanto carrega as avaliações pessoais', (
     expect(html).toContain('Proclamação da República');
 });
 
+test('exibe avaliações já baixadas na turma enquanto carrega o calendário', () => {
+    const client = new QueryClient();
+    client.setQueryData(allClassroomsQueryOptions.queryKey, [classroom]);
+    client.setQueryData(classroomPostsQueryOptions('1').queryKey, [assessment]);
+
+    expect(renderCalendar(client)).toContain('Prova final');
+});
+
 test('uma falha nas turmas preserva as datas oficiais e oferece tentar novamente', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
     const key = allClassroomsQueryOptions.queryKey;
@@ -302,43 +326,36 @@ test('uma falha nas turmas preserva as datas oficiais e oferece tentar novamente
     expect(html).toContain('Proclamação da República');
 });
 
-test('aciona a verificação da home e atualiza prazos das turmas atuais quando a sincronização termina', async () => {
+test('busca os prazos de todas as turmas juntas e atualiza quando a sincronização termina', async () => {
     const client = new QueryClient({
         defaultOptions: { queries: { retry: false, staleTime: Infinity } }
     });
-    client.setQueryData(allClassroomsQueryOptions.queryKey, [classroom] satisfies Classroom[]);
-    setPosts(client, '1', [
-        {
-            id: 'material:tarefa',
-            type: 'material',
-            material_kind: 'action',
-            title: 'Relatório do laboratório',
-            starts_on: '2026-12-01',
-            ends_on: '2026-12-10'
-        }
-    ]);
+    client.setQueryData(allClassroomsQueryOptions.queryKey, [
+        classroom,
+        { ...classroom, id: '2', sigaa_id: 102 }
+    ] satisfies Classroom[]);
     let feedCalls = 0;
     const middleware: Middleware = {
         onRequest: ({ request }) => {
-            const path = new URL(request.url).pathname;
-            if (path.endsWith('/posts')) {
-                if (path.includes('/classrooms/1/posts')) {
-                    return Response.json([
+            const url = new URL(request.url);
+            expect(url.pathname).toBe('/api/posts/calendar');
+            expect(url.searchParams.getAll('classroom_id')).toEqual(['1', '2']);
+            feedCalls += 1;
+            return Response.json({
+                items: {
+                    '1': [
                         {
                             ...assessment,
                             id: 'material:tarefa',
                             type: 'material',
                             material_kind: 'action',
                             title: 'Relatório do laboratório',
-                            starts_on: '2026-12-01',
-                            ends_on: '2026-12-12'
+                            ends_on: feedCalls === 1 ? '2026-12-10' : '2026-12-12'
                         }
-                    ]);
-                }
-                feedCalls += 1;
-                return Response.json({ items: [], updating: feedCalls === 1 });
-            }
-            return Response.json({ detail: 'Rota inesperada' }, { status: 404 });
+                    ]
+                },
+                updating: feedCalls === 1
+            });
         }
     };
     apiClient.use(middleware);
@@ -355,10 +372,14 @@ test('aciona a verificação da home e atualiza prazos das turmas atuais quando 
             </RouterContextProvider>
         );
         expect(
-            view.getByRole('button', { name: '10 de dezembro de 2026: Relatório do laboratório' })
+            await view.findByRole('button', {
+                name: '10 de dezembro de 2026: Relatório do laboratório'
+            })
         ).toBeTruthy();
         await dom.testing.waitFor(() => expect(feedCalls).toBe(1));
-        await client.invalidateQueries({ queryKey: latestPostsQueryOptions.queryKey });
+        await client.invalidateQueries({
+            queryKey: calendarPostsQueryOptions(['1', '2']).queryKey
+        });
         expect(
             await view.findByRole('button', {
                 name: '12 de dezembro de 2026: Relatório do laboratório'
