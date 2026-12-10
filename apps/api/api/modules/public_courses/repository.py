@@ -1,4 +1,3 @@
-import re
 import uuid
 from typing import NamedTuple
 
@@ -9,14 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.db.models import Course, Curriculum, CurriculumComponent, Subject
 from api.db.pagination import paginate_rows
 from api.db.search import contains_all_terms
-
-_TRACK_PATTERN = r" - (?:Presencial|[AÀ] Distância) - (.+) - [DN]$"
-_TRACK_RE = re.compile(_TRACK_PATTERN, re.IGNORECASE)
-
-
-def curriculum_track(matrix: str) -> str | None:
-    match = _TRACK_RE.search(matrix)
-    return match[1] if match else None
 
 
 class CourseVariant(NamedTuple):
@@ -33,17 +24,19 @@ class PublicCourseRepository:
     async def list_courses(
         self, q: str | None, unit_id: int | None, page: int, page_size: int
     ) -> tuple[list[CourseVariant], int]:
-        track = func.substring(Curriculum.matrix, f"(?i){_TRACK_PATTERN}").label(
-            "track"
-        )
         variants = (
-            select(Curriculum.course_id, Curriculum.sigaa_id, Curriculum.shift, track)
-            .where(track.is_not(None))
-            .ext(distinct_on(Curriculum.course_id, Curriculum.shift, track))
+            select(
+                Curriculum.course_id,
+                Curriculum.sigaa_id,
+                Curriculum.shift,
+                Curriculum.track,
+            )
+            .where(Curriculum.track.is_not(None))
+            .ext(distinct_on(Curriculum.course_id, Curriculum.shift, Curriculum.track))
             .order_by(
                 Curriculum.course_id,
                 Curriculum.shift,
-                track,
+                Curriculum.track,
                 Curriculum.active.desc(),
                 Curriculum.valid_from.desc(),
                 Curriculum.sigaa_id.desc(),

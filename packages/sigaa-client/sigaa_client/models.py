@@ -170,6 +170,8 @@ class CurriculumPeriod(BaseModel):
 class Curriculum(CurriculumSummary):
     valid_from: str = Field(pattern=r"^[0-9]{4}\.[0-9]$")
     matrix: str = Field(min_length=1)
+    # Trilha ou habilitação da matriz; None quando não tem.
+    track: str | None = None
     # Cargas horárias em horas e prazos em semestres; None quando o SIGAA omite.
     total_workload: int | None = Field(default=None, ge=0)
     required_workload: int | None = Field(default=None, ge=0)

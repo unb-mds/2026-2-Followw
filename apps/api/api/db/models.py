@@ -130,6 +130,7 @@ class Curriculum(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     active: Mapped[bool] = mapped_column()
     shift: Mapped[str | None] = mapped_column()
     matrix: Mapped[str] = mapped_column()
+    track: Mapped[str | None] = mapped_column()
     # Horas e semestres lidos da estrutura curricular.
     total_workload: Mapped[int | None] = mapped_column(SmallInteger)
     required_workload: Mapped[int | None] = mapped_column(SmallInteger)

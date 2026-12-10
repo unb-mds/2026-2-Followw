@@ -189,6 +189,23 @@ def test_modelo_recusa_periodos_nao_positivos(period):
         CurriculumPeriod(period=period, required=("ADM0023",))
 
 
+@pytest.mark.parametrize(
+    ("matrix", "track"),
+    [
+        ("MATEMÁTICA/MAT - Licenciatura - Presencial - D", None),
+        ("CIÊNCIAS/FDD - Bacharelado - Presencial - CONSERVAÇÃO - N", "CONSERVAÇÃO"),
+        ("IA/ICE - Bacharelado - Presencial - IA APLICADA - D", "IA APLICADA"),
+        ("X/Y - Bacharelado - À Distância - TRILHA - D", "TRILHA"),
+    ],
+)
+async def test_detalhes_leem_a_trilha_da_matriz(matrix, track):
+    fake = FakeSigaa(detail=DETAIL.replace("ADMINISTRAÇÃO - Bacharelado - D", matrix))
+    async with SigaaPublicClient(transport=httpx.MockTransport(fake)) as client:
+        curriculum = await client.curricula.get_curriculum(414112, 456)
+    assert curriculum.matrix == matrix
+    assert curriculum.track == track
+
+
 async def test_curriculo_inexistente_nao_submete_outro():
     fake = FakeSigaa()
     async with SigaaPublicClient(transport=httpx.MockTransport(fake)) as client:

@@ -133,7 +133,8 @@ def test_coleta_grava_matrizes_e_componentes_com_optativas_no_periodo_zero(
         active=True,
         shift=None,
         valid_from="2020.1",
-        matrix='ADMINISTRAÇÃO, "D"',
+        matrix='ADMINISTRAÇÃO - Presencial - TRILHA, "X" - D',
+        track='TRILHA, "X"',
         total_workload=3000,
         required_workload=1680,
         optional_min_workload=1320,
@@ -159,6 +160,7 @@ def test_coleta_grava_matrizes_e_componentes_com_optativas_no_periodo_zero(
     ) as file:
         rows = list(csv.DictReader(file))
     assert matrix["matrix"] == item.matrix
+    assert matrix["track"] == 'TRILHA, "X"'
     assert matrix["shift"] == ""
     assert matrix["active"] == "true"
     assert (matrix["total_workload"], matrix["min_semesters"]) == ("3000", "8")

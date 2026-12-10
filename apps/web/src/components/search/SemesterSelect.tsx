@@ -14,10 +14,7 @@ export function SemesterSelect({ className }: { className?: string }) {
             value={selected}
             onValueChange={(value) => select(String(value))}
         >
-            <TabsList
-                aria-label="Semestre das turmas"
-                className="max-lg:group-data-horizontal/tabs:h-11"
-            >
+            <TabsList aria-label="Semestre das turmas">
                 {options.toReversed().map((value) => (
                     <TabsTrigger key={value} value={value} className="px-2">
                         {value}

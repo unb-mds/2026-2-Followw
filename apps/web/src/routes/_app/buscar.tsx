@@ -86,7 +86,7 @@ export const Route = createFileRoute('/_app/buscar')({
     head: () => ({ meta: [{ title: 'Buscar | Followw' }] }),
     staticData: {
         header: () => (
-            <HeaderBar hideOnDesktop>
+            <HeaderBar hideOnDesktop actions={<SemesterSelect />}>
                 <HeaderTitle>Buscar</HeaderTitle>
             </HeaderBar>
         )
@@ -142,7 +142,7 @@ function BuscarPage() {
                     labels={searchCategoryLabels}
                     onChange={(value) => void setSearch({ category: value })}
                 />
-                <SemesterSelect className="ml-auto" />
+                <SemesterSelect className="ml-auto max-lg:hidden" />
             </div>
             <SchedulePreview />
             <div

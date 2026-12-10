@@ -10,13 +10,13 @@ from api.db.seed.curricula import COMPONENTS_CSV, read_curricula, seed_curricula
 from api.db.seed.units import seed_units
 
 MATRIX_COLUMNS = (
-    "sigaa_id,course_sigaa_id,code,created_year,active,shift,valid_from,matrix,"
+    "sigaa_id,course_sigaa_id,code,created_year,active,shift,valid_from,matrix,track,"
     "total_workload,required_workload,optional_min_workload,complementary_min_workload,"
     "elective_max_workload,period_max_workload,period_min_workload,"
     "min_semesters,avg_semesters,max_semesters"
 )
 COMPONENT_COLUMNS = "course_sigaa_id,curriculum_sigaa_id,period,kind,subject_codes"
-MATRIX = "456,414112,8117/1,2020,true,D,2020.1,ADMINISTRAÇÃO - D,3000,1680,1320,0,360,420,210,8,8,16"
+MATRIX = "456,414112,8117/1,2020,true,D,2020.1,ADMINISTRAÇÃO - D,,3000,1680,1320,0,360,420,210,8,8,16"
 COMPONENTS = [
     "414112,456,1,required,ADM0023",
     "414112,456,0,optional,ADM0002",
@@ -49,6 +49,8 @@ def test_dataset_tem_curriculos_validos_e_cursos_conhecidos():
     curricula = read_curricula()
     assert {item.course_sigaa_id for item in curricula} <= courses
     assert all(item.required_by_period for item in curricula)
+    ia = {item.track for item in curricula if item.course_sigaa_id == 20429361}
+    assert len(ia) == 4 and None not in ia
     ambiental = [item for item in curricula if item.course_sigaa_id == 414345]
     assert ambiental and not any(item.active for item in ambiental)
     assert any(item.active and item.course_sigaa_id == 20559118 for item in curricula)
@@ -94,6 +96,38 @@ def test_csvs_invalidos_sao_barulhentos(tmp_path, matrices, components, error):
 def test_vigencia_invalida_e_rejeitada(tmp_path):
     with pytest.raises(ValidationError):
         read_curricula(*_csvs(tmp_path, [MATRIX.replace("2020.1", "2020")]))
+
+
+TRILHA = "CIÊNCIAS - Bacharelado - Presencial - PLANEJAMENTO AMBIENTAL - N"
+
+
+@pytest.mark.parametrize(
+    ("matrix", "csv_track", "track"),
+    [
+        (TRILHA, "PLANEJAMENTO AMBIENTAL", "PLANEJAMENTO AMBIENTAL"),
+        (TRILHA, "", None),
+        ("ADMINISTRAÇÃO - D", "", None),
+    ],
+)
+async def test_seed_grava_a_trilha_do_csv_sem_deduzi_la_da_matriz(
+    async_database, tmp_path, matrix, csv_track, track
+):
+    row = MATRIX.replace("ADMINISTRAÇÃO - D,", f"{matrix},{csv_track}")
+    async with async_database.begin() as session:
+        session.add(
+            Course(
+                sigaa_id=414112,
+                name="C",
+                unit_id=673,
+                shift="DIURNO",
+                degree="Bacharelado",
+                modality="Presencial",
+            )
+        )
+        await session.flush()
+        await seed_curricula(session, *_csvs(tmp_path, [row]))
+    async with async_database() as session:
+        assert await session.scalar(select(Curriculum.track)) == track
 
 
 def test_cargas_horarias_vazias_viram_none(tmp_path):

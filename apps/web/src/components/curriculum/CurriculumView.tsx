@@ -169,7 +169,7 @@ export function CurriculumView({
         <Button
             variant="outline"
             size="sm"
-            className="h-7 rounded-full border-input bg-transparent px-2.5 text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50"
+            className="h-7 rounded-full px-2.5 text-muted-foreground"
             aria-label="Baixar fluxograma"
             aria-busy={downloading}
             disabled={downloading}

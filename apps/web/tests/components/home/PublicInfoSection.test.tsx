@@ -65,7 +65,8 @@ describe('PublicInfoSection', () => {
             day: 'Hoje'
         });
 
-        expect(markup).toContain('Cardápio do café da manhã não publicado.');
+        expect(markup).not.toContain('Sem café da manhã neste dia');
+        expect(markup).toContain('Este campus não oferece café da manhã nesta data.');
         expect(markup).not.toContain('Frango assado');
     });
 
@@ -97,6 +98,7 @@ describe('PublicInfoSection', () => {
             date: '2026-10-07'
         });
 
-        expect(markup).toContain('Cardápio de quarta-feira não publicado.');
+        expect(markup).not.toContain('Cardápio não publicado');
+        expect(markup).toContain('Ainda não há pratos divulgados para esta refeição.');
     });
 });

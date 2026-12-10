@@ -7,10 +7,6 @@ import type { UserProfile } from '#/queries/me';
 
 import { CourseProgress } from '#/components/profile/CourseProgress';
 
-import { useDom } from '../../helpers/dom';
-
-const dom = useDom();
-
 const user: UserProfile = {
     name: 'Discente',
     registration: '202600001',
@@ -54,39 +50,53 @@ describe('CourseProgress', () => {
         expect(markup).toContain('Integralização do curso: 0%');
         expect(markup).not.toContain('stroke="var(--primary)"');
     });
-    test('abre com a integralização concluída sem acréscimos', () => {
-        const markup = renderToStaticMarkup(
-            <CourseProgress user={user} classrooms={[current('OBR', 60, 'mandatory')]} />
-        );
-        expect(markup).toContain('stroke="var(--primary)"');
+    test('legenda sem total e acréscimos azuis no percentual e nas horas', () => {
+        const classrooms: Classroom[] = [
+            {
+                id: 'atual',
+                number: '01',
+                semester: '2026.2',
+                current: true,
+                subject: {
+                    code: 'MAT1000',
+                    name: 'Disciplina atual',
+                    hours: 60,
+                    kind: 'mandatory'
+                },
+                professors: []
+            }
+        ];
+        const markup = renderToStaticMarkup(<CourseProgress user={user} classrooms={classrooms} />);
         expect(markup).toContain('stroke="var(--forecast)"');
-        expect(markup).toContain('aria-label="Mostrar integralização em andamento"');
-        expect(text(markup)).toContain('ConcluídoEm andamento31%1.110h');
-        expect(text(markup)).not.toContain('+');
+        expect(text(markup)).toContain('Em andamento31%+2%1.110h+60h');
     });
 
-    test('mantém a previsão abaixo de 100% enquanto faltam horas', () => {
-        const { fireEvent, render } = dom.testing;
-        const { getByRole, container } = render(
-            <CourseProgress
-                user={{
-                    ...user,
-                    integralization: 99.8,
-                    workload: {
-                        ...user.workload!,
-                        total: 10000,
-                        pending_mandatory: 10,
-                        pending_optional: 0
-                    }
-                }}
-                classrooms={[current('OBR', 6, 'mandatory')]}
-            />
-        );
-        fireEvent.click(getByRole('button', { name: 'Mostrar integralização em andamento' }));
-        expect(container.querySelector('svg title')?.textContent).toBe(
-            'Integralização prevista: 99,9%'
-        );
-    });
+    test.each([
+        [40.1, 1000, 600, 4, '+0%'],
+        [40.14, 100000, 59900, 45, '+0%'],
+        [99.8, 10000, 10, 6, '+0%'],
+        [99.8, 10000, 10, 10, '+0%']
+    ])(
+        'formata o acréscimo a partir de %s%% concluídos',
+        (integralization, total, pending, hours, label) => {
+            const markup = renderToStaticMarkup(
+                <CourseProgress
+                    user={{
+                        ...user,
+                        integralization,
+                        workload: {
+                            ...user.workload!,
+                            total,
+                            pending_mandatory: pending,
+                            pending_optional: 0
+                        }
+                    }}
+                    classrooms={[current('OBR', hours, 'mandatory')]}
+                />
+            );
+            expect(text(markup)).toContain(`${integralization.toLocaleString('pt-BR')}%${label}`);
+        }
+    );
     test('mostra conclusão, total e pendências por categoria com gráfico acessível', () => {
         const markup = renderToStaticMarkup(<CourseProgress user={user} />);
         expect(markup).toContain('Integralização do curso: 31%');
@@ -119,13 +129,13 @@ describe('CourseProgress', () => {
         expect(markup.match(/style="width:/g)).toHaveLength(2);
     });
 
-    test('alterna os números sem trocar os segmentos dos gráficos', async () => {
+    test('prevê obrigatórias e optativas com as horas em andamento ao lado das concluídas', () => {
         const matrix = {
             ...user,
             workload: { ...user.workload!, mandatory: 2865, optional: 660, complementary: 0 }
         };
-        const { fireEvent, render, waitFor } = dom.testing;
-        const page = render(
+        const without = renderToStaticMarkup(<CourseProgress user={matrix} />);
+        const markup = renderToStaticMarkup(
             <CourseProgress
                 user={matrix}
                 classrooms={[
@@ -135,48 +145,15 @@ describe('CourseProgress', () => {
                 ]}
             />
         );
-        const toggle = page.getByRole('button', { name: 'Mostrar integralização em andamento' });
-        expect(toggle.classList.contains('text-primary')).toBe(true);
-        const ringSelector = 'circle[stroke="var(--primary)"], circle[stroke="var(--forecast)"]';
-        const barSelector = 'dl .bg-primary, dl .bg-forecast';
-        const segments = [...page.container.querySelectorAll(ringSelector)];
-        const bars = [...page.container.querySelectorAll(barSelector)];
-        expect(segments).toHaveLength(2);
-        expect(bars).toHaveLength(4);
-        const completedNumber = await page.findByText('31');
-        fireEvent.click(toggle);
-
-        expect(
-            page.getByRole('button', { name: 'Mostrar integralização concluída' }) === toggle
-        ).toBe(true);
-        expect(toggle.classList.contains('text-forecast-foreground')).toBe(true);
-        expect(
-            segments.every(
-                (segment, index) => page.container.querySelectorAll(ringSelector)[index] === segment
-            )
-        ).toBe(true);
-        expect(
-            bars.every((bar, index) => page.container.querySelectorAll(barSelector)[index] === bar)
-        ).toBe(true);
-        expect(completedNumber.isConnected).toBe(false);
-        expect(page.getByText('Em andamento')).toBeTruthy();
-        expect(page.getByText('Horas previstas de 3.525h')).toBeTruthy();
-        expect(page.container.textContent).toContain('990h / 2.865h');
-        expect(page.container.textContent).toContain('240h / 660h');
-        expect(page.container.textContent).not.toContain('+');
-        await waitFor(() => expect(page.queryByText('1.230h')?.textContent).toBe('1.230h'));
-        expect(
-            page.getByText('1.230h').parentElement?.classList.contains('text-forecast-foreground')
-        ).toBe(true);
-        expect(
-            page.getByText('34,9').parentElement?.classList.contains('text-forecast-foreground')
-        ).toBe(true);
-
-        fireEvent.click(toggle);
-        expect(segments.every((segment) => segment.isConnected)).toBe(true);
-        expect(bars.every((bar) => bar.isConnected)).toBe(true);
-        expect(page.getByText('Concluído')).toBeTruthy();
-        expect(toggle.classList.contains('text-primary')).toBe(true);
+        const forecasts = [...markup.matchAll(/bg-forecast" style="width:([\d.]+)%/g)];
+        expect(forecasts.map(([, width]) => Number(width))).toEqual([
+            ((930 + 60) / 2865) * 100,
+            ((180 + 60) / 660) * 100
+        ]);
+        expect(text(without)).toContain('930h / 2.865h');
+        expect(text(markup)).toContain('1.110h+120h');
+        expect(text(markup)).toContain('930h +60h / 2.865h');
+        expect(text(markup)).toContain('180h +60h / 660h');
     });
 
     test('sem tipo na matriz não desenha previsão nas categorias', () => {

@@ -164,6 +164,7 @@ def test_busca_lista_trilhas_separadas_e_escolhe_matriz_vigente_por_trilha(
                     valid_from=f"{year}.1",
                     shift="N",
                     matrix=f"CIÊNCIAS AMBIENTAIS/FDD - Bacharelado - Presencial - {track} - N",
+                    track=track,
                 )
             )
 

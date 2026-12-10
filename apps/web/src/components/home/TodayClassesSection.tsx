@@ -29,10 +29,11 @@ interface TodayClassesSectionProps {
 }
 
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = (props) => {
-    const { className } = props;
+    const { className, loggedIn, noClassReason, isLoadingError, classes } = props;
+    const emptyDay = loggedIn && (noClassReason || (!isLoadingError && !classes.length));
     return (
         <section className={className}>
-            <SectionHeader title="Aulas do dia" />
+            {!emptyDay && <SectionHeader title="Aulas do dia" />}
             <TodayClassesContent {...props} />
         </section>
     );
@@ -53,9 +54,9 @@ function TodayClassesContent({
     if (!loggedIn) return <LoginPromptCard />;
     if (noClassReason) return <EmptyDay description={noClassReason} />;
     if (isLoadingError) return <ErrorCard message={SIGAA_DOWN_MESSAGE} onRetry={onRetry} />;
-    if (!classes.length) return <EmptyDay description="Nenhuma aula agendada para este dia." />;
-
     const day = date ?? now.date;
+    if (!classes.length) return <EmptyDay description={restMessage(day)} />;
+
     const timeline = dayTimeline(classes, day, now);
     return (
         <div className="relative">
@@ -111,12 +112,17 @@ function TodayClassesContent({
     );
 }
 
+function restMessage(date: string) {
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    return weekday === 0 || weekday === 6 ? 'Bom descanso!' : 'Bons estudos!';
+}
+
 function EmptyDay({ description }: { description: string }) {
     return (
-        <div className="rounded-2xl bg-card p-4">
-            <p className="font-semibold">Não há aulas hoje</p>
+        <Card className="gap-0 p-4">
+            <p className="font-semibold">Sem aulas por hoje</p>
             <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
+        </Card>
     );
 }
 

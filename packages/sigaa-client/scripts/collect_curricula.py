@@ -27,6 +27,7 @@ MATRIX_COLUMNS = (
     "shift",
     "valid_from",
     "matrix",
+    "track",
     "total_workload",
     "required_workload",
     "optional_min_workload",

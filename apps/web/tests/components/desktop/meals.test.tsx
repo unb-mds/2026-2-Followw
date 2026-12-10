@@ -58,5 +58,5 @@ test('após o jantar mostra o café de amanhã', () => {
 });
 
 test('após o jantar sem cardápio de amanhã avisa que o café não foi publicado', () => {
-    expect(render('22:00')).toContain('Cardápio do café da manhã não publicado.');
+    expect(render('22:00')).toContain('Ainda não há pratos divulgados para esta refeição.');
 });

@@ -85,8 +85,8 @@ Transporte zero, bolsa ou descrição em branco e anexo ausente ficam `None`. O 
 exigir sessão SIGAA.
 
 `client.curricula.list_curricula(course_sigaa_id)` lista as estruturas de um curso.
-`get_curriculum(course_sigaa_id, sigaa_id)` retorna a matriz, vigência (`valid_from`), turno (`D` ou
-`N`) e componentes: `required_by_period` agrupa códigos obrigatórios em `required` por `period`;
+`get_curriculum(course_sigaa_id, sigaa_id)` retorna a matriz, a trilha (`track`, lida do nome da
+matriz), vigência (`valid_from`), turno (`D` ou `N`) e componentes: `required_by_period` agrupa códigos obrigatórios em `required` por `period`;
 `optional` e `complementary` reúnem os demais códigos. Optativas encontradas dentro dos períodos
 também entram em `optional`, sem duplicatas. Os períodos obrigatórios são positivos.
 

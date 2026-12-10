@@ -12,7 +12,6 @@ from api.db.models import Course, Curriculum, Subject
 from api.db.units import find_unit_id
 from api.modules.public_courses.repository import (
     PublicCourseRepository,
-    curriculum_track,
 )
 from api.modules.public_subjects.repository import SubjectCatalogRepository
 from api.schemas import (
@@ -236,9 +235,7 @@ async def _load(
 
 
 def _curriculum_option(item: Curriculum) -> CurriculumOption:
-    return CurriculumOption.model_validate(item).model_copy(
-        update={"track": curriculum_track(item.matrix)}
-    )
+    return CurriculumOption.model_validate(item)
 
 
 def _select(options: list[Curriculum], wanted: int) -> Curriculum:

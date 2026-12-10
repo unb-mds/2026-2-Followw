@@ -25,15 +25,7 @@ import {
 } from '@followw/core/queries/restaurant.ts';
 import { environmentManager, noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router';
-import {
-    CalendarOff,
-    ChevronLeft,
-    ChevronRight,
-    Coffee,
-    Leaf,
-    Soup,
-    UtensilsCrossed
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Coffee, Leaf, Soup, UtensilsCrossed } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useQueryStates } from 'nuqs';
 import { lazy, Suspense, useCallback, useEffect, useSyncExternalStore } from 'react';
@@ -45,6 +37,7 @@ import { HeaderBar, HeaderTitle, HeaderToggle } from '#/components/HeaderBar';
 import { LinesSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { SlideSwitch } from '#/components/Motion';
 import { usePageState } from '#/components/PageState';
+import { emptyMenuContent } from '#/components/ru/empty-menu';
 import { ALTERNATIVES, SECTION_ICONS } from '#/components/ru/menu-icons';
 import { ShareButton } from '#/components/ShareButton';
 import { Button } from '#/components/ui/button';
@@ -246,64 +239,6 @@ function MenuFilters({
     );
 }
 
-function emptyStateContent(
-    reason: ReturnType<typeof emptyMenuReason>,
-    campus: RestaurantSelection['campus'],
-    meal: (typeof MEALS)[number]
-) {
-    const mealName = meal.label.toLowerCase();
-    if (reason === 'campus_closed') {
-        return {
-            icon: CalendarOff,
-            title:
-                campus === 'Ceilandia'
-                    ? 'Sem refeições aos domingos'
-                    : 'Sem refeições aos fins de semana',
-            description:
-                campus === 'Ceilandia'
-                    ? 'Este campus não abre aos domingos.'
-                    : 'Este campus não abre aos fins de semana.',
-            hasAction: true
-        };
-    }
-    if (reason === 'meal_not_offered') {
-        return {
-            icon: meal.icon,
-            title:
-                campus === 'Ceilandia'
-                    ? `Sem ${mealName} aos sábados`
-                    : `Sem ${mealName} neste campus`,
-            description:
-                campus === 'Ceilandia'
-                    ? `Este campus não oferece ${mealName} aos sábados.`
-                    : `Este campus não oferece ${mealName}.`,
-            hasAction: false
-        };
-    }
-    if (reason === 'closed_day') {
-        return {
-            icon: CalendarOff,
-            title: 'Sem refeições neste dia',
-            description: 'Este campus não tem atendimento nesta data.',
-            hasAction: true
-        };
-    }
-    if (reason === 'meal_unavailable') {
-        return {
-            icon: meal.icon,
-            title: `Sem ${mealName} neste dia`,
-            description: `Este campus não oferece ${mealName} nesta data.`,
-            hasAction: false
-        };
-    }
-    return {
-        icon: UtensilsCrossed,
-        title: 'Cardápio não publicado',
-        description: 'Ainda não há pratos divulgados para esta refeição.',
-        hasAction: true
-    };
-}
-
 function MenuEmptyState({
     menu,
     weekMenus,
@@ -322,7 +257,9 @@ function MenuEmptyState({
     onSelect: (change: Partial<RestaurantSelection>) => void;
 }) {
     const reason = emptyMenuReason(menu, campus, selectedDate, meal.key);
-    const { icon: Icon, title, description, hasAction } = emptyStateContent(reason, campus, meal);
+    const content = emptyMenuContent(reason, campus, meal.label);
+    const { title, description, hasAction } = content;
+    const Icon = content.icon ?? meal.icon;
     const fallback = hasAction
         ? fallbackMenuSelection(weekMenus, selectedDate, defaults, campus)
         : null;
