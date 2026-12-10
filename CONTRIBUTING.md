@@ -4,19 +4,20 @@
 
 - **Relatar bugs ou propor ideias:** abra uma
   [issue](https://github.com/unb-mds/2026-2-Followw/issues) usando os templates disponíveis
-  (*Feature*, *Fix* ou *Task*). Antes de abrir, confira se já não existe uma issue semelhante.
+  (_Feature_, _Fix_ ou _Task_). Antes de abrir, confira se já não existe uma issue semelhante.
 - **Enviar código ou documentação:** crie uma branch a partir da `main` e abra um Pull Request
   vinculado à issue correspondente (`Closes #<número>`).
 
 ## Ambiente local
 
+Siga o passo a passo de instalação e configuração na seção
+[Executar localmente](README.md#executar-localmente) do `README.md`.
 
 ## Estrutura do monorepo
 
 A organização completa das pastas, apps e pacotes do repositório está detalhada na seção
 [Estrutura de Diretórios do Projeto](docs/arquitetura.md#estrutura-de-diretórios-do-projeto) da
 documentação de arquitetura.
-
 
 ## Fluxo de trabalho
 
@@ -27,12 +28,12 @@ documentação de arquitetura.
    `test_turma_fora_da_lista_retorna_404` ou `test('carrega a conta autenticada')`).
 4. Se adicionou arquivos em `docs/` ou alterou rotas da API, rode:
 
-   ```sh
-   bun run generate
-   ```
+    ```sh
+    bun run generate
+    ```
 
-   Isso atualiza `docs/docs.json`, `docs/mintlify/openapi.json` e
-   `packages/core/src/queries/schema.gen.ts`.
+    Isso atualiza `docs/docs.json`, `docs/mintlify/openapi.json` e
+    `packages/core/src/queries/schema.gen.ts`.
 
 ## Padrão de commits
 
@@ -72,10 +73,10 @@ bun run build
 ## Segurança e privacidade
 
 - Nunca commite arquivos `.env`, chaves secretas, tokens ou credenciais reais do SIGAA.
-- Em testes, exemplos e capturas de tela, tenha preferencia por dados fictícios ou anonimizados — nunca dados
-  pessoais reais de estudantes.
-- Para relatar vulnerabilidades de segurança ou dúvidas sobre integração OAuth, entre em contato
-  pelo e-mail [developers@followw.app](mailto:developers@followw.app).
+- Em testes e exemplos, use sempre dados fictícios ou anonimizados, nunca dados reais.
+- Capturas de tela podem mostrar os seus próprios dados, mas nunca dados de outros estudantes.
+- Para relatar vulnerabilidades ou dúvidas técnicas em geral, entre em contato pelo e-mail
+  [developers@followw.app](mailto:developers@followw.app).
 
 ## Pull Requests
 

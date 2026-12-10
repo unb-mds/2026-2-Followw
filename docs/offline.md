@@ -5,7 +5,7 @@ Com login, o site abre e navega sem internet usando duas camadas independentes, 
 e dados da conta para uso offline.
 
 | Camada                      | O que guarda                                                         | Onde                                                  | Código                               |
-| :-------------------------- | :------------------------------------------------------------------- | :---------------------------------------------------- | :----------------------------------- |
+| :--- | :--- | :--- | :--- |
 | **Service worker**          | JS/CSS/fontes do build e o HTML das páginas                          | Cache Storage                                         | `pwa.ts` (`vite-plugin-pwa`/Workbox) |
 | **Cache do TanStack Query** | Dados da API (perfil, turmas, frequência, notícias, RU, cardápio...) | IndexedDB (`idb-keyval`, chave `followw-query-cache`) | `storage.ts`                         |
 

@@ -24,7 +24,7 @@ o mesmo cache da web.
 ## Stack Tecnológica
 
 | Camada / Função            | Tecnologia                                                                   | Justificativa                                                                                                                                                             |
-| :------------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| :--- | :--- | :--- |
 | **Frontend Web**           | TanStack Start (React 19 / Vite / Nitro)                                     | SSR/SPA unificado, tipagem estrita de rotas com TanStack Router e cache de estado via TanStack Query.                                                                     |
 | **Estilização**            | Tailwind CSS v4                                                              | Estilização utilitária atômica e performática com tema customizado (`@theme`).                                                                                            |
 | **API Client (Web)**       | `openapi-fetch` + `openapi-react-query`                                      | Consumo _type-safe_ sincronizado diretamente com o schema OpenAPI da API FastAPI (`schema.gen.ts`).                                                                       |

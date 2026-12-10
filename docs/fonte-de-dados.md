@@ -12,7 +12,7 @@ isolados no monorepo:
 
 ## `sigaa-client`
 
-Base principal: `https://sigaa.unb.br` (páginas JSF em `ISO-8859-1`).
+Base principal: `https://sigaa.unb.br`.
 
 ### Autenticação (CAS UnB)
 

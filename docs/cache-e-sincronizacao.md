@@ -24,7 +24,7 @@ O TTL conta a partir do `synced_at` do dado e vence quando `idade > TTL` (estrit
 TTL (`None`), o dado **nunca vence** sozinho.
 
 | Dado                            | TTL                                       | Quem tem o `synced_at`  | Observação                                         |
-| :------------------------------ | :---------------------------------------- | :---------------------- | :------------------------------------------------- |
+| :--- | :--- | :--- | :--- |
 | Perfil (`/me`)                  | 12 h                                      | usuário                 |                                                    |
 | Lista de turmas (`/classrooms`) | 72 h                                      | usuário                 | Vale para todos os semestres                       |
 | Participantes da turma          | 48 h (12h durante o período de matrícula) | turma                   | semestre passado: sem TTL                          |
@@ -49,7 +49,7 @@ O cliente só consegue ser **mais exigente** que o servidor, nunca menos: os TTL
 valendo.
 
 | Diretiva                  | Efeito                                                                                                                    |
-| :------------------------ | :------------------------------------------------------------------------------------------------------------------------ |
+| :--- | :--- |
 | _(nenhuma)_               | Segue só os TTLs do servidor                                                                                              |
 | `no-cache` ou `max-age=0` | Busca no SIGAA antes de responder                                                                                         |
 | `max-age=N`               | Busca antes de responder se o cache tem N s ou mais. Um `N` maior que o TTL **não** impede a revalidação em segundo plano |
@@ -123,7 +123,7 @@ uma vez. O job roda as tarefas **sem rechecar o TTL**.
 ## Falhas e retentativas
 
 | Situação                                              | Resultado                                                        |
-| :---------------------------------------------------- | :--------------------------------------------------------------- |
+| :--- | :--- |
 | Origem falha (SIGAA/HTTP) no job                      | **1 retentativa**, após 60 s, só com as tarefas que falharam     |
 | Falha no login do job                                 | Retenta o job inteiro uma vez                                    |
 | Falha de novo na retentativa                          | Desiste; o cache segue vencido até o próximo acesso              |

@@ -17,9 +17,9 @@
         "generate": "uv run python scripts/generate_docs.py && bunx openapi-typescript docs/mintlify/openapi.json -o packages/core/src/queries/schema.gen.ts && bun run --filter web generate-routes"
     },
     "devDependencies": {
-        "@oxlint/plugins": "1.96.0",
-        "oxfmt": "^0.81.0",
-        "oxlint": "^1.96.0",
+        "@oxlint/plugins": "1.97.0",
+        "oxfmt": "^0.82.0",
+        "oxlint": "^1.97.0",
         "oxlint-tsgolint": "^7.0.2009",
         "typescript": "^7.0.2"
     },

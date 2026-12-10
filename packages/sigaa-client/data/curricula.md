@@ -8,7 +8,7 @@ anterior à janela por turno; sem versões nesse intervalo, fica a mais recente.
 Cursos sem estruturas ativas na data da coleta:
 
 | ID do curso | Curso                                                 | Situação no SIGAA          |
-| ----------- | ----------------------------------------------------- | -------------------------- |
+| --- | --- | --- |
 | 21916613    | Turismo                                               | Uma estrutura inativa      |
 | 414345      | Engenharia Ambiental                                  | Quatro estruturas inativas |
 | 414393      | Ciências Biológicas                                   | Nenhuma estrutura          |
