@@ -165,6 +165,8 @@ async def _sync_dashboard(ctx: Context[None], *, sync_stale: bool) -> None:
     home: Sequence[DashboardPost] = ()
     try:
         home = await ctx.client.classrooms.list_dashboard_posts()
+    except AuthenticationFailed:
+        raise
     except ORIGIN_ERRORS as error:
         if not sync_stale:
             raise

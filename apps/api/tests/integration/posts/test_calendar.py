@@ -2,6 +2,7 @@ from datetime import date
 from uuid import uuid4
 
 from sigaa_client import (
+    AuthenticationFailed,
     ClassroomPost,
     DashboardPost,
     MaterialKind,
@@ -100,6 +101,17 @@ def test_calendario_atualiza_turma_pendente_mesmo_quando_a_home_falha(
     ).json()
     assert [item["title"] for item in second["items"][classroom_id]] == ["Prova P1"]
     assert second["updating"] is True
+
+
+def test_calendario_nao_le_turmas_quando_a_home_falha_na_autenticacao(
+    posts_client, posts_sigaa
+):
+    posts_sigaa.classrooms.list_dashboard_posts.side_effect = AuthenticationFailed()
+    classroom_id = posts_client.get("/classrooms").json()[0]["id"]
+
+    posts_client.get("/posts/calendar", params={"classroom_id": classroom_id})
+
+    posts_sigaa.classrooms.list_classroom_posts.assert_not_awaited()
 
 
 def test_calendario_atualiza_tarefa_da_home_apesar_de_outra_turma_em_falha(
