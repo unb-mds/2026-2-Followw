@@ -1,7 +1,7 @@
 import type { CalendarEvent, SemesterCalendar } from '../calendar.ts';
 import type { Classroom, ClassroomPost } from '../queries/classrooms.ts';
 
-import { listDisplaySemesters } from '../calendar.ts';
+import { listSemesters } from '../calendar.ts';
 import { isEnrolled } from '../queries/classrooms.ts';
 import { daysFrom } from './classroom-details.ts';
 
@@ -30,7 +30,7 @@ function previousYearSemester(semester: string): string {
 /** Semestres do calendário a partir do mesmo período do ano anterior (inclusive). */
 export function calendarSemesters(
     today: string,
-    semesters: readonly SemesterCalendar[] = listDisplaySemesters()
+    semesters: readonly SemesterCalendar[] = listSemesters()
 ): SemesterCalendar[] {
     const reference =
         semesters.find(
@@ -55,7 +55,7 @@ export function calendarSemesters(
 /** Semestres do calendário cujo período cruza o mês `YYYY-MM`. */
 export function calendarSemestersForMonth(
     month: string,
-    semesters: readonly SemesterCalendar[] = listDisplaySemesters()
+    semesters: readonly SemesterCalendar[] = listSemesters()
 ): string[] {
     const [year, m] = month.split('-').map(Number);
     const lastDay = new Date(Date.UTC(year, m, 0)).getUTCDate();
@@ -70,6 +70,8 @@ export interface SemesterDate {
     id: string;
     date: string;
     title: string;
+    /** Último dia de um período oficial que começa em `date`. */
+    until?: string;
     classroom?: Classroom;
     kind?: 'assessment' | 'task';
 }
@@ -80,15 +82,15 @@ export function semesterDates(
     classroomPosts: readonly { classroom: Classroom; posts: readonly ClassroomPost[] }[] = []
 ): SemesterDate[] {
     const dates = new Map<string, SemesterDate>();
-    const addOfficialDate = (date: string, title: string) => {
+    const addOfficialDate = (date: string, title: string, until?: string) => {
         const id = `calendar:${date}:${title}`;
-        dates.set(id, { id, date, title });
+        dates.set(id, { id, date, title, until });
     };
     for (const event of calendar) {
         if (event.start_date === event.end_date || event.category === 'holiday') {
             addOfficialDate(event.start_date, event.name);
         } else {
-            addOfficialDate(event.start_date, `${event.name} (início)`);
+            addOfficialDate(event.start_date, `${event.name} (início)`, event.end_date);
             addOfficialDate(event.end_date, `${event.name} (fim)`);
         }
     }

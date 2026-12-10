@@ -1,5 +1,4 @@
 import calendarData from '../../unb-browser/unb_browser/calendar/academic_calendar.json';
-import calendarHistory from './calendar-history.json';
 
 export type CalendarEventCategory =
     | 'academic'
@@ -40,10 +39,6 @@ export interface AcademicCalendar {
 }
 
 export const academicCalendar: AcademicCalendar = calendarData;
-const displaySemesters: AcademicCalendar['semesters'] = {
-    ...calendarHistory.semesters,
-    ...academicCalendar.semesters
-};
 
 const NO_CLASS_EVENT_CATEGORIES: ReadonlySet<string> = new Set<CalendarEventCategory>([
     'holiday',
@@ -65,7 +60,7 @@ export function getNoClassEvents(date: string): CalendarEvent[] {
 }
 
 export function getHoliday(date: string): CalendarEvent | undefined {
-    for (const { events } of listDisplaySemesters()) {
+    for (const { events } of listSemesters()) {
         const holiday = events.find(
             (event) =>
                 event.category === 'holiday' && event.start_date <= date && date <= event.end_date
@@ -92,11 +87,6 @@ export function getSemester(semester: string): SemesterCalendar | undefined {
 
 export function listSemesters(): SemesterCalendar[] {
     return Object.values(academicCalendar.semesters);
-}
-
-/** Semestres exibidos no calendário, incluindo o arquivo histórico. */
-export function listDisplaySemesters(): SemesterCalendar[] {
-    return Object.values(displaySemesters);
 }
 
 export function getActiveSemester(date: string): SemesterCalendar | undefined {

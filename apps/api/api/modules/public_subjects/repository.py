@@ -19,6 +19,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload, undefer
 
+from api.academic_calendar import parse_semester
 from api.db.models import Classroom, Professor, Subject, Unit
 from api.db.pagination import paginate
 from api.db.search import all_terms, contains_term
@@ -47,6 +48,14 @@ class SubjectCriteria:
     available: bool = False
     done: Collection[str] | None = None
     priority: Mapping[str, int] | None = None
+
+
+def offer_semesters(semester: str | None) -> list[str]:
+    """O semestre e, sendo verão, o `.2` do mesmo ano (2026.4 -> 2026.2)."""
+    if semester is None:
+        return []
+    parsed = parse_semester(semester)
+    return [semester, f"{parsed[0]}.2"] if parsed and parsed[1] == 4 else [semester]
 
 
 def _subject_term(term: str) -> ColumnElement[bool]:
@@ -166,14 +175,15 @@ class SubjectCatalogRepository:
     async def offered_subject_codes(
         self, codes: set[str], semester: str | None
     ) -> set[str]:
+        """Com turma em `semester`; no verão (`.4`), também no `.2` do mesmo ano."""
         if not codes:
             return set()
-        semester = semester or await self.latest_semester()
+        semesters = offer_semesters(semester or await self.latest_semester())
         return set(
             await self._session.scalars(
                 select(Classroom.subject_code)
                 .where(
-                    Classroom.subject_code.in_(codes), Classroom.semester == semester
+                    Classroom.subject_code.in_(codes), Classroom.semester.in_(semesters)
                 )
                 .distinct()
             )

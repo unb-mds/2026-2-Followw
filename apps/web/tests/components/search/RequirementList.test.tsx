@@ -24,6 +24,31 @@ const renderDetails = (subject: Partial<CatalogSubject>) =>
     );
 
 test.each(['prerequisites', 'corequisites'] as const)(
+    '%s exibe só as alternativas com oferta informadas pela API',
+    (field) => {
+        const markup = renderDetails({
+            [field]: requirements,
+            [`offered_${field}`]: [requirements[1]]
+        });
+        expect(markup).toContain('Nome atual');
+        expect(markup).not.toContain('Nome antigo');
+        expect(markup).not.toContain('Alternativa 1');
+    }
+);
+
+test.each(['prerequisites', 'corequisites'] as const)(
+    '%s sem alternativa com oferta não exibe a seção',
+    (field) => {
+        const markup = renderDetails({ [field]: requirements, [`offered_${field}`]: [] });
+        expect(markup).not.toContain('Nome antigo');
+        expect(markup).not.toContain('Nome atual');
+        expect(markup).not.toContain(
+            field === 'prerequisites' ? 'Pré-requisitos' : 'Correquisitos'
+        );
+    }
+);
+
+test.each(['prerequisites', 'corequisites'] as const)(
     '%s preserva todas as alternativas e as matérias exigidas em conjunto',
     (field) => {
         const markup = renderDetails({

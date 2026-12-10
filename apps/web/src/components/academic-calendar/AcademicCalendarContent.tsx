@@ -22,6 +22,7 @@ import { LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { Button } from '#/components/ui/button';
 import { Skeleton } from '#/components/ui/skeleton';
 
+const CALENDAR_START_MONTH = '2026-01';
 const classroomQueryBehavior = {
     retry: false,
     retryOnMount: false,
@@ -38,8 +39,7 @@ export function AcademicCalendarContent({ today, loggedIn }: { today: string; lo
     const officialEvents = useMemo(() => semesters.flatMap(({ events }) => events), [semesters]);
     const officialDates = useMemo(() => semesterDates(officialEvents), [officialEvents]);
     const currentMonth = today.slice(0, 7);
-    const firstOfficialMonth = officialDates[0]?.date.slice(0, 7) ?? currentMonth;
-    const startMonth = firstOfficialMonth < currentMonth ? firstOfficialMonth : currentMonth;
+    const startMonth = CALENDAR_START_MONTH;
     const endMonth = officialDates.at(-1)?.date.slice(0, 7) ?? currentMonth;
     const [month, setMonth] = useState(currentMonth);
     const viewedMonth = month < startMonth ? startMonth : month > endMonth ? endMonth : month;

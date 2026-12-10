@@ -102,8 +102,10 @@ def normalize(code: str) -> str:
 
 
 class DisplayedRequirements(BaseModel):
-    """Equivalências com oferta, usadas no seletor de turmas."""
+    """Só os grupos com turmas no semestre, usados no seletor de turmas."""
 
+    offered_prerequisites: CatalogRequirements | None = None
+    offered_corequisites: CatalogRequirements | None = None
     offered_equivalences: CatalogRequirements | None = None
 
 
@@ -112,10 +114,12 @@ def displayed_requirements(
     names: dict[str, str],
     offered: set[str],
 ) -> dict[str, CatalogRequirements | None]:
+    """Campos de `DisplayedRequirements`; `offered` normalizado."""
     return {
-        "offered_equivalences": _requirements_within(
-            subject.equivalences, names, offered
-        ),
+        f"offered_{field}": _requirements_within(
+            getattr(subject, field), names, offered
+        )
+        for field in ("prerequisites", "corequisites", "equivalences")
     }
 
 

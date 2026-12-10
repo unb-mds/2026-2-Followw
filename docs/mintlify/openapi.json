@@ -3979,6 +3979,26 @@
       },
       "CatalogSubject": {
         "properties": {
+          "offered_prerequisites": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offered_corequisites": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "offered_equivalences": {
             "anyOf": [
               {
@@ -4952,6 +4972,26 @@
       },
       "CurriculumSubject": {
         "properties": {
+          "offered_prerequisites": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offered_corequisites": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "offered_equivalences": {
             "anyOf": [
               {

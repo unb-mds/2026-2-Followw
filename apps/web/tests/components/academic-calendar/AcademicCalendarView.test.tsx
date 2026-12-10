@@ -209,7 +209,10 @@ test('marca o início e o fim da matrícula extraordinária no mês seguinte', a
     expect(view.getByText('Matrícula Extraordinária em Turma de Férias (fim)')).toBeTruthy();
     expect(view.queryByText('Solicitação de Matrícula em Turma de Férias (início)')).toBeNull();
     dom.testing.fireEvent.click(end);
-    expect(view.getAllByRole('listitem')).toHaveLength(1);
+    expect(view.getByRole('list', { name: 'Períodos' }).textContent).toContain(
+        'Matrícula Extraordinária em Turma de Férias'
+    );
+    expect(view.getAllByRole('listitem')).toHaveLength(3);
 });
 
 test('mantém todos os eventos do dia ao selecionar uma data com várias avaliações', () => {
@@ -222,4 +225,47 @@ test('mantém todos os eventos do dia ao selecionar uma data com várias avalia�
     expect(view.getAllByRole('listitem')).toHaveLength(9);
     dom.testing.fireEvent.click(view.getByRole('button', { name: /^14 de dezembro de 2026:/ }));
     expect(view.getAllByRole('listitem')).toHaveLength(9);
+});
+
+test('mostra os dias de outros meses ofuscados e sem interação', () => {
+    const view = renderCalendar('2026-12-07', []);
+    const outside = view.getByRole('button', { name: '30 de novembro de 2026' });
+    expect(outside.hasAttribute('disabled')).toBe(true);
+    expect(outside.closest('td')!.className).toContain('opacity-50');
+    expect(
+        view.getByRole('button', { name: '1 de dezembro de 2026' }).closest('td')!.className
+    ).not.toContain('opacity-50');
+});
+
+test('pinta todos os dias do período oficial, inclusive feriados, com as pontas arredondadas', () => {
+    const view = renderCalendar('2026-12-07', semesterDates(getSemester('2026.4')!.events));
+    const cell = (day: number) =>
+        view
+            .getByRole('button', { name: new RegExp(`^${day} de dezembro de 2026\\b`) })
+            .closest('td')!;
+    const tokens = (day: number) => cell(day).className.split(' ');
+    for (const day of [24, 25, 26, 27, 28, 29]) {
+        expect(tokens(day)).toContain('bg-primary/10');
+    }
+    expect(tokens(24)).toContain('rounded-l-(--cell-radius)');
+    expect(tokens(29)).toContain('rounded-r-(--cell-radius)');
+    expect(tokens(27)).toContain('rounded-l-(--cell-radius)');
+    expect(tokens(26)).toContain('rounded-r-(--cell-radius)');
+    expect(tokens(24)).toContain('after:left-full');
+    expect(tokens(26)).not.toContain('after:left-full');
+    expect(tokens(24)).toContain('*:hover:bg-primary/10!');
+    expect(tokens(24)).toContain('*:data-[selected-single=true]:bg-transparent!');
+    expect(tokens(21)).not.toContain('*:data-[selected-single=true]:bg-transparent!');
+    expect(tokens(21)).not.toContain('bg-primary/10');
+    expect(tokens(22)).not.toContain('bg-primary/10');
+});
+
+test('lista os períodos em card próprio acima das datas individuais', () => {
+    const view = renderCalendar('2026-12-07', semesterDates(getSemester('2026.4')!.events));
+    const periods = view.getByRole('list', { name: 'Períodos' });
+    expect(periods.textContent).toContain('Solicitação de Matrícula em Turma de Férias');
+    expect(periods.textContent).not.toContain('(início)');
+    expect(periods.textContent).toContain('24 de dez. – 29 de dez.');
+    expect(periods.textContent).not.toContain('Natal');
+    expect(view.getByText('Processamento das Matrículas de Férias')).toBeTruthy();
 });

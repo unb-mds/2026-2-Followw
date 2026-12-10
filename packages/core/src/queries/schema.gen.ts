@@ -970,6 +970,8 @@ export interface components {
          * @description O componente com as turmas do semestre consultado e os requisitos.
          */
         CatalogSubject: {
+            offered_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
+            offered_corequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Code */
             code: string;
@@ -1213,6 +1215,8 @@ export interface components {
         };
         /** CurriculumSubject */
         CurriculumSubject: {
+            offered_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
+            offered_corequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Code */
             code: string;

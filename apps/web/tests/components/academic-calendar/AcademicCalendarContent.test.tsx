@@ -127,28 +127,20 @@ test('acompanha o período visualizado ao navegar para o mês do semestre anteri
     expect(view.getByText('Prova P3')).toBeTruthy();
 });
 
-test('limita o histórico até o mesmo período do ano anterior sem buscar semestres mais antigos', () => {
+test('limita a navegação a janeiro de 2026 mesmo com tarefas mais antigas', () => {
     const client = new QueryClient();
     client.setQueryData(allClassroomsQueryOptions.queryKey, [
         {
             ...classroom,
-            id: 'antiga-2026-1',
-            semester: '2026.1',
-            current: false,
-            sigaa_id: null,
-            status: 'concluido'
-        },
-        {
-            ...classroom,
-            id: 'limite-2026-2',
-            semester: '2026.2',
+            id: 'antiga-2025-2',
+            semester: '2025.2',
             current: false,
             sigaa_id: null,
             status: 'concluido'
         }
     ] satisfies Classroom[]);
-    setPosts(client, 'limite-2026-2', [
-        { id: 'assessment:262', starts_on: '2026-07-28', title: 'Prova 2026.2' }
+    setPosts(client, 'antiga-2025-2', [
+        { id: 'assessment:252', starts_on: '2025-12-10', title: 'Prova 2025.2' }
     ]);
     const router = createRouter({
         routeTree: createRootRoute(),
@@ -163,16 +155,11 @@ test('limita o histórico até o mesmo período do ano anterior sem buscar semes
     );
 
     const prev = view.getByRole('button', { name: 'Ir para o mês anterior' });
-    for (let step = 0; step < 14; step += 1) dom.testing.fireEvent.click(prev);
+    for (let step = 0; step < 30; step += 1) dom.testing.fireEvent.click(prev);
 
-    expect(view.getByRole('grid').getAttribute('aria-label')).toBe('julho 2026');
+    expect(view.getByRole('grid').getAttribute('aria-label')).toBe('janeiro 2026');
     expect(prev.hasAttribute('disabled')).toBe(true);
-    expect(view.getByRole('button', { name: '28 de julho de 2026: Prova 2026.2' })).toBeTruthy();
-    expect(
-        client.getQueryCache().find({
-            queryKey: classroomPostsQueryOptions('antiga-2026-1').queryKey
-        })
-    ).toBeUndefined();
+    expect(view.queryByText('Prova 2025.2')).toBeNull();
 });
 
 test('mostra datas públicas sem expor avaliações nem tarefas do cache quando não há login', () => {
@@ -218,7 +205,7 @@ test('mostra o prazo final das tarefas das turmas com marcador próprio e link p
     expect(html).toContain('Tarefas');
     expect(html).toContain('href="/turmas/1?tab=posts"');
     expect(html).toContain('Relatório do laboratório');
-    expect(html).toContain('Tarefa · CIC0001 · Disciplina');
+    expect(html).toContain('Tarefa · Disciplina');
 });
 
 test('mantém as provas carregadas quando as postagens de outra turma falham', () => {

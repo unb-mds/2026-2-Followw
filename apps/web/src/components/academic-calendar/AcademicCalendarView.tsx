@@ -19,6 +19,12 @@ const longDate = new Intl.DateTimeFormat('pt-BR', {
     year: 'numeric'
 });
 const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
+const shortDay = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
+const PERIOD_START_SUFFIX = / \(início\)$/;
+const DAY_MS = 86_400_000;
+const SHADED_PERIOD_MAX_DAYS = 7;
+const dayOffset = (date: Date, days: number) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const EVENT_MARKERS = [
     { id: 'event', className: 'bg-primary', label: 'Datas oficiais' },
     { id: 'assessment', className: 'bg-info', label: 'Avaliações' },
@@ -28,6 +34,12 @@ const isTask = (entry: SemesterDate) => entry.kind === 'task';
 const isAssessment = (entry: SemesterDate) =>
     entry.kind === 'assessment' || (!entry.kind && Boolean(entry.classroom));
 const isOfficial = (entry: SemesterDate) => !isAssessment(entry) && !isTask(entry);
+const PERIOD_CLASSES = {
+    period: 'rounded-none bg-primary/10 *:hover:bg-primary/10! *:data-[selected-single=true]:bg-transparent!',
+    periodStart: 'rounded-l-(--cell-radius)',
+    periodEnd: 'rounded-r-(--cell-radius)',
+    periodJoin: 'after:absolute after:inset-y-0 after:left-full after:w-1 after:bg-primary/10'
+};
 
 function AcademicDayButton({
     children,
@@ -95,12 +107,44 @@ export function AcademicCalendarView({
         }
         return dateIndex;
     }, [dates]);
+    const periods = useMemo(
+        () =>
+            dates.flatMap(({ date, until }) => {
+                if (!until) return [];
+                const days =
+                    Math.round(
+                        (parseCalendarDate(until).getTime() - parseCalendarDate(date).getTime()) /
+                            DAY_MS
+                    ) + 1;
+                return days < SHADED_PERIOD_MAX_DAYS ? [{ start: date, end: until }] : [];
+            }),
+        [dates]
+    );
+    const inPeriod = (date: Date) => {
+        const key = calendarDateKey(date);
+        return periods.some(({ start, end }) => start <= key && key <= end);
+    };
+    const startsRun = (date: Date) =>
+        inPeriod(date) && (date.getDay() === 0 || !inPeriod(dayOffset(date, -1)));
+    const endsRun = (date: Date) =>
+        inPeriod(date) && (date.getDay() === 6 || !inPeriod(dayOffset(date, 1)));
     const entriesOn = (date: Date) => byDay.get(calendarDateKey(date)) ?? [];
     const hasAssessments = dates.some(isAssessment);
     const hasTasks = dates.some(isTask);
-    const visibleDates = selectedDay
-        ? (byDay.get(selectedDay) ?? [])
-        : dates.filter(({ date }) => date.startsWith(month));
+    const monthStart = `${month}-01`;
+    const monthEnd = `${month}-31`;
+    const intervals = dates.filter(
+        ({ date, until }) =>
+            until &&
+            (selectedDay
+                ? date <= selectedDay && selectedDay <= until
+                : date <= monthEnd && until >= monthStart)
+    );
+    const individualDates = (
+        selectedDay
+            ? (byDay.get(selectedDay) ?? [])
+            : dates.filter(({ date }) => date.startsWith(month))
+    ).filter(({ until }) => !until);
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -118,15 +162,21 @@ export function AcademicCalendarView({
                     }}
                     selected={selectedDay ? selected : undefined}
                     onSelect={setSelected}
-                    showOutsideDays={false}
+                    showOutsideDays
+                    disabled={(date: Date) => calendarDateKey(date).slice(0, 7) !== month}
                     modifiers={{
                         event: (date: Date) =>
                             entriesOn(date).some(
                                 (entry) => isOfficial(entry) && entry.title !== holidayName(date)
                             ),
                         assessment: (date: Date) => entriesOn(date).some(isAssessment),
-                        task: (date: Date) => entriesOn(date).some(isTask)
+                        task: (date: Date) => entriesOn(date).some(isTask),
+                        period: inPeriod,
+                        periodStart: startsRun,
+                        periodEnd: endsRun,
+                        periodJoin: (date: Date) => inPeriod(date) && !endsRun(date)
                     }}
+                    modifiersClassNames={PERIOD_CLASSES}
                     components={{ DayButton: AcademicDayButton }}
                     labels={{
                         labelDayButton: (date) => {
@@ -168,11 +218,33 @@ export function AcademicCalendarView({
                         </Button>
                     )}
                 </div>
+                {intervals.length > 0 && (
+                    <Card>
+                        <CardContent>
+                            <ul aria-label="Períodos" className="divide-y divide-border">
+                                {intervals.map(({ id, date, until, title }) => (
+                                    <li
+                                        key={id}
+                                        className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0"
+                                    >
+                                        <p className="text-sm font-medium wrap-anywhere">
+                                            {title.replace(PERIOD_START_SUFFIX, '')}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {shortDay.format(parseCalendarDate(date))} –{' '}
+                                            {shortDay.format(parseCalendarDate(until ?? date))}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ul>
+                        </CardContent>
+                    </Card>
+                )}
                 <Card>
                     <CardContent>
-                        {visibleDates.length > 0 ? (
+                        {individualDates.length > 0 ? (
                             <ul className="divide-y divide-border">
-                                {visibleDates.map(({ id, date, title, classroom, kind }) => (
+                                {individualDates.map(({ id, date, title, classroom, kind }) => (
                                     <li
                                         key={id}
                                         className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
@@ -203,7 +275,6 @@ export function AcademicCalendarView({
                                                     </Link>
                                                     <p className="text-xs wrap-anywhere text-muted-foreground">
                                                         {kind === 'task' ? 'Tarefa · ' : ''}
-                                                        {classroom.subject.code} ·{' '}
                                                         {classroom.subject.name}
                                                     </p>
                                                 </>

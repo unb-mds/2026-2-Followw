@@ -505,6 +505,8 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                         "unit": None,
                         "prerequisites": None,
                         "corequisites": None,
+                        "offered_prerequisites": None,
+                        "offered_corequisites": None,
                         "equivalences": None,
                         "offered_equivalences": None,
                     }
@@ -534,6 +536,8 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                             ]
                         ],
                         "equivalences": [[{"code": "CIC0001", "subject": None}]],
+                        "offered_prerequisites": [],
+                        "offered_corequisites": [],
                         "offered_equivalences": [],
                     }
                 ],
@@ -548,6 +552,8 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                         "unit": None,
                         "prerequisites": None,
                         "corequisites": None,
+                        "offered_prerequisites": None,
+                        "offered_corequisites": None,
                         "equivalences": None,
                         "offered_equivalences": None,
                     }
@@ -562,6 +568,8 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                 "unit": None,
                 "prerequisites": None,
                 "corequisites": None,
+                "offered_prerequisites": None,
+                "offered_corequisites": None,
                 "equivalences": None,
                 "offered_equivalences": None,
             }
@@ -573,29 +581,41 @@ def _displayed(client):
     subject = _get(client).json()["periods"][1]["subjects"][0]
     return {
         field: [[item["code"] for item in group] for group in subject[field]]
-        for field in ("prerequisites", "offered_equivalences")
+        for field in ("prerequisites", "offered_prerequisites", "offered_equivalences")
     }
 
 
-def test_requisitos_completos_independem_da_matriz_e_da_oferta(catalog, database):
-    codes = ("MAT0001", "MAT0002", "MAT0003", "CIC0001")
+def _offer(database, semester_by_code):
     with database.begin() as session:
-        session.add_all(Subject(code=code, name=code) for code in codes)
+        session.add_all(Subject(code=code, name=code) for code in semester_by_code)
         session.flush()
         session.add_all(
-            [
-                Classroom(subject_code="MAT0003", number="01", semester="2026.2"),
-                Classroom(subject_code="CIC0001", number="01", semester="2026.2"),
-                # só o semestre mais recente conta como oferta
-                Classroom(subject_code="MAT0001", number="01", semester="2026.1"),
-                Classroom(subject_code="MAT0002", number="01", semester="2026.1"),
-            ]
+            Classroom(subject_code=code, number="01", semester=semester)
+            for code, semester in semester_by_code.items()
         )
+
+
+def test_requisitos_exibidos_so_trazem_alternativas_com_oferta_no_semestre_mais_recente(
+    catalog, database
+):
+    _offer(
+        database,
+        {
+            "MAT0001": "2026.1",
+            "MAT0002": "2026.1",
+            "MAT0003": "2026.2",
+            "CIC0001": "2026.2",
+        },
+    )
     assert _displayed(catalog) == {
         "prerequisites": [["MAT0001", "MAT0002"], ["MAT0003"]],
+        "offered_prerequisites": [["MAT0003"]],
         "offered_equivalences": [["CIC0001"]],
     }
 
+
+def test_matriz_nao_torna_requisito_exibido(catalog, database):
+    _offer(database, {"MAT0003": "2026.2"})
     with database.begin() as session:
         matrix = session.query(Curriculum).filter_by(sigaa_id=201).one()
         session.add_all(
@@ -604,7 +624,14 @@ def test_requisitos_completos_independem_da_matriz_e_da_oferta(catalog, database
             )
             for code in ("MAT0001", "MAT0002")
         )
-    assert _displayed(catalog)["prerequisites"] == [["MAT0001", "MAT0002"], ["MAT0003"]]
+    assert _displayed(catalog)["offered_prerequisites"] == [["MAT0003"]]
+
+
+def test_curriculo_em_semestre_de_verao_considera_o_semestre_anterior(
+    catalog, database
+):
+    _offer(database, {"MAT0003": "2026.2", "MAT0001": "2026.1", "ZZZ0001": "2026.4"})
+    assert _displayed(catalog)["offered_prerequisites"] == [["MAT0003"]]
 
 
 def test_grau_e_modalidade_vem_do_curso(catalog, database):
