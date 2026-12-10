@@ -1,11 +1,9 @@
 from collections import defaultdict
 from collections.abc import Container
 from typing import Literal
-from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from api.modules.public_courses.service import by_shift, in_force, revision
 from api.schemas import SubjectKind, groups_within, normalize
 
 _KIND_ORDER = {"required": 0, "optional": 1, "complementary": 2}
@@ -23,14 +21,6 @@ class CatalogSubject(Model):
     prerequisites: Rules
     corequisites: Rules
     equivalences: Rules = None
-
-
-class CurriculumInfo(Model):
-    id: UUID
-    sigaa_id: int
-    code: str
-    valid_from: str
-    shift: str | None
 
 
 class Component(Model):
@@ -72,27 +62,6 @@ def satisfies(rules: Rules, approved: set[str]) -> bool:
 def scoped_rules(rules: Rules, scope: Container[str]) -> Rules:
     """Só os grupos com todos os códigos em `scope`; sem nenhum, as regras originais."""
     return (rules and groups_within(rules, scope)) or rules
-
-
-def scoped_catalog(
-    catalog: dict[str, CatalogSubject], scope: Container[str]
-) -> dict[str, CatalogSubject]:
-    return {
-        code: subject.model_copy(
-            update={
-                "prerequisites": scoped_rules(subject.prerequisites, scope),
-                "corequisites": scoped_rules(subject.corequisites, scope),
-            }
-        )
-        for code, subject in catalog.items()
-    }
-
-
-def select_curriculum(
-    options: list[CurriculumInfo], entry: str, shift: str | None
-) -> CurriculumInfo | None:
-    """A matriz vigente no semestre de entrada, do turno do curso."""
-    return max(in_force(by_shift(options, shift), entry), key=revision, default=None)
 
 
 def components_by_code(components: list[Component]) -> dict[str, Component]:
@@ -150,11 +119,13 @@ def subject_kind(curriculum: dict[str, Component], code: str) -> SubjectKind:
     return "mandatory" if component.kind == "required" else "optional"
 
 
-def dependency_graph(pending: dict[str, CatalogSubject]) -> dict[str, set[str]]:
+def dependency_graph(
+    pending: dict[str, CatalogSubject], scope: Container[str]
+) -> dict[str, set[str]]:
     """Para cada código, as pendentes que o têm como pré-requisito."""
     graph: dict[str, set[str]] = defaultdict(set)
     for code, subject in pending.items():
-        for group in subject.prerequisites or []:
+        for group in scoped_rules(subject.prerequisites, scope) or []:
             for reference in group:
                 if normalize(reference) != code:
                     graph[normalize(reference)].add(code)
@@ -218,7 +189,6 @@ def rank(
     Para o próximo semestre, as em andamento contam como concluídas.
     Fora da matriz é módulo livre, então sem matriz nada é recomendado.
     """
-    catalog = scoped_catalog(catalog, curriculum.keys() | completed)
     assumed = completed | enrolled
     done = assumed | {
         code
@@ -234,7 +204,8 @@ def rank(
             code: catalog[code]
             for code, component in curriculum.items()
             if code in catalog and code not in done and component.kind == "required"
-        }
+        },
+        curriculum.keys() | completed,
     )
     lengths: dict[str, int] = {}
     ranked = []

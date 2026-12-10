@@ -6,8 +6,6 @@ const REQUIREMENTS = [
     'prerequisites',
     'corequisites',
     'equivalences',
-    'curriculum_prerequisites',
-    'curriculum_corequisites',
     'offered_equivalences'
 ] as const;
 export type RawSubject = Omit<CurriculumSubject, (typeof REQUIREMENTS)[number]> &
@@ -23,7 +21,12 @@ export interface RawCurriculum
     extends
         Omit<
             CourseCurriculum,
-            'periods' | 'complementary' | 'degree' | 'modality' | (typeof WORKLOADS)[number]
+            | 'periods'
+            | 'complementary'
+            | 'degree'
+            | 'modality'
+            | 'active'
+            | (typeof WORKLOADS)[number]
         >,
         Partial<Pick<CourseCurriculum, (typeof WORKLOADS)[number]>> {
     periods: { period: number; subjects: RawSubject[] }[];
@@ -57,11 +60,10 @@ export function curriculum(
         prerequisites: named(item.prerequisites),
         corequisites: named(item.corequisites),
         equivalences: named(item.equivalences),
-        curriculum_prerequisites: named(item.curriculum_prerequisites),
-        curriculum_corequisites: named(item.curriculum_corequisites),
         offered_equivalences: named(item.offered_equivalences)
     });
     return {
+        active: true,
         degree: 'Bacharelado',
         modality: 'Presencial',
         total_workload: null,

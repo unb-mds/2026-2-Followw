@@ -7,16 +7,15 @@ import { InstitutionalEvaluationSection } from '#/components/home/InstitutionalE
 import { SemesterProgress } from '#/components/home/SemesterProgress';
 import { SectionHeader } from '#/components/SectionHeader';
 import { buttonVariants } from '#/components/ui/button';
+import { cn } from '#/lib/shadcn';
 
 export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: boolean }) {
     const semester = getActiveSemester(today);
-    if (!semester) return null;
-
-    const { remaining, percent } = semesterProgress(semester, today);
+    const progress = semester && semesterProgress(semester, today);
     const countdownLabel =
-        today > semester.classes.end
+        semester && today > semester.classes.end
             ? 'Período de aulas encerrado'
-            : remaining === 0
+            : progress?.remaining === 0
               ? 'Último dia de aulas'
               : 'até o fim das aulas';
 
@@ -24,24 +23,23 @@ export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: 
         <section aria-label="Semestre">
             <div className="mb-3 flex items-center justify-between gap-2">
                 <SectionHeader title="Semestre" className="mb-0" />
-                <span className="px-2.5 text-sm font-medium text-primary">{semester.semester}</span>
+                {semester && (
+                    <span className="px-2.5 text-sm font-medium text-primary">
+                        {semester.semester}
+                    </span>
+                )}
             </div>
-            {loggedIn && (
-                <InstitutionalEvaluationSection semester={semester.semester} today={today} />
-            )}
+            {loggedIn && <InstitutionalEvaluationSection today={today} />}
             <div className="grid grid-cols-3 gap-3">
-                <SemesterProgress
-                    remaining={remaining}
-                    percent={percent}
-                    countdownLabel={countdownLabel}
-                />
+                {progress && <SemesterProgress {...progress} countdownLabel={countdownLabel} />}
                 <Link
-                    to="/calendario-academico"
-                    aria-label="Calendário acadêmico"
+                    to="/calendario"
                     className={buttonVariants({
                         variant: 'ghost',
-                        className:
-                            'group/calendar relative flex h-auto min-h-24 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-card px-2 py-3 text-foreground shadow-card hover:bg-card dark:hover:bg-card'
+                        className: cn(
+                            'group/calendar relative flex h-auto min-h-24 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-card px-2 py-3 text-foreground shadow-card ring-1 ring-foreground/8 hover:bg-card dark:hover:bg-card',
+                            !progress && 'col-span-full'
+                        )
                     })}
                 >
                     <span
@@ -53,7 +51,7 @@ export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: 
                         aria-hidden="true"
                     />
                     <span className="relative text-center text-sm leading-tight font-normal whitespace-normal text-foreground">
-                        Calendário acadêmico
+                        Calendário
                     </span>
                 </Link>
             </div>

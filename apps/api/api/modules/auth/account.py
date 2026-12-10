@@ -55,7 +55,7 @@ async def sync_account(ctx: Context[None]) -> None:
         await run_task(task, ctx)
 
     user, links = await ctx.sync.db.read(account)
-    for link in links:
+    for link in sorted(links, key=lambda item: not item.row.current):
         for task in stale_classroom_tasks(link):
             ctx.sync.schedule(task, link)
     if _stale_grades(user):

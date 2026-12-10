@@ -51,7 +51,7 @@ def curricula_script(helpers, monkeypatch):
     return module
 
 
-def test_curriculos_recentes_incluem_base_anterior_e_preservam_turno(curricula_script):
+def test_coleta_padrao_mantem_curriculos_ativos_antigos_e_inativos(curricula_script):
     def item(id, year, active=True, shift="D"):
         return CurriculumSummary(
             sigaa_id=id,
@@ -73,16 +73,20 @@ def test_curriculos_recentes_incluem_base_anterior_e_preservam_turno(curricula_s
         item(8, 2026),
     ]
     assert {x.sigaa_id for x in curricula_script.select_curricula(items, 2026)} == {
+        1,
         2,
         3,
         4,
+        5,
         7,
         8,
     }
     assert {
         x.sigaa_id for x in curricula_script.select_curricula(items, 2026, True)
     } == {4, 7, 8}
-    assert curricula_script.select_curricula([item(9, 2020, False)], 2026) == []
+    assert curricula_script.select_curricula([item(9, 2020, False)], 2026) == [
+        item(9, 2020, False)
+    ]
     assert curricula_script.select_curricula([item(10, 2027)], 2026) == [item(10, 2027)]
 
 
@@ -129,7 +133,8 @@ def test_coleta_grava_matrizes_e_componentes_com_optativas_no_periodo_zero(
         active=True,
         shift=None,
         valid_from="2020.1",
-        matrix='ADMINISTRAÇÃO, "D"',
+        matrix='ADMINISTRAÇÃO - Presencial - TRILHA, "X" - D',
+        track='TRILHA, "X"',
         total_workload=3000,
         required_workload=1680,
         optional_min_workload=1320,
@@ -155,6 +160,7 @@ def test_coleta_grava_matrizes_e_componentes_com_optativas_no_periodo_zero(
     ) as file:
         rows = list(csv.DictReader(file))
     assert matrix["matrix"] == item.matrix
+    assert matrix["track"] == 'TRILHA, "X"'
     assert matrix["shift"] == ""
     assert matrix["active"] == "true"
     assert (matrix["total_workload"], matrix["min_semesters"]) == ("3000", "8")

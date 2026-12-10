@@ -85,10 +85,11 @@ Transporte zero, bolsa ou descrição em branco e anexo ausente ficam `None`. O 
 exigir sessão SIGAA.
 
 `client.curricula.list_curricula(course_sigaa_id)` lista as estruturas de um curso.
-`get_curriculum(course_sigaa_id, sigaa_id)` retorna a matriz, vigência (`valid_from`), turno (`D` ou
-`N`) e componentes: `required_by_period` agrupa códigos obrigatórios em `required` por `period`;
-`optional` e `complementary` reúnem os demais códigos. Optativas encontradas dentro dos períodos
-também entram em `optional`, sem duplicatas. Os períodos obrigatórios são positivos.
+`get_curriculum(course_sigaa_id, sigaa_id)` retorna a matriz, a trilha (`track`, lida do nome da
+matriz), vigência (`valid_from`), turno (`D` ou `N`) e componentes: `required_by_period` agrupa
+códigos obrigatórios em `required` por `period`; `optional` e `complementary` reúnem os demais
+códigos. Optativas encontradas dentro dos períodos também entram em `optional`, sem duplicatas. Os
+períodos obrigatórios são positivos.
 
 As cargas horárias são expressas em horas: `total_workload` é o mínimo total; `required_workload` é
 a carga obrigatória; os campos `*_min_workload` e `*_max_workload` indicam limites por categoria ou
@@ -151,10 +152,11 @@ a chave do tópico deriva do título e período; editar esses campos produz outr
 preservam o identificador de origem em `sigaa_id`; `url` só é preenchida quando há um link HTTP
 direto. Arquivos que exigem postback não recebem URLs fictícias, e seus bytes não são armazenados.
 `material_kind` (`MaterialKind`) diz o que o material é: `file` (baixável pelo download abaixo),
-`link` (em `url`) ou `action` (ação do SIGAA, como enviar tarefa, só disponível lá). Avaliações
-preservam data e horário (`starts_at` quando preciso, `time_label` para textos como “Hora da aula”),
-sem notas individuais nem datas de publicação inventadas. O vínculo da avaliação ao tópico só existe
-se informado pela origem.
+`link` (em `url`) ou `action` (ação do SIGAA, como enviar tarefa, só disponível lá; tarefas com
+período na descrição também expõem `starts_on` e `ends_on`). Avaliações preservam data e horário
+(`starts_at` quando preciso, `time_label` para textos como “Hora da aula”), sem notas individuais
+nem datas de publicação inventadas. O vínculo da avaliação ao tópico só existe se informado pela
+origem.
 
 Notícias da lista trazem título e dia; use `get_classroom_news` com o `sigaa_id` para texto e
 anexos.
@@ -168,9 +170,9 @@ reabertos a cada download e após renovação de sessão. Ausência do arquivo l
 continuam em `url`; a tela Materiais → Arquivos e o ZIP não são consultados.
 
 `await client.classrooms.list_dashboard_posts()` lê a home do SIGAA e devolve `DashboardPost`: as
-notícias das "Últimas Atualizações" e as avaliações de "Minhas atividades". A home não traz IDs,
-então o detalhe fica nos posts da turma (`classroom_sigaa_id`); avaliação de disciplina que não casa
-com uma única turma do portal vem sem turma.
+notícias das "Últimas Atualizações" e as avaliações e tarefas de "Minhas atividades". O detalhe
+fica nos posts da turma (`classroom_sigaa_id`). Tarefas com ID no link trazem `sigaa_id`.
+Atividades de disciplinas sem vínculo inequívoco com uma turma vêm sem turma.
 
 ### Editar perfil
 

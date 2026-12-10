@@ -45,7 +45,8 @@ test.each([
                     }
                 ]
             }))
-        ]
+        ],
+        active: true
     } satisfies CourseCurriculum);
     const canvas = Object.getPrototypeOf(document.createElement('canvas'));
     const drawImage = mock(

@@ -129,6 +129,80 @@ def test_busca_equivalente_sem_cadastro_respeita_unidade_e_semestre(catalog):
     assert _search(catalog, q="cic0004 inexistente") == []
 
 
+def _target(database, field, groups, offered):
+    """`TGT0001` com `groups` em `field`; `offered` mapeia código -> semestre."""
+    with database.begin() as session:
+        session.add(Subject(code="TGT0001", name="ALVO", **{field: groups}))
+        session.add_all(Subject(code=code, name=code) for code in offered)
+        session.flush()
+        session.add_all(
+            Classroom(subject_code=code, number="01", semester=semester)
+            for code, semester in offered.items()
+        )
+
+
+def _offered_groups(item, field):
+    return [[r["code"] for r in g] for g in item[f"offered_{field}"]]
+
+
+@pytest.mark.parametrize("field", ["prerequisites", "corequisites", "equivalences"])
+def test_requisitos_exibem_apenas_alternativas_completas_com_turmas(
+    catalog, database, field
+):
+    groups = [["OFE0001"], ["OFE0002", "SEM0001"], ["SEM0001"], ["OFE0003", "OFE0001"]]
+    _target(
+        database,
+        field,
+        groups,
+        {
+            "OFE0001": "2026.2",
+            "OFE0002": "2026.2",
+            "OFE0003": "2026.2",
+            "SEM0001": "2026.1",
+        },
+    )
+    (item,) = _search(catalog, code="TGT0001")
+    assert _offered_groups(item, field) == [["OFE0001"], ["OFE0003", "OFE0001"]]
+    assert [[r["code"] for r in g] for g in item[field]] == groups
+
+
+@pytest.mark.parametrize("field", ["prerequisites", "corequisites", "equivalences"])
+def test_requisitos_sem_nenhuma_turma_nao_exibem_alternativas(catalog, database, field):
+    _target(database, field, [["SEM0001"]], {"SEM0001": "2026.1"})
+    (item,) = _search(catalog, code="TGT0001")
+    assert item[f"offered_{field}"] == []
+    assert len(item[field]) == 1
+
+
+def test_requisito_inexistente_continua_nulo(catalog, database):
+    _target(database, "prerequisites", [["OFE0001"]], {"OFE0001": "2026.2"})
+    (item,) = _search(catalog, code="TGT0001")
+    assert item["offered_corequisites"] is None
+    assert item["offered_equivalences"] is None
+
+
+@pytest.mark.parametrize(
+    "semester,expected",
+    [
+        ("2026.4", ["VER0001", "SEG0001"]),
+        ("2026.2", ["SEG0001"]),
+        ("2026.1", ["PRI0001"]),
+    ],
+)
+def test_verao_considera_tambem_as_turmas_do_segundo_semestre_do_mesmo_ano(
+    catalog, database, semester, expected
+):
+    codes = {
+        "VER0001": "2026.4",
+        "SEG0001": "2026.2",
+        "PRI0001": "2026.1",
+        "ANO0001": "2025.2",
+    }
+    _target(database, "prerequisites", [[code] for code in codes], codes)
+    (item,) = _search(catalog, code="TGT0001", semester=semester)
+    assert [g[0] for g in _offered_groups(item, "prerequisites")] == expected
+
+
 @pytest.mark.parametrize("semester", [None, "2026.1", "2026.2"])
 def test_equivalencias_exibem_apenas_alternativas_completas_com_turmas(
     catalog, database, semester
@@ -186,9 +260,9 @@ def test_componente_traz_as_turmas_do_semestre_mais_recente(catalog):
                 [{"code": "FGA0010", "subject": None}],
             ],
             "corequisites": None,
-            "curriculum_prerequisites": None,
-            "curriculum_corequisites": None,
             "equivalences": [[{"code": "CIC0004", "subject": None}]],
+            "offered_prerequisites": [],
+            "offered_corequisites": None,
             "offered_equivalences": [],
             "classrooms": [
                 {

@@ -1,8 +1,10 @@
+import asyncio
 from collections.abc import AsyncGenerator
-from contextlib import suppress
+from contextlib import AsyncExitStack, suppress
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import uuid4
+from weakref import WeakValueDictionary
 
 import httpx
 from fastapi import Depends, HTTPException, Request, Response, status
@@ -18,6 +20,16 @@ from api.db.main import DatabaseDep
 from api.logger import operation
 from api.modules.oauth.auth import authenticate_bearer
 from api.modules.oauth.scopes import FULL_ACCESS, AccessPolicy
+
+_session_locks: WeakValueDictionary[
+    tuple[asyncio.AbstractEventLoop, str], asyncio.Lock
+] = WeakValueDictionary()
+
+
+def sigaa_session_lock(token: str) -> asyncio.Lock:
+    """O contexto de navegação pertence ao JSESSIONID, mesmo entre requisições."""
+    key = (asyncio.get_running_loop(), token)
+    return _session_locks.setdefault(key, asyncio.Lock())
 
 
 class SigaaConnection:
@@ -45,6 +57,9 @@ class SigaaConnection:
         self._session_token = session_token
         self._response = response
         self._client: SigaaClient | None = None
+        self._navigation_lock: asyncio.Lock | None = None
+        self._opening = asyncio.Lock()
+        self._resources = AsyncExitStack()
 
     @property
     def registration(self) -> str:
@@ -56,33 +71,46 @@ class SigaaConnection:
         return self._session_token is not None
 
     async def client(self) -> SigaaClient:
-        if self._client is None:
-            client = SigaaClient(
-                credentials=self.credentials,
-                session_token=self._session_token,
-                on_session_renewed=self._renew,
-            )
-            try:
+        async with self._opening:
+            if self._client is not None:
+                return self._client
+
+            async with AsyncExitStack() as resources:
+                if self._session_token is not None:
+                    lock = sigaa_session_lock(self._session_token)
+                    await lock.acquire()
+                    self._navigation_lock = lock
+                    resources.callback(self.release_navigation)
+                client = SigaaClient(
+                    credentials=self.credentials,
+                    session_token=self._session_token,
+                    on_session_renewed=self._renew,
+                )
+                resources.push_async_callback(client.aclose)
                 with operation("sigaa.connect", reused_session=self.authenticated):
                     token = self._session_token or await client.authenticate()
-            except BaseException:
-                await client.aclose()
-                raise
-            self._client = client
-            self._renew(token)
-        return self._client
+                self._renew(token)
+                self._resources = resources.pop_all()
+                self._client = client
+                return client
+
+    def release_navigation(self) -> None:
+        """Libera a sessão quando só falta consumir os bytes de um download já aberto."""
+        lock, self._navigation_lock = self._navigation_lock, None
+        if lock is not None:
+            lock.release()
 
     async def aclose(self, *, logout: bool = False) -> None:
         """Fecha o client; com `logout`, encerra antes a sessão no SIGAA."""
-        client, self._client = self._client, None
-        if client is None:
-            return
-        try:
-            if logout:
-                with suppress(SigaaError, httpx.HTTPError), operation("sigaa.logout"):
-                    await client.logout()
-        finally:
-            await client.aclose()
+        async with self._opening:
+            client, self._client = self._client, None
+            async with self._resources:
+                if client is not None and logout:
+                    with (
+                        suppress(SigaaError, httpx.HTTPError),
+                        operation("sigaa.logout"),
+                    ):
+                        await client.logout()
 
     def _renew(self, token: str) -> None:
         self._session_token = token

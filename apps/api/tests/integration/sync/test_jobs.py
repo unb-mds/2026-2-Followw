@@ -291,11 +291,13 @@ def test_login_do_job_com_sigaa_fora_reagenda_todas_as_tarefas(
 
 
 def test_senha_recusada_no_job_descarta_sem_retentativa(
-    client, turma, fila, id_da_turma
+    client, turma, fila, id_da_turma, redis
 ):
     turma.authenticate.side_effect = AuthenticationFailed("senha trocada")
 
     assert _rodar(client, fila, _telas(id_da_turma("AAA"))) == []
+    assert _rodar(client, fila, _telas(id_da_turma("AAA"))) == []
+    turma.authenticate.assert_awaited_once()
     turma.classrooms.list_classroom_members.assert_not_awaited()
 
 

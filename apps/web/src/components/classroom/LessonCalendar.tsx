@@ -3,6 +3,7 @@ import type { DayProps } from 'react-day-picker';
 
 import {
     isLessonMarkable,
+    isLessonSelectable,
     lessonsByDay,
     type MarkLessons
 } from '@followw/core/lib/classroom-details.ts';
@@ -62,12 +63,15 @@ function LessonDay({ day, modifiers, children, className, ...props }: DayProps) 
         );
     const lessons = days.get(day.isoDate) ?? [];
     const editable = lessons.filter(isLessonMarkable);
-    const nextMark = editable.every((lesson) => lesson.marked && lesson.status === 'presente')
-        ? 'falta'
-        : editable.every((lesson) => lesson.marked && lesson.status === 'falta')
-          ? null
-          : 'presente';
-    const nextLabel = nextMark ? STATUS_NAME[nextMark] : STATUS_NAME.nao_registrada;
+    const unmarked = editable.filter(isLessonSelectable);
+    const nextMark = unmarked.length
+        ? 'presente'
+        : editable.every((lesson) => lesson.status === 'presente')
+          ? 'falta'
+          : editable.every((lesson) => lesson.status === 'falta') ||
+              editable.every((lesson) => lesson.status === 'cancelada')
+            ? null
+            : undefined;
     const cancelled = lessons.length > 0 && lessons.every((l) => l.status === 'cancelada');
     const cellClass = cn(
         'relative flex aspect-square w-full flex-col items-center justify-center rounded-lg text-sm tabular-nums',
@@ -81,13 +85,13 @@ function LessonDay({ day, modifiers, children, className, ...props }: DayProps) 
     const content = <CalendarDayContent markers={markers}>{children}</CalendarDayContent>;
     return (
         <td {...props} className={cn(className, 'p-0')}>
-            {editable.length > 0 ? (
+            {editable.length > 0 && nextMark !== undefined ? (
                 <button
                     type="button"
                     aria-label={`Marcar aulas de ${formatDayLabel(day.isoDate)}`}
-                    title={`Próxima marcação: ${nextLabel}.`}
+                    title={`Próxima marcação: ${STATUS_NAME[nextMark ?? 'nao_registrada']}.`}
                     disabled={pending}
-                    onClick={() => onMark(editable, nextMark)}
+                    onClick={() => onMark(unmarked.length ? unmarked : editable, nextMark)}
                     className={cn(
                         cellClass,
                         'cursor-pointer transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50'

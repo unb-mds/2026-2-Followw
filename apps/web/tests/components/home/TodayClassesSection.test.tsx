@@ -81,14 +81,31 @@ describe('TodayClassesSection', () => {
 
     test('dia sem aulas mostra o motivo vindo da semana', () => {
         const markup = render([], 'Semana Universitária 2026');
-        expect(markup).toContain('Não há aulas hoje');
+        expect(markup).toContain('Sem aulas por hoje');
         expect(markup).toContain('Semana Universitária 2026');
+        expect(markup).not.toContain('Aulas do dia');
     });
 
-    test('dia sem aulas e sem motivo mantém a seção com um empty state', () => {
+    test('dia sem aulas e sem motivo mostra só o empty state, sem o título', () => {
         const markup = render([]);
-        expect(markup).toContain('Aulas do dia');
-        expect(markup).toContain('Não há aulas hoje');
-        expect(markup).toContain('Nenhuma aula agendada para este dia.');
+        expect(markup).not.toContain('Aulas do dia');
+        expect(markup).toContain('Sem aulas por hoje');
+        expect(markup).toContain('Bons estudos!');
+    });
+
+    test('fim de semana sem aulas deseja bom descanso', () => {
+        const saturday = { date: '2026-09-19', weekday: 6, time: '15:00' };
+        const markup = renderWithRouter(
+            <TodayClassesSection
+                loggedIn
+                isLoadingError={false}
+                onRetry={() => {}}
+                classes={[]}
+                date={saturday.date}
+                now={saturday}
+            />
+        );
+        expect(markup).toContain('Bom descanso!');
+        expect(markup).not.toContain('Bons estudos!');
     });
 });

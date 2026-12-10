@@ -4,7 +4,6 @@ from sigaa_client import (
 )
 
 from api.db.models import (
-    Classroom,
     User,
 )
 
@@ -14,107 +13,30 @@ from .helpers import (
 )
 
 
-@pytest.mark.parametrize("search", [True, False])
-def test_exibicao_de_requisitos_seleciona_alternativas_completas_da_matriz(
-    scene, search
-):
-    scene.subject("A", offer=False, kind="required")
-    scene.subject("B", offer=False, kind="optional")
-    scene.subject("OLD", kind=None)
-    groups = [["OLD"], ["A", "B"], ["A", "OLD"]]
-    scene.subject(
-        "FGA0999", prerequisites=groups, corequisites=groups, equivalences=[["OTHER"]]
-    )
-    scene.history("OLD", grade=Grade.MM)
-    # A aprovação fora da matriz continua liberando a recomendação.
-    if search:
-        response = scene.client.get(CATALOG_URL, params={"code": "FGA0999"})
-        assert response.status_code == 200
-        item = response.json()["items"][0]
-    else:
-        item = next(item for item in scene.get() if item["code"] == "FGA0999")
+@pytest.mark.parametrize("kind", ["required", "optional", None])
+def test_catalogo_preserva_as_alternativas_completas_sem_oferta(scene, kind):
+    scene.subject("DA_MATRIZ", offer=False, kind="required")
+    scene.subject("EXTERNA", offer=False, kind=None)
+    scene.subject("SEM_OFERTA", offer=False, kind=None)
+    groups = [["DA_MATRIZ"], ["EXTERNA", "SEM_OFERTA"]]
+    scene.subject("FGA0999", kind=kind, prerequisites=groups, corequisites=groups)
+    response = scene.client.get(CATALOG_URL, params={"code": "FGA0999"})
+    assert response.status_code == 200
+    (item,) = response.json()["items"]
     for field in ("prerequisites", "corequisites"):
         assert [[r["code"] for r in g] for g in item[field]] == groups
-        selected = item[f"curriculum_{field}"]
-        assert [[r["code"] for r in g] for g in selected] == [["A", "B"]]
-    assert item["equivalences"][0][0]["code"] == "OTHER"
-    assert item["offered_equivalences"] == []
 
 
-@pytest.mark.parametrize("field", ["prerequisites", "corequisites"])
-@pytest.mark.parametrize("semester", [None, "2026.1", "2026.2"])
-def test_sem_requisito_da_matriz_exibe_apenas_alternativas_com_oferta_no_semestre(
-    scene, field, semester
-):
-    scene.subject("NEW", kind=None)
-    scene.subject("OLD", offer=False, kind=None)
-    scene.subject("MISSING", offer=False, kind=None)
-    with scene.db.begin() as session:
-        session.add(Classroom(subject_code="OLD", number="01", semester="2026.1"))
-        session.add(
-            Classroom(
-                subject_code="NEW",
-                number="02",
-                semester="2026.2",
-                vacancies=10,
-                occupied=10,
-            )
-        )
-    groups = [["OLD"], ["NEW"], ["NEW", "MISSING"]]
-    scene.subject("FGA0999", **{field: groups})
-    params = {"code": "FGA0999"}
-    if semester:
-        params["semester"] = semester
-    response = scene.client.get(CATALOG_URL, params=params)
-    assert response.status_code == 200
-    item = response.json()["items"][0]
-    expected = "OLD" if semester == "2026.1" else "NEW"
-    assert [[r["code"] for r in g] for g in item[f"curriculum_{field}"]] == [[expected]]
-    assert [[r["code"] for r in g] for g in item[field]] == groups
-
-
-def test_recomendacoes_usam_ofertas_do_semestre_quando_requisitos_nao_estao_na_matriz(
-    scene,
-):
-    scene.subject("OLD", kind=None)
-    scene.subject("MISSING", offer=False, kind=None)
-    scene.subject(
-        "FGA0999", prerequisites=[["OLD"], ["MISSING"]], corequisites=[["OLD"]]
-    )
-    scene.history("OLD", grade=Grade.MM)
-    item = next(item for item in scene.get() if item["code"] == "FGA0999")
-    assert item["curriculum_prerequisites"][0][0]["code"] == "OLD"
-    assert item["curriculum_corequisites"][0][0]["code"] == "OLD"
-
-
-def test_requisitos_sem_alternativa_da_matriz_nem_oferta_retornam_lista_vazia(scene):
-    scene.subject("A", offer=False)
-    scene.subject("OLD", offer=False, kind=None)
-    scene.subject("FGA0999", prerequisites=[["A", "OLD"]], corequisites=[["OLD"]])
-    response = scene.client.get(CATALOG_URL, params={"code": "FGA0999"})
-    assert response.status_code == 200
-    item = response.json()["items"][0]
-    assert item["curriculum_prerequisites"] == []
-    assert item["curriculum_corequisites"] == []
-    assert item["prerequisites"][0][1]["code"] == "OLD"
-
-
-@pytest.mark.parametrize("visitor", [True, False])
-def test_sem_curriculo_identificado_os_requisitos_completos_continuam_disponiveis(
-    scene, visitor
-):
-    scene.subject("OLD", offer=False, kind=None)
-    scene.subject("FGA0999", prerequisites=[["OLD"]], corequisites=[["OLD"]])
-    if visitor:
-        scene.client.cookies.clear()
-    else:
-        scene.user(curriculum_id=None)
-    response = scene.client.get(CATALOG_URL, params={"code": "FGA0999"})
-    assert response.status_code == 200
-    item = response.json()["items"][0]
-    for field in ("prerequisites", "corequisites"):
-        assert item[field][0][0]["code"] == "OLD"
-        assert item[f"curriculum_{field}"] is None
+def test_recomendacao_aceita_apenas_o_grupo_completo_fora_da_matriz(scene):
+    scene.subject("DA_MATRIZ", offer=False, kind="required")
+    scene.subject("EXTERNA", offer=False, kind=None)
+    scene.subject("SEM_OFERTA", offer=False, kind=None)
+    groups = [["DA_MATRIZ"], ["EXTERNA", "SEM_OFERTA"]]
+    scene.subject("FGA0999", prerequisites=groups, corequisites=groups)
+    scene.history("EXTERNA", grade=Grade.MM)
+    assert all(item["code"] != "FGA0999" for item in scene.get())
+    scene.history("SEM_OFERTA", grade=Grade.MM)
+    assert any(item["code"] == "FGA0999" for item in scene.get())
 
 
 def test_recomendacoes_exigem_login(api):

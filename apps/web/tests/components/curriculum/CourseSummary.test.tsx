@@ -25,6 +25,7 @@ const course: PublicCourse = {
     degree: 'Bacharelado'
 };
 const matrix: CourseCurriculum = {
+    active: true,
     sigaa_id: 2,
     code: '0123',
     course_id: 42,
@@ -76,16 +77,47 @@ function renderSummary(props: CourseSummaryProps = { course, entrySemester: '202
     );
 }
 
-test('resume unidade, turno, grau e matriz do curso com os dados já salvos', () => {
+test('exibe a matriz ao lado do nome do curso e omite a unidade', () => {
     const page = renderSummary();
     expect(page.getByRole('heading', { name: 'ENGENHARIA DE SOFTWARE' })).toBeDefined();
-    expect(page.getByText('FCTE').parentElement?.textContent).toBe('FCTE · Matriz 0123 - 2024.1');
+    expect(page.getByText('Matriz 2024.1').parentElement?.previousElementSibling?.tagName).toBe(
+        'H2'
+    );
+    expect(page.queryByText('FCTE')).toBeNull();
     expect(page.getByText('Diurno · Presencial')).toBeDefined();
     expect(page.getByText('Bacharelado')).toBeDefined();
-    expect(page.getByText('Faculdade de Ciências e Tecnologias em Engenharia')).toBeDefined();
+    expect(page.queryByText('Faculdade de Ciências e Tecnologias em Engenharia')).toBeNull();
     expect(page.getByText('2 semestres · 2 matérias obrigatórias')).toBeDefined();
     expect(page.queryByText(matrix.matrix)).toBeNull();
     expect(requests).toEqual([]);
+});
+
+test('mostra apenas a vigência no seletor, inclusive para matriz inativa', () => {
+    client.setQueryData(curriculumQueryOptions(course.id, '2026.2').queryKey, {
+        ...matrix,
+        active: false,
+        alternatives: [matrix, { ...matrix, sigaa_id: 3, code: '0124' }]
+    });
+    const page = renderSummary({ course, entrySemester: '2026.2', onMatrixChange: () => {} });
+    expect(page.getByRole('combobox', { name: 'Escolher matriz curricular' })).toBeTruthy();
+    expect(page.getByText('Matriz 2024.1')).toBeTruthy();
+    expect(page.queryByText('Matriz inativa')).toBeNull();
+});
+
+test('mantém o seletor ao abrir uma trilha com uma única matriz', () => {
+    const selected = { ...matrix, track: 'Primeira trilha' };
+    const other = { ...matrix, sigaa_id: 3, code: '0124', track: 'Segunda trilha' };
+    client.setQueryData(curriculumQueryOptions(course.id, '2026.2', selected.sigaa_id).queryKey, {
+        ...selected,
+        alternatives: [selected, other]
+    });
+    const page = renderSummary({
+        course,
+        entrySemester: '2026.2',
+        matrixId: selected.sigaa_id,
+        onMatrixChange: () => {}
+    });
+    expect(page.getByRole('combobox', { name: 'Escolher matriz curricular' })).toBeTruthy();
 });
 
 test('consulta a matriz do curso exibido sem reaproveitar a de outro curso', async () => {
@@ -99,13 +131,13 @@ test('consulta a matriz do curso exibido sem reaproveitar a de outro curso', asy
     expect(page.queryByText('Bacharelado')).toBeNull();
 });
 
-test('sem semestre nem catálogo exibe apenas o que está disponível', async () => {
+test('sem semestre nem catálogo exibe apenas o que está disponível', () => {
     client.removeQueries({ queryKey: courseQueryOptions(course.id).queryKey });
     const page = renderSummary({ course: { ...course, shift: null } });
     expect(page.getByText('Turno não informado')).toBeDefined();
-    expect(page.getByText('Unidade não informada')).toBeDefined();
+    expect(page.queryByText('Unidade não informada')).toBeNull();
     expect(page.queryByText(/semestres/)).toBeNull();
-    await dom.testing.waitFor(() => expect(requests).toEqual(['/api/public/courses/42']));
+    expect(requests).toEqual([]);
 });
 
 test('turno da matriz cobre o curso sem turno no catálogo', () => {

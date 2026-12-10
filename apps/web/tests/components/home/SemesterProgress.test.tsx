@@ -29,7 +29,7 @@ test('omite o botão de repetir animação com progresso zero ou movimento reduz
         <SemesterProgress percent={0} remaining={90} countdownLabel="até o fim das aulas" />
     );
     dom.testing.fireEvent.click(
-        zero.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' })
+        zero.getByRole('button', { name: 'Mostrar porcentagem do período de aulas' })
     );
     expect(zero.queryByRole('button', { name: replayName })).toBeNull();
     zero.unmount();
@@ -46,7 +46,7 @@ test('omite o botão de repetir animação com progresso zero ou movimento reduz
             <SemesterProgress percent={50} remaining={45} countdownLabel="até o fim das aulas" />
         );
         dom.testing.fireEvent.click(
-            reduced.getByRole('button', { name: 'Mostrar porcentagem de aulas ministradas' })
+            reduced.getByRole('button', { name: 'Mostrar porcentagem do período de aulas' })
         );
         expect(reduced.queryByRole('button', { name: replayName })).toBeNull();
     } finally {

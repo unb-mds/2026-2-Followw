@@ -144,9 +144,9 @@ export function SchedulePreview() {
         return (
             <aside
                 aria-label="Minha grade"
-                className="schedule-panel flex min-w-0 flex-col gap-4 self-start lg:sticky lg:top-32"
+                className="schedule-panel flex min-w-0 flex-col gap-4 self-start lg:sticky lg:top-30"
             >
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
                     <h2 className="text-xl font-medium">
                         Minha grade{' '}
                         {items.length > 0 && (

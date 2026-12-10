@@ -4,18 +4,18 @@ from uuid import UUID, uuid4
 
 import sigaa_client
 from sigaa_client import AttendanceStatus
-from sqlalchemy import ColumnElement, delete, exists, func, select, true, tuple_
+from sqlalchemy import ColumnElement, delete, exists, select, true, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager, joinedload, undefer
 
 from api import academic_calendar
 from api.academic_calendar import parse_semester
+from api.db.base import POSTGRES_INTEGER_MAX
 from api.db.courses import course_ids
 from api.db.enums import ClassroomRole, ClassroomStatus, LessonStatus
 from api.db.models import (
     Classroom,
     ClassroomParticipant,
-    ClassroomPosts,
     Lesson,
     LessonAttendance,
     OwnLink,
@@ -127,12 +127,15 @@ class ClassroomRepository:
 
     async def get_by_sigaa_id(self, user_id: UUID, sigaa_id: str) -> OwnLink | None:
         # Cabe no INTEGER da coluna; fora disso nem chega ao banco.
-        if not sigaa_id.isdecimal() or int(sigaa_id) >= 2**31:
+        if (
+            not sigaa_id.isdecimal()
+            or (numeric_id := int(sigaa_id)) > POSTGRES_INTEGER_MAX
+        ):
             return None
         return await self._own(
             ClassroomParticipant.user_id == user_id,
             ClassroomParticipant.front_end_id.is_not(None),
-            Classroom.sigaa_id == int(sigaa_id),
+            Classroom.sigaa_id == numeric_id,
         )
 
     async def save_grades(
@@ -490,180 +493,6 @@ class LessonRepository:
             delete(Lesson).where(Lesson.classroom_id == classroom.id)
         )
         classroom.lessons_created_at = None
-
-
-class PostsRepository:
-    def __init__(self, session: AsyncSession) -> None:
-        self._session = session
-
-    async def latest_feed(
-        self, classroom_ids: Collection[UUID], today: date, news_limit: int
-    ) -> list[ClassroomPosts]:
-        """As `news_limit` notícias mais novas e todas as avaliações de hoje em diante."""
-        published = func.coalesce(
-            ClassroomPosts.published_at, ClassroomPosts.published_on
-        )
-        news = (
-            select(ClassroomPosts)
-            .where(
-                ClassroomPosts.classroom_id.in_(classroom_ids),
-                ClassroomPosts.type == sigaa_client.PostType.NEWS,
-            )
-            .order_by(
-                published.desc().nulls_last(),
-                ClassroomPosts.classroom_id,
-                ClassroomPosts.source_id,
-            )
-            .limit(news_limit)
-        )
-        assessments = (
-            select(ClassroomPosts)
-            .where(
-                ClassroomPosts.classroom_id.in_(classroom_ids),
-                ClassroomPosts.type == sigaa_client.PostType.ASSESSMENT,
-                ClassroomPosts.starts_on >= today,
-            )
-            .order_by(
-                ClassroomPosts.starts_on,
-                ClassroomPosts.starts_at.nulls_last(),
-                ClassroomPosts.classroom_id,
-                ClassroomPosts.source_id,
-            )
-        )
-        return [
-            *await self._session.scalars(news),
-            *await self._session.scalars(assessments),
-        ]
-
-    async def list_by_classroom(
-        self, classroom_id: UUID, *, for_update: bool = False
-    ) -> list[ClassroomPosts]:
-        stmt = (
-            select(ClassroomPosts)
-            .where(ClassroomPosts.classroom_id == classroom_id)
-            .order_by(
-                func.coalesce(ClassroomPosts.published_on, ClassroomPosts.starts_on)
-                .desc()
-                .nulls_last(),
-                ClassroomPosts.source_id.desc(),
-            )
-        )
-        return list(
-            await self._session.scalars(stmt.with_for_update() if for_update else stmt)
-        )
-
-    async def get(
-        self, classroom_id: UUID, post_id: str, *, for_update: bool = False
-    ) -> ClassroomPosts | None:
-        stmt = select(ClassroomPosts).where(
-            ClassroomPosts.classroom_id == classroom_id,
-            ClassroomPosts.source_id == post_id,
-        )
-        return await self._session.scalar(
-            stmt.with_for_update() if for_update else stmt
-        )
-
-    async def dashboard_keys(
-        self, classroom_ids: Collection[UUID]
-    ) -> set[tuple[UUID, sigaa_client.PostType, str, date | None, date | None]]:
-        """Notícias e avaliações em cache, no formato em que a home as mostra."""
-        rows = await self._session.execute(
-            select(
-                ClassroomPosts.classroom_id,
-                ClassroomPosts.type,
-                ClassroomPosts.title,
-                ClassroomPosts.published_on,
-                ClassroomPosts.starts_on,
-            ).where(
-                ClassroomPosts.classroom_id.in_(classroom_ids),
-                ClassroomPosts.type.in_(
-                    [sigaa_client.PostType.NEWS, sigaa_client.PostType.ASSESSMENT]
-                ),
-            )
-        )
-        return {tuple(row) for row in rows}
-
-    async def save_list(
-        self,
-        classroom_id: UUID,
-        posts: Sequence[sigaa_client.ClassroomPost],
-        synced_at: datetime,
-        *,
-        refresh: bool = False,
-    ) -> None:
-        existing = {
-            item.source_id: item
-            for item in await self.list_by_classroom(classroom_id, for_update=True)
-        }
-        # Salva os tópicos antes dos materiais que os referenciam.
-        for has_topic in (False, True):
-            for item in posts:
-                if (item.topic_id is not None) != has_topic:
-                    continue
-                cached = existing.get(item.id)
-                if cached is None:
-                    cached = ClassroomPosts(
-                        classroom_id=classroom_id, source_id=item.id
-                    )
-                    self._session.add(cached)
-                    existing[item.id] = cached
-                elif item.type == sigaa_client.PostType.NEWS:
-                    # Notícia editada: o texto é buscado de novo na próxima abertura.
-                    if (cached.title, cached.published_on) != (
-                        item.title,
-                        item.published_on,
-                    ):
-                        cached.content_synced_at = None
-                elif (
-                    cached.content_synced_at is not None
-                    and not refresh
-                    and item.type != sigaa_client.PostType.ASSESSMENT
-                ):
-                    continue
-                cached.type = item.type
-                cached.sigaa_id = item.sigaa_id
-                cached.topic_id = item.topic_id
-                cached.title = item.title
-                cached.published_on = item.published_on
-                if item.type != sigaa_client.PostType.NEWS:
-                    self._save_content(cached, item, synced_at)
-            await self._session.flush()
-        # A lista pode estar vazia; posts antigos e seus conteúdos são preservados.
-        classroom = await self._session.get_one(Classroom, classroom_id)
-        classroom.posts_synced_at = synced_at
-        await self._session.flush()
-
-    async def save_content(
-        self, classroom_id: UUID, news: sigaa_client.News, synced_at: datetime
-    ) -> None:
-        post = sigaa_client.ClassroomPost.from_news(news)
-        cached = await self.get(classroom_id, post.id, for_update=True)
-        if cached is None:
-            cached = ClassroomPosts(classroom_id=classroom_id, source_id=post.id)
-            self._session.add(cached)
-        cached.type = post.type
-        cached.sigaa_id = post.sigaa_id
-        cached.title = post.title
-        cached.published_on = post.published_on
-        self._save_content(cached, post, synced_at)
-        await self._session.flush()
-
-    @staticmethod
-    def _save_content(
-        cached: ClassroomPosts, post: sigaa_client.ClassroomPost, synced_at: datetime
-    ) -> None:
-        cached.published_at = post.published_at
-        cached.starts_on = post.starts_on
-        cached.ends_on = post.ends_on
-        cached.starts_at = post.starts_at
-        cached.time_label = post.time_label
-        cached.url = post.url
-        cached.material_kind = post.material_kind
-        cached.content = post.content
-        cached.attachments = [
-            attachment.model_dump(mode="json") for attachment in post.attachments
-        ]
-        cached.content_synced_at = synced_at
 
 
 class FrequencyRepository:

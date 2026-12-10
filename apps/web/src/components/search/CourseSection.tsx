@@ -29,10 +29,15 @@ export function CourseSection({
             {(courses) => (
                 <m.div className="flex flex-col gap-3" {...entrance}>
                     {courses.map((course, index) => (
-                        <m.div key={course.id} custom={index % page.items.length} variants={rise}>
+                        <m.div
+                            key={`${course.id}:${course.matrix ?? ''}`}
+                            custom={index % page.items.length}
+                            variants={rise}
+                        >
                             <Link
                                 to="/cursos/$id"
                                 params={{ id: course.id }}
+                                search={course.matrix ? { matrix: course.matrix } : undefined}
                                 aria-description="Abrir fluxograma do curso"
                                 className="flex items-center gap-4 rounded-2xl border bg-card p-5 text-card-foreground transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                             >
@@ -42,6 +47,7 @@ export function CourseSection({
                                 <div className="flex min-w-0 flex-col gap-2">
                                     <h3 className="text-base leading-snug font-semibold">
                                         {titleCase(course.name)}
+                                        {course.track && ` · ${titleCase(course.track)}`}
                                     </h3>
                                     <p className="text-sm font-medium text-primary">
                                         {course.degree ? titleCase(course.degree) : 'Curso'}

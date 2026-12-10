@@ -1,23 +1,59 @@
 import re
 from collections.abc import Iterable
+from datetime import date
 
 from bs4 import BeautifulSoup, Tag
 
 from ..exceptions import SigaaParseError
-from ..models import Classroom, ClassroomPost, DashboardPost, PostType
+from ..models import Classroom, ClassroomPost, DashboardPost, MaterialKind, PostType
 from ..utils.jsf import link_params
 from ..utils.parsing import clean_text, parse_datetime, to_markdown
-from .topics import TOPICS_FORM_ID, read_topics
+from .topics import TOPICS_FORM_ID, TopicMaterial, read_topics
 
 UPDATES_ID = "atualizacoes-turma"
 ACTIVITIES_ID = "avaliacao-portal"
 CLASSROOM_SIGAA_ID_FIELD = "idTurma"
-ACTIVITY_TYPES = {"Avaliação": PostType.ASSESSMENT}
+ACTIVITY_TYPES = {
+    "Avaliação": PostType.ASSESSMENT,
+    "Tarefa": PostType.MATERIAL,
+    "Tarafa": PostType.MATERIAL,
+}
 
 _CLOCK_RE = re.compile(r"^\d{2}:\d{2}$")
 _DAY_RE = re.compile(r"(\d{2}/\d{2}/\d{4})")
+_TASK_START_RE = re.compile(r"Inicia em\s+(\d{2}/\d{2}/\d{4})", re.IGNORECASE)
+_TASK_END_RE = re.compile(r"finaliza em\s+(\d{2}/\d{2}/\d{4})", re.IGNORECASE)
 # As "Últimas Atualizações" misturam notícias com outros avisos da turma.
 _NEWS_UPDATE_RE = re.compile(r"^Nova Notícia:\s*(.+)$")
+
+
+def _is_task_material(material: TopicMaterial) -> bool:
+    if material.kind != MaterialKind.ACTION:
+        return False
+    if "tarefa" in str(material.anchor.get("id") or "").lower():
+        return True
+    return any(
+        "tarefa" in str(img.get("src") or "").lower()
+        for img in material.item.find_all("img")
+    )
+
+
+def _task_period(
+    material: TopicMaterial, description: Tag | None
+) -> tuple[date | None, date | None]:
+    if description is None or not _is_task_material(material):
+        return None, None
+    text = clean_text(description)
+    end = _TASK_END_RE.search(text)
+    if end is None:
+        return None, None
+    start = _TASK_START_RE.search(text)
+    return (
+        parse_datetime(start.group(1), "%d/%m/%Y", "da tarefa").date()
+        if start is not None
+        else None,
+        parse_datetime(end.group(1), "%d/%m/%Y", "da tarefa").date(),
+    )
 
 
 def _parse_topics(soup: BeautifulSoup) -> list[ClassroomPost]:
@@ -46,6 +82,7 @@ def _parse_topics(soup: BeautifulSoup) -> list[ClassroomPost]:
             if not name or material.id is None:
                 raise SigaaParseError("Material do tópico sem título ou identificador.")
             description = material.item.select_one(".descricao-item")
+            starts_on, ends_on = _task_period(material, description)
             posts.append(
                 ClassroomPost(
                     id=material.id,
@@ -53,6 +90,8 @@ def _parse_topics(soup: BeautifulSoup) -> list[ClassroomPost]:
                     sigaa_id=material.params.get("id"),
                     topic_id=topic.id,
                     title=name,
+                    starts_on=starts_on,
+                    ends_on=ends_on,
                     content=to_markdown(description) if description else None,
                     url=material.url,
                     material_kind=material.kind,
@@ -171,14 +210,26 @@ def _parse_home_activities(
         name, title = name.strip(), title.strip()
         if not name or not title:
             raise SigaaParseError("Atividade da home sem turma ou descrição.")
+        anchor = cells[2].find("a")
+        params = link_params(anchor) if isinstance(anchor, Tag) else {}
+        linked_id = params.get(CLASSROOM_SIGAA_ID_FIELD)
+        task_id = params.get("id", "") if post_type == PostType.MATERIAL else ""
+        classroom_sigaa_id = (
+            int(linked_id)
+            if linked_id is not None and linked_id.isdecimal()
+            else sigaa_ids.get(name)
+        )
+        activity_date = parse_datetime(
+            day.group(1), "%d/%m/%Y", "da atividade na home"
+        ).date()
         posts.append(
             DashboardPost(
                 type=post_type,
-                classroom_sigaa_id=sigaa_ids.get(name),
+                classroom_sigaa_id=classroom_sigaa_id,
+                sigaa_id=task_id if task_id.isdecimal() else None,
                 title=title,
-                starts_on=parse_datetime(
-                    day.group(1), "%d/%m/%Y", "da atividade na home"
-                ).date(),
+                starts_on=activity_date if post_type == PostType.ASSESSMENT else None,
+                ends_on=activity_date if post_type == PostType.MATERIAL else None,
             )
         )
     return posts

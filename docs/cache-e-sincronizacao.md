@@ -181,9 +181,17 @@ tópico de outra turma.
 `GET /posts` devolve diretamente do banco até cinco notícias e todas as próximas avaliações
 (`starts_on` de hoje em diante) das turmas do usuário, nessa ordem, com IDs e conteúdo já salvo. A
 identidade é `(classroom_id, source_id)`, nunca título e data. A cada hora, quando há turmas atuais,
-agenda uma verificação da home do SIGAA. O job relê as listas das turmas com notícias ou avaliações
-ainda não presentes no cache. O conteúdo das notícias continua sob demanda; `updating` indica que a
-verificação está pendente e precisa ser agendada.
+agenda uma verificação da home do SIGAA. O job relê as listas das turmas com notícias, avaliações
+ou tarefas ainda não presentes no cache. O conteúdo das notícias continua sob demanda; `updating`
+indica que a verificação está pendente e precisa ser agendada.
+
+`GET /posts/calendar` reúne do cache apenas os campos de calendário das avaliações e tarefas com
+data das turmas pedidas (até 50 IDs por consulta), com resposta `no-store`. Turmas já sincronizadas
+e sem eventos aparecem com lista vazia; quando há turmas atuais com a home vencida, um único job
+(`sync_calendar_posts`) lê a home e atualiza, na mesma sessão, as turmas com novidade e as demais
+atuais vencidas (`updating: true`). O polling comum respeita a deduplicação de 10 min no Redis;
+`retry=true` força nova tentativa apenas para os jobs ainda pendentes e não em andamento. Com OAuth,
+turmas de semestres anteriores exigem `classrooms.history:read`.
 
 `sync_posts` atualiza a lista completa quando necessário; seu TTL é de 24 horas nas turmas atuais e
 listas históricas não vencem. A verificação da home também pode antecipar o sync. Tópicos, materiais

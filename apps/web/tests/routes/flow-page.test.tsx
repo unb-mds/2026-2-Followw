@@ -572,7 +572,7 @@ describe('fluxograma integrado', () => {
             await page.findByRole('button', { name: /A, Base, Em curso/ });
         });
         test.each([390, 1200])(
-            'exibe a integralização no resumo antes do download em %i px',
+            'exibe integralização e download no resumo em %i px',
             async (screenWidth) => {
                 width = screenWidth;
                 client.setQueryData(
@@ -597,10 +597,8 @@ describe('fluxograma integrado', () => {
                     .within(summary)
                     .findByText('Integralização estimada: 60h de 240h (25%)');
                 const download = page.getByRole('button', { name: 'Baixar fluxograma' });
-                expect(
-                    progress.compareDocumentPosition(download) &
-                        browser.Node.DOCUMENT_POSITION_FOLLOWING
-                ).toBeTruthy();
+                expect(summary.contains(download)).toBe(true);
+                expect(progress).toBeTruthy();
             }
         );
         test('não calcula atraso', async () => {

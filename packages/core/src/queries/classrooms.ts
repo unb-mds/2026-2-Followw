@@ -20,8 +20,8 @@ export const countsInSemester = ({ status }: Classroom) =>
 /** Matrícula efetivada numa turma do SIGAA, com avaliações para acompanhar. */
 export const isEnrolled = (classroom: Classroom) =>
     countsInSemester(classroom) &&
-    classroom.sigaa_id != null &&
-    classroom.status !== 'pending_enrollment';
+    classroom.status !== 'pending_enrollment' &&
+    (!classroom.current || classroom.sigaa_id != null);
 
 export const classroomsQueryOptions = api.queryOptions('get', '/classrooms');
 

@@ -872,7 +872,7 @@
           "Classrooms"
         ],
         "summary": "Consultar posts de uma turma",
-        "description": "Notícias, tópicos, materiais e avaliações. Materiais se vinculam ao tópico por topic_id; texto e anexos das notícias ficam no detalhe.",
+        "description": "Notícias, tópicos, materiais e avaliações. Materiais se vinculam ao tópico por topic_id; tarefas aparecem como material (`material_kind=action`) com prazo em `ends_on`; texto e anexos das notícias ficam no detalhe.",
         "operationId": "get_classroom_posts_classrooms__classroom_id__posts_get",
         "parameters": [
           {
@@ -1625,7 +1625,7 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "maximum": 2147483647,
+                  "maximum": 32767,
                   "exclusiveMinimum": 0
                 },
                 {
@@ -1636,10 +1636,10 @@
                   "type": "null"
                 }
               ],
-              "description": "ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/classrooms/units.",
+              "description": "ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/units.",
               "title": "Unit"
             },
-            "description": "ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/classrooms/units."
+            "description": "ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/units."
           },
           {
             "name": "semester",
@@ -1763,13 +1763,14 @@
         }
       }
     },
-    "/public/classrooms/units": {
+    "/public/units": {
       "get": {
         "tags": [
-          "Public Classrooms"
+          "Public Units"
         ],
-        "summary": "Listar unidades do SIGAA",
-        "operationId": "list_units_public_classrooms_units_get",
+        "summary": "Listar unidades",
+        "description": "Unidades acadêmicas cadastradas, em ordem alfabética.",
+        "operationId": "list_units_public_units_get",
         "parameters": [
           {
             "name": "q",
@@ -1778,16 +1779,17 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Trecho do nome da unidade.",
+              "description": "Termos da sigla ou do nome da unidade.",
               "title": "Q"
             },
-            "description": "Trecho do nome da unidade."
+            "description": "Termos da sigla ou do nome da unidade."
           }
         ],
         "responses": {
@@ -1800,13 +1802,10 @@
                   "items": {
                     "$ref": "#/components/schemas/UnitRef"
                   },
-                  "title": "Response List Units Public Classrooms Units Get"
+                  "title": "Response List Units Public Units Get"
                 }
               }
             }
-          },
-          "502": {
-            "description": "SIGAA indisponível ou resposta ilegível."
           },
           "422": {
             "description": "Validation Error",
@@ -1846,10 +1845,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Termos do nome do curso.",
+              "description": "Termos do nome ou da trilha do curso.",
               "title": "Q"
             },
-            "description": "Termos do nome do curso."
+            "description": "Termos do nome ou da trilha do curso."
           },
           {
             "name": "unit",
@@ -1859,7 +1858,7 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "maximum": 2147483647,
+                  "maximum": 32767,
                   "exclusiveMinimum": 0
                 },
                 {
@@ -1930,7 +1929,7 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "maximum": 2147483647,
+              "maximum": 32767,
               "exclusiveMinimum": 0,
               "description": "ID do curso no Followw.",
               "title": "Course Id"
@@ -1980,6 +1979,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 32767,
               "exclusiveMinimum": 0,
               "description": "ID do curso no Followw.",
               "title": "Course Id"
@@ -2012,10 +2012,10 @@
                   "type": "null"
                 }
               ],
-              "description": "ID da matriz no SIGAA, entre as de mesma vigência.",
+              "description": "ID de uma das matrizes do curso no SIGAA.",
               "title": "Curriculum Sigaa Id"
             },
-            "description": "ID da matriz no SIGAA, entre as de mesma vigência."
+            "description": "ID de uma das matrizes do curso no SIGAA."
           }
         ],
         "responses": {
@@ -2030,7 +2030,7 @@
             }
           },
           "404": {
-            "description": "Curso inexistente, sem currículo ativo ou matriz indisponível para o ingresso."
+            "description": "Curso inexistente, sem currículos ou sem a matriz solicitada."
           },
           "422": {
             "description": "Validation Error",
@@ -2069,10 +2069,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Termos do nome do docente.",
+              "description": "Termos do nome do docente, nome ou sigla do departamento.",
               "title": "Q"
             },
-            "description": "Termos do nome do docente."
+            "description": "Termos do nome do docente, nome ou sigla do departamento."
           },
           {
             "name": "unit",
@@ -2082,7 +2082,7 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "maximum": 2147483647,
+                  "maximum": 32767,
                   "exclusiveMinimum": 0
                 },
                 {
@@ -2171,9 +2171,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
-              "maximum": 2147483647,
-              "exclusiveMinimum": 0,
+              "type": "string",
+              "pattern": "^[0-9]{1,7}$",
               "description": "SIAPE do docente.",
               "title": "Siape"
             },
@@ -2413,7 +2412,7 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "maximum": 2147483647,
+                  "maximum": 32767,
                   "exclusiveMinimum": 0
                 },
                 {
@@ -2452,6 +2451,25 @@
               "title": "Available"
             },
             "description": "Somente turmas com vaga e pré-requisitos cumpridos ou em andamento."
+          },
+          {
+            "name": "semester",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}\\.[0-9]$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Semestre das turmas; sem ele, o mais recente.",
+              "title": "Semester"
+            },
+            "description": "Semestre das turmas; sem ele, o mais recente."
           },
           {
             "name": "Cache-Control",
@@ -2626,7 +2644,7 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "maximum": 2147483647,
+                  "maximum": 32767,
                   "exclusiveMinimum": 0
                 },
                 {
@@ -3772,6 +3790,83 @@
           }
         ]
       }
+    },
+    "/posts/calendar": {
+      "get": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Consultar avaliações e tarefas das turmas do calendário",
+        "description": "Retorna avaliações e tarefas em cache, agrupadas por turma. Uma turma sincronizada sem eventos aparece com uma lista vazia. `updating` indica que há sincronização pendente em segundo plano; `retry=true` força nova tentativa das turmas pendentes. Com OAuth, turmas de semestres anteriores exigem `classrooms.history:read`.",
+        "operationId": "get_calendar_posts_posts_calendar_get",
+        "parameters": [
+          {
+            "name": "classroom_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 50,
+              "title": "Classroom Id"
+            }
+          },
+          {
+            "name": "retry",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Retry"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarPosts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O aplicativo não possui a permissão exigida."
+          }
+        },
+        "x-oauth-scope": "classrooms.posts:read",
+        "security": [
+          {
+            "FollowwCookie": []
+          },
+          {
+            "OAuthBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3935,6 +4030,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream"
               },
               {
@@ -3950,6 +4046,90 @@
         ],
         "title": "Body_update_profile_me_profile_patch"
       },
+      "CalendarPost": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/PostType"
+          },
+          "material_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MaterialKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "title"
+        ],
+        "title": "CalendarPost",
+        "description": "Avaliação ou tarefa com data para o calendário."
+      },
+      "CalendarPosts": {
+        "properties": {
+          "items": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/CalendarPost"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Items"
+          },
+          "updating": {
+            "type": "boolean",
+            "title": "Updating"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "updating"
+        ],
+        "title": "CalendarPosts"
+      },
       "CatalogRequirements": {
         "items": {
           "items": {
@@ -3961,7 +4141,7 @@
       },
       "CatalogSubject": {
         "properties": {
-          "curriculum_prerequisites": {
+          "offered_prerequisites": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRequirements"
@@ -3971,7 +4151,7 @@
               }
             ]
           },
-          "curriculum_corequisites": {
+          "offered_corequisites": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRequirements"
@@ -4586,6 +4766,22 @@
             ],
             "title": "Shift"
           },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          },
           "total_workload": {
             "anyOf": [
               {
@@ -4645,6 +4841,28 @@
             "type": "integer",
             "title": "Course Id"
           },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "modality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modality"
+          },
           "entry_semester": {
             "type": "string",
             "title": "Entry Semester"
@@ -4663,29 +4881,12 @@
             "type": "array",
             "title": "Complementary"
           },
-          "degree": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Degree",
-            "readOnly": true
-          },
-          "modality": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Modality",
-            "readOnly": true
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/CurriculumOption"
+            },
+            "type": "array",
+            "title": "Alternatives"
           }
         },
         "type": "object",
@@ -4701,11 +4902,11 @@
           "complementary_min_workload",
           "elective_max_workload",
           "course_id",
+          "degree",
+          "modality",
           "entry_semester",
           "periods",
-          "complementary",
-          "degree",
-          "modality"
+          "complementary"
         ],
         "title": "CourseCurriculum"
       },
@@ -4713,7 +4914,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/PublicCourse"
+              "$ref": "#/components/schemas/CourseResult"
             },
             "type": "array",
             "title": "Items"
@@ -4770,6 +4971,146 @@
         ],
         "title": "CourseRef"
       },
+      "CourseResult": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "sigaa_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigaa Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "shift": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/UnitRef"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          },
+          "matrix": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matrix"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sigaa_id",
+          "name",
+          "shift",
+          "unit",
+          "degree"
+        ],
+        "title": "CourseResult"
+      },
+      "CurriculumOption": {
+        "properties": {
+          "sigaa_id": {
+            "type": "integer",
+            "title": "Sigaa Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "valid_from": {
+            "type": "string",
+            "title": "Valid From"
+          },
+          "matrix": {
+            "type": "string",
+            "title": "Matrix"
+          },
+          "shift": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "D",
+                  "N"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sigaa_id",
+          "code",
+          "valid_from",
+          "matrix",
+          "shift"
+        ],
+        "title": "CurriculumOption"
+      },
       "CurriculumPeriod": {
         "properties": {
           "period": {
@@ -4793,7 +5134,7 @@
       },
       "CurriculumSubject": {
         "properties": {
-          "curriculum_prerequisites": {
+          "offered_prerequisites": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRequirements"
@@ -4803,7 +5144,7 @@
               }
             ]
           },
-          "curriculum_corequisites": {
+          "offered_corequisites": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRequirements"
@@ -6533,7 +6874,7 @@
       "ProfessorDetails": {
         "properties": {
           "siape": {
-            "type": "integer",
+            "type": "string",
             "title": "Siape"
           },
           "name": {
@@ -6637,7 +6978,7 @@
       "ProfessorItem": {
         "properties": {
           "siape": {
-            "type": "integer",
+            "type": "string",
             "title": "Siape"
           },
           "name": {
@@ -6709,7 +7050,7 @@
           "siape": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -8143,7 +8484,7 @@
     },
     {
       "name": "Public Classrooms",
-      "description": "Turmas e unidades do SIGAA.",
+      "description": "Turmas ofertadas no SIGAA.",
       "x-displayName": "Classrooms"
     },
     {
@@ -8170,6 +8511,11 @@
       "name": "Public Subjects",
       "description": "Matérias de graduação e suas turmas.",
       "x-displayName": "Subjects"
+    },
+    {
+      "name": "Public Units",
+      "description": "Unidades acadêmicas cadastradas.",
+      "x-displayName": "Units"
     },
     {
       "name": "Posts",
@@ -8242,7 +8588,8 @@
         "Public Professors",
         "Public Restaurant",
         "Public Search",
-        "Public Subjects"
+        "Public Subjects",
+        "Public Units"
       ]
     },
     {

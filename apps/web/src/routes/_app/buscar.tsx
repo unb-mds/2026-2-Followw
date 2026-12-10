@@ -134,14 +134,16 @@ function BuscarPage() {
                 />
                 {subjects && <SubjectFilters />}
             </div>
-            <TabFilter
-                label="Categoria da busca"
-                value={category}
-                options={SEARCH_CATEGORIES}
-                labels={searchCategoryLabels}
-                onChange={(value) => void setSearch({ category: value })}
-                className="search-filters -my-2 lg:col-start-1 lg:row-start-1 lg:my-0 lg:mb-4 lg:w-fit lg:max-w-full"
-            />
+            <div className="-my-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 lg:col-start-1 lg:row-start-1 lg:my-0 lg:mb-4">
+                <TabFilter
+                    label="Categoria da busca"
+                    value={category}
+                    options={SEARCH_CATEGORIES}
+                    labels={searchCategoryLabels}
+                    onChange={(value) => void setSearch({ category: value })}
+                />
+                <SemesterSelect className="ml-auto max-lg:hidden" />
+            </div>
             <SchedulePreview />
             <div
                 aria-live="polite"

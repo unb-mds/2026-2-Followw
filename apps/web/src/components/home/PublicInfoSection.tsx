@@ -1,13 +1,14 @@
 import type { Day } from '@followw/core/lib/schedule.ts';
 import type { Campus, DailyMenu } from '@followw/core/queries/restaurant.ts';
 
-import { formatMenuDay, previewMenuMeals } from '@followw/core/lib/restaurant.ts';
+import { emptyMenuReason, formatMenuDay, previewMenuMeals } from '@followw/core/lib/restaurant.ts';
 import { nowInBrasilia } from '@followw/core/lib/schedule.ts';
 import { CAMPUS_LABELS } from '@followw/core/queries/restaurant.ts';
 import { Link } from '@tanstack/react-router';
 import { Coffee, Soup, UtensilsCrossed } from 'lucide-react';
 
 import { LinesSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
+import { emptyMenuContent } from '#/components/ru/empty-menu';
 import { SectionHeader } from '#/components/SectionHeader';
 import { Card } from '#/components/ui/card';
 import { cn } from '#/lib/shadcn';
@@ -38,6 +39,14 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
     const published = meals.filter((meal) => meal.dish);
     const next = meals[0];
     const NextMealIcon = MEAL_ICONS[next.key];
+    const emptyNotice = (meal: (typeof meals)[number]) => {
+        const menu = menus?.find((item) => item.date === meal.date);
+        return emptyMenuContent(
+            emptyMenuReason(menu, campus, meal.date, meal.key),
+            campus,
+            meal.label
+        );
+    };
 
     return (
         <section aria-label="RU">
@@ -80,7 +89,7 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
                         />
                     </LoadingSkeleton>
                 ) : isToday ? (
-                    <NextMeal meal={next} />
+                    <NextMeal meal={next} notice={emptyNotice(next)} />
                 ) : published.length > 0 ? (
                     <dl className="pointer-events-none relative flex flex-col gap-1.5">
                         {published.map((meal) => {
@@ -102,24 +111,36 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
                         })}
                     </dl>
                 ) : (
-                    <p className="pointer-events-none relative text-xs text-muted-foreground">
-                        Cardápio de {day.toLowerCase()} não publicado.
-                    </p>
+                    <EmptyNotice notice={emptyNotice(next)} />
                 )}
             </Card>
         </section>
     );
 };
 
-function NextMeal({ meal }: { meal: ReturnType<typeof previewMenuMeals>[number] }) {
+type Notice = ReturnType<typeof emptyMenuContent>;
+
+function EmptyNotice({ notice }: { notice: Notice }) {
+    return (
+        <p className="pointer-events-none relative text-xs text-muted-foreground">
+            {notice.description}
+        </p>
+    );
+}
+
+function NextMeal({
+    meal,
+    notice
+}: {
+    meal: ReturnType<typeof previewMenuMeals>[number];
+    notice: Notice;
+}) {
     return (
         <div className="pointer-events-none relative">
             {meal.dish ? (
                 <p className="text-meal-preview font-medium wrap-break-word">{meal.dish}</p>
             ) : (
-                <p className="text-xs text-muted-foreground">
-                    Cardápio do {meal.label.toLowerCase()} não publicado.
-                </p>
+                <EmptyNotice notice={notice} />
             )}
         </div>
     );

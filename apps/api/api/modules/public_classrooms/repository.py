@@ -27,9 +27,3 @@ class UnitIndexRepository:
             select(Unit.id, Unit.name).where(Unit.id.in_(ids))
         )
         return {id_: name for id_, name in rows}
-
-    async def unit_codes(self, ids: list[int]) -> dict[int, str]:
-        rows = await self._session.execute(
-            select(Unit.id, Unit.code).where(Unit.id.in_(ids), Unit.code.is_not(None))
-        )
-        return {id_: code for id_, code in rows}

@@ -32,6 +32,7 @@ export function postDateLabel(post: ClassroomPost) {
         }
         return post.time_label ? `${start} · ${post.time_label}` : start;
     }
+    if (post.ends_on) return formatClassroomDate(post.ends_on);
     if (post.published_at) return formatClassroomDateTime(post.published_at);
     return post.published_on ? formatClassroomDate(post.published_on) : null;
 }

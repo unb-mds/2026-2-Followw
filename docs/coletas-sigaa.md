@@ -26,7 +26,9 @@ Todos, exceto cursos, aceitam `--workers N` (sessões em paralelo, padrão 4).
 - **Currículos** (`curricula.csv` e `curriculum_components.csv`): `--year` (padrão: o atual),
   `--latest-only`, `--courses` (lista de entrada, padrão `data/courses.csv`), `--course ID`
   (repetível) e `--output-dir`. `--course` exige um `--output-dir` diferente de `data/`. A coleta
-  inclui matrizes ativas do ano e dos três anteriores, mais a última anterior por turno.
+  inclui as matrizes inativas e todas as ativas até o ano escolhido. Se só houver matrizes ativas
+  futuras no turno, coleta as mais recentes dele. `--latest-only` mantém apenas as ativas mais
+  recentes por turno.
 - **Docentes** (`professors.csv`): `--unit` (ID ou nome exato, repetível) e `--output`. `--unit`
   exige um `--output` diferente de `data/professors.csv`.
 - **Componentes** (`subjects.csv`): `--output` e `--refresh`. Por padrão mantém as linhas existentes
@@ -35,7 +37,6 @@ Todos, exceto cursos, aceitam `--workers N` (sessões em paralelo, padrão 4).
 
 ## Regras
 
-- Cursos sem matrizes ativas não entram nos currículos.
 - A falha em um componente não derruba a coleta: ele fica de fora (ou com a linha antiga) e é
   listado no fim.
 - Durante a gravação, cada saída reserva a pasta `.<nome-do-csv>.coleta`. Se ela já existir, o

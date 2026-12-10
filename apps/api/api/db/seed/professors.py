@@ -4,6 +4,7 @@ from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 from sigaa_client import ProfessorDegree, lookup_key
+from sigaa_client.models import Siape
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
@@ -13,6 +14,15 @@ from api.db.seed import DATA_DIR, read_csv, required, upsert
 
 PROFESSORS_CSV = DATA_DIR / "professors.csv"
 _DEGREES = TypeAdapter(list[ProfessorDegree])
+_SIAPE = TypeAdapter(Siape)
+
+
+def _siape(row: dict[str, str], path: Path) -> str:
+    value = required(row, "siape", path)
+    try:
+        return _SIAPE.validate_python(value)
+    except ValidationError:
+        raise ValueError(f"SIAPE inválido `{value}` em {path.name}.") from None
 
 
 def _education(value: str) -> list[dict[str, object]] | None:
@@ -70,7 +80,7 @@ def read_professors(profiles_path: Path) -> list[Professor]:
     profiles = read_csv(
         profiles_path,
         lambda row: Professor(
-            siape=required(row, "siape", profiles_path),
+            siape=_siape(row, profiles_path),
             name=required(row, "name", profiles_path),
             unit_id=int(row["unit_id"]),
             photo=row["photo"].strip() or None,

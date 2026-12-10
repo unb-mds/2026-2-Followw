@@ -100,11 +100,13 @@ test('preserva a chamada oficial do mesmo dia e bloqueia novos cliques enquanto 
 test.each([
     { statuses: ['presente', 'presente'], next: 'falta' },
     { statuses: ['falta', 'falta'], next: null },
-    { statuses: ['presente', 'falta'], next: 'presente' },
-    { statuses: ['nao_registrada', 'presente'], next: 'presente' }
-] satisfies { statuses: Lesson['status'][]; next: 'presente' | 'falta' | null }[])(
-    'cicla juntas as aulas editáveis do dia em $statuses sem alterar a chamada oficial',
-    ({ statuses, next }) => {
+    { statuses: ['cancelada', 'cancelada'], next: null },
+    { statuses: ['cancelada', 'presente'], next: null, ids: [] },
+    { statuses: ['presente', 'falta'], next: null, ids: [] },
+    { statuses: ['nao_registrada', 'presente'], next: 'presente', ids: ['primeira'] }
+] satisfies { statuses: Lesson['status'][]; next: 'presente' | 'falta' | null; ids?: string[] }[])(
+    'preserva marcações distintas e a chamada oficial com $statuses',
+    ({ statuses, next, ids = ['primeira', 'segunda'] }) => {
         const first = {
             ...lesson,
             id: 'primeira',
@@ -129,9 +131,11 @@ test.each([
             />
         );
         dom.testing.fireEvent.click(view.getByRole('button', { name: 'Calendário' }));
-        dom.testing.fireEvent.click(
-            view.getByRole('button', { name: 'Marcar aulas de 8 de outubro' })
+        const day = view.getByRole('gridcell', { name: /^8 de outubro:/ });
+        const mark = dom.testing.within(day).queryByRole('button');
+        if (mark) dom.testing.fireEvent.click(mark);
+        expect(calls).toEqual(
+            ids.length ? [[[first, second].filter((item) => ids.includes(item.id)), next]] : []
         );
-        expect(calls).toEqual([[[first, second], next]]);
     }
 );

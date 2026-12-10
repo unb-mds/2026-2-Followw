@@ -4,9 +4,19 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from functools import cached_property
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, computed_field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+    computed_field,
+)
+
+SIAPE_PATTERN = r"^[0-9]{1,7}$"
+Siape = Annotated[str, StringConstraints(pattern=SIAPE_PATTERN)]
 
 
 class InstitutionalEvaluation(BaseModel):
@@ -160,6 +170,8 @@ class CurriculumPeriod(BaseModel):
 class Curriculum(CurriculumSummary):
     valid_from: str = Field(pattern=r"^[0-9]{4}\.[0-9]$")
     matrix: str = Field(min_length=1)
+    # Trilha ou habilitação da matriz; None quando não tem.
+    track: str | None = None
     # Cargas horárias em horas e prazos em semestres; None quando o SIGAA omite.
     total_workload: int | None = Field(default=None, ge=0)
     required_workload: int | None = Field(default=None, ge=0)
@@ -528,7 +540,7 @@ class Unit(BaseModel):
 class Professor(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    siape: str
+    siape: Siape
     name: str
     unit: Unit
     photo: str | None = None
@@ -686,12 +698,14 @@ class ClassroomPost(BaseModel):
 
 
 class DashboardPost(BaseModel):
-    """Post recente da home: sem ID, o detalhe fica nos posts da turma."""
+    """Post recente da home, com ID da tarefa quando informado pelo link."""
 
     model_config = ConfigDict(frozen=True)
 
     type: PostType
     classroom_sigaa_id: int | None = None
+    sigaa_id: str | None = None
     title: str
     published_on: date | None = None
     starts_on: date | None = None
+    ends_on: date | None = None

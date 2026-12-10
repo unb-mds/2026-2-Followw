@@ -1,4 +1,4 @@
-"""Coleta currículos ativos e salva os CSVs de matrizes e componentes usados pelo seed."""
+"""Coleta currículos e salva os CSVs de matrizes e componentes usados pelo seed."""
 
 import argparse
 import asyncio
@@ -27,6 +27,7 @@ MATRIX_COLUMNS = (
     "shift",
     "valid_from",
     "matrix",
+    "track",
     "total_workload",
     "required_workload",
     "optional_min_workload",
@@ -51,29 +52,17 @@ DELAY = 0.3
 def select_curricula(
     items: list[CurriculumSummary], year: int, latest_only: bool = False
 ) -> list[CurriculumSummary]:
-    """Inclui a versão anterior à janela para cobrir ingressos antes da primeira revisão."""
-    selected = []
+    """Reúne as versões históricas e as vigentes até `year`, por turno."""
+    selected = [item for item in items if not item.active] if not latest_only else []
     shifts = {item.shift for item in items if item.active}
     for shift in sorted(shifts, key=lambda value: value or ""):
         available = [item for item in items if item.active and item.shift == shift]
         active = [item for item in available if item.created_year <= year]
-        if not active:
-            newest = max(item.created_year for item in available)
-            selected.extend(item for item in available if item.created_year == newest)
-            continue
-        cutoff = year - 3
-        older = [item.created_year for item in active if item.created_year < cutoff]
-        baseline = max(older, default=0)
-        newest = max(item.created_year for item in active)
-        selected.extend(
-            item
-            for item in active
-            if (
-                item.created_year == newest
-                if latest_only
-                else item.created_year >= cutoff or item.created_year == baseline
-            )
-        )
+        if latest_only or not active:
+            candidates = active or available
+            newest = max(item.created_year for item in candidates)
+            active = [item for item in candidates if item.created_year == newest]
+        selected.extend(active)
     return sorted(selected, key=lambda item: (item.created_year, item.sigaa_id))
 
 

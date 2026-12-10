@@ -33,6 +33,7 @@ def test_openapi_agrupa_recursos_publicos_sem_ocultar_rotas_privadas(api):
         "Public Restaurant",
         "Public Search",
         "Public Subjects",
+        "Public Units",
     ]
     tags = {tag["name"]: tag for tag in schema["tags"]}
     assert "/public/professors" in schema["paths"]
@@ -43,6 +44,7 @@ def test_openapi_agrupa_recursos_publicos_sem_ocultar_rotas_privadas(api):
     assert tags["Public Restaurant"]["x-displayName"] == "Restaurant"
     assert tags["Public Search"]["x-displayName"] == "Search"
     assert tags["Public Subjects"]["x-displayName"] == "Subjects"
+    assert tags["Public Units"]["x-displayName"] == "Units"
     grouped_tags = {tag for group in groups.values() for tag in group}
     for path, methods in schema["paths"].items():
         for operation in methods.values():

@@ -28,9 +28,9 @@ filtro e ordem do catálogo.
 
 ## Fontes e inferência
 
-A oferta é o semestre mais recente entre as turmas gravadas, comparado por ano/período.
-O seed lê o `classrooms.csv` gerado localmente para o semestre escolhido. A lotação do CSV
-reflete o momento da coleta. [Como atualizar a oferta](coletas-sigaa.md).
+A oferta é o semestre mais recente entre as turmas gravadas, comparado por ano/período. O seed lê o
+`classrooms.csv` gerado localmente para o semestre escolhido. A lotação do CSV reflete o momento da
+coleta. [Como atualizar a oferta](coletas-sigaa.md).
 
 Perfil, lista própria de turmas e menções usam `Sync.resolve` e as tarefas existentes. Cache ausente
 exige sincronização; histórico sincronizado vazio é válido. Só vínculos próprios de aluno com
@@ -50,13 +50,13 @@ quando há os dois, e a carga vem do catálogo. O histórico é lido uma vez por
 Os CUMP ficam em `user_completed_subjects`; o histórico de outra matrícula é descartado.
 
 A matriz é inferida pelo semestre de entrada do perfil (`entry_semester`), com curso e turno do
-perfil armazenado: vale a vigência mais recente até a entrada; se a entrada preceder todas, a mais
-antiga. Revisão do código e ID SIGAA desempatam, e matriz de turno oposto nunca é escolhida. O turno
-vem do curso resolvido pelo sync, não de uma confirmação adicional. A inferência roda no sync do
-perfil e é gravada em `users.curriculum_id` só enquanto nula, sem revalidação; trocar de curso ou de
-matrícula a zera. A consulta pública da matriz por ingresso aplica o mesmo filtro de turno. Sem
-entrada ou sem matriz elegível, o usuário fica sem matriz e a recomendação responde como para
-visitante (422).
+perfil armazenado: entre as vigentes até a entrada, matrizes ativas têm prioridade, escolhendo a
+vigência mais recente; se a entrada preceder todas, vale a vigência mais antiga (também preferindo
+ativa). Revisão do código e ID SIGAA desempatam, e matriz de turno oposto nunca é escolhida. O turno
+vem do curso resolvido pelo sync, não de uma confirmação adicional. A inferência só roda enquanto
+`users.curriculum_id` está vazio; trocar de curso ou de matrícula o zera antes da nova leitura. A
+consulta pública da matriz por ingresso aplica o mesmo filtro de turno. Sem entrada ou sem matriz
+elegível, o usuário fica sem matriz e a recomendação responde como para visitante (422).
 
 O período alvo é a mediana inferior dos períodos obrigatórios em andamento + 1. Sem eles, é o
 primeiro período com menos da metade das obrigatórias concluídas; depois, o último com pendências;
@@ -68,9 +68,7 @@ anterior ao alvo.
 
 As candidatas são matérias da matriz do aluno com turma no semestre da oferta. Matérias fora da
 matriz (módulo livre) não são recomendadas; componentes optativos e complementares da matriz podem
-ser. Concluídas e em andamento saem da lista. Regras são OU de grupos E. Para pré e correquisitos,
-se houver grupos inteiramente contidos na matriz ou nos códigos explicitamente concluídos, só esses
-grupos são considerados; caso contrário, a regra original é mantida. Equivalências declaradas no
+ser. Concluídas e em andamento saem da lista. Regras são OU de grupos E. Equivalências declaradas no
 catálogo excluem a candidata quando um grupo inteiro já foi concluído ou está em andamento. Esses
 mesmos grupos satisfazem pré/correquisitos. A avaliação é direcional e direta, sem inferir
 reciprocidade ou transitividade, e inclui requisitos fora da matriz. Correquisitos podem ser
@@ -96,9 +94,12 @@ Critérios acumulativos:
 | Carga horária (`hours`)            | 1 a cada 15 h, arredondado para baixo |
 
 As cadeias só valem para candidatas obrigatórias e usam o grafo de pré-requisitos das obrigatórias
-pendentes da matriz (não aprovadas nem em andamento), com ou sem oferta. A cadeia mais longa conta
-os semestres que vêm depois da candidata (A → B → C → D vale 30); a mais larga conta todas as
-descendentes, diretas ou indiretas. Basta a candidata aparecer em algum grupo de pré-requisito.
+pendentes da matriz (não aprovadas nem em andamento), com ou sem oferta. Ao montar esse grafo, se
+houver grupos de pré-requisito inteiramente contidos na matriz ou nos códigos explicitamente
+concluídos, só esses grupos são considerados; caso contrário, a regra original é mantida. A cadeia
+mais longa conta os semestres que vêm depois da candidata (A → B → C → D vale 30); a mais larga
+conta todas as descendentes, diretas ou indiretas. Basta a candidata aparecer em algum grupo de
+pré-requisito considerado no grafo.
 
 Ordenação: score decrescente, obrigatória, menor período positivo e código. Turmas cheias
 permanecem; as turmas vêm como na busca comum.

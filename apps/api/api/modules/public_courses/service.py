@@ -1,16 +1,18 @@
 import re
-from collections.abc import Container, Iterable
+from collections.abc import Iterable
 from typing import Annotated, Literal, Protocol
 
 from fastapi import Depends, HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.academic_calendar import parse_semester
 from api.db.main import DatabaseDep
 from api.db.models import Course, Curriculum, Subject
 from api.db.units import find_unit_id
-from api.modules.public_courses.repository import PublicCourseRepository
+from api.modules.public_courses.repository import (
+    PublicCourseRepository,
+)
 from api.modules.public_subjects.repository import SubjectCatalogRepository
 from api.schemas import (
     CatalogRequirements,
@@ -25,6 +27,7 @@ from api.schemas import (
 
 _REVISION_RE = re.compile(r"/(-?\d+)$")
 _SHIFTS = {"DIURNO": "D", "NOTURNO": "N"}
+_SHIFT_NAMES = {code: name for name, code in _SHIFTS.items()}
 
 COURSES_PAGE_SIZE = 25
 
@@ -40,8 +43,13 @@ class PublicCourse(BaseModel):
     degree: str | None
 
 
+class CourseResult(PublicCourse):
+    track: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    matrix: int | None = Field(default=None, exclude_if=lambda value: value is None)
+
+
 class CoursePage(BaseModel):
-    items: list[PublicCourse]
+    items: list[CourseResult]
     total: int
     page: int
     page_size: int
@@ -55,6 +63,8 @@ class CurriculumOption(BaseModel):
     valid_from: str
     matrix: str
     shift: Literal["D", "N"] | None
+    active: bool = True
+    track: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class CurriculumSubject(DisplayedRequirements):
@@ -88,6 +98,7 @@ class CourseCurriculum(CurriculumOption):
     entry_semester: str
     periods: list[CurriculumPeriod]
     complementary: list[CurriculumSubject]
+    alternatives: list[CurriculumOption] = Field(default_factory=list)
 
 
 class PublicCourseService:
@@ -132,7 +143,17 @@ async def _list_courses(
     repository = PublicCourseRepository(session)
     courses, total = await repository.list_courses(q, unit_id, page, page_size)
     return CoursePage(
-        items=[_course(course) for course in courses],
+        items=[
+            CourseResult(
+                **(
+                    _course(course).model_dump()
+                    | {"shift": _SHIFT_NAMES.get(shift, course.shift)}
+                ),
+                track=track,
+                matrix=matrix,
+            )
+            for course, track, matrix, shift in courses
+        ],
         total=total,
         page=page,
         page_size=page_size,
@@ -168,11 +189,16 @@ async def _load(
     course = await repository.get_course(course_id)
     if course is None:
         raise HTTPException(404, "Curso não encontrado.")
-    curricula = by_shift(await repository.list_curricula(course_id), course.shift)
-    options = in_force(curricula, entry_semester)
-    if not options:
-        raise HTTPException(404, "Curso sem currículos ativos cadastrados.")
-    selected = _select(options, curriculum_sigaa_id)
+    curricula = await repository.list_curricula(course_id)
+    if not curricula:
+        raise HTTPException(404, "Curso sem currículos cadastrados.")
+    selected = (
+        _select(curricula, curriculum_sigaa_id)
+        if curriculum_sigaa_id is not None
+        else select_curriculum(curricula, entry_semester, course.shift)
+    )
+    if selected is None:
+        raise HTTPException(404, "Curso sem currículos cadastrados.")
     components = await repository.list_components(selected.id)
     catalog = SubjectCatalogRepository(session)
     codes = requirement_codes(subject for _, subject in components if subject)
@@ -180,17 +206,16 @@ async def _load(
     offered = {
         normalize(code) for code in await catalog.offered_subject_codes(codes, None)
     }
-    matrix = {normalize(component.subject_code) for component, _ in components}
     periods: dict[int, list[CurriculumSubject]] = {0: []}
     complementary = []
     for component, subject in components:
-        item = _subject(component.subject_code, subject, names, matrix, offered)
+        item = _subject(component.subject_code, subject, names, offered)
         if component.kind == "complementary":
             complementary.append(item)
         else:
             periods.setdefault(component.period, []).append(item)
     return CourseCurriculum(
-        **CurriculumOption.model_validate(selected).model_dump(),
+        **_curriculum_option(selected).model_dump(),
         total_workload=selected.total_workload,
         required_workload=selected.required_workload,
         optional_min_workload=selected.optional_min_workload,
@@ -205,18 +230,19 @@ async def _load(
             for period, items in sorted(periods.items())
         ],
         complementary=complementary,
+        alternatives=[_curriculum_option(item) for item in curricula],
     )
 
 
-def _select(options: list[Curriculum], wanted: int | None) -> Curriculum:
-    if wanted is not None:
-        for item in options:
-            if item.sigaa_id == wanted:
-                return item
-        raise HTTPException(
-            404, "Matriz não disponível para o curso e semestre de ingresso informados."
-        )
-    return max(options, key=revision)
+def _curriculum_option(item: Curriculum) -> CurriculumOption:
+    return CurriculumOption.model_validate(item)
+
+
+def _select(options: list[Curriculum], wanted: int) -> Curriculum:
+    for item in options:
+        if item.sigaa_id == wanted:
+            return item
+    raise HTTPException(404, "Matriz não disponível para o curso informado.")
 
 
 class Versioned(Protocol):
@@ -224,6 +250,7 @@ class Versioned(Protocol):
     code: str
     valid_from: str
     shift: str | None
+    active: bool
 
 
 def by_shift[T: Versioned](curricula: Iterable[T], shift: str | None) -> list[T]:
@@ -237,15 +264,28 @@ def by_shift[T: Versioned](curricula: Iterable[T], shift: str | None) -> list[T]
     ]
 
 
-def in_force[T: Versioned](curricula: Iterable[T], entry_semester: str) -> list[T]:
-    """As matrizes da vigência mais recente até a entrada; se ela preceder todas, a mais antiga."""
-    dated = [(term, c) for c in curricula if (term := parse_semester(c.valid_from))]
+def select_curriculum[T: Versioned](
+    curricula: Iterable[T], entry_semester: str, shift: str | None
+) -> T | None:
+    """Prefere uma ativa vigente no ingresso e recorre à mais antiga se todas forem futuras."""
+    dated = [
+        (term, c)
+        for c in by_shift(curricula, shift)
+        if (term := parse_semester(c.valid_from))
+    ]
     if not dated:
-        return []
+        return None
     entry = parse_semester(entry_semester)
-    previous = [term for term, _ in dated if entry is not None and term <= entry]
-    valid_from = max(previous) if previous else min(term for term, _ in dated)
-    return [c for term, c in dated if term == valid_from]
+    previous = [(term, c) for term, c in dated if entry is not None and term <= entry]
+    if previous:
+        return max(
+            previous, key=lambda item: (item[1].active, item[0], revision(item[1]))
+        )[1]
+    oldest = min(term for term, _ in dated)
+    return max(
+        (c for term, c in dated if term == oldest),
+        key=lambda c: (c.active, revision(c)),
+    )
 
 
 def revision(item: Versioned) -> tuple[int, int]:
@@ -258,7 +298,6 @@ def _subject(
     code: str,
     subject: Subject | None,
     names: dict[str, str],
-    matrix: Container[str],
     offered: set[str],
 ) -> CurriculumSubject:
     if subject is None:
@@ -271,7 +310,7 @@ def _subject(
         prerequisites=named_requirements(subject.prerequisites, names),
         corequisites=named_requirements(subject.corequisites, names),
         equivalences=named_requirements(subject.equivalences, names),
-        **displayed_requirements(subject, names, matrix, offered),
+        **displayed_requirements(subject, names, offered),
     )
 
 

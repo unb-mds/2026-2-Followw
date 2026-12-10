@@ -82,7 +82,7 @@ def test_detalhes_de_turma_passada_nunca_revalidam(
     with database() as session:
         session.execute(
             update(ClassroomModel).values(
-                members_synced_at=datetime.now(UTC) - timedelta(days=365)
+                members_synced_at=datetime(2025, 12, 8, 12, tzinfo=UTC)
             )
         )
         session.commit()

@@ -34,15 +34,19 @@ export const Route = createFileRoute('/_app/cursos/$id')({
     },
     validateSearch: validateFlowSearch,
     staticData: { presentation: 'fullscreen' },
-    loader: async ({ context: { queryClient }, params: { id: courseId } }) => {
+    loaderDeps: ({ search }) => ({ matrix: search.matrix }),
+    loader: async ({ context: { queryClient }, params: { id: courseId }, deps }) => {
         const user = await loadQuery(queryClient, meQueryOptions);
         const { ownCourse, loggedIn, entrySemester } = flowTarget(user, courseId);
-        const [course] = await Promise.all([
+        const [course, curriculum] = await Promise.all([
             ownCourse
                 ? user?.course
                 : loadQuery(queryClient, courseQueryOptions(courseId)).catch(noop),
             entrySemester &&
-                loadQuery(queryClient, curriculumQueryOptions(courseId, entrySemester)).catch(noop),
+                loadQuery(
+                    queryClient,
+                    curriculumQueryOptions(courseId, entrySemester, deps?.matrix ?? undefined)
+                ).catch(noop),
             loggedIn &&
                 entrySemester &&
                 loadQuery(queryClient, allClassroomsQueryOptions).catch(noop),
@@ -50,7 +54,10 @@ export const Route = createFileRoute('/_app/cursos/$id')({
                 entrySemester &&
                 loadQuery(queryClient, completedSubjectsQueryOptions).catch(noop)
         ]);
-        return { courseName: course?.name };
+        return {
+            courseName:
+                course && [course.name, curriculum && curriculum.track].filter(Boolean).join(' · ')
+        };
     },
     head: ({ loaderData }) => ({
         meta: [
@@ -85,23 +92,27 @@ function FlowContent({
     loggedIn,
     course,
     entrySemester,
+    matrixId,
     currentPeriod,
     subject,
     desktop,
     isPending,
     isError,
-    onRetry
+    onRetry,
+    renderSummary
 }: {
     ownCourse: boolean;
     loggedIn: boolean;
     course: UserProfile['course'] | undefined;
     entrySemester?: string | null;
+    matrixId?: number;
     currentPeriod: number | null;
     subject?: string | null;
     desktop: boolean | null;
     isPending: boolean;
     isError: boolean;
     onRetry: () => void;
+    renderSummary: (download?: React.ReactNode) => React.ReactNode;
 }) {
     if (!ownCourse && isPending)
         return <LoadingText className="p-4">Carregando curso...</LoadingText>;
@@ -115,23 +126,28 @@ function FlowContent({
     if (!course) return <p className="p-4">Curso não encontrado no catálogo.</p>;
     if (!entrySemester) {
         return (
-            <p className="p-4">
-                Semestre de referência indisponível. Não foi possível identificar a matriz deste
-                curso.
-            </p>
+            <>
+                {renderSummary()}
+                <p className="p-4">
+                    Semestre de referência indisponível. Não foi possível identificar a matriz deste
+                    curso.
+                </p>
+            </>
         );
     }
     return (
         <CurriculumView
-            key={course.id}
+            key={`${course.id}:${matrixId ?? ''}`}
             courseId={course.id}
             courseName={course.name}
             entrySemester={entrySemester}
+            matrixId={matrixId}
             currentPeriod={currentPeriod}
             selected={subject ?? undefined}
             ownCourse={ownCourse}
             loggedIn={loggedIn}
             desktop={desktop}
+            renderSummary={renderSummary}
         />
     );
 }
@@ -140,36 +156,47 @@ function FlowPage() {
     const eligible = useDesktop();
     const { ref, width } = useWidth<HTMLDivElement>();
     const desktop = width ? eligible : null;
-    const [{ subject }] = useFlowSearch();
+    const [{ subject, matrix }, setSearch] = useFlowSearch();
+    const matrixId = matrix ?? undefined;
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const { id: courseId } = Route.useParams();
     const { ownCourse, loggedIn, entrySemester, currentPeriod } = flowTarget(user, courseId);
     const listed = useQuery({ ...courseQueryOptions(courseId), enabled: !ownCourse });
     const unlisted = listed.error instanceof ApiError && listed.error.isNotFound;
     const course = ownCourse ? user?.course : listed.data;
+    const renderSummary = (download?: React.ReactNode) =>
+        course && (
+            <div className="shrink-0 px-4 pb-5 lg:px-6">
+                <CourseSummary
+                    course={course}
+                    entrySemester={entrySemester}
+                    matrixId={matrixId}
+                    onMatrixChange={(selected) =>
+                        void setSearch({ matrix: selected, subject: null })
+                    }
+                    estimate={loggedIn}
+                    download={download}
+                />
+            </div>
+        );
     return (
         <div ref={ref} className="flex min-h-0 flex-1 flex-col">
-            <div className="shrink-0 px-4 pb-5 lg:px-6">
+            <div className="shrink-0 px-4 lg:px-6">
                 <FlowHeader />
-                {course && (
-                    <CourseSummary
-                        course={course}
-                        entrySemester={entrySemester}
-                        estimate={loggedIn && !ownCourse}
-                    />
-                )}
             </div>
             <FlowContent
                 ownCourse={ownCourse}
                 loggedIn={loggedIn}
                 course={course}
                 entrySemester={entrySemester}
+                matrixId={matrixId}
                 currentPeriod={currentPeriod}
                 subject={subject}
                 desktop={desktop}
                 isPending={listed.isPending}
                 isError={listed.isLoadingError && !unlisted}
                 onRetry={() => listed.refetch()}
+                renderSummary={renderSummary}
             />
         </div>
     );

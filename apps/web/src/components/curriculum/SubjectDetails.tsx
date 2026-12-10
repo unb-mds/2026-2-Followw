@@ -11,32 +11,54 @@ import { Button, buttonVariants } from '#/components/ui/button';
 import { DialogClose, DialogDescription, DialogTitle } from '#/components/ui/dialog';
 import { cn } from '#/lib/shadcn';
 
-function NameList({ names }: { names: string[] }) {
+function NameList({ subjects }: { subjects: Pick<FlowSubject, 'code' | 'name'>[] }) {
     return (
         <ul className="flex list-disc flex-col gap-1 pl-4">
-            {names.map((name) => (
-                <li key={name}>{name}</li>
+            {subjects.map(({ code, name }) => (
+                <li key={code}>{name}</li>
             ))}
         </ul>
     );
 }
 
 // uma alternativa vira lista simples; várias são numeradas, cada uma com suas matérias
-function Groups({ groups }: { groups: string[][] }) {
-    if (groups.length === 1) return <NameList names={groups[0]} />;
+function Groups({ groups }: { groups: NonNullable<ReturnType<typeof requirementGroups>> }) {
+    if (groups.length === 1)
+        return (
+            <>
+                {groups[0].length > 1 && <p>Todas as disciplinas deste grupo são necessárias.</p>}
+                <NameList subjects={groups[0]} />
+            </>
+        );
     return (
         <ol className="flex flex-col gap-2">
-            {groups.map((names, index) => (
-                <li key={names.join('|')} className="flex flex-col gap-1">
-                    <span className="text-xs">Alternativa {index + 1}</span>
-                    <NameList names={names} />
+            {groups.map((subjects, index) => (
+                <li
+                    key={subjects.map(({ code }) => code).join('|')}
+                    className="flex flex-col gap-1"
+                >
+                    <span className="text-xs">
+                        Alternativa {index + 1}
+                        {subjects.length > 1 && ' · Todas as disciplinas deste grupo'}
+                    </span>
+                    <NameList subjects={subjects} />
                 </li>
             ))}
         </ol>
     );
 }
 
-const list = (groups: string[][] | null) => groups && <Groups groups={groups} />;
+function list(requirements: Parameters<typeof requirementGroups>[0]) {
+    const groups = requirementGroups(requirements);
+    return (
+        groups && (
+            <>
+                {groups.length > 1 && <p>Uma alternativa completa é suficiente.</p>}
+                <Groups groups={groups} />
+            </>
+        )
+    );
+}
 
 export function SubjectDetails({
     subject,
@@ -48,19 +70,16 @@ export function SubjectDetails({
     unlocks?: FlowSubject[];
 }) {
     const displayed = displayedRequirements(subject);
-    // como na busca, requisito existente sem alternativa exibida ganha aviso
-    const requirements = (key: 'prerequisites' | 'corequisites') =>
-        list(requirementGroups(displayed[key])) ??
-        (requirementGroups(subject[key]) &&
-            'Nenhuma alternativa na matriz ou com turmas no semestre.');
     const sections = [
-        { label: 'Pré-requisitos', content: requirements('prerequisites') },
-        { label: 'Correquisitos', content: requirements('corequisites') },
-        { label: 'Equivalências', content: list(requirementGroups(displayed.equivalences)) },
+        { label: 'Pré-requisitos', content: list(displayed.prerequisites) },
+        { label: 'Correquisitos', content: list(displayed.corequisites) },
+        { label: 'Equivalências', content: list(displayed.equivalences) },
         {
             label: 'Desbloqueia',
             content: unlocks?.length ? (
-                <NameList names={unlocks.map((item) => titleCase(item.name))} />
+                <NameList
+                    subjects={unlocks.map(({ code, name }) => ({ code, name: titleCase(name) }))}
+                />
             ) : null
         }
     ].filter((section) => section.content);

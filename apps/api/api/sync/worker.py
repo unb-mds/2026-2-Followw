@@ -11,6 +11,7 @@ from api.logger import event, operation
 from api.modules.auth.account import sync_account
 from api.modules.classrooms.frequency import sync_frequency
 from api.modules.classrooms.posts import (
+    sync_calendar_posts,
     sync_dashboard_posts,
     sync_news_content,
     sync_posts,
@@ -35,7 +36,7 @@ from api.sync.engine import (
     Task,
     run_task,
 )
-from api.sync.queue import claim
+from api.sync.queue import claim, finish
 
 TASKS: dict[str, Task] = {
     task.__name__: task
@@ -50,6 +51,7 @@ TASKS: dict[str, Task] = {
         sync_grades,
         sync_posts,
         sync_dashboard_posts,
+        sync_calendar_posts,
         sync_news_content,
     )
 }
@@ -88,11 +90,13 @@ async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
             if duplicate or not await claim(job):
                 event("job.duplicate", attempt=job.attempt)
                 return
-            async with _user_slots(job.registration):
-                try:
+            try:
+                async with _user_slots(job.registration):
                     follow_ups = await run_job(db, job)
-                except Exception:  # noqa: BLE001 — já logado em `job.failed`.
-                    return
+            except Exception:  # noqa: BLE001 — já logado em `job.failed`.
+                return
+            finally:
+                await finish(job)
             for follow_up in follow_ups:
                 group.create_task(dispatch(follow_up))
 
@@ -110,7 +114,7 @@ async def run_job(db: Database, job: Job) -> list[Job]:
         finally:
             await sigaa.aclose(logout=True)
 
-        jobs = sync.jobs()
+        jobs = sync.jobs(force=job.force)
         if failed and job.attempt < MAX_ATTEMPTS:
             jobs.append(
                 job.model_copy(update={"steps": failed, "attempt": job.attempt + 1})

@@ -66,7 +66,7 @@ test('pinta os feriados de vermelho', () => {
     expect(cell('2026-12-24')?.classList.contains('*:text-destructive')).toBe(false);
 });
 
-test('troca de mês ao navegar com as setas do teclado entre dias', async () => {
+test('mantém o foco no dia de destino ao navegar com as setas entre meses', async () => {
     const view = dom.testing.render(
         <MonthCalendar
             mode="single"
@@ -77,9 +77,13 @@ test('troca de mês ao navegar com as setas do teclado entre dias', async () => 
         />
     );
     const lastDay = view.getByRole('button', { name: /31 de outubro/i });
-    dom.testing.fireEvent.focus(lastDay);
+    dom.testing.act(() => lastDay.focus());
     dom.testing.fireEvent.keyDown(lastDay, { key: 'ArrowRight' });
     await dom.testing.waitFor(() =>
-        expect(view.getByRole('status').textContent).toBe('novembro de 2026')
+        expect(document.activeElement).toBe(view.getByRole('button', { name: /\b1 de novembro/i }))
+    );
+    dom.testing.fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+    await dom.testing.waitFor(() =>
+        expect(document.activeElement).toBe(view.getByRole('button', { name: /31 de outubro/i }))
     );
 });

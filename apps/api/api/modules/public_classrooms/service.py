@@ -7,7 +7,6 @@ from api.db.main import DatabaseDep
 from api.db.units import find_unit
 from api.modules.public_classrooms.code import classroom_code_prefix
 from api.modules.public_classrooms.repository import UnitIndexRepository
-from api.schemas import UnitRef
 from api.sigaa import SigaaPublicClientDep
 
 
@@ -121,18 +120,6 @@ class PublicClassroomService:
                     part for part in (classroom.subject.unit, classroom.room) if part
                 )
             )
-        ]
-
-    async def list_units(self, q: str | None = None) -> list[UnitRef]:
-        units = await self._client.classrooms.list_units(q)
-        codes = await self._db.read(
-            lambda session: UnitIndexRepository(session).unit_codes(
-                [unit.id for unit in units]
-            )
-        )
-        return [
-            UnitRef(id=unit.id, code=codes.get(unit.id), name=unit.name)
-            for unit in units
         ]
 
 

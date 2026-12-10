@@ -11,7 +11,7 @@ import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-s
 import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { Download, LoaderCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { DesktopDiagram, MobileDiagram } from '#/components/curriculum/Diagram';
@@ -107,23 +107,27 @@ export function CurriculumView({
     courseId,
     courseName,
     entrySemester,
+    matrixId,
     currentPeriod,
     selected,
     ownCourse,
     loggedIn,
-    desktop
+    desktop,
+    renderSummary
 }: {
     courseId: number;
     courseName: string;
     entrySemester: string;
+    matrixId?: number;
     currentPeriod: number | null;
     selected?: string;
     ownCourse: boolean;
     loggedIn: boolean;
     // nulo até medir a tela, para o SSR não escolher um diagrama
     desktop: boolean | null;
+    renderSummary?: (download: React.ReactNode) => React.ReactNode;
 }) {
-    const matrix = useQuery(curriculumQueryOptions(courseId, entrySemester));
+    const matrix = useQuery(curriculumQueryOptions(courseId, entrySemester, matrixId));
     const history = useQuery({ ...allClassroomsQueryOptions, enabled: loggedIn });
     const completed = useQuery({ ...completedSubjectsQueryOptions, enabled: loggedIn });
     const [downloading, setDownloading] = useState(false);
@@ -161,8 +165,27 @@ export function CurriculumView({
         }
     }
 
+    const downloadButton = model && model.subjects.length > 0 && (
+        <Button
+            variant="outline"
+            size="sm"
+            className="h-7 rounded-full px-2.5 text-muted-foreground"
+            aria-label="Baixar fluxograma"
+            aria-busy={downloading}
+            disabled={downloading}
+            onClick={download}
+        >
+            {downloading ? (
+                <LoaderCircle aria-hidden="true" className="animate-spin" />
+            ) : (
+                <Download aria-hidden="true" />
+            )}
+        </Button>
+    );
+
     return (
         <div className="flex min-h-0 flex-1 flex-col">
+            {renderSummary ? renderSummary(downloadButton) : downloadButton}
             <CurriculumNotices
                 matrix={matrix}
                 history={history}
@@ -172,18 +195,10 @@ export function CurriculumView({
                 currentPeriod={currentPeriod}
                 selected={selected}
             />
-            {model && model.subjects.length > 0 && (
-                <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3 lg:px-6">
-                    <Button variant="outline" size="sm" disabled={downloading} onClick={download}>
-                        <Download aria-hidden="true" />
-                        {downloading ? 'Preparando arquivo…' : 'Baixar fluxograma'}
-                    </Button>
-                    {downloadError && (
-                        <output className="text-sm text-destructive">
-                            Não foi possível baixar o fluxograma. Tente novamente.
-                        </output>
-                    )}
-                </div>
+            {downloadError && (
+                <output className="px-4 pb-3 text-sm text-destructive lg:px-6">
+                    Não foi possível baixar o fluxograma. Tente novamente.
+                </output>
             )}
             {ready && (
                 <CurriculumDiagram

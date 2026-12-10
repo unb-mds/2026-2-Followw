@@ -166,8 +166,11 @@ async def seed_curricula(
             CurriculumComponent.curriculum_id.in_(identifiers)
         )
     )
-    await session.execute(
-        update(Curriculum).where(Curriculum.id.not_in(identifiers)).values(active=False)
+    deactivated = await session.scalars(
+        update(Curriculum)
+        .where(Curriculum.id.not_in(identifiers), Curriculum.active.is_(True))
+        .values(active=False)
+        .returning(Curriculum.course_id)
     )
     for start in range(0, len(components), 1000):
         await session.execute(
@@ -175,6 +178,7 @@ async def seed_curricula(
         )
     inactive = await session.scalars(
         select(Curriculum.course_id)
+        .where(Curriculum.course_id.in_(set(deactivated)))
         .group_by(Curriculum.course_id)
         .having(func.count().filter(Curriculum.active.is_(True)) == 0)
     )

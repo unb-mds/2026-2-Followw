@@ -29,6 +29,7 @@ from api.modules.public_professors.router import router as public_professors_rou
 from api.modules.public_restaurant.router import router as public_restaurant_router
 from api.modules.public_search.router import router as public_search_router
 from api.modules.public_subjects.router import router as public_subjects_router
+from api.modules.public_units.router import router as public_units_router
 from api.rate_limit import RateLimitMiddleware
 
 # desativa logs "HTTP Request: ..." que o httpx emite pra cada chamada ao SIGAA
@@ -55,7 +56,7 @@ tags_metadata = [
     {
         "name": "Public Classrooms",
         "x-displayName": "Classrooms",
-        "description": "Turmas e unidades do SIGAA.",
+        "description": "Turmas ofertadas no SIGAA.",
     },
     {
         "name": "Public Courses",
@@ -81,6 +82,11 @@ tags_metadata = [
         "name": "Public Subjects",
         "x-displayName": "Subjects",
         "description": "Matérias de graduação e suas turmas.",
+    },
+    {
+        "name": "Public Units",
+        "x-displayName": "Units",
+        "description": "Unidades acadêmicas cadastradas.",
     },
     {
         "name": "Posts",
@@ -133,6 +139,7 @@ def custom_openapi() -> dict[str, Any]:
                     "Public Restaurant",
                     "Public Search",
                     "Public Subjects",
+                    "Public Units",
                 ],
             },
             {
@@ -183,6 +190,7 @@ app.include_router(classrooms_router, prefix="/classrooms", tags=["Classrooms"])
 app.include_router(
     public_classrooms_router, prefix="/public/classrooms", tags=["Public Classrooms"]
 )
+app.include_router(public_units_router, prefix="/public/units", tags=["Public Units"])
 app.include_router(
     public_courses_router, prefix="/public/courses", tags=["Public Courses"]
 )

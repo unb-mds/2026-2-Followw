@@ -28,7 +28,7 @@ def test_csv_do_repositorio_aponta_para_unidades_que_existem():
     subjects = read_subjects(SUBJECTS_CSV)
 
     assert {s.unit_id for s in subjects if s.unit_id is not None} <= units
-    assert all(s.hours for s in subjects)
+    assert all(s.hours is None or s.hours > 0 for s in subjects)
     assert any(s.prerequisites for s in subjects)
 
 
@@ -37,6 +37,8 @@ def test_catalogo_inclui_nomes_dos_requisitos_sem_oferta():
 
     assert subjects["IQD0051"].name == "QUÍMICA GERAL"
     assert subjects["FGA0138"].name == "MÉTODOS DE DESENVOLVIMENTO DE SOFTWARE"
+    assert subjects["MAT0030"].name == "INTRODUCAO A ALGEBRA LINEAR"
+    assert subjects["FGA0032"].name == "TÓPICOS ESPECIAIS EM FÍSICA APLICADA"
 
 
 async def test_seed_preserva_materia_do_banco_ausente_no_csv(async_database, tmp_path):
@@ -111,6 +113,34 @@ async def test_seed_atualiza_pelo_codigo_e_nao_duplica(async_database, tmp_path)
         (subject,) = (await session.scalars(select(Subject))).all()
     assert (subject.name, subject.hours, subject.unit_id) == ("NOVO", 60, 673)
     assert subject.prerequisites == [["A", "B"], ["C"]]
+
+
+async def test_seed_preserva_carga_horaria_e_unidade_quando_csv_omite(
+    async_database, tmp_path
+):
+    async with async_database.begin() as session:
+        session.add(
+            Subject(
+                code="DPG0266",
+                name="PRÁTICA ANTIGA",
+                hours=60,
+                unit_id=673,
+            )
+        )
+    async with async_database.begin() as session:
+        await seed_subjects(
+            session,
+            _csv(tmp_path, "DPG0266,PRÁTICA DE ENSINO EM CONTABILIDADE,,,,,"),
+        )
+
+    async with async_database() as session:
+        subject = await session.get(Subject, "DPG0266")
+        assert subject is not None
+        assert (subject.name, subject.hours, subject.unit_id) == (
+            "PRÁTICA DE ENSINO EM CONTABILIDADE",
+            60,
+            673,
+        )
 
 
 async def test_indice_acha_as_unidades_pelo_prefixo_e_ignora_prefixo_maior(

@@ -1,11 +1,20 @@
 import uuid
+from typing import NamedTuple
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.models import Course, Curriculum, CurriculumComponent, Subject
-from api.db.pagination import paginate
+from api.db.pagination import paginate_rows
 from api.db.search import contains_all_terms
+
+
+class CourseVariant(NamedTuple):
+    course: Course
+    track: str | None
+    matrix: int | None
+    shift: str | None
 
 
 class PublicCourseRepository:
@@ -14,18 +23,48 @@ class PublicCourseRepository:
 
     async def list_courses(
         self, q: str | None, unit_id: int | None, page: int, page_size: int
-    ) -> tuple[list[Course], int]:
-        conditions = []
+    ) -> tuple[list[CourseVariant], int]:
+        variants = (
+            select(
+                Curriculum.course_id,
+                Curriculum.sigaa_id,
+                Curriculum.shift,
+                Curriculum.track,
+            )
+            .where(Curriculum.track.is_not(None))
+            .ext(distinct_on(Curriculum.course_id, Curriculum.shift, Curriculum.track))
+            .order_by(
+                Curriculum.course_id,
+                Curriculum.shift,
+                Curriculum.track,
+                Curriculum.active.desc(),
+                Curriculum.valid_from.desc(),
+                Curriculum.sigaa_id.desc(),
+            )
+            .subquery()
+        )
+        # O catálogo público do SIGAA importa apenas cursos de graduação.
+        conditions = [Course.sigaa_id.is_not(None)]
         if q is not None:
-            conditions.append(contains_all_terms(Course.name, q))
+            conditions.append(
+                contains_all_terms(
+                    func.concat_ws(" ", Course.name, variants.c.track), q
+                )
+            )
         if unit_id is not None:
             conditions.append(Course.unit_id == unit_id)
-        return await paginate(
+        query = (
+            select(Course, variants.c.track, variants.c.sigaa_id, variants.c.shift)
+            .outerjoin(variants, variants.c.course_id == Course.id)
+            .where(*conditions)
+        )
+        rows, total = await paginate_rows(
             self._session,
-            select(Course).where(*conditions).order_by(Course.name, Course.id),
+            query.order_by(Course.name, Course.id, variants.c.track, variants.c.shift),
             page,
             page_size,
         )
+        return [CourseVariant(*row) for row in rows], total
 
     async def get_course(self, course_id: int) -> Course | None:
         return await self._session.get(Course, course_id)
@@ -34,7 +73,7 @@ class PublicCourseRepository:
         return list(
             await self._session.scalars(
                 select(Curriculum)
-                .where(Curriculum.course_id == course_id, Curriculum.active.is_(True))
+                .where(Curriculum.course_id == course_id)
                 .order_by(Curriculum.valid_from, Curriculum.sigaa_id)
             )
         )

@@ -94,6 +94,7 @@ class Job(BaseModel):
     classroom_id: str | None = None
     steps: tuple[Step, ...]
     attempt: int = 1
+    force: bool = False
 
     @property
     def registration(self) -> str:
@@ -208,12 +209,13 @@ class Sync:
                 classroom_id, step = None, Step.of(task)
         self._pending.setdefault(classroom_id, {})[step] = None
 
-    def jobs(self) -> list[Job]:
+    def jobs(self, *, force: bool = False) -> list[Job]:
         return [
             Job(
                 credentials=self._sigaa.credentials,
                 classroom_id=classroom_id,
                 steps=tuple(steps),
+                force=force,
             )
             for classroom_id, steps in self._pending.items()
         ]

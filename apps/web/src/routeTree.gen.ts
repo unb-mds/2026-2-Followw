@@ -19,7 +19,7 @@ import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAvaliacaoInstitucionalRouteImport } from './routes/_app/avaliacao-institucional'
 import { Route as AppBuscarRouteImport } from './routes/_app/buscar'
-import { Route as AppCalendarioAcademicoRouteImport } from './routes/_app/calendario-academico'
+import { Route as AppCalendarioRouteImport } from './routes/_app/calendario'
 import { Route as AppConfiguracoesRouteImport } from './routes/_app/configuracoes'
 import { Route as AppPerfilRouteImport } from './routes/_app/perfil'
 import { Route as AppRuRouteImport } from './routes/_app/ru'
@@ -82,9 +82,9 @@ const AppBuscarRoute = AppBuscarRouteImport.update({
   path: '/buscar',
   getParentRoute: () => AppRoute,
 } as any)
-const AppCalendarioAcademicoRoute = AppCalendarioAcademicoRouteImport.update({
-  id: '/calendario-academico',
-  path: '/calendario-academico',
+const AppCalendarioRoute = AppCalendarioRouteImport.update({
+  id: '/calendario',
+  path: '/calendario',
   getParentRoute: () => AppRoute,
 } as any)
 const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
@@ -154,7 +154,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/buscar': typeof AppBuscarRoute
-  '/calendario-academico': typeof AppCalendarioAcademicoRoute
+  '/calendario': typeof AppCalendarioRoute
   '/configuracoes': typeof AppConfiguracoesRoute
   '/perfil': typeof AppPerfilRoute
   '/ru': typeof AppRuRoute
@@ -176,7 +176,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/buscar': typeof AppBuscarRoute
-  '/calendario-academico': typeof AppCalendarioAcademicoRoute
+  '/calendario': typeof AppCalendarioRoute
   '/configuracoes': typeof AppConfiguracoesRoute
   '/perfil': typeof AppPerfilRoute
   '/ru': typeof AppRuRoute
@@ -201,7 +201,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/_app/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/_app/buscar': typeof AppBuscarRoute
-  '/_app/calendario-academico': typeof AppCalendarioAcademicoRoute
+  '/_app/calendario': typeof AppCalendarioRoute
   '/_app/configuracoes': typeof AppConfiguracoesRoute
   '/_app/perfil': typeof AppPerfilRoute
   '/_app/ru': typeof AppRuRoute
@@ -227,7 +227,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/avaliacao-institucional'
     | '/buscar'
-    | '/calendario-academico'
+    | '/calendario'
     | '/configuracoes'
     | '/perfil'
     | '/ru'
@@ -249,7 +249,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/avaliacao-institucional'
     | '/buscar'
-    | '/calendario-academico'
+    | '/calendario'
     | '/configuracoes'
     | '/perfil'
     | '/ru'
@@ -273,7 +273,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/_app/avaliacao-institucional'
     | '/_app/buscar'
-    | '/_app/calendario-academico'
+    | '/_app/calendario'
     | '/_app/configuracoes'
     | '/_app/perfil'
     | '/_app/ru'
@@ -372,11 +372,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBuscarRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/calendario-academico': {
-      id: '/_app/calendario-academico'
-      path: '/calendario-academico'
-      fullPath: '/calendario-academico'
-      preLoaderRoute: typeof AppCalendarioAcademicoRouteImport
+    '/_app/calendario': {
+      id: '/_app/calendario'
+      path: '/calendario'
+      fullPath: '/calendario'
+      preLoaderRoute: typeof AppCalendarioRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/configuracoes': {
@@ -462,7 +462,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAvaliacaoInstitucionalRoute: typeof AppAvaliacaoInstitucionalRoute
   AppBuscarRoute: typeof AppBuscarRoute
-  AppCalendarioAcademicoRoute: typeof AppCalendarioAcademicoRoute
+  AppCalendarioRoute: typeof AppCalendarioRoute
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
   AppPerfilRoute: typeof AppPerfilRoute
   AppRuRoute: typeof AppRuRoute
@@ -478,7 +478,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAvaliacaoInstitucionalRoute: AppAvaliacaoInstitucionalRoute,
   AppBuscarRoute: AppBuscarRoute,
-  AppCalendarioAcademicoRoute: AppCalendarioAcademicoRoute,
+  AppCalendarioRoute: AppCalendarioRoute,
   AppConfiguracoesRoute: AppConfiguracoesRoute,
   AppPerfilRoute: AppPerfilRoute,
   AppRuRoute: AppRuRoute,

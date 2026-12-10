@@ -15,16 +15,20 @@ export function hoursText(hours: number | null | undefined) {
     return hours == null ? 'Carga horária indisponível' : `${numbers.format(hours)} h`;
 }
 
-/** Alternativas (OU) de matérias (E); grupos com alguma matéria sem nome no catálogo ficam de fora. */
+/** Alternativas (OU) de matérias (E), com o código quando falta o nome no catálogo. */
 export function requirementGroups(requirements: Requirements | null | undefined) {
-    const groups = new Map<string, string[]>();
+    const groups = new Map<string, { code: string; name: string }[]>();
     for (const group of requirements ?? []) {
-        const names = [
-            ...new Map(group.map(({ code, subject }) => [code, subject?.name.trim()])).values()
-        ];
-        if (!names.length || names.some((name) => !name)) continue;
-        const titles = names.map((name) => titleCase(name!));
-        groups.set(titles.join('|'), titles);
+        const items = new Map<string, { code: string; name: string }>();
+        for (const { code, subject } of group) {
+            if (items.has(code)) continue;
+            const name = subject?.name.trim();
+            items.set(code, { code, name: name ? titleCase(name) : code });
+        }
+        if (!items.size) continue;
+        const subjects = [...items.values()];
+        const key = [...items.keys()].toSorted().join('|');
+        if (!groups.has(key)) groups.set(key, subjects);
     }
     return groups.size ? [...groups.values()] : null;
 }

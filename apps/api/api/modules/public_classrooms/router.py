@@ -7,7 +7,7 @@ from sigaa_client import PublicClassroom
 from api.cache import NoStore
 from api.modules.public_classrooms.code import ClassroomCode
 from api.modules.public_classrooms.service import PublicClassroomServiceDep
-from api.schemas import UnitFilter, UnitRef
+from api.schemas import UnitFilter
 
 router = APIRouter()
 
@@ -15,7 +15,7 @@ router = APIRouter()
 class ClassroomSearch(BaseModel):
     unit: UnitFilter | None = Field(
         None,
-        description="ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/classrooms/units.",
+        description="ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/units.",
     )
     semester: Annotated[
         str | None,
@@ -79,20 +79,3 @@ async def search_classrooms(
         code=query.code,
         number=query.number,
     )
-
-
-@router.get(
-    "/units",
-    response_model=list[UnitRef],
-    summary="Listar unidades do SIGAA",
-    responses={502: {"description": "SIGAA indisponível ou resposta ilegível."}},
-    dependencies=[NoStore],
-)
-async def list_units(
-    service: PublicClassroomServiceDep,
-    q: Annotated[
-        str | None,
-        Query(description="Trecho do nome da unidade."),
-    ] = None,
-) -> list[UnitRef]:
-    return await service.list_units(q)

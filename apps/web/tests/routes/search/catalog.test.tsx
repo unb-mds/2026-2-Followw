@@ -3,6 +3,31 @@ import { expect, test } from 'bun:test';
 import { describeSearchPage, makeCourse, makeProfessor } from '../../helpers/search-page';
 
 describeSearchPage('Cursos e docentes na busca', (fixture) => {
+    test('cada trilha aparece como resultado e abre sua própria matriz', async () => {
+        const course = makeCourse(1, 'CIÊNCIAS AMBIENTAIS');
+        fixture.courses = [
+            { ...course, track: 'PLANEJAMENTO AMBIENTAL', matrix: 101 },
+            { ...course, track: 'POLÍTICAS E SUSTENTABILIDADE', matrix: 102 }
+        ];
+        const page = fixture.renderPage('?q=ambientais&category=courses');
+        const planning = await page.findByRole('link', { name: /Planejamento Ambiental/ });
+        const policy = page.getByRole('link', { name: /Políticas e Sustentabilidade/ });
+        expect(planning.getAttribute('href')).toBe('/cursos/1?matrix=101');
+        expect(policy.getAttribute('href')).toBe('/cursos/1?matrix=102');
+    });
+    test('envia docente e departamento juntos pelo campo de busca', async () => {
+        fixture.professors = [makeProfessor('1', 'Carlos Silva')];
+        const page = fixture.renderPage('?category=professors&q=carlos%20CIC');
+        await page.findByRole('region', { name: 'Docentes' });
+        expect(
+            page.getByRole('searchbox', { name: 'Busque por docente, departamento' })
+        ).toBeTruthy();
+        expect(
+            fixture.requests
+                .find((url) => url.pathname === '/api/public/search')
+                ?.searchParams.get('q')
+        ).toBe('carlos CIC');
+    });
     test('exibe cursos antes das turmas com nome, graduação, turno e unidade', async () => {
         fixture.courses = [
             {

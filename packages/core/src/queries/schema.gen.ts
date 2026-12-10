@@ -225,7 +225,7 @@ export interface paths {
         };
         /**
          * Consultar posts de uma turma
-         * @description Notícias, tópicos, materiais e avaliações. Materiais se vinculam ao tópico por topic_id; texto e anexos das notícias ficam no detalhe.
+         * @description Notícias, tópicos, materiais e avaliações. Materiais se vinculam ao tópico por topic_id; tarefas aparecem como material (`material_kind=action`) com prazo em `ends_on`; texto e anexos das notícias ficam no detalhe.
          */
         get: operations["get_classroom_posts_classrooms__classroom_id__posts_get"];
         put?: never;
@@ -393,15 +393,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/classrooms/units": {
+    "/public/units": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Listar unidades do SIGAA */
-        get: operations["list_units_public_classrooms_units_get"];
+        /**
+         * Listar unidades
+         * @description Unidades acadêmicas cadastradas, em ordem alfabética.
+         */
+        get: operations["list_units_public_units_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -895,6 +898,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/posts/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar avaliações e tarefas das turmas do calendário
+         * @description Retorna avaliações e tarefas em cache, agrupadas por turma. Uma turma sincronizada sem eventos aparece com uma lista vazia. `updating` indica que há sincronização pendente em segundo plano; `retry=true` força nova tentativa das turmas pendentes. Com OAuth, turmas de semestres anteriores exigem `classrooms.history:read`.
+         */
+        get: operations["get_calendar_posts_posts_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -961,14 +984,39 @@ export interface components {
             /** Photo */
             photo?: string | null;
         };
+        /**
+         * CalendarPost
+         * @description Avaliação ou tarefa com data para o calendário.
+         */
+        CalendarPost: {
+            /** Id */
+            id: string;
+            type: components["schemas"]["PostType"];
+            material_kind?: components["schemas"]["MaterialKind"] | null;
+            /** Title */
+            title: string;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+        };
+        /** CalendarPosts */
+        CalendarPosts: {
+            /** Items */
+            items: {
+                [key: string]: components["schemas"]["CalendarPost"][];
+            };
+            /** Updating */
+            updating: boolean;
+        };
         CatalogRequirements: components["schemas"]["SubjectRequirement"][][];
         /**
          * CatalogSubject
          * @description O componente com as turmas do semestre consultado e os requisitos.
          */
         CatalogSubject: {
-            curriculum_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
-            curriculum_corequisites?: components["schemas"]["CatalogRequirements"] | null;
+            offered_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
+            offered_corequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Code */
             code: string;
@@ -1113,6 +1161,13 @@ export interface components {
             matrix: string;
             /** Shift */
             shift: ("D" | "N") | null;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Track */
+            track?: string | null;
             /** Total Workload */
             total_workload: number | null;
             /** Required Workload */
@@ -1135,11 +1190,13 @@ export interface components {
             periods: components["schemas"]["CurriculumPeriod"][];
             /** Complementary */
             complementary: components["schemas"]["CurriculumSubject"][];
+            /** Alternatives */
+            alternatives?: components["schemas"]["CurriculumOption"][];
         };
         /** CoursePage */
         CoursePage: {
             /** Items */
-            items: components["schemas"]["PublicCourse"][];
+            items: components["schemas"]["CourseResult"][];
             /** Total */
             total: number;
             /** Page */
@@ -1156,6 +1213,44 @@ export interface components {
             /** Shift */
             shift: string | null;
         };
+        /** CourseResult */
+        CourseResult: {
+            /** Id */
+            id: number;
+            /** Sigaa Id */
+            sigaa_id: number | null;
+            /** Name */
+            name: string;
+            /** Shift */
+            shift: string | null;
+            unit: components["schemas"]["UnitRef"];
+            /** Degree */
+            degree: string | null;
+            /** Track */
+            track?: string | null;
+            /** Matrix */
+            matrix?: number | null;
+        };
+        /** CurriculumOption */
+        CurriculumOption: {
+            /** Sigaa Id */
+            sigaa_id: number;
+            /** Code */
+            code: string;
+            /** Valid From */
+            valid_from: string;
+            /** Matrix */
+            matrix: string;
+            /** Shift */
+            shift: ("D" | "N") | null;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Track */
+            track?: string | null;
+        };
         /** CurriculumPeriod */
         CurriculumPeriod: {
             /** Period */
@@ -1165,8 +1260,8 @@ export interface components {
         };
         /** CurriculumSubject */
         CurriculumSubject: {
-            curriculum_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
-            curriculum_corequisites?: components["schemas"]["CatalogRequirements"] | null;
+            offered_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
+            offered_corequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Code */
             code: string;
@@ -3509,7 +3604,7 @@ export interface operations {
     search_classrooms_public_classrooms_get: {
         parameters: {
             query?: {
-                /** @description ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/classrooms/units. */
+                /** @description ID ou sigla da unidade; obrigatório sem `code`. Consulte /public/units. */
                 unit?: number | string | null;
                 /** @description Semestre da oferta. */
                 semester?: string | null;
@@ -3560,10 +3655,10 @@ export interface operations {
             };
         };
     };
-    list_units_public_classrooms_units_get: {
+    list_units_public_units_get: {
         parameters: {
             query?: {
-                /** @description Trecho do nome da unidade. */
+                /** @description Termos da sigla ou do nome da unidade. */
                 q?: string | null;
             };
             header?: never;
@@ -3590,19 +3685,12 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description SIGAA indisponível ou resposta ilegível. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     list_courses_public_courses_get: {
         parameters: {
             query?: {
-                /** @description Termos do nome do curso. */
+                /** @description Termos do nome ou da trilha do curso. */
                 q?: string | null;
                 /** @description ID ou sigla da unidade. */
                 unit?: number | string | null;
@@ -3677,7 +3765,7 @@ export interface operations {
             query: {
                 /** @description Semestre de ingresso. */
                 entry_semester: string;
-                /** @description ID da matriz no SIGAA, entre as de mesma vigência. */
+                /** @description ID de uma das matrizes do curso no SIGAA. */
                 curriculum_sigaa_id?: number | null;
             };
             header?: never;
@@ -3698,7 +3786,7 @@ export interface operations {
                     "application/json": components["schemas"]["CourseCurriculum"];
                 };
             };
-            /** @description Curso inexistente, sem currículo ativo ou matriz indisponível para o ingresso. */
+            /** @description Curso inexistente, sem currículos ou sem a matriz solicitada. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3719,7 +3807,7 @@ export interface operations {
     list_professors_public_professors_get: {
         parameters: {
             query?: {
-                /** @description Termos do nome do docente. */
+                /** @description Termos do nome do docente, nome ou sigla do departamento. */
                 q?: string | null;
                 /** @description ID ou sigla da unidade. */
                 unit?: number | string | null;
@@ -4873,6 +4961,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PostsFeed"];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O aplicativo não possui a permissão exigida. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_calendar_posts_posts_calendar_get: {
+        parameters: {
+            query: {
+                classroom_id: string[];
+                retry?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPosts"];
                 };
             };
             /** @description Credenciais ausentes ou inválidas. */

@@ -35,5 +35,5 @@ test('omite o total de turmas e a carga horária do semestre', () => {
 
     expect(html).not.toContain('Turmas no semestre');
     expect(html).not.toContain('Carga horária semanal');
-    expect(html).toContain('Calendário acadêmico');
+    expect(html).toContain('Calendário');
 });

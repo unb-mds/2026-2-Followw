@@ -1,88 +1,80 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { RouterContextProvider } from '@tanstack/react-router';
+import { searchQueryOptions } from '@followw/core/queries/search.ts';
+import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test';
-import { NuqsTestingAdapter, type OnUrlUpdateFunction as OnUrlUpdate } from 'nuqs/adapters/testing';
-import { Suspense } from 'react';
 
-import { Route } from '#/routes/_app/buscar';
-
-import { describeSearchPage, makeCourse, makeSearchRouter } from '../../helpers/search-page';
-
-const Header = Route.options.staticData?.header;
-const Page = Route.options.component;
+import { describeSearchPage, makeCourse } from '../../helpers/search-page';
 
 describeSearchPage('Semestre da busca', (fixture) => {
     beforeEach(() => setSystemTime(new Date('2026-12-02T12:00:00-03:00')));
     afterEach(() => setSystemTime());
 
-    const renderHeader = (
-        searchParams = '',
-        { page = false, onUrlUpdate }: { page?: boolean; onUrlUpdate?: OnUrlUpdate } = {}
-    ) => {
-        if (!Header || !Page) throw new Error('Rota da busca incompleta');
-        return fixture.testing.render(
-            <QueryClientProvider client={fixture.client}>
-                <RouterContextProvider router={makeSearchRouter(false)}>
-                    <NuqsTestingAdapter
-                        searchParams={searchParams}
-                        hasMemory
-                        onUrlUpdate={onUrlUpdate}
-                    >
-                        <Suspense fallback={null}>
-                            <Header />
-                            {page && <Page />}
-                        </Suspense>
-                    </NuqsTestingAdapter>
-                </RouterContextProvider>
-            </QueryClientProvider>
-        );
-    };
-
-    const selectedTab = (page: ReturnType<typeof renderHeader>) =>
+    const selectedTab = (page: ReturnType<typeof fixture.renderPage>) =>
         page.getByRole('tab', { selected: true }).textContent;
 
-    test('o header oferece o semestre mais recente e o de verão em ordem cronológica', () => {
-        const page = renderHeader();
+    test('a página oferece os três semestres no fim da barra de categorias', () => {
+        const page = fixture.renderPage('?category=classrooms');
         const tabs = page.getAllByRole('tab').map((tab) => tab.textContent);
-        expect(tabs).toEqual(['2026.4', '2027.1']);
+        expect(tabs).toEqual(['2026.2', '2026.4', '2027.1']);
         expect(selectedTab(page)).toBe('2027.1');
+        expect(
+            page.getByRole('tablist', { name: 'Semestre das turmas' }).closest('.ml-auto')
+        ).toBeTruthy();
     });
 
-    test('o header marca o verão escolhido pela URL', () => {
-        expect(selectedTab(renderHeader('?semester=2026.4'))).toBe('2026.4');
+    test('o seletor marca o verão escolhido pela URL', () => {
+        expect(selectedTab(fixture.renderPage('?semester=2026.4'))).toBe('2026.4');
     });
 
     test('escolher o verão leva o semestre para a URL', async () => {
-        const updates: string[] = [];
-        const page = renderHeader('', {
-            onUrlUpdate: (event) => updates.push(event.queryString)
-        });
+        const page = fixture.renderPage();
         fixture.testing.fireEvent.click(page.getByRole('tab', { name: '2026.4' }));
-        await fixture.testing.waitFor(() => expect(updates).toEqual(['?semester=2026.4']));
+        await fixture.testing.waitFor(() =>
+            expect(fixture.updates.map(({ queryString }) => queryString)).toEqual([
+                '?semester=2026.4'
+            ])
+        );
     });
 
     test('o seletor some nas abas sem matérias', () => {
-        expect(renderHeader('?category=courses').queryByRole('tablist')).toBeNull();
+        expect(fixture.renderPage('?category=courses').queryByRole('tablist')).toBeNull();
     });
 
-    test('o verão escolhido vai para a busca da API', async () => {
-        const page = fixture.renderPage('?q=calculo&semester=2026.4');
-        await fixture.testing.waitFor(() => expect(page.getByText('Cálculo 1')).toBeDefined());
-        expect(fixture.requests[0].searchParams.get('semester')).toBe('2026.4');
-    });
+    test.each(['2026.2', '2026.4'])(
+        'o semestre %s escolhido vai para a busca da API',
+        async (semester) => {
+            const page = fixture.renderPage(`?q=calculo&semester=${semester}`);
+            await fixture.testing.waitFor(() => expect(page.getByText('Cálculo 1')).toBeDefined());
+            expect(
+                fixture.requests
+                    .find((url) => url.pathname === '/api/public/search')
+                    ?.searchParams.get('semester')
+            ).toBe(semester);
+        }
+    );
 
     test.each(['', '&semester=2020.1'])(
         'sem semestre válido na URL (%s), a API recebe o mais recente sem reescrever a URL',
         async (extra) => {
             const page = fixture.renderPage(`?q=calculo${extra}`);
             await fixture.testing.waitFor(() => expect(page.getByText('Cálculo 1')).toBeDefined());
-            expect(fixture.requests[0].searchParams.get('semester')).toBe('2027.1');
+            expect(
+                fixture.requests
+                    .find((url) => url.pathname === '/api/public/search')
+                    ?.searchParams.get('semester')
+            ).toBe('2027.1');
             expect(fixture.updates).toEqual([]);
         }
     );
 
-    test('trocar o semestre refaz a busca, mesmo com o resultado em cache', async () => {
-        const page = renderHeader('?q=calculo', { page: true });
+    test('trocar o semestre reaproveita o cache e preserva outras buscas', async () => {
+        const otherKeys = [
+            searchQueryOptions('computacao', undefined, false, '2026.4').queryKey,
+            searchQueryOptions('calculo', ['courses']).queryKey,
+            subjectsQueryOptions({ q: 'computacao', semester: '2026.4', offered: true, page: 2 })
+                .queryKey
+        ];
+        for (const key of otherKeys) fixture.client.setQueryData(key, {});
+        const page = fixture.renderPage('?q=calculo');
         const searches = () =>
             fixture.requests
                 .filter((url) => url.pathname === '/api/public/search')
@@ -91,10 +83,14 @@ describeSearchPage('Semestre da busca', (fixture) => {
         const choose = async (tab: string, expected: (string | null)[]) => {
             fixture.testing.fireEvent.click(await page.findByRole('tab', { name: tab }));
             await fixture.testing.waitFor(() => expect(searches()).toEqual(expected));
+            expect(selectedTab(page)).toBe(tab);
         };
         await choose('2026.4', ['2027.1', '2026.4']);
-        await choose('2027.1', ['2027.1', '2026.4', '2027.1']);
-        await choose('2026.4', ['2027.1', '2026.4', '2027.1', '2026.4']);
+        for (const key of otherKeys) {
+            expect(fixture.client.getQueryState(key)?.isInvalidated).toBe(false);
+        }
+        await choose('2027.1', ['2027.1', '2026.4']);
+        await choose('2026.4', ['2027.1', '2026.4']);
     });
 
     test('paginar a busca mantém o semestre escolhido nas páginas seguintes e volta à primeira ao trocar', async () => {
@@ -106,7 +102,7 @@ describeSearchPage('Semestre da busca', (fixture) => {
                 classrooms: [{ number: '01', semester: '2026.4', professors: [] }]
             }))
         );
-        const page = renderHeader('?q=calculo&semester=2026.4', { page: true });
+        const page = fixture.renderPage('?q=calculo&semester=2026.4');
         fixture.testing.fireEvent.click(await page.findByRole('button', { name: 'Mostrar mais' }));
         await fixture.testing.waitFor(() => expect(page.getByText('Cálculo 26')).toBeDefined());
         const subjectsPage2 = fixture.requests.find(
@@ -115,8 +111,10 @@ describeSearchPage('Semestre da busca', (fixture) => {
         expect(subjectsPage2?.searchParams.get('semester')).toBe('2026.4');
 
         fixture.testing.fireEvent.click(page.getByRole('tab', { name: '2027.1' }));
-        await fixture.testing.waitFor(() => expect(page.queryByText('Cálculo 26')).toBeNull());
-        expect(page.getByRole('button', { name: 'Mostrar mais' })).toBeDefined();
+        await fixture.testing.waitFor(() => {
+            expect(page.queryByText('Cálculo 26')).toBeNull();
+            expect(page.getByRole('button', { name: 'Mostrar mais' })).toBeDefined();
+        });
     });
 
     test.each([

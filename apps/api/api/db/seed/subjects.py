@@ -39,6 +39,7 @@ async def seed_subjects(session: AsyncSession, path: Path = SUBJECTS_CSV) -> Non
         read_subjects(path),
         ("code",),
         ("name", "hours", "unit_id", *REQUIREMENTS),
+        preserve_when_none=("hours", "unit_id"),
     )
 
 

@@ -21,6 +21,10 @@ _SEMESTER_RE = re.compile(r"\d{4}\.\d")
 _COUNT_RE = re.compile(r"(\d+) estruturas curriculares disponiveis")
 _SHIFT_SEPARATOR_RE = re.compile(r"\s*(?:,|\be\b)\s*")
 _SHIFT_NAMES = {"matutino", "vespertino", "noturno", "integral"}
+# A trilha fica entre a modalidade e o turno: `CURSO/UNID - Grau - Presencial - TRILHA - D`.
+_TRACK_RE = re.compile(
+    r" - (?:Presencial|[AÀ] Distância) - (.+) - [DN]$", re.IGNORECASE
+)
 _HOURS_RE = re.compile(r"(\d*)h")
 _DEADLINE_RE = re.compile(r"minimo:(?: (\d+))? medio:(?: (\d+))? maximo:(?: (\d+))?")
 _DEADLINE_LABEL = "prazo para conclusao (em semestres)"
@@ -205,6 +209,7 @@ def _parse_details(soup: BeautifulSoup, summary: CurriculumSummary) -> Curriculu
         **summary.model_dump(),
         valid_from=semester,
         matrix=matrix,
+        track=found[1] if (found := _TRACK_RE.search(matrix)) else None,
         **limits,
         required_by_period=tuple(sorted(periods, key=lambda item: item.period)),
         optional=tuple(dict.fromkeys(optional)),
@@ -221,7 +226,9 @@ def _parse_limits(metadata: dict[str, str], sigaa_id: int) -> dict[str, int | No
                 f"Carga horária '{label}' ausente ou inválida no currículo {sigaa_id}."
             )
         limits[field] = int(match[1]) if match[1] else None
-    deadline = _DEADLINE_RE.fullmatch(lookup_key(metadata.get(_DEADLINE_LABEL, "")))
+    deadline = _DEADLINE_RE.fullmatch(
+        lookup_key(metadata.get(_DEADLINE_LABEL, "").replace("&nbsp", " "))
+    )
     if not deadline:
         raise SigaaParseError(
             f"Prazo para conclusão ausente ou inválido no currículo {sigaa_id}."

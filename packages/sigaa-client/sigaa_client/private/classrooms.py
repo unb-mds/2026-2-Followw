@@ -63,7 +63,11 @@ from ..utils.parsing import (
 )
 from .classroom_navigation import open_menu, open_topics
 from .materials import download_material
-from .posts import _parse_assessments, _parse_dashboard_posts, _parse_topics
+from .posts import (
+    _parse_assessments,
+    _parse_dashboard_posts,
+    _parse_topics,
+)
 from .session import Session
 from .statistics_chart import legend_percentages
 from .teaching_plan import _parse_teaching_plan
@@ -99,7 +103,7 @@ SITUATIONS = (
 )
 
 # Uma tela da turma virtual, aberta com a turma já carregada na sessão.
-OpenScreen = Callable[[Session, bool], Awaitable[str]]
+OpenScreen = Callable[[Session, bool, str], Awaitable[str]]
 
 # Outro client na mesma sessão do SIGAA pode trocar a turma no meio da leitura.
 _SCREEN_ATTEMPTS = 3
@@ -140,7 +144,7 @@ class Classrooms:
         return merged + [entry for key, entry in active.items() if key not in history]
 
     async def list_dashboard_posts(self) -> list[DashboardPost]:
-        """Notícias e avaliações recentes da home, de todas as turmas atuais."""
+        """Notícias, avaliações e tarefas recentes da home, de todas as turmas atuais."""
         page = await self._get(DASHBOARD_PATH)
         return _parse_dashboard_posts(
             BeautifulSoup(page, "lxml"), _parse_dashboard(page).values()
@@ -187,15 +191,30 @@ class Classrooms:
         return _parse_news_list(BeautifulSoup(page, "lxml"))
 
     async def list_classroom_posts(self, classroom_id: str) -> list[ClassroomPost]:
-        page = await self._read_screen(classroom_id, open_topics)
-        posts = _parse_topics(BeautifulSoup(page, "lxml"))
-        page = await self._read_screen(classroom_id, _open_assessments)
-        posts.extend(_parse_assessments(BeautifulSoup(page, "lxml")))
-        posts.extend(
-            ClassroomPost.from_news(news)
-            for news in await self.list_classroom_news(classroom_id)
-        )
-        return posts
+        async def read_all(
+            expected: Classroom, entry: str, allow_renewal: bool
+        ) -> list[ClassroomPost]:
+            topics_page = await open_topics(self._session, allow_renewal, page=entry)
+            _assert_context(topics_page, expected)
+            posts = _parse_topics(BeautifulSoup(topics_page, "lxml"))
+
+            assessments_page = await open_menu(
+                self._session, ASSESSMENTS_MENU_LABEL, allow_renewal, page=topics_page
+            )
+            _assert_context(assessments_page, expected)
+            posts.extend(_parse_assessments(BeautifulSoup(assessments_page, "lxml")))
+
+            news_page = await open_menu(
+                self._session, NEWS_MENU_LABEL, allow_renewal, page=assessments_page
+            )
+            _assert_context(news_page, expected)
+            posts.extend(
+                ClassroomPost.from_news(news)
+                for news in _parse_news_list(BeautifulSoup(news_page, "lxml"))
+            )
+            return posts
+
+        return await self._in_classroom(classroom_id, read_all)
 
     async def get_classroom_news(self, classroom_id: str, news_id: int) -> News:
         page = await self._read_screen(
@@ -204,8 +223,8 @@ class Classrooms:
         return _parse_news_detail(BeautifulSoup(page, "lxml"), news_id)
 
     async def _read_screen(self, classroom_id: str, open_screen: OpenScreen) -> str:
-        async def read(expected: Classroom, allow_renewal: bool) -> str:
-            page = await open_screen(self._session, allow_renewal)
+        async def read(expected: Classroom, entry: str, allow_renewal: bool) -> str:
+            page = await open_screen(self._session, allow_renewal, entry)
             _assert_context(page, expected)
             return page
 
@@ -218,9 +237,9 @@ class Classrooms:
         async with AsyncExitStack() as stack:
 
             async def download(
-                expected: Classroom, allow_renewal: bool
+                expected: Classroom, entry: str, allow_renewal: bool
             ) -> MaterialFile:
-                page = await open_topics(self._session, allow_renewal)
+                page = await open_topics(self._session, allow_renewal, page=entry)
                 _assert_context(page, expected)
                 return await stack.enter_async_context(
                     download_material(self._session, page, material_id, allow_renewal)
@@ -229,17 +248,19 @@ class Classrooms:
             yield await self._in_classroom(classroom_id, download)
 
     async def _in_classroom[T](
-        self, classroom_id: str, operation: Callable[[Classroom, bool], Awaitable[T]]
+        self,
+        classroom_id: str,
+        operation: Callable[[Classroom, str, bool], Awaitable[T]],
     ) -> T:
         # Protege a leitura e o início do download, que usam o contexto da turma.
         async with self._context_lock:
             renewed = False
             for attempt in range(_SCREEN_ATTEMPTS):
                 try:
-                    expected = await self._enter_classroom(
+                    expected, entry = await self._enter_classroom(
                         classroom_id, allow_renewal=not renewed
                     )
-                    return await operation(expected, not renewed)
+                    return await operation(expected, entry, not renewed)
                 except SessionRenewed:
                     renewed = True
                 except _ContextSwitched:
@@ -253,7 +274,7 @@ class Classrooms:
 
     async def _enter_classroom(
         self, classroom_id: str, *, allow_renewal: bool = True
-    ) -> Classroom:
+    ) -> tuple[Classroom, str]:
         """Faz o postback de "Acessar Turma Virtual", que troca a turma da sessão.
 
         O contexto da turma vive na sessão, não na URL — sem esse passo,
@@ -280,11 +301,15 @@ class Classrooms:
         action, payload = build_postback(
             form, link_params(row[1]), read_viewstate(soup)
         )
-        await self._session.post(action, data=payload, allow_renewal=allow_renewal)
-        return _classroom(row[0], row[1], semester=row[2])
+        entered = await self._session.post(
+            action, data=payload, allow_renewal=allow_renewal
+        )
+        return _classroom(row[0], row[1], semester=row[2]), entered.text
 
 
-async def _open_participants(session: Session, allow_renewal: bool) -> str:
+async def _open_participants(
+    session: Session, allow_renewal: bool, _entry: str | None = None
+) -> str:
     response = await session.get(
         PARTICIPANTS_PATH,
         retry_on_renewal=False,
@@ -294,12 +319,16 @@ async def _open_participants(session: Session, allow_renewal: bool) -> str:
     return response.text
 
 
-async def _open_frequency(session: Session, allow_renewal: bool) -> str:
-    return await open_menu(session, FREQUENCY_MENU_LABEL, allow_renewal)
+async def _open_frequency(
+    session: Session, allow_renewal: bool, entry: str | None = None
+) -> str:
+    return await open_menu(session, FREQUENCY_MENU_LABEL, allow_renewal, page=entry)
 
 
-async def _open_teaching_plan(session: Session, allow_renewal: bool) -> str:
-    return await open_menu(session, TEACHING_PLAN_MENU_LABEL, allow_renewal)
+async def _open_teaching_plan(
+    session: Session, allow_renewal: bool, entry: str | None = None
+) -> str:
+    return await open_menu(session, TEACHING_PLAN_MENU_LABEL, allow_renewal, page=entry)
 
 
 async def _open_grades(session: Session, allow_renewal: bool) -> str:
@@ -312,20 +341,22 @@ async def _open_grades(session: Session, allow_renewal: bool) -> str:
     return response.text
 
 
-async def _open_statistics(session: Session, allow_renewal: bool) -> str:
-    return await open_menu(session, STATISTICS_MENU_LABEL, allow_renewal)
+async def _open_statistics(
+    session: Session, allow_renewal: bool, entry: str | None = None
+) -> str:
+    return await open_menu(session, STATISTICS_MENU_LABEL, allow_renewal, page=entry)
 
 
-async def _open_news(session: Session, allow_renewal: bool) -> str:
-    return await open_menu(session, NEWS_MENU_LABEL, allow_renewal)
+async def _open_news(
+    session: Session, allow_renewal: bool, entry: str | None = None
+) -> str:
+    return await open_menu(session, NEWS_MENU_LABEL, allow_renewal, page=entry)
 
 
-async def _open_assessments(session: Session, allow_renewal: bool) -> str:
-    return await open_menu(session, ASSESSMENTS_MENU_LABEL, allow_renewal)
-
-
-async def _open_news_detail(news_id: int, session: Session, allow_renewal: bool) -> str:
-    page = await _open_news(session, allow_renewal)
+async def _open_news_detail(
+    news_id: int, session: Session, allow_renewal: bool, entry: str | None = None
+) -> str:
+    page = await _open_news(session, allow_renewal, entry)
     soup = BeautifulSoup(page, "lxml")
     anchor = next(
         (

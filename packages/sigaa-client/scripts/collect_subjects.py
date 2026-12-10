@@ -178,8 +178,9 @@ async def resolve(
         added = [subject_row(item, unit_ids) for item in details]
         for row in added:
             code = str(row["code"])
-            if row["unit_id"] is None:
-                row["unit_id"] = previous.get(code, {}).get("unit_id") or None
+            for field in ("hours", "unit_id"):
+                if row[field] is None:
+                    row[field] = previous.get(code, {}).get(field) or None
             found[code] = row
         retained = [
             previous[code] for code in (missing & previous.keys()) - found.keys()

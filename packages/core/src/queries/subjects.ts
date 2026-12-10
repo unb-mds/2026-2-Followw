@@ -16,8 +16,8 @@ type RequirementFields = Pick<
     | 'prerequisites'
     | 'corequisites'
     | 'equivalences'
-    | 'curriculum_prerequisites'
-    | 'curriculum_corequisites'
+    | 'offered_prerequisites'
+    | 'offered_corequisites'
     | 'offered_equivalences'
 >;
 
@@ -30,11 +30,11 @@ export type SubjectsQuery = NonNullable<
     operations['search_subjects_public_subjects_get']['parameters']['query']
 >;
 
-/** Requisitos que a API filtra para exibição; sem o filtro, os completos. */
+/** Só as alternativas com oferta; sem o filtro da API, as completas. */
 export function displayedRequirements(subject: RequirementFields) {
     return {
-        prerequisites: subject.curriculum_prerequisites ?? subject.prerequisites,
-        corequisites: subject.curriculum_corequisites ?? subject.corequisites,
+        prerequisites: subject.offered_prerequisites ?? subject.prerequisites,
+        corequisites: subject.offered_corequisites ?? subject.corequisites,
         equivalences: subject.offered_equivalences ?? subject.equivalences
     };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { getHoliday, getNoClassEvents, getNoClassReason } from '../src/calendar.ts';
+import { getHoliday, getNoClassEvents, getNoClassReason, listSemesters } from '../src/calendar.ts';
 
 describe('getNoClassEvents', () => {
     test('inclui todos os dias da Semana Universitária', () => {
@@ -51,5 +51,24 @@ describe('getHoliday', () => {
         expect(getHoliday('2026-11-02')?.name).toBe('Finados');
         expect(getHoliday('2026-10-30')).toBeUndefined();
         expect(getHoliday('2026-11-03')).toBeUndefined();
+    });
+});
+
+const eves = (year: number) =>
+    listSemesters()
+        .flatMap(({ events }) => events)
+        .filter(
+            ({ category, start_date }) =>
+                category === 'optional_holiday' &&
+                [`${year}-12-24`, `${year}-12-31`].includes(start_date)
+        )
+        .map(({ id, name, start_date }) => [id, name, start_date]);
+
+describe('pontos facultativos de fim de ano', () => {
+    test.each([2026, 2027])('têm a véspera de Natal e de Ano Novo em %i', (year) => {
+        expect(eves(year)).toEqual([
+            ['christmas_eve', 'Véspera de Natal', `${year}-12-24`],
+            ['new_years_eve', 'Véspera de Ano Novo', `${year}-12-31`]
+        ]);
     });
 });

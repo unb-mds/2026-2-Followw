@@ -44,7 +44,7 @@ const searchLabels: Record<SearchCategory, string> = {
     all: 'Busque por matéria, curso ou docente',
     classrooms: 'Busque por matéria, departamento ou horário',
     courses: 'Busque por curso',
-    professors: 'Busque por docente',
+    professors: 'Busque por docente, departamento',
     internships: 'Busque por estágio'
 };
 
