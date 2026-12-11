@@ -69,7 +69,7 @@ describe('getHoliday', () => {
         const fixedDays = {
             '01-01': 'Confraternização Universal',
             '04-21': 'Tiradentes / Aniversário de Brasília',
-            '05-01': 'Dia do Trabalho',
+            '05-01': 'Dia do Trabalhador',
             '09-07': 'Independência do Brasil',
             '10-12': 'Nossa Senhora Aparecida',
             '11-02': 'Finados',
@@ -83,7 +83,9 @@ describe('getHoliday', () => {
             }
         }
         expect(getHoliday('2026-04-03')?.name).toBe('Sexta-feira Santa');
+        expect(getHoliday('2026-04-05')?.name).toBe('Páscoa');
         expect(getHoliday('2027-03-26')?.name).toBe('Sexta-feira Santa');
+        expect(getHoliday('2027-03-28')?.name).toBe('Páscoa');
         expect(getHoliday('2028-01-01')?.name).toBe('Confraternização Universal');
     });
 

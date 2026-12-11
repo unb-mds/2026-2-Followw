@@ -31,7 +31,12 @@ const frequency: ClassroomFrequency = {
     totals: { presences: 0, absences: 0, percentage: 100, max_absences: 15, estimated: false }
 };
 
-test('cicla presença, falta e não registrada no calendário e atualiza a barra após salvar', () => {
+const openMenu = async (view: ReturnType<typeof dom.testing.render>) => {
+    dom.testing.fireEvent.click(view.getByRole('button', { name: 'Marcar aulas de 8 de outubro' }));
+    return dom.testing.findByRole(document.body, 'menu');
+};
+
+test('marca presença, falta, cancelamento e remove marcação pelo menu do calendário', async () => {
     const calls: Parameters<MarkLessons>[] = [];
     const onMark: MarkLessons = (...args) => {
         calls.push(args);
@@ -43,7 +48,13 @@ test('cicla presença, falta e não registrada no calendário e atualiza a barra
     const day = () => view.getByRole('button', { name: 'Marcar aulas de 8 de outubro' });
     const bar = () => view.getByRole('progressbar', { name: 'Andamento das aulas' });
 
-    dom.testing.fireEvent.click(day());
+    const menu1 = await openMenu(view);
+    expect(
+        dom.testing.within(menu1).queryByRole('menuitem', { name: 'Remover marcação' })
+    ).toBeNull();
+    dom.testing.fireEvent.click(
+        dom.testing.within(menu1).getByRole('menuitem', { name: 'Presença' })
+    );
     expect(calls.at(-1)).toEqual([[lesson], 'presente']);
     const present = { ...lesson, status: 'presente', marked: true } satisfies Lesson;
     view.rerender(
@@ -56,7 +67,14 @@ test('cicla presença, falta e não registrada no calendário e atualiza a barra
     expect(day().querySelector('.bg-primary')).toBeTruthy();
     expect(bar().querySelector('.bg-primary')).toBeTruthy();
 
-    dom.testing.fireEvent.click(day());
+    const menu2 = await openMenu(view);
+    expect(
+        dom.testing
+            .within(menu2)
+            .getByRole('menuitem', { name: 'Presença' })
+            .getAttribute('aria-disabled')
+    ).toBe('true');
+    dom.testing.fireEvent.click(dom.testing.within(menu2).getByRole('menuitem', { name: 'Falta' }));
     expect(calls.at(-1)).toEqual([[present], 'falta']);
     const absent = { ...lesson, status: 'falta', marked: true } satisfies Lesson;
     view.rerender(
@@ -69,15 +87,32 @@ test('cicla presença, falta e não registrada no calendário e atualiza a barra
     expect(day().querySelector('.bg-destructive')).toBeTruthy();
     expect(bar().querySelector('.bg-destructive')).toBeTruthy();
 
-    dom.testing.fireEvent.click(day());
-    expect(calls.at(-1)).toEqual([[absent], null]);
+    const menu3 = await openMenu(view);
+    dom.testing.fireEvent.click(
+        dom.testing.within(menu3).getByRole('menuitem', { name: 'Aula cancelada' })
+    );
+    expect(calls.at(-1)).toEqual([[absent], 'cancelada']);
+    const cancelled = { ...lesson, status: 'cancelada', marked: true } satisfies Lesson;
+    view.rerender(
+        <FrequencyContent
+            data={{ ...frequency, lessons: [cancelled] }}
+            onMark={onMark}
+            pending={false}
+        />
+    );
+    expect(day().className).toContain('line-through');
+
+    const menu4 = await openMenu(view);
+    dom.testing.fireEvent.click(
+        dom.testing.within(menu4).getByRole('menuitem', { name: 'Remover marcação' })
+    );
+    expect(calls.at(-1)).toEqual([[cancelled], null]);
     view.rerender(<FrequencyContent data={frequency} onMark={onMark} pending={false} />);
-    expect(day().getAttribute('title')).toContain('presença');
     expect(bar().querySelector('.bg-primary')).toBeNull();
     expect(bar().querySelector('.bg-destructive')).toBeNull();
 });
 
-test('preserva a chamada oficial do mesmo dia e bloqueia novos cliques enquanto salva', () => {
+test('preserva a chamada oficial do mesmo dia e desabilita o gatilho enquanto salva', async () => {
     const official = { ...lesson, id: 'oficial', status: 'presente' } satisfies Lesson;
     const calls: Parameters<MarkLessons>[] = [];
     const onMark: MarkLessons = (...args) => {
@@ -88,54 +123,16 @@ test('preserva a chamada oficial do mesmo dia e bloqueia novos cliques enquanto 
         <FrequencyContent data={data} onMark={onMark} pending={false} />
     );
     dom.testing.fireEvent.click(view.getByRole('button', { name: 'Calendário' }));
-    dom.testing.fireEvent.click(view.getByRole('button', { name: 'Marcar aulas de 8 de outubro' }));
+    const menu = await openMenu(view);
+    dom.testing.fireEvent.click(
+        dom.testing.within(menu).getByRole('menuitem', { name: 'Presença' })
+    );
     expect(calls).toEqual([[[lesson], 'presente']]);
+
     view.rerender(<FrequencyContent data={data} onMark={onMark} pending />);
     const day = view.getByRole('button', { name: 'Marcar aulas de 8 de outubro' });
     expect(day.hasAttribute('disabled')).toBe(true);
     dom.testing.fireEvent.click(day);
+    expect(document.body.querySelector('[role="menu"]')).toBeNull();
     expect(calls).toHaveLength(1);
 });
-
-test.each([
-    { statuses: ['presente', 'presente'], next: 'falta' },
-    { statuses: ['falta', 'falta'], next: null },
-    { statuses: ['cancelada', 'cancelada'], next: null },
-    { statuses: ['cancelada', 'presente'], next: null, ids: [] },
-    { statuses: ['presente', 'falta'], next: null, ids: [] },
-    { statuses: ['nao_registrada', 'presente'], next: 'presente', ids: ['primeira'] }
-] satisfies { statuses: Lesson['status'][]; next: 'presente' | 'falta' | null; ids?: string[] }[])(
-    'preserva marcações distintas e a chamada oficial com $statuses',
-    ({ statuses, next, ids = ['primeira', 'segunda'] }) => {
-        const first = {
-            ...lesson,
-            id: 'primeira',
-            status: statuses[0],
-            marked: statuses[0] !== 'nao_registrada'
-        };
-        const second = {
-            ...lesson,
-            id: 'segunda',
-            status: statuses[1],
-            marked: statuses[1] !== 'nao_registrada'
-        };
-        const official = { ...lesson, id: 'oficial', status: 'falta' } satisfies Lesson;
-        const calls: Parameters<MarkLessons>[] = [];
-        const view = dom.testing.render(
-            <FrequencyContent
-                data={{ ...frequency, lessons: [second, first, official] }}
-                onMark={(...args) => {
-                    calls.push(args);
-                }}
-                pending={false}
-            />
-        );
-        dom.testing.fireEvent.click(view.getByRole('button', { name: 'Calendário' }));
-        const day = view.getByRole('gridcell', { name: /^8 de outubro:/ });
-        const mark = dom.testing.within(day).queryByRole('button');
-        if (mark) dom.testing.fireEvent.click(mark);
-        expect(calls).toEqual(
-            ids.length ? [[[first, second].filter((item) => ids.includes(item.id)), next]] : []
-        );
-    }
-);

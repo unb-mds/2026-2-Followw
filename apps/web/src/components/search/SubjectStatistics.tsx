@@ -31,10 +31,15 @@ export function SubjectStatistics({
     });
     const [selected, setSelected] = useState('overall');
     const data = user ? query.data : undefined;
+    const options = data
+        ? [
+              ...(data.overall.classrooms > 0 ? ['overall'] : []),
+              ...data.semesters.flatMap(({ semester }) => (semester ? [semester] : []))
+          ]
+        : [];
+    const active = options.includes(selected) ? selected : (options[0] ?? 'overall');
     const period =
-        selected === 'overall'
-            ? data?.overall
-            : data?.semesters.find((s) => s.semester === selected);
+        active === 'overall' ? data?.overall : data?.semesters.find((s) => s.semester === active);
 
     return (
         <section
@@ -80,13 +85,8 @@ export function SubjectStatistics({
                 <>
                     <TabFilter
                         label="Período das estatísticas"
-                        value={selected}
-                        options={[
-                            'overall',
-                            ...data.semesters.flatMap(({ semester }) =>
-                                semester ? [semester] : []
-                            )
-                        ]}
+                        value={active}
+                        options={options}
                         labels={{ overall: 'Média geral' }}
                         onChange={setSelected}
                     />
@@ -101,6 +101,11 @@ export function SubjectStatistics({
                             <StatisticsChart
                                 data={period.shares}
                                 label={`Situação dos discentes · ${period.semester ?? 'Média geral'}`}
+                                subtitle={
+                                    period.classrooms > 1
+                                        ? `Média de ${period.classrooms} turmas`
+                                        : undefined
+                                }
                             />
                         </Suspense>
                     ) : null}

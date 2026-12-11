@@ -116,10 +116,61 @@ def test_preserva_todas_as_situacoes_do_sigaa(statistics_client):
         {"situation": situation.value, "percentage": 11.1}
         for situation in StudentSituation
     ]
-    repository.historical_statistics.return_value = [
-        ("2026.1", ["Ana", "João"], shares)
+    consolidated = [
+        {
+            "situation": situation.value,
+            "percentage": 0.0 if situation is StudentSituation.MATRICULADO else 12.5,
+        }
+        for situation in StudentSituation
     ]
-    assert _get(client).json()["overall"]["shares"] == shares
+    repository.historical_statistics.return_value = [
+        ("2026.1", ["Ana", "João"], shares),
+        ("2025.2", ["Ana", "João"], consolidated),
+    ]
+    result = _get(client).json()
+    assert result["semesters"][0]["shares"] == shares
+    assert result["overall"]["shares"] == consolidated
+
+
+def test_media_geral_ignora_turmas_com_matriculados_mas_mantem_o_semestre(
+    statistics_client,
+):
+    client, repository = statistics_client
+    enrolled = [
+        {"situation": "matriculado", "percentage": 95},
+        {"situation": "trancado", "percentage": 5},
+    ]
+    consolidated = [
+        *_shares(80),
+        {"situation": "matriculado", "percentage": 0},
+    ]
+    repository.historical_statistics.return_value = [
+        ("2026.1", ["Ana", "João"], enrolled),
+        ("2025.2", ["Ana", "João"], consolidated),
+    ]
+    result = _get(client).json()
+    assert result["overall"] == {
+        "semester": None,
+        "classrooms": 1,
+        "shares": consolidated,
+    }
+    assert result["semesters"] == [
+        {"semester": "2026.1", "classrooms": 1, "shares": enrolled},
+        {"semester": "2025.2", "classrooms": 1, "shares": consolidated},
+    ]
+
+    repository.historical_statistics.return_value = [
+        ("2026.1", ["Ana", "João"], enrolled)
+    ]
+    only_enrolled = _get(client).json()
+    assert only_enrolled["overall"] == {
+        "semester": None,
+        "classrooms": 0,
+        "shares": [],
+    }
+    assert only_enrolled["semesters"] == [
+        {"semester": "2026.1", "classrooms": 1, "shares": enrolled}
+    ]
 
 
 def test_turma_inexistente_retorna_404(statistics_client):

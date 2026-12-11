@@ -206,13 +206,13 @@ describe('marcação das aulas', () => {
         expect(page.getByRole('grid')).toBeTruthy();
     });
 
-    test('dia do calendário com aula marcável permite marcar presença diretamente', () => {
+    test('dia do calendário com aula marcável abre o menu de marcação', () => {
         const { fireEvent } = dom.testing;
         const { page } = renderMarking();
         fireEvent.click(page.getByRole('button', { name: 'Calendário' }));
 
         const trigger = page.getByRole('button', { name: 'Marcar aulas de 8 de outubro' });
-        expect(trigger.getAttribute('title')).toContain('presença');
+        expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
         expect(page.container.querySelector('td[data-day="2026-10-08"] button')).toBe(trigger);
     });
 

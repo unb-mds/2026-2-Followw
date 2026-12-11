@@ -55,7 +55,8 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
                 size="sm"
                 className={cn(
                     'relative gap-3 p-4 lg:p-6',
-                    isToday && 'min-h-24 justify-center gap-2'
+                    isToday && 'justify-center gap-2',
+                    isToday && (next.dish || isLoading) && 'min-h-24'
                 )}
             >
                 <Link

@@ -1,8 +1,11 @@
 from datetime import date
 
+import pytest
+
 from unb_browser import (
     Calendar,
     CalendarEventCategory,
+    CalendarHoliday,
     UnbBrowser,
 )
 
@@ -137,6 +140,71 @@ def test_calendario_publica_as_datas_da_matricula_de_verao_2026_4() -> None:
         "grades_consolidation": (date(2027, 2, 19), date(2027, 2, 19)),
     }
     assert {event_id: events[event_id] for event_id in expected} == expected
+
+
+def test_calendario_carrega_os_feriados_compartilhados() -> None:
+    calendar = Calendar().get_calendar()
+    assert len(calendar.holidays) > 0
+    assert all(
+        isinstance(holiday, CalendarHoliday)
+        and holiday.category == CalendarEventCategory.HOLIDAY
+        for holiday in calendar.holidays
+    )
+    by_date = {holiday.start_date: holiday.name for holiday in calendar.holidays}
+    assert by_date[date(2026, 1, 1)] == "Confraternização Universal"
+    assert by_date[date(2026, 4, 5)] == "Páscoa"
+    assert by_date[date(2026, 10, 4)] == "Eleições Gerais (1º Turno)"
+    assert by_date[date(2026, 10, 25)] == "Eleições Gerais (2º Turno)"
+    assert by_date[date(2027, 3, 28)] == "Páscoa"
+    assert by_date[date(2027, 12, 25)] == "Natal"
+    assert by_date[date(2028, 1, 1)] == "Confraternização Universal"
+    assert all(
+        event.category != CalendarEventCategory.HOLIDAY
+        for semester in calendar.list_semesters()
+        for event in semester.events
+    )
+
+
+@pytest.mark.parametrize(("semestre", "ano"), [("2026.4", 2026), ("2027.4", 2027)])
+def test_calendario_inclui_as_vesperas_no_periodo_de_verao(
+    semestre: str, ano: int
+) -> None:
+    summer = Calendar().get_semester(semestre)
+    assert summer is not None
+    events = {event.id: event for event in summer.events}
+    for event_id, name, day in (
+        ("christmas_eve", "Véspera de Natal", date(ano, 12, 24)),
+        ("new_years_eve", "Véspera de Ano Novo", date(ano, 12, 31)),
+    ):
+        event = events[event_id]
+        assert event.name == name
+        assert (event.start_date, event.end_date) == (day, day)
+        assert event.category == CalendarEventCategory.OPTIONAL_HOLIDAY
+        assert summer.period.start <= day <= summer.period.end
+
+
+@pytest.mark.parametrize(
+    ("semestre", "segunda", "terca", "quarta"),
+    [
+        ("2025.4", date(2026, 2, 16), date(2026, 2, 17), date(2026, 2, 18)),
+        ("2026.4", date(2027, 2, 8), date(2027, 2, 9), date(2027, 2, 10)),
+    ],
+)
+def test_calendario_classifica_o_carnaval_de_verao_como_ponto_facultativo(
+    semestre: str, segunda: date, terca: date, quarta: date
+) -> None:
+    summer = Calendar().get_semester(semestre)
+    assert summer is not None
+    events = {event.id: event for event in summer.events}
+    assert events["carnival_monday"].name == "Segunda-feira de Carnaval"
+    assert events["carnival_monday"].start_date == segunda
+    assert events["carnival_monday"].category == CalendarEventCategory.OPTIONAL_HOLIDAY
+    assert events["carnival"].name == "Carnaval"
+    assert events["carnival"].start_date == terca
+    assert events["carnival"].category == CalendarEventCategory.OPTIONAL_HOLIDAY
+    assert events["ash_wednesday"].name == "Quarta-feira de Cinzas"
+    assert events["ash_wednesday"].start_date == quarta
+    assert events["ash_wednesday"].category == CalendarEventCategory.OTHER
 
 
 def test_calendario_traz_o_recurso_de_2027() -> None:

@@ -137,6 +137,7 @@ test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada pe
             'false'
         ]);
         await dom.testing.waitFor(() => expect(page.getByText('70%')).toBeTruthy());
+        expect(page.getByText('Média de 3 turmas')).toBeTruthy();
         expect(page.getByText('Reprovado por faltas')).toBeTruthy();
         expect(page.queryByText('Trancado')).toBeNull();
         expect(page.queryByText('0%')).toBeNull();
@@ -146,16 +147,19 @@ test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada pe
 
         dom.testing.fireEvent.click(page.getByRole('button', { name: '2026.1' }));
         await dom.testing.waitFor(() => expect(page.getByText('90%')).toBeTruthy());
+        expect(page.getByText('Média de 2 turmas')).toBeTruthy();
         expect(page.getByText('10%')).toBeTruthy();
         expect(page.getByRole('button', { name: '2026.1' }).getAttribute('aria-pressed')).toBe(
             'true'
         );
 
         dom.testing.fireEvent.click(page.getByRole('button', { name: '2025.2' }));
+        expect(page.queryByText(/Média de|turma/)).toBeNull();
         expect(page.getByText('Trancado')).toBeTruthy();
         expect(page.getByText('5%')).toBeTruthy();
 
         dom.testing.fireEvent.click(page.getByRole('button', { name: 'Média geral' }));
+        expect(page.getByText('Média de 3 turmas')).toBeTruthy();
         expect(page.queryByText('Trancado')).toBeNull();
         expect(page.getByRole('button', { name: 'Média geral' }).getAttribute('aria-pressed')).toBe(
             'true'
@@ -168,6 +172,28 @@ test('seleciona a media geral inicialmente e oculta situacoes zeradas em cada pe
             else Reflect.deleteProperty(HTMLElement.prototype, key);
         }
     }
+});
+
+test('sem turmas consolidadas oculta a media geral e abre o primeiro semestre', async () => {
+    const page = render({
+        overall: { semester: null, classrooms: 0, shares: [] },
+        semesters: [
+            {
+                semester: '2026.2',
+                classrooms: 1,
+                shares: [
+                    { situation: 'matriculado', percentage: 95 },
+                    { situation: 'trancado', percentage: 5 }
+                ]
+            }
+        ]
+    });
+    const buttons = page.getAllByRole('button');
+    expect(buttons.map((button) => button.textContent)).toEqual(['2026.2']);
+    expect(buttons[0]?.getAttribute('aria-pressed')).toBe('true');
+    await dom.testing.waitFor(() => expect(page.getByText('95%')).toBeTruthy());
+    expect(page.getByText('Matriculado')).toBeTruthy();
+    expect(page.queryByText(/Média de|turma/)).toBeNull();
 });
 
 test('sem dados mostra a mensagem em vez de botoes e grafico', () => {
