@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react';
 
+import { academicCalendar, listSemesters } from '@followw/core/calendar.ts';
 import {
-    calendarSemesters,
     calendarSemestersForMonth,
+    semesterCalendarEvents,
     semesterDates
 } from '@followw/core/lib/semester-dates.ts';
 import { allClassroomsQueryOptions, isEnrolled } from '@followw/core/queries/classrooms.ts';
@@ -18,6 +19,12 @@ import { Button } from '#/components/ui/button';
 import { Skeleton } from '#/components/ui/skeleton';
 
 const CALENDAR_START_MONTH = '2026-01';
+const CALENDAR_START_DATE = `${CALENDAR_START_MONTH}-01`;
+const SEMESTER_EVENTS = listSemesters().flatMap(semesterCalendarEvents);
+const CALENDAR_END_MONTH = SEMESTER_EVENTS.reduce(
+    (latest, { end_date }) => (end_date > latest ? end_date : latest),
+    ''
+).slice(0, 7);
 const classroomQueryBehavior = {
     retry: false,
     retryOnMount: false,
@@ -30,12 +37,9 @@ function canRetry(error: unknown) {
 }
 
 export function AcademicCalendarContent({ today, loggedIn }: { today: string; loggedIn: boolean }) {
-    const semesters = useMemo(() => calendarSemesters(today), [today]);
-    const officialEvents = useMemo(() => semesters.flatMap(({ events }) => events), [semesters]);
-    const officialDates = useMemo(() => semesterDates(officialEvents), [officialEvents]);
     const currentMonth = today.slice(0, 7);
     const startMonth = CALENDAR_START_MONTH;
-    const endMonth = officialDates.at(-1)?.date.slice(0, 7) ?? currentMonth;
+    const endMonth = CALENDAR_END_MONTH || currentMonth;
     const [month, setMonth] = useState(currentMonth);
     const viewedMonth = month < startMonth ? startMonth : month > endMonth ? endMonth : month;
 
@@ -46,7 +50,7 @@ export function AcademicCalendarContent({ today, loggedIn }: { today: string; lo
     });
     const classrooms = useMemo(() => {
         if (!loggedIn || !classroomsQuery.data) return [];
-        const viewedSemesters = new Set(calendarSemestersForMonth(viewedMonth, semesters));
+        const viewedSemesters = new Set(calendarSemestersForMonth(viewedMonth));
         return classroomsQuery.data.filter(
             (classroom) =>
                 isEnrolled(classroom) &&
@@ -55,19 +59,19 @@ export function AcademicCalendarContent({ today, loggedIn }: { today: string; lo
                         viewedMonth === currentMonth &&
                         classroom.current))
         );
-    }, [loggedIn, classroomsQuery.data, viewedMonth, semesters, currentMonth]);
+    }, [loggedIn, classroomsQuery.data, viewedMonth, currentMonth]);
     const classroomIds = useMemo(() => classrooms.map(({ id }) => id), [classrooms]);
     const feed = useCalendarFeed(classroomIds);
     const dates = useMemo(
         () =>
             semesterDates(
-                officialEvents,
+                [...SEMESTER_EVENTS, ...academicCalendar.holidays],
                 classrooms.map((classroom) => ({
                     classroom,
                     posts: feed.items?.[classroom.id] ?? []
                 }))
-            ),
-        [officialEvents, classrooms, feed.items]
+            ).filter(({ date }) => date >= CALENDAR_START_DATE),
+        [classrooms, feed.items]
     );
     const loading = loggedIn && (classroomsQuery.isPending || feed.loading);
     const classroomsFailed = loggedIn && classroomsQuery.isError;

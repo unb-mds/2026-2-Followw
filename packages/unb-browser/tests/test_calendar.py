@@ -36,7 +36,7 @@ def test_calendario_traz_os_semestres_do_recurso() -> None:
     assert len(enrollment_events) > 0
 
 
-def test_calendario_tem_ciclo_de_matricula_em_todos_os_semestres() -> None:
+def test_calendario_mantem_os_eventos_de_matricula_ja_cadastrados() -> None:
     cal = Calendar()
     expected_regular_cycle = {
         "regular_enrollment",
@@ -61,17 +61,12 @@ def test_calendario_tem_ciclo_de_matricula_em_todos_os_semestres() -> None:
         missing = expected_regular_cycle - event_ids
         assert not missing, f"Semestre {sem_id} está sem as etapas: {missing}"
 
-    expected_summer_cycle = {
-        "regular_enrollment",
-        "enrollment_processing",
-        "enrollment_results",
-        "extraordinary_enrollment",
-        "registration_partial_suspend",
+    expected_summer_cycle = expected_regular_cycle - {
+        "re_enrollment_period",
+        "re_enrollment_processing",
+        "re_enrollment_results",
         "registration_general_suspend",
-        "classes_start",
-        "classes_end",
-        "grades_consolidation",
-        "semester_end",
+        "student_dismissal_processing",
     }
     for sem_id in ["2026.4", "2027.4"]:
         sem = cal.get_semester(sem_id)
@@ -79,6 +74,69 @@ def test_calendario_tem_ciclo_de_matricula_em_todos_os_semestres() -> None:
         event_ids = {e.id for e in sem.events}
         missing = expected_summer_cycle - event_ids
         assert not missing, f"Semestre de verão {sem_id} está sem as etapas: {missing}"
+
+
+def test_calendario_publica_as_datas_de_2026_do_verao_2025_4() -> None:
+    summer = Calendar().get_semester("2025.4")
+    assert summer is not None
+    assert (summer.period.start, summer.period.end) == (
+        date(2025, 12, 23),
+        date(2026, 2, 20),
+    )
+    assert (summer.classes.start, summer.classes.end) == (
+        date(2026, 1, 5),
+        date(2026, 2, 14),
+    )
+    assert summer.classes.instructional_days == 36
+    assert all(event.start_date >= date(2026, 1, 1) for event in summer.events)
+    events = {event.id: (event.start_date, event.end_date) for event in summer.events}
+    expected = {
+        "extraordinary_enrollment": (date(2026, 1, 2), date(2026, 1, 5)),
+        "classes_start": (date(2026, 1, 5), date(2026, 1, 5)),
+        "quarter_semester": (date(2026, 1, 14), date(2026, 1, 14)),
+        "registration_partial_suspend": (date(2026, 1, 24), date(2026, 1, 24)),
+        "half_semester": (date(2026, 1, 24), date(2026, 1, 24)),
+        "three_quarters_semester": (date(2026, 2, 4), date(2026, 2, 4)),
+        "classes_end": (date(2026, 2, 14), date(2026, 2, 14)),
+        "carnival_monday": (date(2026, 2, 16), date(2026, 2, 16)),
+        "carnival": (date(2026, 2, 17), date(2026, 2, 17)),
+        "ash_wednesday": (date(2026, 2, 18), date(2026, 2, 18)),
+        "grades_consolidation": (date(2026, 2, 19), date(2026, 2, 19)),
+        "semester_end": (date(2026, 2, 20), date(2026, 2, 20)),
+    }
+    assert events == expected
+
+
+def test_calendario_usa_o_periodo_letivo_publicado_pela_saa_para_2026_2() -> None:
+    semester = Calendar().get_semester("2026.2")
+    assert semester is not None
+    assert (semester.period.start, semester.period.end) == (
+        date(2026, 7, 22),
+        date(2026, 12, 19),
+    )
+    events = {event.id: event for event in semester.events}
+    assert events["registration_general_suspend"].start_date == semester.period.start
+    assert events["semester_end"].start_date == semester.period.end
+    assert events["semester_end"].end_date == semester.period.end
+
+
+def test_calendario_publica_as_datas_da_matricula_de_verao_2026_4() -> None:
+    summer = Calendar().get_semester("2026.4")
+    assert summer is not None
+    assert (summer.period.start, summer.period.end) == (
+        date(2026, 12, 22),
+        date(2027, 2, 22),
+    )
+    events = {event.id: (event.start_date, event.end_date) for event in summer.events}
+    expected = {
+        "regular_enrollment": (date(2026, 12, 22), date(2026, 12, 28)),
+        "enrollment_processing": (date(2026, 12, 29), date(2026, 12, 30)),
+        "enrollment_results": (date(2026, 12, 30), date(2026, 12, 30)),
+        "extraordinary_enrollment": (date(2027, 1, 4), date(2027, 1, 8)),
+        "registration_partial_suspend": (date(2027, 1, 27), date(2027, 1, 27)),
+        "grades_consolidation": (date(2027, 2, 19), date(2027, 2, 19)),
+    }
+    assert {event_id: events[event_id] for event_id in expected} == expected
 
 
 def test_calendario_traz_o_recurso_de_2027() -> None:
@@ -102,6 +160,7 @@ def test_calendario_lista_os_semestres() -> None:
     cal = Calendar()
     semesters = cal.list_semesters()
     sem_ids = [s.semester for s in semesters]
+    assert "2025.4" in sem_ids
     assert "2026.1" in sem_ids
     assert "2026.2" in sem_ids
     assert "2026.4" in sem_ids

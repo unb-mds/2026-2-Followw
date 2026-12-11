@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import type { CalendarEvent, SemesterCalendar } from '../../../src/calendar.ts';
+import type { CalendarEvent } from '../../../src/calendar.ts';
 import type { Classroom, ClassroomPost } from '../../../src/queries/classrooms.ts';
 
-import { listSemesters } from '../../../src/calendar.ts';
+import { getSemester, listSemesters } from '../../../src/calendar.ts';
 import {
-    calendarSemesters,
     calendarSemestersForMonth,
+    semesterCalendarEvents,
     semesterDates
 } from '../../../src/lib/semester-dates.ts';
 
@@ -186,12 +186,14 @@ test('marca a abertura e o fim dos prazos oficiais mesmo quando seguem no próxi
         category: 'enrollment'
     };
     expect(semesterDates([enrollment]).map(({ date, title }) => [date, title])).toEqual([
-        ['2026-12-30', 'Matrícula Extraordinária (início)'],
-        ['2027-01-05', 'Matrícula Extraordinária (fim)']
+        ['2026-12-30', 'Matrícula Extraordinária (Início)'],
+        ['2027-01-05', 'Matrícula Extraordinária (Fim)']
     ]);
 });
 
 test('identifica os semestres que cruzam o mês visualizado', () => {
+    expect(calendarSemestersForMonth('2026-01')).toEqual(['2025.4']);
+    expect(calendarSemestersForMonth('2026-02')).toEqual(['2025.4', '2026.1']);
     expect(calendarSemestersForMonth('2026-11')).toEqual(['2026.2']);
     expect(calendarSemestersForMonth('2026-12')).toEqual(['2026.2', '2026.4']);
     expect(calendarSemestersForMonth('2027-01')).toEqual(['2026.4']);
@@ -199,40 +201,64 @@ test('identifica os semestres que cruzam o mês visualizado', () => {
     expect(calendarSemestersForMonth('2028-03')).toEqual([]);
 });
 
-const semesterNames = (today: string, semesters?: readonly SemesterCalendar[]) =>
-    calendarSemesters(today, semesters).map(({ semester }) => semester);
+test.each([
+    ['2026.2', '2026-08-10', '2026-08-06', '2026-10-09', 'Resultado da Rematrícula · Até 12h'],
+    ['2027.1', '2027-03-15', '2027-03-08', '2027-05-17', 'Resultado da Rematrícula'],
+    ['2027.2', '2027-08-09', '2027-08-05', '2027-10-08', 'Resultado da Rematrícula']
+])('aplica o padrão de datas ao semestre %s', (semester, classes, processing, deadline, result) => {
+    const entries = semesterDates(getSemester(semester)!.events);
+    const find = (title: string) => entries.find((entry) => entry.title === title);
 
-test('limita os semestres do calendário até o mesmo período do ano anterior', () => {
-    const withPreviousSummer: SemesterCalendar[] = [
-        {
-            semester: '2025.4',
-            name: 'Verão 2026',
-            period: { start: '2025-12-20', end: '2026-02-22' },
-            classes: { start: '2026-01-12', end: '2026-02-18', instructional_days: 30 },
-            events: []
-        },
-        ...listSemesters()
-    ];
+    expect(find('Início das Aulas')).toMatchObject({
+        date: classes,
+        summary: { title: 'Início das Aulas', kind: 'date' }
+    });
+    expect(find('Processamento da Rematrícula (Fim)')?.date).toBe(processing);
+    expect(find('Processamento da Rematrícula (Início)')).toBeUndefined();
+    expect(find(result)?.date).toBe(processing);
+    expect(find('Matrícula Extraordinária e Retirada de Disciplinas (Início)')).toBeDefined();
+    expect(find('Matrícula Extraordinária e Retirada de Disciplinas (Fim)')).toBeDefined();
+    expect(find('Trancamento Parcial de Matrícula Automático (Fim)')).toMatchObject({
+        date: deadline,
+        summary: { kind: 'deadline', start: classes, end: deadline }
+    });
+    expect(find('Trancamento Parcial de Matrícula Automático (Início)')).toBeUndefined();
+});
 
-    expect(semesterNames('2027-04-10', withPreviousSummer)).toEqual([
-        '2026.1',
-        '2026.2',
-        '2026.4',
-        '2027.1',
-        '2027.2',
-        '2027.4'
-    ]);
-    expect(semesterNames('2027-07-20')).toEqual([
-        '2026.1',
-        '2026.2',
-        '2026.4',
-        '2027.1',
-        '2027.2',
-        '2027.4'
-    ]);
-    expect(semesterNames('2027-07-21')).toEqual(['2026.2', '2026.4', '2027.1', '2027.2', '2027.4']);
-    expect(semesterNames('2027-12-20')).toEqual(['2026.4', '2027.1', '2027.2', '2027.4']);
-    expect(semesterNames('2028-05-10')).toEqual(['2026.4', '2027.1', '2027.2', '2027.4']);
+test.each([
+    ['2025.4', '2026-01-24'],
+    ['2026.4', '2027-01-27'],
+    ['2027.4', '2028-01-26']
+])('mostra apenas o trancamento parcial no verão %s', (semester, deadline) => {
+    const entries = semesterDates(getSemester(semester)!.events);
+    expect(entries.some(({ title }) => title.startsWith('Trancamento Geral'))).toBe(false);
+    expect(entries.find(({ title }) => title.startsWith('Trancamento Parcial'))?.date).toBe(
+        deadline
+    );
+});
+
+test('mostra os pontos facultativos de junho como dias avulsos', () => {
+    const events = getSemester('2026.1')!.events.filter(
+        ({ category, start_date }) =>
+            category === 'optional_holiday' && start_date.startsWith('2026-06')
+    );
+    expect(semesterDates(events).map(({ date, title, summary }) => [date, title, summary])).toEqual(
+        [
+            ['2026-06-04', 'Corpus Christi', undefined],
+            ['2026-06-05', 'Ponto Facultativo', undefined],
+            ['2026-06-06', 'Ponto Facultativo', undefined]
+        ]
+    );
+});
+
+test('exibe o primeiro dia letivo de cada semestre a partir do período oficial', () => {
+    for (const semester of listSemesters()) {
+        const starts = semesterCalendarEvents(semester).filter(({ id }) => id === 'semester_start');
+        expect(starts.map(({ start_date, end_date }) => [start_date, end_date])).toEqual([
+            [semester.period.start, semester.period.start]
+        ]);
+        expect(semesterDates(starts)[0]?.summary).toBeUndefined();
+    }
 });
 
 test('informa o último dia do período oficial no item de início', () => {

@@ -1,4 +1,4 @@
-import type { CalendarEvent, SemesterCalendar } from '../calendar.ts';
+import type { CalendarEvent, CalendarPeriod, SemesterCalendar } from '../calendar.ts';
 import type { Classroom } from '../queries/classrooms.ts';
 import type { CalendarPost } from '../queries/posts.ts';
 
@@ -23,36 +23,6 @@ function semesterEnd(semester: SemesterCalendar): string {
         : semester.period.end;
 }
 
-function previousYearSemester(semester: string): string {
-    const [year, term] = semester.split('.');
-    return `${Number(year) - 1}.${term}`;
-}
-
-/** Semestres do calendário a partir do mesmo período do ano anterior (inclusive). */
-export function calendarSemesters(
-    today: string,
-    semesters: readonly SemesterCalendar[] = listSemesters()
-): SemesterCalendar[] {
-    const reference =
-        semesters.find(
-            (semester) => semester.period.start <= today && today <= semesterEnd(semester)
-        ) ??
-        semesters
-            .filter(({ period }) => period.start > today)
-            .reduce<SemesterCalendar | undefined>(
-                (next, semester) =>
-                    !next || semester.period.start < next.period.start ? semester : next,
-                undefined
-            ) ??
-        semesters.reduce<SemesterCalendar | undefined>(
-            (last, semester) => (!last || semester.semester > last.semester ? semester : last),
-            undefined
-        );
-    if (!reference) return [];
-    const earliest = previousYearSemester(reference.semester);
-    return semesters.filter(({ semester }) => semester >= earliest);
-}
-
 /** Semestres do calendário cujo período cruza o mês `YYYY-MM`. */
 export function calendarSemestersForMonth(
     month: string,
@@ -67,14 +37,51 @@ export function calendarSemestersForMonth(
         .map(({ semester }) => semester);
 }
 
+export function semesterCalendarEvents({
+    semester,
+    period,
+    classes,
+    events
+}: SemesterCalendar): CalendarEvent[] {
+    const summer = semester.endsWith('.4');
+    return [
+        {
+            id: 'semester_start',
+            name: `Início do Período Letivo de ${summer ? 'Verão' : semester}`,
+            start_date: period.start,
+            end_date: period.start,
+            category: 'academic'
+        },
+        // O início das aulas serve de referência para exibir um prazo informado só pelo fim.
+        ...events.map((event) =>
+            summer &&
+            event.id === 'registration_partial_suspend' &&
+            event.start_date === event.end_date
+                ? { ...event, start_date: classes.start }
+                : event
+        )
+    ];
+}
+
 export interface SemesterDate {
     id: string;
     date: string;
     title: string;
     /** Último dia de um período oficial que começa em `date`. */
     until?: string;
+    summary?: CalendarPeriod & { title: string; kind: 'date' | 'period' | 'deadline' };
+    calendarOnly?: boolean;
     classroom?: Classroom;
     kind?: 'assessment' | 'task';
+}
+
+function timedTitle(name: string, label: string, time: string) {
+    const [hours, minutes] = time.split(':');
+    return `${name} · ${label} ${Number(hours)}h${minutes === '00' ? '' : minutes}`;
+}
+
+function periodBoundaryTitle(name: string, boundary: 'Início' | 'Fim', time?: string) {
+    return time ? timedTitle(name, `${boundary} às`, time) : `${name} (${boundary})`;
 }
 
 /** Datas oficiais, avaliações e tarefas das turmas, sem duplicatas e em ordem cronológica. */
@@ -83,17 +90,54 @@ export function semesterDates(
     classroomPosts: readonly { classroom: Classroom; posts: readonly CalendarPost[] }[] = []
 ): SemesterDate[] {
     const dates = new Map<string, SemesterDate>();
-    const addOfficialDate = (date: string, title: string, until?: string) => {
-        const id = `calendar:${date}:${title}`;
-        dates.set(id, { id, date, title, until });
+    const addOfficialDate = (entry: Omit<SemesterDate, 'id'>) => {
+        const id = `calendar:${entry.date}:${entry.title}`;
+        dates.set(id, { id, ...entry });
     };
     for (const event of calendar) {
-        if (event.start_date === event.end_date || event.category === 'holiday') {
-            addOfficialDate(event.start_date, event.name);
-        } else {
-            addOfficialDate(event.start_date, `${event.name} (início)`, event.end_date);
-            addOfficialDate(event.end_date, `${event.name} (fim)`);
+        const { id, name, category, start_date: start, end_date: end } = event;
+        const deadline =
+            id === 'registration_general_suspend' || id === 'registration_partial_suspend';
+        const hasRange = start !== end && category !== 'holiday';
+        const processingEnd =
+            hasRange && (id === 'enrollment_processing' || id === 're_enrollment_processing');
+        if (hasRange && !deadline && !processingEnd) {
+            addOfficialDate({
+                date: start,
+                title: periodBoundaryTitle(name, 'Início', event.start_time),
+                until: end,
+                summary:
+                    category !== 'administrative'
+                        ? { title: name, start, end, kind: 'period' }
+                        : undefined
+            });
+            addOfficialDate({
+                date: end,
+                title: periodBoundaryTitle(name, 'Fim', event.end_time)
+            });
+            continue;
         }
+
+        const date = deadline || processingEnd ? end : start;
+        const title =
+            deadline || processingEnd
+                ? periodBoundaryTitle(name, 'Fim', event.end_time)
+                : event.end_time
+                  ? timedTitle(name, 'Até', event.end_time)
+                  : name;
+        const dateInSummary =
+            id === 'classes_start' || id === 'classes_end' || id === 'grades_review';
+        const summary: SemesterDate['summary'] = deadline
+            ? { title: name, start, end, kind: 'deadline' }
+            : dateInSummary
+              ? { title: name, start: date, end: date, kind: 'date' }
+              : undefined;
+        addOfficialDate({
+            date,
+            title,
+            summary,
+            calendarOnly: id === 'carnival_monday' || id === 'carnival'
+        });
     }
 
     for (const { classroom, posts } of classroomPosts) {

@@ -142,7 +142,7 @@ test('acompanha o período visualizado ao navegar para o mês do semestre anteri
     expect(view.getByText('Prova P3')).toBeTruthy();
 });
 
-test('limita a navegação a janeiro de 2026 mesmo com tarefas mais antigas', () => {
+test('mantém o histórico de 2026 visível e limita a navegação a janeiro de 2026', () => {
     const client = new QueryClient();
     client.setQueryData(allClassroomsQueryOptions.queryKey, [
         {
@@ -175,6 +175,10 @@ test('limita a navegação a janeiro de 2026 mesmo com tarefas mais antigas', ()
     expect(view.getByRole('grid').getAttribute('aria-label')).toBe('janeiro 2026');
     expect(prev.hasAttribute('disabled')).toBe(true);
     expect(view.queryByText('Prova 2025.2')).toBeNull();
+    expect(view.getByText('Matrícula Extraordinária de Verão · Início às 10h')).toBeTruthy();
+
+    dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ir para o próximo mês' }));
+    expect(view.getByRole('button', { name: '17 de fevereiro de 2026: Carnaval' })).toBeTruthy();
 });
 
 test('mostra datas públicas sem expor avaliações nem tarefas do cache quando não há login', () => {
