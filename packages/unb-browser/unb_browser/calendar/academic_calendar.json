@@ -426,8 +426,8 @@
                 {
                     "id": "grades_consolidation",
                     "name": "Prazo para Consolidação das Turmas no SIGAA",
-                    "start_date": "2026-12-19",
-                    "end_date": "2026-12-19",
+                    "start_date": "2026-12-16",
+                    "end_date": "2026-12-16",
                     "category": "administrative"
                 },
                 {
@@ -601,50 +601,58 @@
                 {
                     "id": "regular_enrollment",
                     "name": "Matrícula Regular",
-                    "start_date": "2027-02-22",
-                    "end_date": "2027-02-25",
+                    "start_date": "2027-02-24",
+                    "end_date": "2027-03-01",
+                    "start_time": "07:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "enrollment_processing",
                     "name": "Processamento da Matrícula",
-                    "start_date": "2027-02-26",
-                    "end_date": "2027-03-01",
+                    "start_date": "2027-03-02",
+                    "end_date": "2027-03-02",
                     "category": "administrative"
                 },
                 {
                     "id": "enrollment_results",
                     "name": "Resultado da Matrícula",
-                    "start_date": "2027-03-01",
-                    "end_date": "2027-03-01",
+                    "start_date": "2027-03-03",
+                    "end_date": "2027-03-03",
+                    "end_time": "12:00",
                     "category": "enrollment"
                 },
                 {
                     "id": "re_enrollment_period",
                     "name": "Rematrícula",
-                    "start_date": "2027-03-02",
-                    "end_date": "2027-03-04",
+                    "start_date": "2027-03-05",
+                    "end_date": "2027-03-08",
+                    "start_time": "07:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "re_enrollment_processing",
                     "name": "Processamento da Rematrícula",
-                    "start_date": "2027-03-05",
-                    "end_date": "2027-03-08",
+                    "start_date": "2027-03-09",
+                    "end_date": "2027-03-09",
                     "category": "administrative"
                 },
                 {
                     "id": "re_enrollment_results",
                     "name": "Resultado da Rematrícula",
-                    "start_date": "2027-03-08",
-                    "end_date": "2027-03-08",
+                    "start_date": "2027-03-10",
+                    "end_date": "2027-03-10",
+                    "end_time": "12:00",
                     "category": "enrollment"
                 },
                 {
                     "id": "extraordinary_enrollment",
                     "name": "Matrícula Extraordinária e Retirada de Disciplinas",
-                    "start_date": "2027-03-09",
-                    "end_date": "2027-03-12",
+                    "start_date": "2027-03-10",
+                    "end_date": "2027-03-15",
+                    "start_time": "14:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
@@ -658,28 +666,35 @@
                     "id": "registration_general_suspend",
                     "name": "Trancamento Geral de Matrícula Automático",
                     "start_date": "2027-02-23",
-                    "end_date": "2027-06-18",
+                    "end_date": "2027-06-15",
                     "category": "academic"
                 },
                 {
                     "id": "registration_partial_suspend",
                     "name": "Trancamento Parcial de Matrícula Automático",
                     "start_date": "2027-03-15",
-                    "end_date": "2027-05-17",
+                    "end_date": "2027-05-15",
                     "category": "academic"
+                },
+                {
+                    "id": "optional_holiday",
+                    "name": "Ponto Facultativo",
+                    "start_date": "2027-03-27",
+                    "end_date": "2027-03-27",
+                    "category": "optional_holiday"
                 },
                 {
                     "id": "quarter_semester",
                     "name": "25% do Período de Aulas",
-                    "start_date": "2027-04-16",
-                    "end_date": "2027-04-16",
+                    "start_date": "2027-04-14",
+                    "end_date": "2027-04-14",
                     "category": "academic"
                 },
                 {
                     "id": "half_semester",
                     "name": "50% do Período de Aulas",
-                    "start_date": "2027-05-17",
-                    "end_date": "2027-05-17",
+                    "start_date": "2027-05-15",
+                    "end_date": "2027-05-15",
                     "category": "academic"
                 },
                 {
@@ -692,8 +707,8 @@
                 {
                     "id": "three_quarters_semester",
                     "name": "75% do Período de Aulas",
-                    "start_date": "2027-06-18",
-                    "end_date": "2027-06-18",
+                    "start_date": "2027-06-15",
+                    "end_date": "2027-06-15",
                     "category": "academic"
                 },
                 {
@@ -706,8 +721,8 @@
                 {
                     "id": "grades_consolidation",
                     "name": "Prazo para Consolidação das Turmas no SIGAA",
-                    "start_date": "2027-07-19",
-                    "end_date": "2027-07-19",
+                    "start_date": "2027-07-20",
+                    "end_date": "2027-07-20",
                     "category": "administrative"
                 },
                 {
@@ -720,9 +735,16 @@
                 {
                     "id": "student_dismissal_processing",
                     "name": "Processamento dos Desligamentos",
-                    "start_date": "2027-07-21",
-                    "end_date": "2027-07-21",
+                    "start_date": "2027-07-22",
+                    "end_date": "2027-07-22",
                     "category": "administrative"
+                },
+                {
+                    "id": "grades_review",
+                    "name": "Solicitação de Revisão de Menção Final de 2027.1",
+                    "start_date": "2027-08-20",
+                    "end_date": "2027-08-20",
+                    "category": "academic"
                 }
             ]
         },

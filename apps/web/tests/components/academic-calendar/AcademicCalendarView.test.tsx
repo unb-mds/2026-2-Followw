@@ -23,7 +23,7 @@ function CalendarFixture({ today, entries }: { today: string; entries: typeof da
     return (
         <AcademicCalendarView
             today={today}
-            startMonth="2026-07"
+            startMonth="2026-01"
             endMonth={endMonth}
             month={month > endMonth ? endMonth : month}
             dates={entries}
@@ -313,25 +313,25 @@ test('mostra o início das aulas e o prazo de trancamento no resumo de janeiro',
 });
 
 test('mostra só o fim do Processamento da Matrícula na lista', async () => {
-    const events = [...getSemester('2026.4')!.events, ...getSemester('2027.1')!.events];
-    const view = renderCalendar('2027-02-15', semesterDates(events));
+    const events = [...getSemester('2025.4')!.events, ...getSemester('2026.1')!.events];
+    const view = renderCalendar('2026-02-15', semesterDates(events));
     const summary = view.getByRole('list', { name: 'Períodos e prazos' });
     const processing = 'Processamento da Matrícula';
 
     expect(summary.textContent).not.toMatch(/processamento/i);
     expect(summary.textContent).toContain('Matrícula Regular');
     expect(summary.textContent).toContain(
-        'Trancamento Geral de Matrícula AutomáticoAté 18 de jun.'
+        'Trancamento Geral de Matrícula AutomáticoAté 22 de jun.'
     );
     expect(view.queryByText('Trancamento Geral de Matrícula Automático (Início)') === null).toBe(
         true
     );
     expect(view.queryByText(`${processing} (Início)`) === null).toBe(true);
-    expect(view.getByRole('button', { name: '26 de fevereiro de 2027' })).toBeTruthy();
+    expect(view.getByRole('button', { name: '27 de fevereiro de 2026' })).toBeTruthy();
 
     dom.testing.fireEvent.click(view.getByRole('button', { name: 'Ir para o próximo mês' }));
     await dom.testing.waitFor(() => expect(view.getAllByRole('grid')).toHaveLength(1));
-    expect(listedDate(view, `${processing} (Fim)`)).toBe('2027-03-01');
+    expect(listedDate(view, `${processing} (Fim)`)).toBe('2026-03-02');
 });
 
 test('mostra o Carnaval no dia selecionado sem pintar a grade de vermelho', () => {
@@ -366,21 +366,21 @@ test('mostra os prazos dos trancamentos no resumo e lista o feriado de março', 
     const summary = view.getByRole('list', { name: 'Períodos e prazos' });
 
     expect(view.getByText('Rematrícula').closest('li')?.textContent).toBe(
-        'Rematrícula2 de mar. – 4 de mar.'
+        'Rematrícula5 de mar. – 8 de mar.'
     );
     for (const text of [
         'Matrícula Extraordinária e Retirada de Disciplinas',
         'Início das Aulas15 de mar.',
         'Solicitação de Revisão de Menção Final de 2026.229 de mar.',
-        'Trancamento Geral de Matrícula AutomáticoAté 18 de jun.',
-        'Trancamento Parcial de Matrícula AutomáticoAté 17 de mai.'
+        'Trancamento Geral de Matrícula AutomáticoAté 15 de jun.',
+        'Trancamento Parcial de Matrícula AutomáticoAté 15 de mai.'
     ]) {
         expect(summary.textContent).toContain(text);
     }
     expect(summary.textContent).not.toMatch(/processamento/i);
-    expect(view.queryByText('Processamento da Rematrícula (Início)') === null).toBe(true);
-    expect(listedDate(view, 'Processamento da Rematrícula (Fim)')).toBe('2027-03-08');
+    expect(listedDate(view, 'Processamento da Rematrícula')).toBe('2027-03-09');
     expect(listedDate(view, 'Sexta-feira Santa')).toBe('2027-03-26');
+    expect(listedDate(view, 'Ponto Facultativo')).toBe('2027-03-27');
     expect(
         view.getByRole('button', { name: '26 de março de 2027: Sexta-feira Santa' }).closest('td')
             ?.className

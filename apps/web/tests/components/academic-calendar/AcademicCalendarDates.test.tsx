@@ -79,7 +79,7 @@ test('destaca as datas importantes de julho e lista a transição entre semestre
         'Trancamento Geral de Matrícula AutomáticoAté 10 de nov.'
     );
     expect(summary.textContent).not.toMatch(/processamento|trancamento parcial/i);
-    expect(listedDate('Prazo para Consolidação das Turmas no SIGAA')).toBe('2027-07-19');
+    expect(listedDate('Prazo para Consolidação das Turmas no SIGAA')).toBe('2027-07-20');
     expect(listedDate('Fim do Período Letivo de 2027.1')).toBe('2027-07-20');
     expect(listedDate('Início do Período Letivo de 2027.2')).toBe('2027-07-21');
     expect(view.getByRole('button', { name: '29 de julho de 2027' })).toBeTruthy();

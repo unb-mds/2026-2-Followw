@@ -121,6 +121,7 @@ def test_calendario_usa_o_periodo_letivo_publicado_pela_saa_para_2026_2() -> Non
     assert events["registration_general_suspend"].start_date == semester.period.start
     assert events["semester_end"].start_date == semester.period.end
     assert events["semester_end"].end_date == semester.period.end
+    assert events["grades_consolidation"].start_date == date(2026, 12, 16)
 
 
 def test_calendario_publica_as_datas_da_matricula_de_verao_2026_4() -> None:
@@ -205,18 +206,6 @@ def test_calendario_classifica_o_carnaval_de_verao_como_ponto_facultativo(
     assert events["ash_wednesday"].name == "Quarta-feira de Cinzas"
     assert events["ash_wednesday"].start_date == quarta
     assert events["ash_wednesday"].category == CalendarEventCategory.OTHER
-
-
-def test_calendario_traz_o_recurso_de_2027() -> None:
-    cal = Calendar()
-    sem_2027_1 = cal.get_semester("2027.1")
-    assert sem_2027_1 is not None
-    assert sem_2027_1.classes.start == date(2027, 3, 15)
-    assert sem_2027_1.classes.end == date(2027, 7, 16)
-
-    sem_2027_2 = cal.get_semester("2027.2")
-    assert sem_2027_2 is not None
-    assert sem_2027_2.classes.instructional_days == 107
 
 
 def test_calendario_devolve_none_para_semestre_inexistente() -> None:

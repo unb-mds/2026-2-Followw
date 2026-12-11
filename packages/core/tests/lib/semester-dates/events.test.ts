@@ -203,7 +203,6 @@ test('identifica os semestres que cruzam o mês visualizado', () => {
 
 test.each([
     ['2026.2', '2026-08-10', '2026-08-06', '2026-10-09', 'Resultado da Rematrícula · Até 12h'],
-    ['2027.1', '2027-03-15', '2027-03-08', '2027-05-17', 'Resultado da Rematrícula'],
     ['2027.2', '2027-08-09', '2027-08-05', '2027-10-08', 'Resultado da Rematrícula']
 ])('aplica o padrão de datas ao semestre %s', (semester, classes, processing, deadline, result) => {
     const entries = semesterDates(getSemester(semester)!.events);
@@ -223,6 +222,46 @@ test.each([
         summary: { kind: 'deadline', start: classes, end: deadline }
     });
     expect(find('Trancamento Parcial de Matrícula Automático (Início)')).toBeUndefined();
+});
+
+test('aplica o padrão de datas e horários oficiais ao semestre 2027.1', () => {
+    const entries = semesterDates(getSemester('2027.1')!.events);
+    const find = (title: string) => entries.find((entry) => entry.title === title);
+
+    expect(find('Matrícula Regular · Início às 7h')).toMatchObject({
+        date: '2027-02-24',
+        until: '2027-03-01',
+        summary: { title: 'Matrícula Regular', kind: 'period' }
+    });
+    expect(find('Processamento da Matrícula')?.date).toBe('2027-03-02');
+    expect(find('Resultado da Matrícula · Até 12h')?.date).toBe('2027-03-03');
+    expect(find('Rematrícula · Início às 7h')?.date).toBe('2027-03-05');
+    expect(find('Rematrícula · Fim às 23h59')?.date).toBe('2027-03-08');
+    expect(find('Processamento da Rematrícula')?.date).toBe('2027-03-09');
+    expect(find('Resultado da Rematrícula · Até 12h')?.date).toBe('2027-03-10');
+    expect(find('Matrícula Extraordinária e Retirada de Disciplinas · Início às 14h')?.date).toBe(
+        '2027-03-10'
+    );
+    expect(find('Matrícula Extraordinária e Retirada de Disciplinas · Fim às 23h59')?.date).toBe(
+        '2027-03-15'
+    );
+    expect(find('Início das Aulas')).toMatchObject({
+        date: '2027-03-15',
+        summary: { title: 'Início das Aulas', kind: 'date' }
+    });
+    expect(find('Ponto Facultativo')?.date).toBe('2027-03-27');
+    expect(find('Trancamento Parcial de Matrícula Automático (Fim)')).toMatchObject({
+        date: '2027-05-15',
+        summary: { kind: 'deadline', start: '2027-03-15', end: '2027-05-15' }
+    });
+    expect(find('Trancamento Geral de Matrícula Automático (Fim)')).toMatchObject({
+        date: '2027-06-15',
+        summary: { kind: 'deadline', start: '2027-02-23', end: '2027-06-15' }
+    });
+    expect(find('Solicitação de Revisão de Menção Final de 2027.1')).toMatchObject({
+        date: '2027-08-20',
+        summary: { title: 'Solicitação de Revisão de Menção Final de 2027.1', kind: 'date' }
+    });
 });
 
 test.each([

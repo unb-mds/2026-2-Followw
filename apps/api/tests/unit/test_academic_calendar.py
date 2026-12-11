@@ -50,12 +50,20 @@ def test_semestre_fora_do_calendario_usa_a_ordem_dos_semestres():
 
 
 @pytest.mark.parametrize(
-    ("dia", "encerrada"), [(date(2026, 7, 24), False), (date(2026, 7, 25), True)]
+    ("semestre", "dia", "encerrada"),
+    [
+        ("2026.1", date(2026, 7, 24), False),
+        ("2026.1", date(2026, 7, 25), True),
+        ("2026.2", date(2026, 12, 19), False),
+        ("2026.2", date(2026, 12, 20), True),
+    ],
 )
-def test_mencao_encerra_tres_dias_depois_da_consolidacao(hoje, dia, encerrada):
+def test_mencao_encerra_tres_dias_depois_da_consolidacao(
+    hoje, semestre, dia, encerrada
+):
     hoje(dia)
 
-    assert grades_closed("2026.1") is encerrada
+    assert grades_closed(semestre) is encerrada
 
 
 def test_dias_letivos_excluem_feriado_e_semana_universitaria():
