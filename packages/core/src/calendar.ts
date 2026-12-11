@@ -1,4 +1,5 @@
 import calendarData from '../../unb-browser/unb_browser/calendar/academic_calendar.json';
+import holidays from '../../unb-browser/unb_browser/calendar/holidays.json';
 
 export type CalendarEventCategory =
     | 'academic'
@@ -14,6 +15,8 @@ export interface CalendarEvent {
     name: string;
     start_date: string;
     end_date: string;
+    start_time?: string;
+    end_time?: string;
     category: string;
 }
 
@@ -36,18 +39,19 @@ export interface SemesterCalendar {
 
 export interface AcademicCalendar {
     semesters: Record<string, SemesterCalendar>;
+    holidays: readonly CalendarEvent[];
 }
 
-export const academicCalendar: AcademicCalendar = calendarData;
+export const academicCalendar: AcademicCalendar = { ...calendarData, holidays };
 
 const NO_CLASS_EVENT_CATEGORIES: ReadonlySet<string> = new Set<CalendarEventCategory>([
-    'holiday',
     'optional_holiday',
     'university_week'
 ]);
 
 export function getNoClassEvents(date: string): CalendarEvent[] {
-    return listSemesters().flatMap(({ period, events }) =>
+    const holiday = getHoliday(date);
+    const semesterEvents = listSemesters().flatMap(({ period, events }) =>
         period.start <= date && date <= period.end
             ? events.filter(
                   (event) =>
@@ -57,17 +61,13 @@ export function getNoClassEvents(date: string): CalendarEvent[] {
               )
             : []
     );
+    return holiday ? [holiday, ...semesterEvents] : semesterEvents;
 }
 
 export function getHoliday(date: string): CalendarEvent | undefined {
-    for (const { events } of listSemesters()) {
-        const holiday = events.find(
-            (event) =>
-                event.category === 'holiday' && event.start_date <= date && date <= event.end_date
-        );
-        if (holiday) return holiday;
-    }
-    return undefined;
+    return academicCalendar.holidays.find(
+        ({ start_date, end_date }) => start_date <= date && date <= end_date
+    );
 }
 
 export function getNoClassReason(date: string): string | undefined {

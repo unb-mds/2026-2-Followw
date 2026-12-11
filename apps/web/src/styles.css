@@ -41,13 +41,13 @@
             max-height: calc(100dvh - 11rem);
         }
 
-        /* centralizado, mas nunca sobre a pílula da navegação */
+        /* centralizado, sem sobrepor a navegação (31.375rem) nem o botão de perfil (12.625rem) */
         .desktop-search-field {
             position: fixed;
             top: 1.75rem;
-            left: max(50% - min(22.5vw, 24rem), 31.125rem);
+            left: max(50% - 16rem, 31.375rem);
             z-index: 50;
-            width: min(45vw, 48rem, 100vw - 39.625rem);
+            width: min(32rem, 100% - 44rem);
         }
     }
 }

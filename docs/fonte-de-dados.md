@@ -72,6 +72,8 @@ com `pdfplumber`):
 
 ### Calendário acadêmico
 
-O calendário acadêmico não faz scraping em tempo real: é servido a partir do arquivo estático
-versionado em `packages/unb-browser/unb_browser/calendar/academic_calendar.json`, mantido com base
-no calendário oficial publicado pela SAA em `https://saa.unb.br/calendario-academico-graduacao/`.
+O calendário acadêmico usa o arquivo estático
+`packages/unb-browser/unb_browser/calendar/academic_calendar.json`, mantido com base
+nas [publicações da SAA](https://saa.unb.br/calendario-academico-graduacao/).
+Os feriados ficam em `packages/unb-browser/unb_browser/calendar/holidays.json`, a fonte
+compartilhada pela tela e pela API inclusive para datas fora dos períodos letivos.

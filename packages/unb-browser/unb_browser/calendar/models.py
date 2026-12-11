@@ -1,5 +1,6 @@
-from datetime import date
+from datetime import date, time
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -32,7 +33,13 @@ class CalendarEvent(BaseModel):
     name: str
     start_date: date
     end_date: date
+    start_time: time | None = None
+    end_time: time | None = None
     category: CalendarEventCategory
+
+
+class CalendarHoliday(CalendarEvent):
+    category: Literal[CalendarEventCategory.HOLIDAY]
 
 
 class SemesterCalendar(BaseModel):
@@ -49,6 +56,7 @@ class AcademicCalendar(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     semesters: dict[str, SemesterCalendar]
+    holidays: tuple[CalendarHoliday, ...]
 
     def get_semester(self, semester: str) -> SemesterCalendar | None:
         return self.semesters.get(semester)

@@ -1,0 +1,177 @@
+[
+    {
+        "id": "new_year",
+        "name": "Confraternização Universal",
+        "start_date": "2026-01-01",
+        "end_date": "2026-01-01",
+        "category": "holiday"
+    },
+    {
+        "id": "good_friday",
+        "name": "Sexta-feira Santa",
+        "start_date": "2026-04-03",
+        "end_date": "2026-04-03",
+        "category": "holiday"
+    },
+    {
+        "id": "easter",
+        "name": "Páscoa",
+        "start_date": "2026-04-05",
+        "end_date": "2026-04-05",
+        "category": "holiday"
+    },
+    {
+        "id": "tiradentes",
+        "name": "Tiradentes / Aniversário de Brasília",
+        "start_date": "2026-04-21",
+        "end_date": "2026-04-21",
+        "category": "holiday"
+    },
+    {
+        "id": "workers_day",
+        "name": "Dia do Trabalhador",
+        "start_date": "2026-05-01",
+        "end_date": "2026-05-01",
+        "category": "holiday"
+    },
+    {
+        "id": "independence_day",
+        "name": "Independência do Brasil",
+        "start_date": "2026-09-07",
+        "end_date": "2026-09-07",
+        "category": "holiday"
+    },
+    {
+        "id": "general_election_first_round",
+        "name": "Eleições Gerais (1º Turno)",
+        "start_date": "2026-10-04",
+        "end_date": "2026-10-04",
+        "category": "holiday"
+    },
+    {
+        "id": "our_lady_aparecida",
+        "name": "Nossa Senhora Aparecida",
+        "start_date": "2026-10-12",
+        "end_date": "2026-10-12",
+        "category": "holiday"
+    },
+    {
+        "id": "general_election_second_round",
+        "name": "Eleições Gerais (2º Turno)",
+        "start_date": "2026-10-25",
+        "end_date": "2026-10-25",
+        "category": "holiday"
+    },
+    {
+        "id": "all_souls_day",
+        "name": "Finados",
+        "start_date": "2026-11-02",
+        "end_date": "2026-11-02",
+        "category": "holiday"
+    },
+    {
+        "id": "republic_day",
+        "name": "Proclamação da República",
+        "start_date": "2026-11-15",
+        "end_date": "2026-11-15",
+        "category": "holiday"
+    },
+    {
+        "id": "black_consciousness_day",
+        "name": "Dia Nacional de Zumbi e da Consciência Negra",
+        "start_date": "2026-11-20",
+        "end_date": "2026-11-20",
+        "category": "holiday"
+    },
+    {
+        "id": "christmas",
+        "name": "Natal",
+        "start_date": "2026-12-25",
+        "end_date": "2026-12-25",
+        "category": "holiday"
+    },
+    {
+        "id": "new_year",
+        "name": "Confraternização Universal",
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01",
+        "category": "holiday"
+    },
+    {
+        "id": "good_friday",
+        "name": "Sexta-feira Santa",
+        "start_date": "2027-03-26",
+        "end_date": "2027-03-26",
+        "category": "holiday"
+    },
+    {
+        "id": "easter",
+        "name": "Páscoa",
+        "start_date": "2027-03-28",
+        "end_date": "2027-03-28",
+        "category": "holiday"
+    },
+    {
+        "id": "tiradentes",
+        "name": "Tiradentes / Aniversário de Brasília",
+        "start_date": "2027-04-21",
+        "end_date": "2027-04-21",
+        "category": "holiday"
+    },
+    {
+        "id": "workers_day",
+        "name": "Dia do Trabalhador",
+        "start_date": "2027-05-01",
+        "end_date": "2027-05-01",
+        "category": "holiday"
+    },
+    {
+        "id": "independence_day",
+        "name": "Independência do Brasil",
+        "start_date": "2027-09-07",
+        "end_date": "2027-09-07",
+        "category": "holiday"
+    },
+    {
+        "id": "our_lady_aparecida",
+        "name": "Nossa Senhora Aparecida",
+        "start_date": "2027-10-12",
+        "end_date": "2027-10-12",
+        "category": "holiday"
+    },
+    {
+        "id": "all_souls_day",
+        "name": "Finados",
+        "start_date": "2027-11-02",
+        "end_date": "2027-11-02",
+        "category": "holiday"
+    },
+    {
+        "id": "republic_day",
+        "name": "Proclamação da República",
+        "start_date": "2027-11-15",
+        "end_date": "2027-11-15",
+        "category": "holiday"
+    },
+    {
+        "id": "black_consciousness_day",
+        "name": "Dia Nacional de Zumbi e da Consciência Negra",
+        "start_date": "2027-11-20",
+        "end_date": "2027-11-20",
+        "category": "holiday"
+    },
+    {
+        "id": "christmas",
+        "name": "Natal",
+        "start_date": "2027-12-25",
+        "end_date": "2027-12-25",
+        "category": "holiday"
+    },
+    {
+        "id": "new_year",
+        "name": "Confraternização Universal",
+        "start_date": "2028-01-01",
+        "end_date": "2028-01-01",
+        "category": "holiday"
+    }
+]

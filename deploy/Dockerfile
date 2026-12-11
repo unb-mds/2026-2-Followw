@@ -6,7 +6,7 @@ COPY packages/core/package.json packages/core/
 RUN bun install --frozen-lockfile
 COPY apps/web apps/web
 COPY packages/core packages/core
-COPY packages/unb-browser/unb_browser/calendar/academic_calendar.json packages/unb-browser/unb_browser/calendar/
+COPY packages/unb-browser/unb_browser/calendar/*.json packages/unb-browser/unb_browser/calendar/
 ARG VITE_POSTHOG_KEY
 ARG VITE_POSTHOG_HOST
 RUN NITRO_PRESET=bun bun --bun run build

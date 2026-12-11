@@ -591,7 +591,7 @@ function MealDetails({ sections, cascade }: { sections: MenuSection[]; cascade: 
                                 key={section.name}
                                 custom={offset + index}
                                 variants={rise}
-                                className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-3 px-3 py-2 lg:gap-x-2 lg:gap-y-3 lg:rounded-2xl lg:bg-card lg:p-5 lg:shadow-card lg:ring-1 lg:ring-foreground/8"
+                                className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-3 px-3 py-2 lg:content-start lg:gap-x-2 lg:gap-y-3 lg:rounded-2xl lg:bg-card lg:p-5 lg:shadow-card lg:ring-1 lg:ring-foreground/8"
                             >
                                 <Icon
                                     className="row-span-2 size-5 text-primary lg:row-span-1 lg:size-4"

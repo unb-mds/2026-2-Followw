@@ -80,7 +80,7 @@ test('atalho para avaliação institucional não aparece sem login', () => {
 });
 
 test.each([
-    ['2026-12-19', true],
+    ['2026-12-20', true],
     ['2027-01-02', false]
 ] as const)('mantém a avaliação aberta e o calendário nas férias em %s', (date, fullWidth) => {
     const html = dashboard(user, [evaluation], date);

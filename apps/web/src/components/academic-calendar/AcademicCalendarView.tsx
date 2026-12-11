@@ -1,6 +1,7 @@
 import type { SemesterDate } from '@followw/core/lib/semester-dates.ts';
 import type { ComponentProps, ReactNode } from 'react';
 
+import { daysFrom } from '@followw/core/lib/classroom-details.ts';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ptBR } from 'react-day-picker/locale';
@@ -20,8 +21,7 @@ const longDate = new Intl.DateTimeFormat('pt-BR', {
 });
 const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
 const shortDay = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
-const PERIOD_START_SUFFIX = / \(início\)$/;
-const DAY_MS = 86_400_000;
+const formatShortDay = (date: string) => shortDay.format(parseCalendarDate(date));
 const SHADED_PERIOD_MAX_DAYS = 7;
 const dayOffset = (date: Date, days: number) =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
@@ -109,15 +109,11 @@ export function AcademicCalendarView({
     }, [dates]);
     const periods = useMemo(
         () =>
-            dates.flatMap(({ date, until }) => {
-                if (!until) return [];
-                const days =
-                    Math.round(
-                        (parseCalendarDate(until).getTime() - parseCalendarDate(date).getTime()) /
-                            DAY_MS
-                    ) + 1;
-                return days < SHADED_PERIOD_MAX_DAYS ? [{ start: date, end: until }] : [];
-            }),
+            dates.flatMap(({ date, until }) =>
+                until && daysFrom(date, until) + 1 <= SHADED_PERIOD_MAX_DAYS
+                    ? [{ start: date, end: until }]
+                    : []
+            ),
         [dates]
     );
     const inPeriod = (date: Date) => {
@@ -131,20 +127,16 @@ export function AcademicCalendarView({
     const entriesOn = (date: Date) => byDay.get(calendarDateKey(date)) ?? [];
     const hasAssessments = dates.some(isAssessment);
     const hasTasks = dates.some(isTask);
-    const monthStart = `${month}-01`;
-    const monthEnd = `${month}-31`;
-    const intervals = dates.filter(
-        ({ date, until }) =>
-            until &&
-            (selectedDay
-                ? date <= selectedDay && selectedDay <= until
-                : date <= monthEnd && until >= monthStart)
+    const summaryStart = selectedDay ?? `${month}-01`;
+    const summaryEnd = selectedDay ?? `${month}-31`;
+    const summaryDates = dates.flatMap(({ id, summary }) =>
+        summary && summary.start <= summaryEnd && summary.end >= summaryStart
+            ? [{ id, ...summary }]
+            : []
     );
-    const individualDates = (
-        selectedDay
-            ? (byDay.get(selectedDay) ?? [])
-            : dates.filter(({ date }) => date.startsWith(month))
-    ).filter(({ until }) => !until);
+    const individualDates = selectedDay
+        ? (byDay.get(selectedDay) ?? [])
+        : dates.filter(({ date, calendarOnly }) => date.startsWith(month) && !calendarOnly);
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -218,21 +210,20 @@ export function AcademicCalendarView({
                         </Button>
                     )}
                 </div>
-                {intervals.length > 0 && (
+                {summaryDates.length > 0 && (
                     <Card>
                         <CardContent>
-                            <ul aria-label="Períodos" className="divide-y divide-border">
-                                {intervals.map(({ id, date, until, title }) => (
+                            <ul aria-label="Períodos e prazos" className="divide-y divide-border">
+                                {summaryDates.map(({ id, title, start, end, kind }) => (
                                     <li
                                         key={id}
                                         className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0"
                                     >
-                                        <p className="text-sm font-medium wrap-anywhere">
-                                            {title.replace(PERIOD_START_SUFFIX, '')}
-                                        </p>
+                                        <p className="text-sm font-medium wrap-anywhere">{title}</p>
                                         <p className="text-xs text-muted-foreground">
-                                            {shortDay.format(parseCalendarDate(date))} –{' '}
-                                            {shortDay.format(parseCalendarDate(until ?? date))}
+                                            {kind === 'period' && `${formatShortDay(start)} – `}
+                                            {kind === 'deadline' && 'Até '}
+                                            {formatShortDay(end)}
                                         </p>
                                     </li>
                                 ))}

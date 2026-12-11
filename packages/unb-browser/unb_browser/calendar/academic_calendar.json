@@ -1,5 +1,106 @@
 {
     "semesters": {
+        "2025.4": {
+            "semester": "2025.4",
+            "name": "Período de Férias 2025 (Verão 2026)",
+            "period": {
+                "start": "2025-12-23",
+                "end": "2026-02-20"
+            },
+            "classes": {
+                "start": "2026-01-05",
+                "end": "2026-02-14",
+                "instructional_days": 36
+            },
+            "events": [
+                {
+                    "id": "extraordinary_enrollment",
+                    "name": "Matrícula Extraordinária de Verão",
+                    "start_date": "2026-01-02",
+                    "end_date": "2026-01-05",
+                    "start_time": "10:00",
+                    "end_time": "23:59",
+                    "category": "enrollment"
+                },
+                {
+                    "id": "classes_start",
+                    "name": "Início das Aulas de Verão",
+                    "start_date": "2026-01-05",
+                    "end_date": "2026-01-05",
+                    "category": "academic"
+                },
+                {
+                    "id": "quarter_semester",
+                    "name": "25% das Aulas de Verão",
+                    "start_date": "2026-01-14",
+                    "end_date": "2026-01-14",
+                    "category": "academic"
+                },
+                {
+                    "id": "registration_partial_suspend",
+                    "name": "Trancamento Parcial de Matrícula de Verão",
+                    "start_date": "2026-01-24",
+                    "end_date": "2026-01-24",
+                    "category": "academic"
+                },
+                {
+                    "id": "half_semester",
+                    "name": "50% das Aulas de Verão",
+                    "start_date": "2026-01-24",
+                    "end_date": "2026-01-24",
+                    "category": "academic"
+                },
+                {
+                    "id": "three_quarters_semester",
+                    "name": "75% das Aulas de Verão",
+                    "start_date": "2026-02-04",
+                    "end_date": "2026-02-04",
+                    "category": "academic"
+                },
+                {
+                    "id": "classes_end",
+                    "name": "Fim das Aulas de Verão",
+                    "start_date": "2026-02-14",
+                    "end_date": "2026-02-14",
+                    "category": "academic"
+                },
+                {
+                    "id": "carnival_monday",
+                    "name": "Segunda-feira de Carnaval",
+                    "start_date": "2026-02-16",
+                    "end_date": "2026-02-16",
+                    "category": "optional_holiday"
+                },
+                {
+                    "id": "carnival",
+                    "name": "Carnaval",
+                    "start_date": "2026-02-17",
+                    "end_date": "2026-02-17",
+                    "category": "optional_holiday"
+                },
+                {
+                    "id": "ash_wednesday",
+                    "name": "Quarta-feira de Cinzas",
+                    "start_date": "2026-02-18",
+                    "end_date": "2026-02-18",
+                    "category": "other"
+                },
+                {
+                    "id": "grades_consolidation",
+                    "name": "Prazo para Consolidação das Turmas de Verão",
+                    "start_date": "2026-02-19",
+                    "end_date": "2026-02-19",
+                    "category": "administrative"
+                },
+                {
+                    "id": "semester_end",
+                    "name": "Fim do Período Letivo de Verão",
+                    "start_date": "2026-02-20",
+                    "end_date": "2026-02-20",
+                    "category": "academic"
+                }
+            ]
+        },
         "2026.1": {
             "semester": "2026.1",
             "name": "1º Semestre Letivo de 2026",
@@ -15,14 +116,16 @@
             "events": [
                 {
                     "id": "regular_enrollment",
-                    "name": "Solicitação de Matrícula Regular",
+                    "name": "Matrícula Regular",
                     "start_date": "2026-02-23",
                     "end_date": "2026-02-26",
+                    "start_time": "06:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "enrollment_processing",
-                    "name": "Processamento das Matrículas",
+                    "name": "Processamento da Matrícula",
                     "start_date": "2026-02-27",
                     "end_date": "2026-03-02",
                     "category": "administrative"
@@ -32,18 +135,21 @@
                     "name": "Resultado da Matrícula",
                     "start_date": "2026-03-02",
                     "end_date": "2026-03-02",
+                    "end_time": "12:00",
                     "category": "enrollment"
                 },
                 {
                     "id": "re_enrollment_period",
-                    "name": "Solicitação de Rematrícula",
+                    "name": "Rematrícula",
                     "start_date": "2026-03-03",
                     "end_date": "2026-03-05",
+                    "start_time": "06:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "re_enrollment_processing",
-                    "name": "Processamento das Rematrículas",
+                    "name": "Processamento da Rematrícula",
                     "start_date": "2026-03-06",
                     "end_date": "2026-03-09",
                     "category": "administrative"
@@ -53,6 +159,7 @@
                     "name": "Resultado da Rematrícula",
                     "start_date": "2026-03-09",
                     "end_date": "2026-03-09",
+                    "end_time": "12:00",
                     "category": "enrollment"
                 },
                 {
@@ -60,11 +167,13 @@
                     "name": "Matrícula Extraordinária e Retirada de Disciplinas",
                     "start_date": "2026-03-10",
                     "end_date": "2026-03-13",
+                    "start_time": "10:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "classes_start",
-                    "name": "Início do Período de Aulas",
+                    "name": "Início das Aulas",
                     "start_date": "2026-03-16",
                     "end_date": "2026-03-16",
                     "category": "academic"
@@ -82,13 +191,6 @@
                     "start_date": "2026-03-14",
                     "end_date": "2026-05-18",
                     "category": "academic"
-                },
-                {
-                    "id": "good_friday",
-                    "name": "Sexta-feira Santa",
-                    "start_date": "2026-04-03",
-                    "end_date": "2026-04-03",
-                    "category": "holiday"
                 },
                 {
                     "id": "optional_holiday",
@@ -112,20 +214,6 @@
                     "category": "optional_holiday"
                 },
                 {
-                    "id": "tiradentes",
-                    "name": "Tiradentes",
-                    "start_date": "2026-04-21",
-                    "end_date": "2026-04-21",
-                    "category": "holiday"
-                },
-                {
-                    "id": "labor_day",
-                    "name": "Dia do Trabalho",
-                    "start_date": "2026-05-01",
-                    "end_date": "2026-05-01",
-                    "category": "holiday"
-                },
-                {
                     "id": "half_semester",
                     "name": "50% do Período de Aulas",
                     "start_date": "2026-05-18",
@@ -137,12 +225,19 @@
                     "name": "Corpus Christi",
                     "start_date": "2026-06-04",
                     "end_date": "2026-06-04",
-                    "category": "holiday"
+                    "category": "optional_holiday"
                 },
                 {
                     "id": "optional_holiday",
                     "name": "Ponto Facultativo",
                     "start_date": "2026-06-05",
+                    "end_date": "2026-06-05",
+                    "category": "optional_holiday"
+                },
+                {
+                    "id": "optional_holiday",
+                    "name": "Ponto Facultativo",
+                    "start_date": "2026-06-06",
                     "end_date": "2026-06-06",
                     "category": "optional_holiday"
                 },
@@ -155,21 +250,21 @@
                 },
                 {
                     "id": "classes_end",
-                    "name": "Término do Período de Aulas",
+                    "name": "Fim das Aulas",
                     "start_date": "2026-07-18",
                     "end_date": "2026-07-18",
                     "category": "academic"
                 },
                 {
                     "id": "grades_consolidation",
-                    "name": "Data Limite para Consolidação de Turmas no SIGAA",
+                    "name": "Prazo para Consolidação das Turmas no SIGAA",
                     "start_date": "2026-07-21",
                     "end_date": "2026-07-21",
                     "category": "administrative"
                 },
                 {
                     "id": "semester_end",
-                    "name": "Término do Período Letivo",
+                    "name": "Fim do Período Letivo de 2026.1",
                     "start_date": "2026-07-23",
                     "end_date": "2026-07-23",
                     "category": "academic"
@@ -180,6 +275,13 @@
                     "start_date": "2026-07-24",
                     "end_date": "2026-07-24",
                     "category": "administrative"
+                },
+                {
+                    "id": "grades_review",
+                    "name": "Solicitação de Revisão de Menção Final de 2026.1",
+                    "start_date": "2026-08-24",
+                    "end_date": "2026-08-24",
+                    "category": "academic"
                 }
             ]
         },
@@ -187,8 +289,8 @@
             "semester": "2026.2",
             "name": "2º Semestre Letivo de 2026",
             "period": {
-                "start": "2026-07-24",
-                "end": "2026-12-18"
+                "start": "2026-07-22",
+                "end": "2026-12-19"
             },
             "classes": {
                 "start": "2026-08-10",
@@ -198,14 +300,16 @@
             "events": [
                 {
                     "id": "regular_enrollment",
-                    "name": "Solicitação de Matrícula Regular",
+                    "name": "Matrícula Regular",
                     "start_date": "2026-07-27",
                     "end_date": "2026-07-29",
+                    "start_time": "07:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "enrollment_processing",
-                    "name": "Processamento das Matrículas",
+                    "name": "Processamento da Matrícula",
                     "start_date": "2026-07-30",
                     "end_date": "2026-07-31",
                     "category": "administrative"
@@ -215,18 +319,21 @@
                     "name": "Resultado da Matrícula",
                     "start_date": "2026-07-31",
                     "end_date": "2026-07-31",
+                    "end_time": "12:00",
                     "category": "enrollment"
                 },
                 {
                     "id": "re_enrollment_period",
-                    "name": "Solicitação de Rematrícula",
+                    "name": "Rematrícula",
                     "start_date": "2026-08-03",
                     "end_date": "2026-08-04",
+                    "start_time": "07:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "re_enrollment_processing",
-                    "name": "Processamento das Rematrículas",
+                    "name": "Processamento da Rematrícula",
                     "start_date": "2026-08-05",
                     "end_date": "2026-08-06",
                     "category": "administrative"
@@ -236,18 +343,19 @@
                     "name": "Resultado da Rematrícula",
                     "start_date": "2026-08-06",
                     "end_date": "2026-08-06",
+                    "end_time": "12:00",
                     "category": "enrollment"
                 },
                 {
                     "id": "extraordinary_enrollment",
-                    "name": "Matrícula Extraordinária",
+                    "name": "Matrícula Extraordinária e Retirada de Disciplinas",
                     "start_date": "2026-08-07",
                     "end_date": "2026-08-14",
                     "category": "enrollment"
                 },
                 {
                     "id": "classes_start",
-                    "name": "Início do Período de Aulas",
+                    "name": "Início das Aulas",
                     "start_date": "2026-08-10",
                     "end_date": "2026-08-10",
                     "category": "academic"
@@ -255,7 +363,7 @@
                 {
                     "id": "registration_general_suspend",
                     "name": "Trancamento Geral de Matrícula Automático",
-                    "start_date": "2026-07-24",
+                    "start_date": "2026-07-22",
                     "end_date": "2026-11-12",
                     "category": "academic"
                 },
@@ -265,13 +373,6 @@
                     "start_date": "2026-08-10",
                     "end_date": "2026-10-09",
                     "category": "academic"
-                },
-                {
-                    "id": "independence_day",
-                    "name": "Independência do Brasil",
-                    "start_date": "2026-09-07",
-                    "end_date": "2026-09-07",
-                    "category": "holiday"
                 },
                 {
                     "id": "quarter_semester",
@@ -295,25 +396,11 @@
                     "category": "academic"
                 },
                 {
-                    "id": "our_lady_aparecida",
-                    "name": "Nossa Senhora Aparecida",
-                    "start_date": "2026-10-12",
-                    "end_date": "2026-10-12",
-                    "category": "holiday"
-                },
-                {
                     "id": "public_servant_day",
                     "name": "Dia do Servidor Público",
                     "start_date": "2026-10-30",
                     "end_date": "2026-10-30",
                     "category": "optional_holiday"
-                },
-                {
-                    "id": "all_souls_day",
-                    "name": "Finados",
-                    "start_date": "2026-11-02",
-                    "end_date": "2026-11-02",
-                    "category": "holiday"
                 },
                 {
                     "id": "three_quarters_semester",
@@ -323,38 +410,24 @@
                     "category": "academic"
                 },
                 {
-                    "id": "republic_day",
-                    "name": "Proclamação da República",
-                    "start_date": "2026-11-15",
-                    "end_date": "2026-11-15",
-                    "category": "holiday"
-                },
-                {
-                    "id": "black_consciousness_day",
-                    "name": "Dia de Zumbi e da Consciência Negra",
-                    "start_date": "2026-11-20",
-                    "end_date": "2026-11-20",
-                    "category": "holiday"
-                },
-                {
                     "id": "classes_end",
-                    "name": "Término do Período de Aulas",
+                    "name": "Fim das Aulas",
                     "start_date": "2026-12-14",
                     "end_date": "2026-12-14",
                     "category": "academic"
                 },
                 {
                     "id": "semester_end",
-                    "name": "Término do Período Letivo",
-                    "start_date": "2026-12-18",
-                    "end_date": "2026-12-18",
+                    "name": "Fim do Período Letivo de 2026.2",
+                    "start_date": "2026-12-19",
+                    "end_date": "2026-12-19",
                     "category": "academic"
                 },
                 {
                     "id": "grades_consolidation",
-                    "name": "Data Limite para Consolidação de Turmas no SIGAA",
-                    "start_date": "2026-12-19",
-                    "end_date": "2026-12-19",
+                    "name": "Prazo para Consolidação das Turmas no SIGAA",
+                    "start_date": "2026-12-16",
+                    "end_date": "2026-12-16",
                     "category": "administrative"
                 },
                 {
@@ -365,25 +438,11 @@
                     "category": "administrative"
                 },
                 {
-                    "id": "christmas_eve",
-                    "name": "Véspera de Natal",
-                    "start_date": "2026-12-24",
-                    "end_date": "2026-12-24",
-                    "category": "optional_holiday"
-                },
-                {
-                    "id": "christmas",
-                    "name": "Natal",
-                    "start_date": "2026-12-25",
-                    "end_date": "2026-12-25",
-                    "category": "holiday"
-                },
-                {
-                    "id": "new_years_eve",
-                    "name": "Véspera de Ano Novo",
-                    "start_date": "2026-12-31",
-                    "end_date": "2026-12-31",
-                    "category": "optional_holiday"
+                    "id": "grades_review",
+                    "name": "Solicitação de Revisão de Menção Final de 2026.2",
+                    "start_date": "2027-03-29",
+                    "end_date": "2027-03-29",
+                    "category": "academic"
                 }
             ]
         },
@@ -391,7 +450,7 @@
             "semester": "2026.4",
             "name": "Período de Férias 2026 (Verão 2027)",
             "period": {
-                "start": "2026-12-21",
+                "start": "2026-12-22",
                 "end": "2027-02-22"
             },
             "classes": {
@@ -402,70 +461,124 @@
             "events": [
                 {
                     "id": "regular_enrollment",
-                    "name": "Solicitação de Matrícula em Turma de Férias",
-                    "start_date": "2026-12-24",
-                    "end_date": "2026-12-29",
+                    "name": "Matrícula de Verão",
+                    "start_date": "2026-12-22",
+                    "end_date": "2026-12-28",
+                    "start_time": "07:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
+                    "id": "christmas_eve",
+                    "name": "Véspera de Natal",
+                    "start_date": "2026-12-24",
+                    "end_date": "2026-12-24",
+                    "category": "optional_holiday"
+                },
+                {
                     "id": "enrollment_processing",
-                    "name": "Processamento das Matrículas de Férias",
-                    "start_date": "2026-12-30",
+                    "name": "Processamento da Matrícula de Verão",
+                    "start_date": "2026-12-29",
                     "end_date": "2026-12-30",
                     "category": "administrative"
                 },
                 {
                     "id": "enrollment_results",
-                    "name": "Resultado da Matrícula de Férias",
-                    "start_date": "2026-12-31",
-                    "end_date": "2026-12-31",
+                    "name": "Resultado da Matrícula de Verão",
+                    "start_date": "2026-12-30",
+                    "end_date": "2026-12-30",
+                    "end_time": "18:00",
                     "category": "enrollment"
                 },
                 {
+                    "id": "new_years_eve",
+                    "name": "Véspera de Ano Novo",
+                    "start_date": "2026-12-31",
+                    "end_date": "2026-12-31",
+                    "category": "optional_holiday"
+                },
+                {
                     "id": "extraordinary_enrollment",
-                    "name": "Matrícula Extraordinária em Turma de Férias",
+                    "name": "Matrícula Extraordinária de Verão",
                     "start_date": "2027-01-04",
                     "end_date": "2027-01-08",
+                    "start_time": "10:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "classes_start",
-                    "name": "Início do Período de Aulas do Verão",
+                    "name": "Início das Aulas de Verão",
                     "start_date": "2027-01-11",
                     "end_date": "2027-01-11",
                     "category": "academic"
                 },
                 {
+                    "id": "quarter_semester",
+                    "name": "25% das Aulas de Verão",
+                    "start_date": "2027-01-19",
+                    "end_date": "2027-01-19",
+                    "category": "academic"
+                },
+                {
                     "id": "registration_partial_suspend",
-                    "name": "Trancamento Parcial de Matrícula (Verão)",
-                    "start_date": "2027-01-11",
+                    "name": "Trancamento Parcial de Matrícula de Verão",
+                    "start_date": "2027-01-27",
                     "end_date": "2027-01-27",
                     "category": "academic"
                 },
                 {
-                    "id": "registration_general_suspend",
-                    "name": "Trancamento Geral de Matrícula (Verão)",
-                    "start_date": "2026-12-21",
+                    "id": "half_semester",
+                    "name": "50% das Aulas de Verão",
+                    "start_date": "2027-01-27",
+                    "end_date": "2027-01-27",
+                    "category": "academic"
+                },
+                {
+                    "id": "three_quarters_semester",
+                    "name": "75% das Aulas de Verão",
+                    "start_date": "2027-02-05",
                     "end_date": "2027-02-05",
                     "category": "academic"
                 },
                 {
+                    "id": "carnival_monday",
+                    "name": "Segunda-feira de Carnaval",
+                    "start_date": "2027-02-08",
+                    "end_date": "2027-02-08",
+                    "category": "optional_holiday"
+                },
+                {
+                    "id": "carnival",
+                    "name": "Carnaval",
+                    "start_date": "2027-02-09",
+                    "end_date": "2027-02-09",
+                    "category": "optional_holiday"
+                },
+                {
+                    "id": "ash_wednesday",
+                    "name": "Quarta-feira de Cinzas",
+                    "start_date": "2027-02-10",
+                    "end_date": "2027-02-10",
+                    "category": "other"
+                },
+                {
                     "id": "classes_end",
-                    "name": "Término do Período de Aulas do Verão",
+                    "name": "Fim das Aulas de Verão",
                     "start_date": "2027-02-17",
                     "end_date": "2027-02-17",
                     "category": "academic"
                 },
                 {
                     "id": "grades_consolidation",
-                    "name": "Data Limite para Consolidação das Turmas de Férias",
+                    "name": "Prazo para Consolidação das Turmas de Verão",
                     "start_date": "2027-02-19",
                     "end_date": "2027-02-19",
                     "category": "administrative"
                 },
                 {
                     "id": "semester_end",
-                    "name": "Término do Período Letivo do Verão",
+                    "name": "Fim do Período Letivo de Verão",
                     "start_date": "2027-02-22",
                     "end_date": "2027-02-22",
                     "category": "academic"
@@ -487,56 +600,64 @@
             "events": [
                 {
                     "id": "regular_enrollment",
-                    "name": "Solicitação de Matrícula Regular",
-                    "start_date": "2027-02-22",
-                    "end_date": "2027-02-25",
+                    "name": "Matrícula Regular",
+                    "start_date": "2027-02-24",
+                    "end_date": "2027-03-01",
+                    "start_time": "07:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "enrollment_processing",
-                    "name": "Processamento das Matrículas",
-                    "start_date": "2027-02-26",
-                    "end_date": "2027-03-01",
+                    "name": "Processamento da Matrícula",
+                    "start_date": "2027-03-02",
+                    "end_date": "2027-03-02",
                     "category": "administrative"
                 },
                 {
                     "id": "enrollment_results",
                     "name": "Resultado da Matrícula",
-                    "start_date": "2027-03-01",
-                    "end_date": "2027-03-01",
+                    "start_date": "2027-03-03",
+                    "end_date": "2027-03-03",
+                    "end_time": "12:00",
                     "category": "enrollment"
                 },
                 {
                     "id": "re_enrollment_period",
-                    "name": "Solicitação de Rematrícula",
-                    "start_date": "2027-03-02",
-                    "end_date": "2027-03-04",
+                    "name": "Rematrícula",
+                    "start_date": "2027-03-05",
+                    "end_date": "2027-03-08",
+                    "start_time": "07:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "re_enrollment_processing",
-                    "name": "Processamento das Rematrículas",
-                    "start_date": "2027-03-05",
-                    "end_date": "2027-03-08",
+                    "name": "Processamento da Rematrícula",
+                    "start_date": "2027-03-09",
+                    "end_date": "2027-03-09",
                     "category": "administrative"
                 },
                 {
                     "id": "re_enrollment_results",
                     "name": "Resultado da Rematrícula",
-                    "start_date": "2027-03-08",
-                    "end_date": "2027-03-08",
+                    "start_date": "2027-03-10",
+                    "end_date": "2027-03-10",
+                    "end_time": "12:00",
                     "category": "enrollment"
                 },
                 {
                     "id": "extraordinary_enrollment",
                     "name": "Matrícula Extraordinária e Retirada de Disciplinas",
-                    "start_date": "2027-03-09",
-                    "end_date": "2027-03-12",
+                    "start_date": "2027-03-10",
+                    "end_date": "2027-03-15",
+                    "start_time": "14:00",
+                    "end_time": "23:59",
                     "category": "enrollment"
                 },
                 {
                     "id": "classes_start",
-                    "name": "Início do Período de Aulas",
+                    "name": "Início das Aulas",
                     "start_date": "2027-03-15",
                     "end_date": "2027-03-15",
                     "category": "academic"
@@ -545,49 +666,35 @@
                     "id": "registration_general_suspend",
                     "name": "Trancamento Geral de Matrícula Automático",
                     "start_date": "2027-02-23",
-                    "end_date": "2027-06-18",
+                    "end_date": "2027-06-15",
                     "category": "academic"
                 },
                 {
                     "id": "registration_partial_suspend",
                     "name": "Trancamento Parcial de Matrícula Automático",
                     "start_date": "2027-03-15",
-                    "end_date": "2027-05-17",
+                    "end_date": "2027-05-15",
                     "category": "academic"
                 },
                 {
-                    "id": "good_friday",
-                    "name": "Sexta-feira Santa",
-                    "start_date": "2027-03-26",
-                    "end_date": "2027-03-26",
-                    "category": "holiday"
+                    "id": "optional_holiday",
+                    "name": "Ponto Facultativo",
+                    "start_date": "2027-03-27",
+                    "end_date": "2027-03-27",
+                    "category": "optional_holiday"
                 },
                 {
                     "id": "quarter_semester",
                     "name": "25% do Período de Aulas",
-                    "start_date": "2027-04-16",
-                    "end_date": "2027-04-16",
+                    "start_date": "2027-04-14",
+                    "end_date": "2027-04-14",
                     "category": "academic"
-                },
-                {
-                    "id": "tiradentes",
-                    "name": "Tiradentes / Aniversário de Brasília",
-                    "start_date": "2027-04-21",
-                    "end_date": "2027-04-21",
-                    "category": "holiday"
-                },
-                {
-                    "id": "labor_day",
-                    "name": "Dia do Trabalho",
-                    "start_date": "2027-05-01",
-                    "end_date": "2027-05-01",
-                    "category": "holiday"
                 },
                 {
                     "id": "half_semester",
                     "name": "50% do Período de Aulas",
-                    "start_date": "2027-05-17",
-                    "end_date": "2027-05-17",
+                    "start_date": "2027-05-15",
+                    "end_date": "2027-05-15",
                     "category": "academic"
                 },
                 {
@@ -595,32 +702,32 @@
                     "name": "Corpus Christi",
                     "start_date": "2027-05-27",
                     "end_date": "2027-05-27",
-                    "category": "holiday"
+                    "category": "optional_holiday"
                 },
                 {
                     "id": "three_quarters_semester",
                     "name": "75% do Período de Aulas",
-                    "start_date": "2027-06-18",
-                    "end_date": "2027-06-18",
+                    "start_date": "2027-06-15",
+                    "end_date": "2027-06-15",
                     "category": "academic"
                 },
                 {
                     "id": "classes_end",
-                    "name": "Término do Período de Aulas",
+                    "name": "Fim das Aulas",
                     "start_date": "2027-07-16",
                     "end_date": "2027-07-16",
                     "category": "academic"
                 },
                 {
                     "id": "grades_consolidation",
-                    "name": "Data Limite para Consolidação de Turmas no SIGAA",
-                    "start_date": "2027-07-19",
-                    "end_date": "2027-07-19",
+                    "name": "Prazo para Consolidação das Turmas no SIGAA",
+                    "start_date": "2027-07-20",
+                    "end_date": "2027-07-20",
                     "category": "administrative"
                 },
                 {
                     "id": "semester_end",
-                    "name": "Término do Período Letivo",
+                    "name": "Fim do Período Letivo de 2027.1",
                     "start_date": "2027-07-20",
                     "end_date": "2027-07-20",
                     "category": "academic"
@@ -628,9 +735,16 @@
                 {
                     "id": "student_dismissal_processing",
                     "name": "Processamento dos Desligamentos",
-                    "start_date": "2027-07-21",
-                    "end_date": "2027-07-21",
+                    "start_date": "2027-07-22",
+                    "end_date": "2027-07-22",
                     "category": "administrative"
+                },
+                {
+                    "id": "grades_review",
+                    "name": "Solicitação de Revisão de Menção Final de 2027.1",
+                    "start_date": "2027-08-20",
+                    "end_date": "2027-08-20",
+                    "category": "academic"
                 }
             ]
         },
@@ -649,14 +763,14 @@
             "events": [
                 {
                     "id": "regular_enrollment",
-                    "name": "Solicitação de Matrícula Regular",
+                    "name": "Matrícula Regular",
                     "start_date": "2027-07-26",
                     "end_date": "2027-07-28",
                     "category": "enrollment"
                 },
                 {
                     "id": "enrollment_processing",
-                    "name": "Processamento das Matrículas",
+                    "name": "Processamento da Matrícula",
                     "start_date": "2027-07-29",
                     "end_date": "2027-07-30",
                     "category": "administrative"
@@ -670,14 +784,14 @@
                 },
                 {
                     "id": "re_enrollment_period",
-                    "name": "Solicitação de Rematrícula",
+                    "name": "Rematrícula",
                     "start_date": "2027-08-02",
                     "end_date": "2027-08-03",
                     "category": "enrollment"
                 },
                 {
                     "id": "re_enrollment_processing",
-                    "name": "Processamento das Rematrículas",
+                    "name": "Processamento da Rematrícula",
                     "start_date": "2027-08-04",
                     "end_date": "2027-08-05",
                     "category": "administrative"
@@ -691,14 +805,14 @@
                 },
                 {
                     "id": "extraordinary_enrollment",
-                    "name": "Matrícula Extraordinária",
+                    "name": "Matrícula Extraordinária e Retirada de Disciplinas",
                     "start_date": "2027-08-06",
                     "end_date": "2027-08-13",
                     "category": "enrollment"
                 },
                 {
                     "id": "classes_start",
-                    "name": "Início do Período de Aulas",
+                    "name": "Início das Aulas",
                     "start_date": "2027-08-09",
                     "end_date": "2027-08-09",
                     "category": "academic"
@@ -725,25 +839,11 @@
                     "category": "academic"
                 },
                 {
-                    "id": "independence_day",
-                    "name": "Independência do Brasil",
-                    "start_date": "2027-09-07",
-                    "end_date": "2027-09-07",
-                    "category": "holiday"
-                },
-                {
                     "id": "half_semester",
                     "name": "50% do Período de Aulas",
                     "start_date": "2027-10-08",
                     "end_date": "2027-10-08",
                     "category": "academic"
-                },
-                {
-                    "id": "our_lady_aparecida",
-                    "name": "Nossa Senhora Aparecida",
-                    "start_date": "2027-10-12",
-                    "end_date": "2027-10-12",
-                    "category": "holiday"
                 },
                 {
                     "id": "public_servant_day",
@@ -753,13 +853,6 @@
                     "category": "optional_holiday"
                 },
                 {
-                    "id": "all_souls_day",
-                    "name": "Finados",
-                    "start_date": "2027-11-02",
-                    "end_date": "2027-11-02",
-                    "category": "holiday"
-                },
-                {
                     "id": "three_quarters_semester",
                     "name": "75% do Período de Aulas",
                     "start_date": "2027-11-10",
@@ -767,36 +860,22 @@
                     "category": "academic"
                 },
                 {
-                    "id": "republic_day",
-                    "name": "Proclamação da República",
-                    "start_date": "2027-11-15",
-                    "end_date": "2027-11-15",
-                    "category": "holiday"
-                },
-                {
-                    "id": "black_consciousness_day",
-                    "name": "Dia Nacional de Zumbi e da Consciência Negra",
-                    "start_date": "2027-11-20",
-                    "end_date": "2027-11-20",
-                    "category": "holiday"
-                },
-                {
                     "id": "classes_end",
-                    "name": "Término do Período de Aulas",
+                    "name": "Fim das Aulas",
                     "start_date": "2027-12-16",
                     "end_date": "2027-12-16",
                     "category": "academic"
                 },
                 {
                     "id": "grades_consolidation",
-                    "name": "Data Limite para Consolidação de Turmas no SIGAA",
+                    "name": "Prazo para Consolidação das Turmas no SIGAA",
                     "start_date": "2027-12-17",
                     "end_date": "2027-12-17",
                     "category": "administrative"
                 },
                 {
                     "id": "semester_end",
-                    "name": "Término do Período Letivo",
+                    "name": "Fim do Período Letivo de 2027.2",
                     "start_date": "2027-12-18",
                     "end_date": "2027-12-18",
                     "category": "academic"
@@ -807,20 +886,6 @@
                     "start_date": "2027-12-20",
                     "end_date": "2027-12-20",
                     "category": "administrative"
-                },
-                {
-                    "id": "christmas_eve",
-                    "name": "Véspera de Natal",
-                    "start_date": "2027-12-24",
-                    "end_date": "2027-12-24",
-                    "category": "optional_holiday"
-                },
-                {
-                    "id": "new_years_eve",
-                    "name": "Véspera de Ano Novo",
-                    "start_date": "2027-12-31",
-                    "end_date": "2027-12-31",
-                    "category": "optional_holiday"
                 }
             ]
         },
@@ -839,70 +904,77 @@
             "events": [
                 {
                     "id": "regular_enrollment",
-                    "name": "Solicitação de Matrícula em Turma de Férias",
+                    "name": "Matrícula de Verão",
                     "start_date": "2027-12-23",
                     "end_date": "2027-12-28",
                     "category": "enrollment"
                 },
                 {
+                    "id": "christmas_eve",
+                    "name": "Véspera de Natal",
+                    "start_date": "2027-12-24",
+                    "end_date": "2027-12-24",
+                    "category": "optional_holiday"
+                },
+                {
                     "id": "enrollment_processing",
-                    "name": "Processamento das Matrículas de Férias",
+                    "name": "Processamento da Matrícula de Verão",
                     "start_date": "2027-12-29",
                     "end_date": "2027-12-29",
                     "category": "administrative"
                 },
                 {
                     "id": "enrollment_results",
-                    "name": "Resultado da Matrícula de Férias",
+                    "name": "Resultado da Matrícula de Verão",
                     "start_date": "2027-12-30",
                     "end_date": "2027-12-30",
                     "category": "enrollment"
                 },
                 {
+                    "id": "new_years_eve",
+                    "name": "Véspera de Ano Novo",
+                    "start_date": "2027-12-31",
+                    "end_date": "2027-12-31",
+                    "category": "optional_holiday"
+                },
+                {
                     "id": "extraordinary_enrollment",
-                    "name": "Matrícula Extraordinária em Turma de Férias",
+                    "name": "Matrícula Extraordinária de Verão",
                     "start_date": "2028-01-03",
                     "end_date": "2028-01-07",
                     "category": "enrollment"
                 },
                 {
                     "id": "classes_start",
-                    "name": "Início do Período de Aulas do Verão",
+                    "name": "Início das Aulas de Verão",
                     "start_date": "2028-01-10",
                     "end_date": "2028-01-10",
                     "category": "academic"
                 },
                 {
                     "id": "registration_partial_suspend",
-                    "name": "Trancamento Parcial de Matrícula (Verão)",
+                    "name": "Trancamento Parcial de Matrícula de Verão",
                     "start_date": "2028-01-10",
                     "end_date": "2028-01-26",
                     "category": "academic"
                 },
                 {
-                    "id": "registration_general_suspend",
-                    "name": "Trancamento Geral de Matrícula (Verão)",
-                    "start_date": "2027-12-20",
-                    "end_date": "2028-02-04",
-                    "category": "academic"
-                },
-                {
                     "id": "classes_end",
-                    "name": "Término do Período de Aulas do Verão",
+                    "name": "Fim das Aulas de Verão",
                     "start_date": "2028-02-15",
                     "end_date": "2028-02-15",
                     "category": "academic"
                 },
                 {
                     "id": "grades_consolidation",
-                    "name": "Data Limite para Consolidação das Turmas de Férias",
+                    "name": "Prazo para Consolidação das Turmas de Verão",
                     "start_date": "2028-02-18",
                     "end_date": "2028-02-18",
                     "category": "administrative"
                 },
                 {
                     "id": "semester_end",
-                    "name": "Término do Período Letivo do Verão",
+                    "name": "Fim do Período Letivo de Verão",
                     "start_date": "2028-02-22",
                     "end_date": "2028-02-22",
                     "category": "academic"

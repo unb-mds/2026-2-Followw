@@ -194,14 +194,14 @@ def _participantes_sincronizados_em(database, synced_at: datetime) -> None:
         session.commit()
 
 
-# 2026.2 termina em 18/12: com a tolerância, a lista congela no sync a partir de 22/12.
+# 2026.2 termina em 19/12: com a tolerância, a lista congela no sync a partir de 23/12.
 def test_participantes_fazem_um_ultimo_sync_depois_da_tolerancia_do_semestre(
     client, sigaa, turmas, database, hoje, id_da_turma
 ):
     synced_at = datetime(2026, 9, 22, tzinfo=UTC)
     login = {"registration": "251000000", "password": "senha123"}
     client.post("/auth/sigaa", json=login)
-    hoje(date(2026, 12, 22))
+    hoje(date(2026, 12, 23))
     _participantes_sincronizados_em(database, synced_at)
     lidas = turmas.classrooms.list_classroom_members.await_count
 
@@ -219,8 +219,8 @@ def test_participantes_nao_ressincronizam_depois_do_ultimo_sync(
 ):
     login = {"registration": "251000000", "password": "senha123"}
     client.post("/auth/sigaa", json=login)
-    hoje(date(2026, 12, 23))
-    _participantes_sincronizados_em(database, datetime(2026, 12, 22, 12, tzinfo=UTC))
+    hoje(date(2026, 12, 24))
+    _participantes_sincronizados_em(database, datetime(2026, 12, 23, 12, tzinfo=UTC))
     lidas = turmas.classrooms.list_classroom_members.await_count
 
     client.post("/auth/sigaa", json=login)
@@ -238,7 +238,7 @@ def test_participantes_nao_ressincronizam_depois_do_ultimo_sync(
 def test_participantes_sem_cache_buscam_depois_da_tolerancia_do_semestre(
     client, turmas, cookies, hoje, id_da_turma
 ):
-    hoje(date(2026, 12, 22))
+    hoje(date(2026, 12, 23))
     client.cookies.update(cookies(refresh=CREDENCIAIS))
     client.get("/classrooms")
 

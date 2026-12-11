@@ -99,7 +99,11 @@ def member_status(semester: str) -> ClassroomStatus:
 
 def no_class_reason(day: date) -> str | None:
     """Feriado, recesso ou dia fora do período de aulas do semestre."""
-    for semester in load_academic_calendar().list_semesters():
+    calendar = load_academic_calendar()
+    for holiday in calendar.holidays:
+        if holiday.start_date <= day <= holiday.end_date:
+            return holiday.name
+    for semester in calendar.list_semesters():
         if not semester.period.start <= day <= semester.period.end:
             continue
         for event in semester.events:
@@ -115,13 +119,14 @@ def no_class_reason(day: date) -> str | None:
 
 def class_days(semester: str) -> Iterator[date]:
     """Os dias letivos do semestre, sem feriados e semana universitária."""
-    calendar = load_academic_calendar().get_semester(semester)
-    if calendar is None:
+    calendar = load_academic_calendar()
+    semester_calendar = calendar.get_semester(semester)
+    if semester_calendar is None:
         return
-    start, end = calendar.classes.start, calendar.classes.end
+    start, end = semester_calendar.classes.start, semester_calendar.classes.end
     no_class = {
         day
-        for event in calendar.events
+        for event in (*calendar.holidays, *semester_calendar.events)
         if event.category in _NO_CLASS
         for day in _days(max(event.start_date, start), min(event.end_date, end))
     }

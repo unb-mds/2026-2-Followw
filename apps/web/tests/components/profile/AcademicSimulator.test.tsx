@@ -63,9 +63,34 @@ test('abre o semestre atual e recolhe as disciplinas anteriores preenchidas pelo
     );
     expect(currentGrade(container)).toBe('Sem menção');
     expect(container.querySelector('details')?.open).toBe(false);
-    dom.testing.fireEvent.click(getByText('Semestres anteriores'));
+    dom.testing.fireEvent.click(getByText('2026.1'));
     expect(grade(container, 'Menção de Música, 2026.1')).toBe('MS');
     expect(getByText('Módulo livre')).toBeDefined();
+});
+
+test('cada semestre anterior tem seu próprio accordion', () => {
+    const older: Classroom = {
+        ...classrooms[1],
+        id: 'mais-antiga',
+        semester: '2025.2',
+        subject: { code: 'C', name: 'FÍSICA', hours: 60 }
+    };
+    const { getByText, container } = dom.testing.render(
+        <AcademicSimulator
+            classrooms={[...classrooms, older]}
+            entry="2025.2"
+            current="2026.2"
+            curriculum={new Set(['A'])}
+        />
+    );
+    const details = [...container.querySelectorAll('details')];
+    expect(details.map((node) => node.querySelector('summary')?.textContent)).toEqual([
+        '2026.1',
+        '2025.2'
+    ]);
+    dom.testing.fireEvent.click(getByText('2025.2'));
+    expect(grade(container, 'Menção de Física, 2025.2')).toBeDefined();
+    expect(details.map((node) => node.open)).toEqual([false, true]);
 });
 
 test('recalcula na alteração, preserva ao voltar e restaura as menções ao limpar', async () => {

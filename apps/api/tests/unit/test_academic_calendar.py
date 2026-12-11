@@ -9,12 +9,13 @@ from api.academic_calendar import (
     member_status,
     members_closed,
     members_frozen,
+    no_class_reason,
 )
 from api.db.enums import ClassroomStatus
 
 
 @pytest.mark.parametrize(
-    ("dia", "encerrada"), [(date(2026, 12, 21), False), (date(2026, 12, 22), True)]
+    ("dia", "encerrada"), [(date(2026, 12, 22), False), (date(2026, 12, 23), True)]
 )
 def test_participantes_encerram_tres_dias_depois_do_fim_do_semestre(
     hoje, dia, encerrada
@@ -28,9 +29,9 @@ def test_participantes_encerram_tres_dias_depois_do_fim_do_semestre(
     ("synced_at", "congelada"),
     [
         (datetime(2026, 12, 18, tzinfo=UTC), False),
-        # 21/12 às 23h em Brasília: ainda na tolerância.
-        (datetime(2026, 12, 22, 2, tzinfo=UTC), False),
-        (datetime(2026, 12, 22, 3, tzinfo=UTC), True),
+        # 22/12 às 23h em Brasília: ainda na tolerância.
+        (datetime(2026, 12, 23, 2, tzinfo=UTC), False),
+        (datetime(2026, 12, 23, 3, tzinfo=UTC), True),
     ],
 )
 def test_participantes_congelam_no_primeiro_sync_depois_da_tolerancia(
@@ -49,12 +50,20 @@ def test_semestre_fora_do_calendario_usa_a_ordem_dos_semestres():
 
 
 @pytest.mark.parametrize(
-    ("dia", "encerrada"), [(date(2026, 7, 24), False), (date(2026, 7, 25), True)]
+    ("semestre", "dia", "encerrada"),
+    [
+        ("2026.1", date(2026, 7, 24), False),
+        ("2026.1", date(2026, 7, 25), True),
+        ("2026.2", date(2026, 12, 19), False),
+        ("2026.2", date(2026, 12, 20), True),
+    ],
 )
-def test_mencao_encerra_tres_dias_depois_da_consolidacao(hoje, dia, encerrada):
+def test_mencao_encerra_tres_dias_depois_da_consolidacao(
+    hoje, semestre, dia, encerrada
+):
     hoje(dia)
 
-    assert grades_closed("2026.1") is encerrada
+    assert grades_closed(semestre) is encerrada
 
 
 def test_dias_letivos_excluem_feriado_e_semana_universitaria():
@@ -62,6 +71,12 @@ def test_dias_letivos_excluem_feriado_e_semana_universitaria():
     assert date(2026, 8, 10) in days
     assert date(2026, 9, 7) not in days
     assert date(2026, 9, 21) not in days
+
+
+def test_consulta_feriados_fora_do_periodo_de_aulas():
+    assert no_class_reason(date(2026, 1, 1)) == "Confraternização Universal"
+    assert no_class_reason(date(2027, 12, 25)) == "Natal"
+    assert no_class_reason(date(2028, 1, 1)) == "Confraternização Universal"
 
 
 def test_dias_letivos_cobrem_o_semestre_inteiro_e_so_existem_no_calendario():

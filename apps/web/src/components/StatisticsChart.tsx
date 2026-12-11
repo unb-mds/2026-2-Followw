@@ -43,7 +43,15 @@ const formatTooltip: NonNullable<React.ComponentProps<typeof ChartTooltipContent
     </span>
 );
 
-export function StatisticsChart({ data, label }: { data: StatisticsShare[]; label: string }) {
+export function StatisticsChart({
+    data,
+    label,
+    subtitle
+}: {
+    data: StatisticsShare[];
+    label: string;
+    subtitle?: string;
+}) {
     const shares = data
         .filter((share) => share.percentage > 0)
         .map((share) => ({
@@ -79,21 +87,28 @@ export function StatisticsChart({ data, label }: { data: StatisticsShare[]; labe
                     />
                 </PieChart>
             </ChartContainer>
-            <ul className="flex flex-col gap-2 text-xs">
-                {shares.map((share) => (
-                    <li key={share.situation} className="flex items-center gap-2">
-                        <span
-                            className="size-2.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: share.fill }}
-                            aria-hidden="true"
-                        />
-                        <span className="flex-1">{situationLabels[share.situation]}</span>
-                        <span className="font-medium tabular-nums">
-                            {shareLabel(share.percentage)}
-                        </span>
-                    </li>
-                ))}
-            </ul>
+            <div className="flex flex-col gap-2">
+                {subtitle ? (
+                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase tabular-nums">
+                        {subtitle}
+                    </p>
+                ) : null}
+                <ul className="flex flex-col gap-2 text-xs">
+                    {shares.map((share) => (
+                        <li key={share.situation} className="flex items-center gap-2">
+                            <span
+                                className="size-2.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: share.fill }}
+                                aria-hidden="true"
+                            />
+                            <span className="flex-1">{situationLabels[share.situation]}</span>
+                            <span className="font-medium tabular-nums">
+                                {shareLabel(share.percentage)}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </div>
         </div>
     );
 }

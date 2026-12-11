@@ -3,16 +3,17 @@ import type { DayProps } from 'react-day-picker';
 
 import {
     isLessonMarkable,
-    isLessonSelectable,
     lessonsByDay,
     type MarkLessons
 } from '@followw/core/lib/classroom-details.ts';
 import { nowInBrasilia } from '@followw/core/lib/schedule.ts';
 import { createContext, use, useMemo } from 'react';
 
+import { LessonMenuContent } from '#/components/classroom/LessonMenu';
 import { holidayName, MonthCalendar } from '#/components/MonthCalendar';
 import { CalendarDayContent } from '#/components/ui/calendar';
 import { Card } from '#/components/ui/card';
+import { DropdownMenu, DropdownMenuTrigger } from '#/components/ui/dropdown-menu';
 import { calendarDateKey, parseCalendarDate } from '#/lib/calendar-date';
 import { cn } from '#/lib/shadcn';
 
@@ -63,15 +64,6 @@ function LessonDay({ day, modifiers, children, className, ...props }: DayProps) 
         );
     const lessons = days.get(day.isoDate) ?? [];
     const editable = lessons.filter(isLessonMarkable);
-    const unmarked = editable.filter(isLessonSelectable);
-    const nextMark = unmarked.length
-        ? 'presente'
-        : editable.every((lesson) => lesson.status === 'presente')
-          ? 'falta'
-          : editable.every((lesson) => lesson.status === 'falta') ||
-              editable.every((lesson) => lesson.status === 'cancelada')
-            ? null
-            : undefined;
     const cancelled = lessons.length > 0 && lessons.every((l) => l.status === 'cancelada');
     const cellClass = cn(
         'relative flex aspect-square w-full flex-col items-center justify-center rounded-lg text-sm tabular-nums',
@@ -85,20 +77,20 @@ function LessonDay({ day, modifiers, children, className, ...props }: DayProps) 
     const content = <CalendarDayContent markers={markers}>{children}</CalendarDayContent>;
     return (
         <td {...props} className={cn(className, 'p-0')}>
-            {editable.length > 0 && nextMark !== undefined ? (
-                <button
-                    type="button"
-                    aria-label={`Marcar aulas de ${formatDayLabel(day.isoDate)}`}
-                    title={`Próxima marcação: ${STATUS_NAME[nextMark ?? 'nao_registrada']}.`}
-                    disabled={pending}
-                    onClick={() => onMark(unmarked.length ? unmarked : editable, nextMark)}
-                    className={cn(
-                        cellClass,
-                        'cursor-pointer transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50'
-                    )}
-                >
-                    {content}
-                </button>
+            {editable.length > 0 ? (
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        aria-label={`Marcar aulas de ${formatDayLabel(day.isoDate)}`}
+                        disabled={pending}
+                        className={cn(
+                            cellClass,
+                            'cursor-pointer transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50'
+                        )}
+                    >
+                        {content}
+                    </DropdownMenuTrigger>
+                    <LessonMenuContent lessons={editable} onMark={onMark} />
+                </DropdownMenu>
             ) : (
                 <div className={cellClass}>{content}</div>
             )}
