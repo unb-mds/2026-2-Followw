@@ -240,7 +240,7 @@ async def test_aluno_que_saiu_mantem_data_do_trancamento_e_volta_cursando(
 async def test_alunos_de_turma_encerrada_concluem(async_database, usuarios, hoje):
     await _salvar_turmas(async_database, usuarios[0], [_turma("AAA")])
     classroom_id = (await _vinculos(async_database, usuarios[0]))[0].classroom_id
-    hoje(date(2026, 12, 19))
+    hoje(date(2026, 12, 20))
 
     await _salvar_membros(
         async_database, classroom_id, [_membro("Discente 0", registration="251000000")]
