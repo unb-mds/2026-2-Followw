@@ -1,4 +1,6 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
@@ -31,6 +33,7 @@ from api.modules.public_search.router import router as public_search_router
 from api.modules.public_subjects.router import router as public_subjects_router
 from api.modules.public_units.router import router as public_units_router
 from api.rate_limit import RateLimitMiddleware
+from api.sigaa_transport import close_sigaa_transport
 
 # desativa logs "HTTP Request: ..." que o httpx emite pra cada chamada ao SIGAA
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -94,6 +97,13 @@ tags_metadata = [
     },
 ]
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    await close_sigaa_transport()
+
+
 app = FastAPI(
     title="Followw UnB API",
     description=(
@@ -106,6 +116,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_tags=tags_metadata,
     exception_handlers=EXCEPTION_HANDLERS,
+    lifespan=lifespan,
 )
 
 

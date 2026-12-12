@@ -12,6 +12,7 @@ from api.cookies import (
     read_refresh_cookie,
 )
 from api.sigaa import sigaa_session_lock
+from api.sigaa_transport import sigaa_transport
 
 _SIGAA_LOGOUT_TIMEOUT = 1.0
 
@@ -38,7 +39,9 @@ async def end_web_session(request: Request, response: Response) -> None:
             async with (
                 asyncio.timeout(_SIGAA_LOGOUT_TIMEOUT),
                 sigaa_session_lock(session_token),
-                SigaaClient(session_token=session_token) as client,
+                SigaaClient(
+                    session_token=session_token, transport=sigaa_transport()
+                ) as client,
             ):
                 await client.logout()
         except SigaaError, httpx.HTTPError, TimeoutError:

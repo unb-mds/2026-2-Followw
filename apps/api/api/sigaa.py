@@ -20,6 +20,7 @@ from api.db.main import DatabaseDep
 from api.logger import operation
 from api.modules.oauth.auth import authenticate_bearer
 from api.modules.oauth.scopes import FULL_ACCESS, AccessPolicy
+from api.sigaa_transport import sigaa_transport
 
 _session_locks: WeakValueDictionary[
     tuple[asyncio.AbstractEventLoop, str], asyncio.Lock
@@ -85,6 +86,7 @@ class SigaaConnection:
                     credentials=self.credentials,
                     session_token=self._session_token,
                     on_session_renewed=self._renew,
+                    transport=sigaa_transport(),
                 )
                 resources.push_async_callback(client.aclose)
                 with operation("sigaa.connect", reused_session=self.authenticated):
@@ -190,7 +192,7 @@ SigaaClientDep = Annotated[SigaaClient, Depends(get_sigaa_client)]
 
 
 async def get_sigaa_public_client() -> AsyncGenerator[SigaaPublicClient]:
-    async with SigaaPublicClient() as client:
+    async with SigaaPublicClient(transport=sigaa_transport()) as client:
         yield client
 
 

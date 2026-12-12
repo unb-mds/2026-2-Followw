@@ -117,6 +117,8 @@ class FakeSigaa:
             )
         if request.url.path == "/sigaa/verTelaLogin.do":
             return httpx.Response(200, text="Login")
+        if request.url.path == "/sigaa/verPortalDiscente.do":
+            return httpx.Response(302, headers={"location": "/sigaa/verTelaLogin.do"})
         if request.method == "GET":
             assert request.url.path == "/sigaa/portais/discente/discente.jsf"
             return httpx.Response(

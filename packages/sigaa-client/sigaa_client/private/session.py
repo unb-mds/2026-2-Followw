@@ -12,7 +12,10 @@ from ..config import (
     CAS_BASE_URL,
     CAS_LOGIN_URL,
     CAS_SERVICE_URL,
+    DASHBOARD_PATH,
+    LOGIN_LANDING_PATH,
     LOGOUT_PATH,
+    PORTAL_PATH,
     SESSION_COOKIE_NAME,
     SIGAA_BASE_URL,
     SIGAA_CHARSET,
@@ -38,8 +41,12 @@ _CAS_LOGIN = httpx.URL(CAS_LOGIN_URL)
 _FORM_CONTENT_TYPE = {"Content-Type": "application/x-www-form-urlencoded"}
 _SIGAA_LOGIN_HOSTS = (httpx.URL(SIGAA_BASE_URL).host, httpx.URL(CAS_SERVICE_URL).host)
 _SIGAA_LOGIN_PATHS = ("/sigaa/logar.do", "/sigaa/verTelaLogin.do")
+_LOGIN_HOSTS = (_CAS_LOGIN.host, *_SIGAA_LOGIN_HOSTS)
+_CAS_SERVICE = httpx.URL(CAS_SERVICE_URL)
+_SIGAA = httpx.URL(SIGAA_BASE_URL)
 
 _MAX_STREAM_REDIRECTS = 5
+_MAX_LOGIN_REDIRECTS = 20
 
 
 class Session:
@@ -178,7 +185,9 @@ class Session:
         self._token = None
 
         service = urlencode({"service": CAS_SERVICE_URL})
-        page = await self._http.get(f"{CAS_LOGIN_URL}?{service}")
+        page, _ = await _gather(
+            self._http.get(f"{CAS_LOGIN_URL}?{service}"), self._pin_node()
+        )
         page.raise_for_status()
 
         action, payload = _build_login_payload(
@@ -188,16 +197,9 @@ class Session:
             password=self._credentials.password.get_secret_value(),
         )
 
-        response = await self._http.post(action, data=payload)
-        response.raise_for_status()
-
-        if response.url.host == _CAS_LOGIN.host:
-            raise _cas_error(response.text)
-        # O CAS aceitou a senha: se o SIGAA não abriu a sessão, a falha é dele.
-        if _is_unauthenticated(response):
-            raise SigaaParseError(
-                f"Login aceito pelo CAS, mas o SIGAA parou em {response.url}."
-            )
+        response = await self._follow_login(
+            self._http.build_request("POST", action, data=payload)
+        )
 
         token = self._read_token_from_jar()
         if token is None:
@@ -208,6 +210,39 @@ class Session:
 
         self._token = token
         return token
+
+    async def _pin_node(self) -> None:
+        """Fixa o nó do SIGAA antes de validar o ticket, senão a validação cai
+        num nó e a sessão em outro, que pede um novo ticket (~1,3 s cada).
+
+        O balanceador só marca o nó (`appNN~` no JSESSIONID) na segunda visita.
+        """
+        for _ in range(2):
+            await self._http.get(PORTAL_PATH, follow_redirects=False)
+
+    async def _follow_login(self, request: httpx.Request) -> httpx.Response:
+        """Segue o login até o redirecionamento para o portal, sem baixar a página.
+
+        O JSESSIONID do `_pin_node` já está no jar: só chegar ao portal prova o login.
+        """
+        for _ in range(_MAX_LOGIN_REDIRECTS + 1):
+            response = await self._http.send(request, follow_redirects=False)
+            if not response.is_redirect:
+                response.raise_for_status()
+                if response.url.host == _CAS_LOGIN.host:
+                    raise _cas_error(response.text)
+                # O CAS aceitou a senha: se o SIGAA não abriu o portal, a falha é dele.
+                raise SigaaParseError(
+                    f"Login aceito pelo CAS, mas o SIGAA parou em {response.url}."
+                )
+            target = _redirect(response, _LOGIN_HOSTS)
+            url = _login_shortcut(target.url, origin=response.request.url)
+            if _is_sigaa_page(url, DASHBOARD_PATH):
+                return response
+            request = (
+                target if url == target.url else self._http.build_request("GET", url)
+            )
+        raise SigaaParseError("Login excedeu o limite de redirecionamentos.")
 
     def _store_token(self, token: str) -> None:
         self._token = token
@@ -250,7 +285,7 @@ def _encode_form(kwargs: dict[str, Any]) -> dict[str, Any]:
 
 def _is_unauthenticated(response: httpx.Response) -> bool:
     url = (response.next_request or response.request).url
-    path = url.path.partition(";jsessionid=")[0]
+    path = _bare_path(url)
     if url.host == _CAS_LOGIN.host:
         return path == _CAS_LOGIN.path
     return url.host in _SIGAA_LOGIN_HOSTS and path in _SIGAA_LOGIN_PATHS
@@ -274,6 +309,38 @@ def _redirect(
     ):
         raise SigaaParseError(f"Destino de redirecionamento não permitido: {url.host}.")
     return request
+
+
+def _login_shortcut(url: httpx.URL, origin: httpx.URL) -> httpx.URL:
+    """Pula saltos do login que só repassam, sem mudar o destino final."""
+    # 301 permanente: o navegador também guarda e vai direto ao SIGAA.
+    if url.host == _CAS_SERVICE.host:
+        return url.copy_with(host=_SIGAA.host)
+    # A página inicial só repassa ao portal; se o próprio portal mandar a ela, segue.
+    if _is_sigaa_page(url, LOGIN_LANDING_PATH) and not _is_sigaa_page(
+        origin, PORTAL_PATH
+    ):
+        return _SIGAA.join(PORTAL_PATH)
+    return url
+
+
+def _bare_path(url: httpx.URL) -> str:
+    return url.path.partition(";jsessionid=")[0]
+
+
+def _is_sigaa_page(url: httpx.URL, path: str) -> bool:
+    return url.host == _SIGAA.host and _bare_path(url) == path
+
+
+async def _gather[T](*aws: Awaitable[T]) -> list[T]:
+    """Como `gather`, mas a falha de uma cancela as outras e espera elas acabarem."""
+    tasks = [asyncio.ensure_future(aw) for aw in aws]
+    try:
+        return await asyncio.gather(*tasks)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 def _cas_error(html: str) -> AuthenticationFailed | SigaaParseError:

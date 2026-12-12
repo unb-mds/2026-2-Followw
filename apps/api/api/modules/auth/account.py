@@ -1,4 +1,7 @@
+import asyncio
+from collections.abc import Awaitable
 from functools import partial
+from typing import Any
 
 from sigaa_client import Credentials
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,25 +29,51 @@ async def start_account(
     connection: SigaaConnection, db: Database, queue: JobQueue
 ) -> None:
     """Confere a senha (logando, se não houver sessão) e agenda o sync do que venceu."""
-    if not connection.authenticated:
-        await connection.client()
-    await schedule_account_sync(connection.credentials, db, queue)
+    registration = connection.registration
+    if connection.authenticated:
+        stale = await _needs_sync(registration, db)
+    else:
+        _, stale = await _gather(connection.client(), _needs_sync(registration, db))
+    await _register_and_enqueue(connection.credentials, stale, db, queue)
 
 
 async def schedule_account_sync(
     credentials: Credentials, db: Database, queue: JobQueue
 ) -> None:
+    stale = await _needs_sync(credentials.registration, db)
+    await _register_and_enqueue(credentials, stale, db, queue)
+
+
+async def _register_and_enqueue(
+    credentials: Credentials, stale: bool, db: Database, queue: JobQueue
+) -> None:
+    """O registro só vale com a senha conferida; ele não mexe no que venceu."""
     await db.write(
         lambda session: UserRepository(session).register(credentials.registration)
     )
-    user, links = await db.read(partial(_account, credentials.registration))
-    if (
+    if stale:
+        job = Job(credentials=credentials, steps=(Step.of(sync_account),))
+        await queue.enqueue(job)
+
+
+async def _gather(*aws: Awaitable[Any]) -> list[Any]:
+    """Como `gather`, mas a falha de uma cancela as outras e espera elas acabarem."""
+    tasks = [asyncio.ensure_future(aw) for aw in aws]
+    try:
+        return await asyncio.gather(*tasks)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def _needs_sync(registration: str, db: Database) -> bool:
+    user, links = await db.read(partial(_account, registration))
+    return bool(
         _stale_account_tasks(user)
         or _stale_grades(user)
         or any(stale_classroom_tasks(l) for l in links)
-    ):
-        job = Job(credentials=credentials, steps=(Step.of(sync_account),))
-        await queue.enqueue(job)
+    )
 
 
 async def sync_account(ctx: Context[None]) -> None:
