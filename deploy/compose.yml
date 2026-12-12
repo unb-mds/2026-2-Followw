@@ -13,35 +13,9 @@ x-api: &api
         RATE_LIMIT_SECRET_KEY: ${RATE_LIMIT_SECRET_KEY:?}
         PUBLIC_URL: ${SERVICE_URL_WEB}/api
         CORS_ORIGINS: '["${SERVICE_URL_WEB}"]'
-        REDIS_URL: redis://followw-redis-${COOLIFY_RESOURCE_UUID:-local}:6379
+        REDIS_URL: ${REDIS_URL:?}
 
 services:
-    redis:
-        image: redis:8
-        command:
-            [
-                redis-server,
-                --save,
-                '',
-                --appendonly,
-                'no',
-                --maxmemory,
-                128mb,
-                --maxmemory-policy,
-                allkeys-lru
-            ]
-        restart: unless-stopped
-        networks:
-            default:
-                aliases: ['followw-redis-${COOLIFY_RESOURCE_UUID:-local}']
-        healthcheck:
-            test: [CMD, redis-cli, ping]
-            interval: 30s
-            timeout: 5s
-            retries: 6
-            start_period: 5s
-            start_interval: 2s
-
     db-init:
         <<: *api
         restart: 'no'
@@ -61,8 +35,6 @@ services:
         depends_on:
             db-init:
                 condition: service_completed_successfully
-            redis:
-                condition: service_healthy
         healthcheck:
             test:
                 - CMD
