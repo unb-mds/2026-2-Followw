@@ -1,7 +1,7 @@
 import asyncio
 import inspect
 from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Mapping
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Any
 from urllib.parse import urlencode, urljoin
 
@@ -217,8 +217,10 @@ class Session:
 
         O balanceador só marca o nó (`appNN~` no JSESSIONID) na segunda visita.
         """
-        for _ in range(2):
-            await self._http.get(PORTAL_PATH, follow_redirects=False)
+        # Só otimização: se falhar, o login segue sem o nó fixado.
+        with suppress(httpx.HTTPError):
+            for _ in range(2):
+                await self._http.get(PORTAL_PATH, follow_redirects=False)
 
     async def _follow_login(self, request: httpx.Request) -> httpx.Response:
         """Segue o login até o redirecionamento para o portal, sem baixar a página.
@@ -231,10 +233,12 @@ class Session:
                 response.raise_for_status()
                 if response.url.host == _CAS_LOGIN.host:
                     raise _cas_error(response.text)
-                # O CAS aceitou a senha: se o SIGAA não abriu o portal, a falha é dele.
-                raise SigaaParseError(
-                    f"Login aceito pelo CAS, mas o SIGAA parou em {response.url}."
-                )
+                # O CAS aceitou a senha: se o SIGAA voltou ao login, a falha é dele.
+                if _is_unauthenticated(response):
+                    raise SigaaParseError(
+                        f"Login aceito pelo CAS, mas o SIGAA parou em {response.url}."
+                    )
+                return response
             target = _redirect(response, _LOGIN_HOSTS)
             url = _login_shortcut(target.url, origin=response.request.url)
             if _is_sigaa_page(url, DASHBOARD_PATH):

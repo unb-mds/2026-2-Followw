@@ -104,22 +104,39 @@ async def test_portal_que_manda_a_pagina_inicial_e_seguido_sem_loop():
     assert paths[-1] == PORTAL_PATH
 
 
-async def test_login_que_nao_chega_ao_portal_e_barulhento_mesmo_com_o_no_fixado():
+async def test_login_que_volta_a_tela_de_login_e_barulhento_mesmo_com_o_no_fixado():
     requests: list[httpx.Request] = []
     sigaa = FakeSigaa()
     pinned = _recording(sigaa, requests)
 
     async def handle(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/sigaa/login/cas":
-            return httpx.Response(302, headers={"location": "/sigaa/manutencao.jsf"})
-        if request.url.path == "/sigaa/manutencao.jsf":
-            return httpx.Response(200, text="<html>Sistema em manutenção</html>")
+            return httpx.Response(302, headers={"location": "/sigaa/verTelaLogin.do"})
+        if request.url.path == "/sigaa/verTelaLogin.do":
+            return httpx.Response(200, text="<html>Login</html>")
         return await pinned.handle_async_request(request)
 
     async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
-        with pytest.raises(SigaaParseError, match="parou em .*manutencao"):
+        with pytest.raises(SigaaParseError, match="parou em .*verTelaLogin"):
             await c.authenticate()
         assert c.session_token is None
+
+
+async def test_login_que_para_em_pagina_fora_do_login_abre_a_sessao():
+    sigaa = FakeSigaa()
+    pinned = _recording(sigaa, [])
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/sigaa/login/cas":
+            return httpx.Response(
+                302, headers={"location": "/sigaa/telaAvisoLogon.jsf"}
+            )
+        if request.url.path == "/sigaa/telaAvisoLogon.jsf":
+            return httpx.Response(200, text="<html>Aviso</html>")
+        return await pinned.handle_async_request(request)
+
+    async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
+        assert await c.authenticate()
 
 
 async def test_falha_no_cas_cancela_a_fixacao_do_no_em_andamento():
