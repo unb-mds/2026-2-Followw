@@ -319,7 +319,7 @@ def _login_shortcut(url: httpx.URL, origin: httpx.URL) -> httpx.URL:
     """Pula saltos do login que só repassam, sem mudar o destino final."""
     # 301 permanente: o navegador também guarda e vai direto ao SIGAA.
     if url.host == _CAS_SERVICE.host:
-        return url.copy_with(host=_SIGAA.host)
+        url = url.copy_with(host=_SIGAA.host)
     # A página inicial só repassa ao portal; se o próprio portal mandar a ela, segue.
     if _is_sigaa_page(url, LOGIN_LANDING_PATH) and not _is_sigaa_page(
         origin, PORTAL_PATH

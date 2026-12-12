@@ -216,10 +216,9 @@ function StudentCardDrawer({
                     {credentials.isPending && !credentials.data && (
                         <LoadingSkeleton
                             label="Carregando carteirinha..."
-                            className="mt-4 items-center gap-2"
+                            className="my-4 items-center gap-2"
                         >
-                            <Skeleton className="size-64 max-w-full" />
-                            <Skeleton className="h-4 w-56" />
+                            <Skeleton className="size-52 max-w-full rounded-2xl" />
                             <Skeleton className="h-3 w-32" />
                         </LoadingSkeleton>
                     )}
@@ -340,23 +339,21 @@ export function StudentCard({
                     Carteirinha vencida. Atualize para consultar uma nova carteirinha no SIGAA.
                 </p>
             ) : (
-                <>
-                    <div
-                        data-theme="light"
-                        className="mx-auto w-fit max-w-full overflow-hidden rounded-2xl"
-                    >
-                        <QRCodeSVG
-                            value={credentials.token}
-                            size={256}
-                            marginSize={4}
-                            level="M"
-                            fgColor="var(--foreground)"
-                            bgColor="var(--background)"
-                            title="QR code da carteirinha estudantil"
-                            className="ph-no-capture block h-auto w-52 max-w-full"
-                        />
-                    </div>
-                </>
+                <div
+                    data-theme="light"
+                    className="mx-auto w-fit max-w-full overflow-hidden rounded-2xl"
+                >
+                    <QRCodeSVG
+                        value={credentials.token}
+                        size={256}
+                        marginSize={4}
+                        level="M"
+                        fgColor="var(--foreground)"
+                        bgColor="var(--background)"
+                        title="QR code da carteirinha estudantil"
+                        className="ph-no-capture block h-auto w-52 max-w-full"
+                    />
+                </div>
             )}
             <p className="mt-2 text-xs font-bold text-muted-foreground">
                 Validade: {formatCardValidity(credentials.valid_until)}

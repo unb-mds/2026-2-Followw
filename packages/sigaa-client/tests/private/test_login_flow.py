@@ -251,3 +251,25 @@ async def test_login_para_no_painel_mesmo_pelo_endereco_antigo_do_sigaa():
     async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
         assert await c.authenticate() == "app14~TOKEN1"
     assert all(r.url.path != DASHBOARD_PATH for r in requests)
+
+
+async def test_pagina_inicial_no_endereco_antigo_aproveita_os_dois_atalhos():
+    requests: list[httpx.Request] = []
+    sigaa = FakeSigaa()
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path == "/sigaa/login/cas":
+            response = sigaa(request)
+            response.headers["location"] = "https://sig.unb.br/sigaa/paginaInicial.do"
+            return response
+        if request.url.path == PORTAL_PATH and _cookie(request, "JSESSIONID"):
+            return httpx.Response(302, headers={"location": DASHBOARD_PATH})
+        return sigaa(request)
+
+    async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
+        assert await c.authenticate() == "app14~TOKEN1"
+
+    assert all(r.url.host != "sig.unb.br" for r in requests)
+    assert all(r.url.path != "/sigaa/paginaInicial.do" for r in requests)
+    assert requests[-1].url.path == PORTAL_PATH
