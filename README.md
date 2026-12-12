@@ -147,9 +147,11 @@ bun run build
 
 ## Contribuir
 
-No momento, por conta das regras da matéria, não estamos aceitando PRs de contribuidores externos,
-mas sinta-se à vontade para relatar problemas ou sugestões
-[abrindo uma issue](https://github.com/unb-mds/2026-2-Followw/issues).
+Contribuições são bem-vindas! Para relatar um problema ou sugerir uma ideia,
+[abra uma issue](https://github.com/unb-mds/2026-2-Followw/issues). Para enviar código ou
+documentação, crie uma branch a partir da `main` e abra um Pull Request vinculado à issue. O
+[guia de contribuição](CONTRIBUTING.md) explica o fluxo de trabalho, o padrão de commits e as
+verificações que rodam no CI.
 
 ## Criadores
 
