@@ -5,8 +5,8 @@
 O Followw UnB reúne dados dos sistemas da UnB, principalmente o SIGAA, em uma API independente e um
 front-end, com cache para agilizar consultas.
 
-O login usa a conta do SIGAA via CAS da UnB. A sessão do front vive em cookies cifrados.
-Para terceiros, a API valida o token OAuth e a autorização no banco antes de consultar dados.
+O login usa a conta do SIGAA via CAS da UnB. A sessão do front vive em cookies cifrados. Para
+terceiros, a API valida o token OAuth e a autorização no banco antes de consultar dados.
 
 ## Estrutura
 
@@ -55,6 +55,7 @@ uv run ruff format .    # sempre formate ao alterar o código
 - Evite longos blocos de comentários/documentação. Tente usar apenas uma linha e apenas onde for
   necessário/muito útil.
 - Ao adicionar novos documentos em `docs/` ou alterar rotas da API, rode `bun run generate` para
-  atualizar `docs/docs.json`, `docs/mintlify/openapi.json` e `packages/core/src/queries/schema.gen.ts`.
-- Use meios de validar suas alterações, se necessário, você pode utilizar as envs TEST_REGISTRATION
-  e TEST_PASSWORD para fazer login pela api ou pelo navegador.
+  atualizar `docs/docs.json`, `docs/mintlify/openapi.json` e
+  `packages/core/src/queries/schema.gen.ts`.
+- Use meios de validar suas alterações. Você está autorizado a utilizar as variáveis
+  TEST_REGISTRATION e TEST_PASSWORD para fazer login pela api ou pelo navegador.

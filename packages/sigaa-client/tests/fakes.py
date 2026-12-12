@@ -2,7 +2,7 @@ import httpx
 from pydantic import SecretStr
 
 from sigaa_client import Credentials
-from sigaa_client.config import CLASSROOMS_PATH, DASHBOARD_PATH
+from sigaa_client.config import CLASSROOMS_PATH, DASHBOARD_PATH, PORTAL_PATH
 
 CREDENTIALS = Credentials(registration="251000000", password=SecretStr("senha"))
 
@@ -90,6 +90,8 @@ class FakeSigaa:
             return httpx.Response(
                 302, headers={"location": "https://sigaa.unb.br/sigaa/verTelaLogin.do"}
             )
+        if path == PORTAL_PATH:
+            return httpx.Response(302, headers={"location": DASHBOARD_PATH})
         return httpx.Response(200, text="<html>dashboard</html>")
 
 

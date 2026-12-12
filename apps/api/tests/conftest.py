@@ -30,6 +30,14 @@ def caplog(caplog):
 
 
 @pytest.fixture(autouse=True)
+async def fecha_pool_do_sigaa():
+    yield
+    from api.sigaa_transport import close_sigaa_transport
+
+    await close_sigaa_transport()
+
+
+@pytest.fixture(autouse=True)
 def hoje(monkeypatch):
     """Fixa o dia do calendário acadêmico: 2026.2 entre a matrícula extraordinária e
     o fim do trancamento geral. Chame com outra data (ou data e hora) para mudar o dia."""

@@ -125,6 +125,15 @@ describe('página de login', () => {
         expect(client.getQueryData(['get', '/me'])).toEqual(user);
     });
 
+    test('matrícula ignora caracteres que não são números', async () => {
+        const { page } = await renderLogin();
+        const input = await page.findByPlaceholderText('Matrícula');
+
+        dom.testing.fireEvent.change(input, { target: { value: '25a1.00-0b000' } });
+
+        expect(input).toHaveProperty('value', '251000000');
+    });
+
     test.each([
         [new ApiError(401, 'Invalid credentials'), 'Matrícula ou senha incorretas.'],
         [

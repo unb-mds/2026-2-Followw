@@ -99,7 +99,7 @@ function LoginPage() {
                         pattern="\d{9}"
                         maxLength={9}
                         value={registration}
-                        onChange={(event) => setRegistration(event.target.value)}
+                        onChange={(event) => setRegistration(event.target.value.replace(/\D/g, ''))}
                         placeholder="Matrícula"
                         className="h-12 rounded-2xl bg-background px-4 shadow-sm"
                     />

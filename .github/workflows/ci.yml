@@ -61,8 +61,15 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U followw -d followw"
           --health-interval 3s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s --health-timeout 3s --health-retries 20
     env:
       DATABASE_URL: postgresql+asyncpg://followw:smoke-db@172.17.0.1:5432/followw
+      REDIS_URL: redis://172.17.0.1:6379
       SERVICE_URL_WEB: https://localhost
       JWT_SECRET_KEY: segredo-de-sessao-somente-do-teste
       OAUTH_SECRET_KEY: segredo-de-oauth-exclusivo-do-teste

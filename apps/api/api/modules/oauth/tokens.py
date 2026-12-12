@@ -25,6 +25,7 @@ from api.modules.oauth.sealed import (
     split_sealed,
     unseal,
 )
+from api.sigaa_transport import sigaa_transport
 
 MAX_TOKEN_LENGTH = 16384
 
@@ -168,7 +169,9 @@ async def renew_access(
     authorized, login = await db.write(authorize)
     credentials = Credentials.model_validate(login)
     try:
-        async with SigaaClient(credentials=credentials) as client:
+        async with SigaaClient(
+            credentials=credentials, transport=sigaa_transport()
+        ) as client:
             session_token = await client.authenticate()
     except AuthenticationFailed as error:
         raise InvalidToken("A credencial da autorização expirou.") from error

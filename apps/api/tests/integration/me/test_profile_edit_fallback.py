@@ -84,15 +84,11 @@ def test_falha_ao_ler_painel_sem_cache_interrompe_antes_do_post(
 ):
     client.cookies.update(cookies(refresh=CREDENCIAIS))
     original = sigaa._sigaa
-    panel_reads = 0
     writes = []
 
     def handle(request):
-        nonlocal panel_reads
         if request.url.path == DASHBOARD_PATH:
-            panel_reads += 1
-            if panel_reads > 1:
-                raise httpx.ReadTimeout("Painel fora antes da edição", request=request)
+            raise httpx.ReadTimeout("Painel fora antes da edição", request=request)
         if request.url.path == PROFILE_EDIT_PATH:
             if request.method == "POST":
                 writes.append(request)

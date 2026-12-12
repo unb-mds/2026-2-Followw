@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from sigaa_client import Credentials, InternshipNotFound, SigaaClient, SigaaParseError
+from sigaa_client.config import DASHBOARD_PATH, PORTAL_PATH
 
 MENU = """
 <form id="menu:form_menu_discente" name="menu:form_menu_discente"
@@ -117,6 +118,10 @@ class FakeSigaa:
             )
         if request.url.path == "/sigaa/verTelaLogin.do":
             return httpx.Response(200, text="Login")
+        if request.url.path == PORTAL_PATH:
+            if "JSESSIONID=novo" in request.headers.get("cookie", ""):
+                return httpx.Response(302, headers={"location": DASHBOARD_PATH})
+            return httpx.Response(302, headers={"location": "/sigaa/verTelaLogin.do"})
         if request.method == "GET":
             assert request.url.path == "/sigaa/portais/discente/discente.jsf"
             return httpx.Response(

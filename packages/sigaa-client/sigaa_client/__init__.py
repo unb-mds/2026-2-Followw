@@ -86,6 +86,7 @@ from .models import (
     UserProfile,
 )
 from .public.units import resolve_unit
+from .transport import SigaaPool
 from .utils.parsing import institutional_email, lookup_key
 
 __all__ = [
@@ -156,6 +157,7 @@ __all__ = [
     "SigaaClient",
     "SigaaError",
     "SigaaParseError",
+    "SigaaPool",
     "SigaaPublicClient",
     "SigaaSearchError",
     "StatisticsShare",
