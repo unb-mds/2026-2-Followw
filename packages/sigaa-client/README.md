@@ -33,6 +33,8 @@ async with SigaaPublicClient() as client:
 
 O login é feito sob demanda. O token retornado por `authenticate()` pode ser reutilizado com
 `SigaaClient(session_token=...)`: sem credenciais, uma sessão expirada levanta `SessionExpired`.
+Para reaproveitar conexões TLS entre clients sem misturar cookies, crie um `SigaaPool` e passe
+`transport=pool.transport()` (fechando o pool com `async with` ou `await pool.aclose()`).
 
 Todos os erros derivam de `SigaaError`.
 

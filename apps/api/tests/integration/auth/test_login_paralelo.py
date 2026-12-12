@@ -1,5 +1,6 @@
 import asyncio
 
+import pytest
 import respx
 
 from api.db.main import Database
@@ -45,3 +46,29 @@ def test_senha_errada_cancela_a_leitura_do_banco_em_andamento(
 
     assert client.post("/auth/sigaa", json=LOGIN).status_code == 401
     assert cancelada.is_set()
+
+
+def test_erro_no_banco_cancela_o_login_em_andamento(client, sigaa, monkeypatch):
+    cancelado, no_ticket = asyncio.Event(), asyncio.Event()
+
+    async def banco_fora(self, query):
+        await asyncio.wait_for(no_ticket.wait(), timeout=2)
+        raise RuntimeError("banco fora do ar")
+
+    async def sigaa_que_trava_no_ticket(request):
+        if request.url.path == "/sigaa/login/cas":
+            no_ticket.set()
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                cancelado.set()
+                raise
+        return sigaa(request)
+
+    monkeypatch.setattr(Database, "read", banco_fora)
+    (route,) = respx.routes
+    route.side_effect = sigaa_que_trava_no_ticket
+
+    with pytest.raises(RuntimeError, match="banco fora"):
+        client.post("/auth/sigaa", json=LOGIN)
+    assert cancelado.is_set()

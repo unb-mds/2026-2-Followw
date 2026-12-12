@@ -122,21 +122,34 @@ async def test_login_que_volta_a_tela_de_login_e_barulhento_mesmo_com_o_no_fixad
         assert c.session_token is None
 
 
-async def test_login_que_para_em_pagina_fora_do_login_abre_a_sessao():
-    sigaa = FakeSigaa()
+def _parando_em(sigaa: FakeSigaa, path: str, *, autentica: bool):
+    """Valida o ticket sem emitir cookie novo, como o SIGAA, e para numa tela 200."""
     pinned = _recording(sigaa, [])
 
     async def handle(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/sigaa/login/cas":
-            return httpx.Response(
-                302, headers={"location": "/sigaa/telaAvisoLogon.jsf"}
-            )
-        if request.url.path == "/sigaa/telaAvisoLogon.jsf":
-            return httpx.Response(200, text="<html>Aviso</html>")
+            if autentica:
+                sigaa.valid_tokens.add(_cookie(request, "JSESSIONID"))
+            return httpx.Response(302, headers={"location": path})
+        if request.url.path == path:
+            return httpx.Response(200, text="<html>Tela</html>")
         return await pinned.handle_async_request(request)
 
-    async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
-        assert await c.authenticate()
+    return httpx.MockTransport(handle)
+
+
+async def test_login_que_para_em_aviso_mantem_a_sessao_do_no_fixado():
+    transport = _parando_em(FakeSigaa(), "/sigaa/telaAvisoLogon.jsf", autentica=True)
+    async with SigaaClient(CREDENTIALS, transport=transport) as c:
+        assert await c.authenticate() == "app7~NO.sigaa07"
+
+
+async def test_tela_fora_do_login_sem_sessao_aberta_e_barulhenta():
+    transport = _parando_em(FakeSigaa(), "/sigaa/manutencao.jsf", autentica=False)
+    async with SigaaClient(CREDENTIALS, transport=transport) as c:
+        with pytest.raises(SigaaParseError, match="parou em .*manutencao"):
+            await c.authenticate()
+        assert c.session_token is None
 
 
 async def test_falha_no_cas_cancela_a_fixacao_do_no_em_andamento():
@@ -273,3 +286,25 @@ async def test_pagina_inicial_no_endereco_antigo_aproveita_os_dois_atalhos():
     assert all(r.url.host != "sig.unb.br" for r in requests)
     assert all(r.url.path != "/sigaa/paginaInicial.do" for r in requests)
     assert requests[-1].url.path == PORTAL_PATH
+
+
+async def test_pagina_inicial_com_parametros_nao_e_pulada():
+    requests: list[httpx.Request] = []
+    sigaa = FakeSigaa()
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path == "/sigaa/login/cas":
+            response = sigaa(request)
+            response.headers["location"] = "/sigaa/paginaInicial.do?destino=avisos"
+            return response
+        if request.url.path == "/sigaa/paginaInicial.do":
+            return httpx.Response(302, headers={"location": PORTAL_PATH})
+        if request.url.path == PORTAL_PATH and _cookie(request, "JSESSIONID"):
+            return httpx.Response(302, headers={"location": DASHBOARD_PATH})
+        return sigaa(request)
+
+    async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
+        await c.authenticate()
+    landing = next(r for r in requests if r.url.path == "/sigaa/paginaInicial.do")
+    assert landing.url.params["destino"] == "avisos"

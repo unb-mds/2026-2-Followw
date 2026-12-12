@@ -225,7 +225,9 @@ class Session:
     async def _follow_login(self, request: httpx.Request) -> httpx.Response:
         """Segue o login até o redirecionamento para o portal, sem baixar a página.
 
-        O JSESSIONID do `_pin_node` já está no jar: só chegar ao portal prova o login.
+        Se o SIGAA parar antes, numa tela fora do login (um aviso, por exemplo), o
+        portal confirma se a sessão abriu: o JSESSIONID do `_pin_node` já está no
+        jar e o SIGAA autentica esse mesmo ID, sem emitir outro.
         """
         for _ in range(_MAX_LOGIN_REDIRECTS + 1):
             response = await self._http.send(request, follow_redirects=False)
@@ -233,8 +235,8 @@ class Session:
                 response.raise_for_status()
                 if response.url.host == _CAS_LOGIN.host:
                     raise _cas_error(response.text)
-                # O CAS aceitou a senha: se o SIGAA voltou ao login, a falha é dele.
-                if _is_unauthenticated(response):
+                # O CAS aceitou a senha: se o SIGAA não abriu a sessão, a falha é dele.
+                if _is_unauthenticated(response) or not await self._session_opened():
                     raise SigaaParseError(
                         f"Login aceito pelo CAS, mas o SIGAA parou em {response.url}."
                     )
@@ -247,6 +249,13 @@ class Session:
                 target if url == target.url else self._http.build_request("GET", url)
             )
         raise SigaaParseError("Login excedeu o limite de redirecionamentos.")
+
+    async def _session_opened(self) -> bool:
+        """Logado, o portal manda ao painel; sem sessão, ao login do CAS."""
+        probe = await self._http.get(PORTAL_PATH, follow_redirects=False)
+        if not probe.is_redirect:
+            probe.raise_for_status()
+        return not _is_unauthenticated(probe)
 
     def _store_token(self, token: str) -> None:
         self._token = token
@@ -320,9 +329,11 @@ def _login_shortcut(url: httpx.URL, origin: httpx.URL) -> httpx.URL:
     # 301 permanente: o navegador também guarda e vai direto ao SIGAA.
     if url.host == _CAS_SERVICE.host:
         url = url.copy_with(host=_SIGAA.host)
-    # A página inicial só repassa ao portal; se o próprio portal mandar a ela, segue.
-    if _is_sigaa_page(url, LOGIN_LANDING_PATH) and not _is_sigaa_page(
-        origin, PORTAL_PATH
+    # A página inicial só repassa ao portal; com parâmetros, ou vinda do portal, segue.
+    if (
+        _is_sigaa_page(url, LOGIN_LANDING_PATH)
+        and not url.query
+        and not _is_sigaa_page(origin, PORTAL_PATH)
     ):
         return _SIGAA.join(PORTAL_PATH)
     return url
@@ -336,15 +347,16 @@ def _is_sigaa_page(url: httpx.URL, path: str) -> bool:
     return url.host == _SIGAA.host and _bare_path(url) == path
 
 
-async def _gather[T](*aws: Awaitable[T]) -> list[T]:
-    """Como `gather`, mas a falha de uma cancela as outras e espera elas acabarem."""
-    tasks = [asyncio.ensure_future(aw) for aw in aws]
+async def _gather[A, B](first: Awaitable[A], second: Awaitable[B]) -> tuple[A, B]:
+    """Como `gather`, mas a falha de uma cancela a outra e espera ela acabar."""
+    tasks = asyncio.ensure_future(first), asyncio.ensure_future(second)
     try:
         return await asyncio.gather(*tasks)
-    finally:
+    except BaseException:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        raise
 
 
 def _cas_error(html: str) -> AuthenticationFailed | SigaaParseError:

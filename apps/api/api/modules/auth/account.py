@@ -1,7 +1,6 @@
 import asyncio
 from collections.abc import Awaitable
 from functools import partial
-from typing import Any
 
 from sigaa_client import Credentials
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -56,15 +55,16 @@ async def _register_and_enqueue(
         await queue.enqueue(job)
 
 
-async def _gather(*aws: Awaitable[Any]) -> list[Any]:
-    """Como `gather`, mas a falha de uma cancela as outras e espera elas acabarem."""
-    tasks = [asyncio.ensure_future(aw) for aw in aws]
+async def _gather[A, B](first: Awaitable[A], second: Awaitable[B]) -> tuple[A, B]:
+    """Como `gather`, mas a falha de uma cancela a outra e espera ela acabar."""
+    tasks = asyncio.ensure_future(first), asyncio.ensure_future(second)
     try:
         return await asyncio.gather(*tasks)
-    finally:
+    except BaseException:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        raise
 
 
 async def _needs_sync(registration: str, db: Database) -> bool:
