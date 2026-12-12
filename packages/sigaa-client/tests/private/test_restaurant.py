@@ -7,6 +7,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 from sigaa_client import Credentials, SigaaClient
+from sigaa_client.config import DASHBOARD_PATH
 from sigaa_client.exceptions import RestaurantStatementUnavailable, SigaaParseError
 from sigaa_client.private.documents import _STUDENT_CARD_MENU_ACTION
 from sigaa_client.private.restaurant import (
@@ -133,6 +134,8 @@ async def test_extrato_refaz_o_postback_quando_a_sessao_cai_no_meio():
                 )
             case _, "/sigaa/verTelaLogin.do":
                 return httpx.Response(200, text=form)
+            case _, "/sigaa/verPortalDiscente.do" if "JSESSIONID=novo" in cookie:
+                return httpx.Response(302, headers={"location": DASHBOARD_PATH})
         # A sessão antiga ainda abre o portal, mas morre antes do postback.
         if request.method == "POST" and "velho" in cookie:
             return httpx.Response(

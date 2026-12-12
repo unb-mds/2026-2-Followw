@@ -1,5 +1,4 @@
 import asyncio
-from collections.abc import Awaitable
 from functools import partial
 
 from sigaa_client import Credentials
@@ -28,12 +27,17 @@ async def start_account(
     connection: SigaaConnection, db: Database, queue: JobQueue
 ) -> None:
     """Confere a senha (logando, se não houver sessão) e agenda o sync do que venceu."""
-    registration = connection.registration
     if connection.authenticated:
-        stale = await _needs_sync(registration, db)
-    else:
-        _, stale = await _gather(connection.client(), _needs_sync(registration, db))
-    await _register_and_enqueue(connection.credentials, stale, db, queue)
+        await schedule_account_sync(connection.credentials, db, queue)
+        return
+
+    try:
+        async with asyncio.TaskGroup() as tasks:
+            stale = tasks.create_task(_needs_sync(connection.registration, db))
+            await connection.client()
+    except ExceptionGroup as group:
+        raise group.exceptions[0] from None
+    await _register_and_enqueue(connection.credentials, stale.result(), db, queue)
 
 
 async def schedule_account_sync(
@@ -53,18 +57,6 @@ async def _register_and_enqueue(
     if stale:
         job = Job(credentials=credentials, steps=(Step.of(sync_account),))
         await queue.enqueue(job)
-
-
-async def _gather[A, B](first: Awaitable[A], second: Awaitable[B]) -> tuple[A, B]:
-    """Como `gather`, mas a falha de uma cancela a outra e espera ela acabar."""
-    tasks = asyncio.ensure_future(first), asyncio.ensure_future(second)
-    try:
-        return await asyncio.gather(*tasks)
-    except BaseException:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        raise
 
 
 async def _needs_sync(registration: str, db: Database) -> bool:

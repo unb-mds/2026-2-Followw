@@ -15,6 +15,7 @@ from ..config import (
     DASHBOARD_PATH,
     LOGIN_LANDING_PATH,
     LOGOUT_PATH,
+    PIN_NODE_TIMEOUT,
     PORTAL_PATH,
     SESSION_COOKIE_NAME,
     SIGAA_BASE_URL,
@@ -185,10 +186,13 @@ class Session:
         self._token = None
 
         service = urlencode({"service": CAS_SERVICE_URL})
-        page, _ = await _gather(
-            self._http.get(f"{CAS_LOGIN_URL}?{service}"), self._pin_node()
-        )
-        page.raise_for_status()
+        try:
+            async with asyncio.TaskGroup() as tasks:
+                tasks.create_task(self._pin_node())
+                page = await self._http.get(f"{CAS_LOGIN_URL}?{service}")
+                page.raise_for_status()
+        except ExceptionGroup as group:
+            raise group.exceptions[0] from None
 
         action, payload = _build_login_payload(
             page.text,
@@ -205,7 +209,7 @@ class Session:
         if token is None:
             raise SigaaParseError(
                 "Login aceito pelo CAS, mas o SIGAA não devolveu o cookie "
-                f"{SESSION_COOKIE_NAME} (fim do fluxo em {response.url})."
+                f"{SESSION_COOKIE_NAME} (fim do fluxo em {_bare_path(response.url)})."
             )
 
         self._token = token
@@ -218,44 +222,49 @@ class Session:
         O balanceador só marca o nó (`appNN~` no JSESSIONID) na segunda visita.
         """
         # Só otimização: se falhar, o login segue sem o nó fixado.
-        with suppress(httpx.HTTPError):
-            for _ in range(2):
-                await self._http.get(PORTAL_PATH, follow_redirects=False)
+        with suppress(httpx.HTTPError, TimeoutError):
+            async with asyncio.timeout(PIN_NODE_TIMEOUT):
+                for _ in range(2):
+                    await self._http.get(PORTAL_PATH, follow_redirects=False)
 
     async def _follow_login(self, request: httpx.Request) -> httpx.Response:
-        """Segue o login até o redirecionamento para o portal, sem baixar a página.
-
-        Se o SIGAA parar antes, numa tela fora do login (um aviso, por exemplo), o
-        portal confirma se a sessão abriu: o JSESSIONID do `_pin_node` já está no
-        jar e o SIGAA autentica esse mesmo ID, sem emitir outro.
-        """
+        """Segue o login até o redirecionamento para o painel, sem baixá-lo."""
         for _ in range(_MAX_LOGIN_REDIRECTS + 1):
             response = await self._http.send(request, follow_redirects=False)
             if not response.is_redirect:
                 response.raise_for_status()
                 if response.url.host == _CAS_LOGIN.host:
                     raise _cas_error(response.text)
-                # O CAS aceitou a senha: se o SIGAA não abriu a sessão, a falha é dele.
-                if _is_unauthenticated(response) or not await self._session_opened():
-                    raise SigaaParseError(
-                        f"Login aceito pelo CAS, mas o SIGAA parou em {response.url}."
-                    )
-                return response
+                break
             target = _redirect(response, _LOGIN_HOSTS)
             url = _login_shortcut(target.url, origin=response.request.url)
             if _is_sigaa_page(url, DASHBOARD_PATH):
-                return response
+                if _is_sigaa_page(response.url, PORTAL_PATH):
+                    return response
+                break
             request = (
                 target if url == target.url else self._http.build_request("GET", url)
             )
-        raise SigaaParseError("Login excedeu o limite de redirecionamentos.")
+        else:
+            raise SigaaParseError("Login excedeu o limite de redirecionamentos.")
+
+        # Um aviso ou um redirecionamento direto pode vir com um JSESSIONID anônimo.
+        if _is_unauthenticated(response) or not await self._session_opened():
+            raise SigaaParseError(
+                f"Login aceito pelo CAS, mas o SIGAA parou em {_bare_path(response.url)}."
+            )
+        return response
 
     async def _session_opened(self) -> bool:
         """Logado, o portal manda ao painel; sem sessão, ao login do CAS."""
         probe = await self._http.get(PORTAL_PATH, follow_redirects=False)
         if not probe.is_redirect:
             probe.raise_for_status()
-        return not _is_unauthenticated(probe)
+            return False
+        target = _redirect(probe, _LOGIN_HOSTS)
+        return _is_sigaa_page(
+            _login_shortcut(target.url, origin=probe.url), DASHBOARD_PATH
+        )
 
     def _store_token(self, token: str) -> None:
         self._token = token
@@ -264,13 +273,12 @@ class Session:
         )
 
     def _read_token_from_jar(self) -> str | None:
-        for cookie in self._http.cookies.jar:
-            domain = cookie.domain.lstrip(".")
-            if cookie.name == SESSION_COOKIE_NAME and (
-                domain == SIGAA_COOKIE_DOMAIN
-                or domain.endswith(f".{SIGAA_COOKIE_DOMAIN}")
-            ):
-                return cookie.value
+        # O jar filtra pelo destino e envia primeiro o cookie de caminho mais específico.
+        request = self._http.build_request("GET", DASHBOARD_PATH)
+        for part in request.headers.get("cookie", "").split(";"):
+            name, _, value = part.strip().partition("=")
+            if name == SESSION_COOKIE_NAME:
+                return value or None
         return None
 
     async def _notify(self, token: str) -> None:
@@ -345,18 +353,6 @@ def _bare_path(url: httpx.URL) -> str:
 
 def _is_sigaa_page(url: httpx.URL, path: str) -> bool:
     return url.host == _SIGAA.host and _bare_path(url) == path
-
-
-async def _gather[A, B](first: Awaitable[A], second: Awaitable[B]) -> tuple[A, B]:
-    """Como `gather`, mas a falha de uma cancela a outra e espera ela acabar."""
-    tasks = asyncio.ensure_future(first), asyncio.ensure_future(second)
-    try:
-        return await asyncio.gather(*tasks)
-    except BaseException:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        raise
 
 
 def _cas_error(html: str) -> AuthenticationFailed | SigaaParseError:

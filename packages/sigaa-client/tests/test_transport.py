@@ -24,32 +24,35 @@ async def test_fechar_client_nao_fecha_o_pool(monkeypatch):
     assert fechados == []
 
     await pool.aclose()
-    assert fechados == [pool._default, pool._cas]
+    assert len(fechados) == len(set(fechados)) == 2
 
 
 async def test_cas_e_sigaa_usam_pools_separados_com_keepalive_proprio(monkeypatch):
-    atendidos: list[tuple[httpx.AsyncHTTPTransport, str]] = []
+    atendidos: dict[str, httpx.Limits] = {}
 
-    async def atender(transport, request):
-        atendidos.append((transport, request.url.host))
-        return httpx.Response(200)
+    def transporte(*, limits: httpx.Limits):
+        def atender(request: httpx.Request):
+            atendidos[request.url.host] = limits
+            return httpx.Response(200)
 
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", atender)
-    async with SigaaPool() as pool:
-        async with httpx.AsyncClient(transport=pool.transport()) as client:
-            await client.get(f"{CAS_BASE_URL}/sso-server/login")
-            await client.get(f"{SIGAA_BASE_URL}/sigaa/verPortalDiscente.do")
-            await client.get("https://arquivos.unb.br/doc.pdf")
+        return httpx.MockTransport(atender)
 
-        assert atendidos == [
-            (pool._cas, "autenticacao.unb.br"),
-            (pool._default, "sigaa.unb.br"),
-            (pool._default, "arquivos.unb.br"),
-        ]
-        assert pool._cas._pool._max_connections == 200
-        assert pool._cas._pool._keepalive_expiry == 3
-        assert pool._default._pool._max_connections == 200
-        assert pool._default._pool._keepalive_expiry == 60
+    monkeypatch.setattr(httpx, "AsyncHTTPTransport", transporte)
+    async with (
+        SigaaPool() as pool,
+        httpx.AsyncClient(transport=pool.transport()) as client,
+    ):
+        await client.get(f"{CAS_BASE_URL}/sso-server/login")
+        await client.get(f"{SIGAA_BASE_URL}/sigaa/verPortalDiscente.do")
+        await client.get("https://arquivos.unb.br/doc.pdf")
+
+    assert atendidos["autenticacao.unb.br"] == httpx.Limits(
+        max_connections=200, max_keepalive_connections=20, keepalive_expiry=3
+    )
+    assert atendidos["sigaa.unb.br"] == httpx.Limits(
+        max_connections=200, max_keepalive_connections=20, keepalive_expiry=60
+    )
+    assert atendidos["arquivos.unb.br"] is atendidos["sigaa.unb.br"]
 
 
 async def test_conexao_compartilhada_nao_mistura_cookies_das_sessoes():
@@ -107,7 +110,10 @@ async def _servidor() -> AsyncIterator[tuple[str, dict[int, list[str]]]]:
         try:
             await atender(reader, writer)
         except asyncio.IncompleteReadError:
+            pass
+        finally:
             writer.close()
+            await writer.wait_closed()
 
     server = await asyncio.start_server(atender_ate_fechar, "127.0.0.1", 0)
     porta = server.sockets[0].getsockname()[1]

@@ -43,6 +43,22 @@ async def test_ticket_e_validado_com_o_cookie_que_fixa_o_no_do_sigaa():
     assert token == "app14~TOKEN1"
 
 
+async def test_cookie_mais_especifico_do_painel_abre_a_sessao_em_outro_client():
+    sigaa = FakeSigaa()
+    pinned = _recording(sigaa, [])
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        response = await pinned.handle_async_request(request)
+        if request.url.path == "/sigaa/login/cas":
+            response.headers["set-cookie"] = "JSESSIONID=app14~TOKEN1; Path=/sigaa"
+        return response
+
+    async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
+        token = await c.authenticate()
+    async with SigaaClient(session_token=token, transport=sigaa.transport) as outro:
+        assert (await outro._session.get(DASHBOARD_PATH)).status_code == 200
+
+
 async def test_login_para_antes_de_baixar_a_pagina_do_portal():
     requests: list[httpx.Request] = []
     sigaa = FakeSigaa()
@@ -66,8 +82,6 @@ async def test_login_percorre_telas_intermediarias_ate_o_portal():
             return response
         if request.url.path == _TELAS_POS_VINCULO:
             return httpx.Response(302, headers={"location": PORTAL_PATH})
-        if request.url.path == PORTAL_PATH and _cookie(request, "JSESSIONID"):
-            return httpx.Response(302, headers={"location": DASHBOARD_PATH})
         return sigaa(request)
 
     async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
@@ -123,7 +137,7 @@ async def test_login_que_volta_a_tela_de_login_e_barulhento_mesmo_com_o_no_fixad
 
 
 def _parando_em(sigaa: FakeSigaa, path: str, *, autentica: bool):
-    """Valida o ticket sem emitir cookie novo, como o SIGAA, e para numa tela 200."""
+    """Valida o ticket sem emitir cookie novo, como o SIGAA."""
     pinned = _recording(sigaa, [])
 
     async def handle(request: httpx.Request) -> httpx.Response:
@@ -138,26 +152,92 @@ def _parando_em(sigaa: FakeSigaa, path: str, *, autentica: bool):
     return httpx.MockTransport(handle)
 
 
-async def test_login_que_para_em_aviso_mantem_a_sessao_do_no_fixado():
-    transport = _parando_em(FakeSigaa(), "/sigaa/telaAvisoLogon.jsf", autentica=True)
+@pytest.mark.parametrize("destino", ["/sigaa/telaAvisoLogon.jsf", DASHBOARD_PATH])
+async def test_portal_confirma_a_sessao_do_no_fixado(destino):
+    transport = _parando_em(FakeSigaa(), destino, autentica=True)
     async with SigaaClient(CREDENTIALS, transport=transport) as c:
         assert await c.authenticate() == "app7~NO.sigaa07"
 
 
-async def test_tela_fora_do_login_sem_sessao_aberta_e_barulhenta():
-    transport = _parando_em(FakeSigaa(), "/sigaa/manutencao.jsf", autentica=False)
+@pytest.mark.parametrize("destino", ["/sigaa/manutencao.jsf", DASHBOARD_PATH])
+async def test_redirecionamento_sem_sessao_aberta_e_barulhento(destino):
+    transport = _parando_em(FakeSigaa(), destino, autentica=False)
     async with SigaaClient(CREDENTIALS, transport=transport) as c:
-        with pytest.raises(SigaaParseError, match="parou em .*manutencao"):
+        with pytest.raises(SigaaParseError, match="parou em"):
             await c.authenticate()
         assert c.session_token is None
 
 
+@pytest.mark.parametrize("fixou_no", [True, False])
+async def test_cookie_novo_e_redirecionamento_direto_nao_comprovam_login(fixou_no):
+    sigaa = FakeSigaa()
+    transport = _recording(sigaa, []) if fixou_no else sigaa.transport
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/sigaa/login/cas":
+            return httpx.Response(
+                302,
+                headers={
+                    "location": DASHBOARD_PATH,
+                    "set-cookie": "JSESSIONID=anonimo; Path=/",
+                },
+            )
+        return await transport.handle_async_request(request)
+
+    async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
+        with pytest.raises(SigaaParseError):
+            await c.authenticate()
+        assert c.session_token is None
+
+
+@pytest.mark.parametrize("destino", [None, "/sigaa/aviso.jsf"])
+async def test_portal_em_manutencao_ou_aviso_nao_confirma_a_sessao(destino):
+    transport = _parando_em(FakeSigaa(), "/sigaa/aviso.jsf", autentica=False)
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        if (
+            request.url.path == PORTAL_PATH
+            and _cookie(request, "JSESSIONID") == "app7~NO.sigaa07"
+        ):
+            if destino:
+                return httpx.Response(302, headers={"location": destino})
+            return httpx.Response(200, text="Manutenção")
+        return await transport.handle_async_request(request)
+
+    async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
+        with pytest.raises(SigaaParseError):
+            await c.authenticate()
+        assert c.session_token is None
+
+
+async def test_login_continua_se_a_segunda_visita_ao_portal_travar(monkeypatch):
+    monkeypatch.setattr("sigaa_client.private.session.PIN_NODE_TIMEOUT", 0.05)
+    sigaa = FakeSigaa()
+    visitas = 0
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        nonlocal visitas
+        if request.url.path == PORTAL_PATH and not sigaa.logins:
+            visitas += 1
+            if visitas == 2:
+                await asyncio.Event().wait()
+        return sigaa(request)
+
+    async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
+        assert await asyncio.wait_for(c.authenticate(), timeout=1) == "app14~TOKEN1"
+    assert visitas == 2
+
+
 async def test_falha_no_cas_cancela_a_fixacao_do_no_em_andamento():
+    iniciou = asyncio.Event()
     cancelada = asyncio.Event()
+    erro = httpx.ConnectError("CAS fora do ar")
 
     async def handle(request: httpx.Request) -> httpx.Response:
         if request.url.host == "autenticacao.unb.br":
-            raise httpx.ConnectError("CAS fora do ar", request=request)
+            await asyncio.wait_for(iniciou.wait(), timeout=2)
+            raise erro
+        iniciou.set()
         try:
             await asyncio.Event().wait()
         except asyncio.CancelledError:
@@ -166,8 +246,9 @@ async def test_falha_no_cas_cancela_a_fixacao_do_no_em_andamento():
         raise AssertionError("inalcançável")
 
     async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
-        with pytest.raises(httpx.ConnectError):
+        with pytest.raises(httpx.ConnectError) as falha:
             await c.authenticate()
+    assert falha.value is erro
     assert cancelada.is_set()
 
 
@@ -217,16 +298,14 @@ async def test_login_pula_a_pagina_inicial_e_vai_ao_portal():
             response = sigaa(request)
             response.headers["location"] = "/sigaa/paginaInicial.do"
             return response
-        if request.url.path == PORTAL_PATH and _cookie(request, "JSESSIONID"):
-            return httpx.Response(302, headers={"location": DASHBOARD_PATH})
         return sigaa(request)
 
     async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
         assert await c.authenticate() == "app14~TOKEN1"
 
     paths = [r.url.path for r in requests]
-    assert "/sigaa/paginaInicial.do" not in paths
-    assert paths[-1] == PORTAL_PATH
+    assert len(paths) == 6
+    assert paths[-2:] == ["/sigaa/login/cas", PORTAL_PATH]
 
 
 async def test_pagina_inicial_com_jsessionid_no_path_tambem_e_pulada():
@@ -239,8 +318,6 @@ async def test_pagina_inicial_com_jsessionid_no_path_tambem_e_pulada():
             response = sigaa(request)
             response.headers["location"] = "/sigaa/paginaInicial.do;jsessionid=X"
             return response
-        if request.url.path == PORTAL_PATH and _cookie(request, "JSESSIONID"):
-            return httpx.Response(302, headers={"location": DASHBOARD_PATH})
         return sigaa(request)
 
     async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
@@ -276,8 +353,6 @@ async def test_pagina_inicial_no_endereco_antigo_aproveita_os_dois_atalhos():
             response = sigaa(request)
             response.headers["location"] = "https://sig.unb.br/sigaa/paginaInicial.do"
             return response
-        if request.url.path == PORTAL_PATH and _cookie(request, "JSESSIONID"):
-            return httpx.Response(302, headers={"location": DASHBOARD_PATH})
         return sigaa(request)
 
     async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
@@ -300,8 +375,6 @@ async def test_pagina_inicial_com_parametros_nao_e_pulada():
             return response
         if request.url.path == "/sigaa/paginaInicial.do":
             return httpx.Response(302, headers={"location": PORTAL_PATH})
-        if request.url.path == PORTAL_PATH and _cookie(request, "JSESSIONID"):
-            return httpx.Response(302, headers={"location": DASHBOARD_PATH})
         return sigaa(request)
 
     async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:

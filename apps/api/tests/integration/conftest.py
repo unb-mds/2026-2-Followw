@@ -3,7 +3,7 @@ import pytest
 import respx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sigaa_client.config import CLASSROOMS_PATH
+from sigaa_client.config import CLASSROOMS_PATH, DASHBOARD_PATH, PORTAL_PATH
 
 PERFIL = """
 <html><body><div id="perfil-docente">
@@ -80,7 +80,7 @@ class FakeSigaa:
         if path == "/sigaa/login/cas":
             self.logins += 1
             token = f"app14~TOKEN{self.logins}"
-            headers = {"location": "/sigaa/portais/discente/discente.jsf"}
+            headers = {"location": DASHBOARD_PATH}
             if self.mode != "sem_cookie":
                 self.valid_tokens.add(token)
                 headers["set-cookie"] = f"JSESSIONID={token}; Path=/"
@@ -98,6 +98,8 @@ class FakeSigaa:
             return httpx.Response(
                 302, headers={"location": "https://sigaa.unb.br/sigaa/verTelaLogin.do"}
             )
+        if path == PORTAL_PATH:
+            return httpx.Response(302, headers={"location": DASHBOARD_PATH})
         if path == CLASSROOMS_PATH:
             self.classrooms_requests += 1
             return httpx.Response(self.classrooms_status, text=self.classrooms)

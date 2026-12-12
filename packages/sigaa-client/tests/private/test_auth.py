@@ -10,7 +10,12 @@ from sigaa_client import (
     SigaaClient,
     SigaaParseError,
 )
-from sigaa_client.config import CAS_LOGIN_URL, CLASSROOMS_PATH, DASHBOARD_PATH
+from sigaa_client.config import (
+    CAS_LOGIN_URL,
+    CLASSROOMS_PATH,
+    DASHBOARD_PATH,
+    PORTAL_PATH,
+)
 
 from ..fakes import (
     CREDENTIALS,
@@ -235,15 +240,15 @@ async def test_login_sem_cookie_de_sessao_e_barulhento():
     sigaa = FakeSigaa()
 
     def handle(request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/sigaa/login/cas":
+        if request.url.path in ("/sigaa/login/cas", PORTAL_PATH):
             return httpx.Response(302, headers={"location": DASHBOARD_PATH})
-        if request.url.path == DASHBOARD_PATH:
-            return httpx.Response(200, text="<html>dashboard</html>")
         return sigaa(request)
 
     async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
-        with pytest.raises(SigaaParseError, match="JSESSIONID"):
+        with pytest.raises(SigaaParseError, match="JSESSIONID") as error:
             await c.authenticate()
+        assert "/sigaa/login/cas" in str(error.value)
+        assert "ticket" not in str(error.value)
 
 
 async def test_sessao_que_morre_logo_apos_o_relogin_e_barulhenta():
