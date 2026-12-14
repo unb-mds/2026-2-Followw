@@ -110,105 +110,196 @@ export function Pop({
     );
 }
 
-/** Mancha de cor desfocada que flutua pelo fundo. */
-export function Blob({ className, delay = 0 }: { className?: string; delay?: number }) {
+const tape = { type: 'spring', bounce: 0, visualDuration: 0.3 } as const;
+
+/** Pedaço de fita adesiva verde, como a que prende os números da página 404. */
+export function Tape({ className, delay = 0 }: { className?: string; delay?: number }) {
     return (
-        <m.div
+        <m.span
             aria-hidden
-            className={cn('pointer-events-none absolute rounded-full blur-3xl', className)}
-            initial={{ opacity: 0, scale: 0.4 }}
-            animate={{
-                opacity: 0.85,
-                scale: [1, 1.3, 0.9, 1],
-                x: [0, 40, -30, 0],
-                y: [0, -30, 30, 0]
-            }}
-            transition={{
-                opacity: { duration: 1, delay },
-                default: { duration: 10, repeat: Infinity, ease: 'easeInOut', delay }
-            }}
+            className={cn(
+                'pointer-events-none absolute z-10 h-6 w-16 origin-left bg-wrapped-tape/85 wrapped-tape',
+                className
+            )}
+            initial={{ opacity: 0, scaleX: 0 }}
+            animate={{ opacity: 1, scaleX: 1 }}
+            transition={{ ...tape, delay }}
         />
     );
 }
 
-/** Camadas empilhadas em degraus, que ondulam como uma fita. */
-export function Stairs({
-    colors,
+/** Folha de papel rasgado colada com fita, que cai no lugar como um cartaz. */
+export function Paper({
     className,
-    steps = 8,
-    offset = 16
+    paperClassName,
+    rotate = -2,
+    delay = 0,
+    tapes = 'top',
+    children
 }: {
-    colors: string[];
     className?: string;
-    steps?: number;
-    offset?: number;
+    paperClassName?: string;
+    rotate?: number;
+    delay?: number;
+    tapes?: 'top' | 'corner' | 'none';
+    children: React.ReactNode;
 }) {
     return (
-        <div aria-hidden className={cn('pointer-events-none absolute', className)}>
-            {Array.from({ length: steps }, (_, index) => (
-                <m.div
-                    key={index}
-                    className={cn('absolute inset-0 rounded-3xl', colors[index % colors.length])}
-                    style={{ x: index * offset, y: index * offset }}
-                    initial={{ opacity: 0, scale: 0.2 }}
-                    animate={{ opacity: 1, scale: 1, rotate: [0, 5, 0] }}
-                    transition={{
-                        opacity: { delay: index * 0.06 },
-                        scale: { ...pop, bounce: 0.3, delay: index * 0.06 },
-                        rotate: {
-                            duration: 4,
-                            repeat: Infinity,
-                            ease: 'easeInOut',
-                            delay: index * 0.12
-                        }
-                    }}
-                />
-            ))}
-        </div>
-    );
-}
-
-const SPARKLE =
-    'M12 0c.6 6.3 5.7 11.4 12 12-6.3.6-11.4 5.7-12 12-.6-6.3-5.7-11.4-12-12C6.3 11.4 11.4 6.3 12 0Z';
-
-export function Sparkle({ className, delay = 0 }: { className?: string; delay?: number }) {
-    return (
-        <m.svg
-            aria-hidden
-            viewBox="0 0 24 24"
-            className={cn('pointer-events-none absolute fill-current', className)}
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ opacity: 1, scale: [1, 0.6, 1], rotate: 360 }}
-            transition={{
-                opacity: { delay },
-                scale: { duration: 2.4, repeat: Infinity, ease: 'easeInOut', delay },
-                rotate: { duration: 14, repeat: Infinity, ease: 'linear' }
-            }}
+        <m.div
+            className={cn('relative drop-shadow-lg', className)}
+            initial={{ opacity: 0, scale: 1.25, rotate: rotate * 3 }}
+            animate={{ opacity: 1, scale: 1, rotate }}
+            transition={{ ...pop, bounce: 0.25, delay }}
         >
-            <path d={SPARKLE} />
-        </m.svg>
+            <div className={cn('bg-wrapped-paper text-wrapped-ink wrapped-torn', paperClassName)}>
+                {children}
+            </div>
+            {tapes === 'top' && (
+                <>
+                    <Tape className="-top-3 -left-4 -rotate-12" delay={delay + 0.3} />
+                    <Tape className="-top-2 -right-5 rotate-12" delay={delay + 0.4} />
+                </>
+            )}
+            {tapes === 'corner' && (
+                <Tape className="-top-3 -left-4 -rotate-12" delay={delay + 0.3} />
+            )}
+        </m.div>
     );
 }
 
-/** Ondas concêntricas que se expandem a partir do centro. */
-export function Rings({ className }: { className?: string }) {
+/** Carimbo que bate no papel. */
+export function Stamp({
+    className,
+    delay = 0,
+    rotate = -8,
+    children
+}: {
+    className?: string;
+    delay?: number;
+    rotate?: number;
+    children: React.ReactNode;
+}) {
     return (
-        <div aria-hidden className={cn('pointer-events-none absolute', className)}>
-            {[0, 1, 2].map((index) => (
-                <m.div
-                    key={index}
-                    className="absolute inset-0 rounded-full border-2 border-current"
-                    initial={{ scale: 0.4, opacity: 0 }}
-                    animate={{ scale: [0.4, 1.6], opacity: [0.6, 0] }}
-                    transition={{
-                        duration: 3.6,
-                        repeat: Infinity,
-                        ease: 'easeOut',
-                        delay: index * 1.2
-                    }}
+        <m.span
+            className={cn(
+                'inline-block w-fit rounded-lg border-4 border-current px-3 py-1 text-sm font-black tracking-widest uppercase',
+                className
+            )}
+            initial={{ opacity: 0, scale: 2.2, rotate: rotate - 12 }}
+            animate={{ opacity: 1, scale: 1, rotate }}
+            transition={{ type: 'spring', bounce: 0.2, visualDuration: 0.35, delay }}
+        >
+            {children}
+        </m.span>
+    );
+}
+
+const SCRIBBLES = {
+    underline: { viewBox: '0 0 200 20', d: 'M3 12C40 4 88 16 132 8S190 6 197 10' },
+    circle: {
+        viewBox: '0 0 200 100',
+        d: 'M150 10C104-2 22 10 8 50c-10 40 140 50 178 10C204 36 168 8 112 10'
+    },
+    arrow: { viewBox: '0 0 120 60', d: 'M6 52C30 14 70 8 112 20M94 8l18 12-14 14' }
+};
+
+/** Traço de caneta feito à mão, que se desenha sozinho. */
+export function Scribble({
+    shape,
+    className,
+    delay = 0
+}: {
+    shape: keyof typeof SCRIBBLES;
+    className?: string;
+    delay?: number;
+}) {
+    const { viewBox, d } = SCRIBBLES[shape];
+    return (
+        <svg
+            aria-hidden
+            viewBox={viewBox}
+            preserveAspectRatio="none"
+            className={cn('pointer-events-none absolute overflow-visible', className)}
+        >
+            <m.path
+                d={d}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.7, ease: 'easeInOut', delay }}
+            />
+        </svg>
+    );
+}
+
+// pilares do Minhocão (ICC) em perspectiva, do mais perto ao mais longe
+const FINS = Array.from({ length: 16 }, (_, index) => {
+    const x = (400 * (1 - 0.84 ** index)) / (1 - 0.84 ** 16);
+    const width = 16 * 0.86 ** index;
+    const top = 14 + (x / 400) * 40;
+    const bottom = 100 - (x / 400) * 28;
+    return `${x},${top} ${x + width},${top} ${x + width},${bottom} ${x},${bottom}`;
+});
+
+/** Silhueta da fachada do ICC, o Minhocão, com os pilares em fila. */
+export function Minhocao({ className, delay = 0 }: { className?: string; delay?: number }) {
+    return (
+        <svg
+            aria-hidden
+            viewBox="0 0 400 100"
+            preserveAspectRatio="none"
+            className={cn('pointer-events-none absolute fill-current', className)}
+        >
+            <m.polygon
+                points="0,0 400,48 400,54 0,14"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay }}
+            />
+            {FINS.map((points, index) => (
+                <m.polygon
+                    key={points}
+                    points={points}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: delay + 0.1 + index * 0.04 }}
                 />
             ))}
-        </div>
+        </svg>
+    );
+}
+
+export const ICC_EXTERIOR = '/images/not-found/icc-exterior.webp';
+export const ICC_CORRIDOR = '/images/not-found/icc-corredor.webp';
+
+/** Foto do ICC em preto e branco com a borda rasgada, como na página 404. */
+export function CampusPhoto({
+    src,
+    className,
+    delay = 0
+}: {
+    src: string;
+    className?: string;
+    delay?: number;
+}) {
+    return (
+        <m.img
+            aria-hidden
+            src={src}
+            alt=""
+            className={cn(
+                'not-found-photo pointer-events-none absolute object-cover grayscale',
+                className
+            )}
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay }}
+        />
     );
 }
 
@@ -239,7 +330,7 @@ export function Marquee({
                         <span
                             key={key}
                             className={cn(
-                                'mr-3 shrink-0 rounded-full px-5 py-2 text-2xl font-black whitespace-nowrap',
+                                'mr-3 shrink-0 px-6 py-2 text-2xl font-black whitespace-nowrap wrapped-tape',
                                 itemClassName
                             )}
                         >
@@ -251,12 +342,13 @@ export function Marquee({
     );
 }
 
+// picotes de papel, fita e cartaz
 const CONFETTI = [
-    'bg-wrapped-pink',
-    'bg-wrapped-blue',
-    'bg-wrapped-green',
-    'bg-wrapped-violet',
-    'bg-wrapped-red'
+    'bg-wrapped-paper',
+    'bg-wrapped-tape',
+    'bg-wrapped-ink',
+    'bg-wrapped-sky',
+    'bg-wrapped-earth'
 ];
 
 export function Confetti({ count = 28 }: { count?: number }) {
@@ -270,7 +362,7 @@ export function Confetti({ count = 28 }: { count?: number }) {
                     <m.span
                         key={index}
                         className={cn(
-                            'absolute -top-8 rounded-sm',
+                            'absolute -top-8 wrapped-torn',
                             CONFETTI[index % CONFETTI.length]
                         )}
                         style={{ left: `${left}%`, width: size, height: size * 1.6 }}
@@ -286,60 +378,6 @@ export function Confetti({ count = 28 }: { count?: number }) {
                 );
             })}
         </div>
-    );
-}
-
-/** Disco de vinil girando, com o selo no centro. */
-export function Vinyl({
-    className,
-    labelClassName,
-    duration = 5,
-    children
-}: {
-    className?: string;
-    labelClassName?: string;
-    duration?: number;
-    children?: React.ReactNode;
-}) {
-    return (
-        <m.div
-            aria-hidden
-            className={cn(
-                'relative aspect-square rounded-full bg-wrapped-ink shadow-2xl',
-                className
-            )}
-            animate={{ rotate: 360 }}
-            transition={{ duration, repeat: Infinity, ease: 'linear' }}
-        >
-            <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
-                {[47, 43, 39, 35, 31, 27].map((radius) => (
-                    <circle
-                        key={radius}
-                        cx="50"
-                        cy="50"
-                        r={radius}
-                        fill="none"
-                        className="stroke-white/10"
-                        strokeWidth="0.6"
-                    />
-                ))}
-                <path
-                    d="M50 4 A46 46 0 0 1 92 32"
-                    fill="none"
-                    className="stroke-white/25"
-                    strokeWidth="2"
-                />
-            </svg>
-            <div
-                className={cn(
-                    'absolute inset-1/3 flex items-center justify-center rounded-full',
-                    labelClassName
-                )}
-            >
-                {children}
-                <span className="absolute size-2 rounded-full bg-wrapped-ink" />
-            </div>
-        </m.div>
     );
 }
 

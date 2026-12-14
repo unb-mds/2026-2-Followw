@@ -20,17 +20,20 @@ import type { Story } from '#/components/wrapped/WrappedPlayer';
 
 import { FollowwLogo } from '#/components/FollowwLogo';
 import {
-    Blob,
+    CampusPhoto,
     Confetti,
     CountUp,
+    ICC_CORRIDOR,
+    ICC_EXTERIOR,
     Marquee,
+    Minhocao,
+    Paper,
     Pop,
     Portrait,
-    Rings,
     Rise,
-    Sparkle,
-    Stairs,
-    Vinyl,
+    Scribble,
+    Stamp,
+    Tape,
     Words
 } from '#/components/wrapped/effects';
 import { saveFile } from '#/lib/download';
@@ -76,54 +79,68 @@ const Title = ({
     </h2>
 );
 
+const DIGIT_TILT = [-6, 4, -3, 7];
+
 function Intro({ wrapped }: { wrapped: Wrapped }) {
     return (
         <>
-            <Stairs
-                className="-top-16 -right-24 size-64 rotate-12"
-                colors={['bg-wrapped-red', 'bg-wrapped-pink', 'bg-wrapped-orange']}
+            <CampusPhoto
+                src={ICC_EXTERIOR}
+                className="-top-6 -left-20 h-56 w-4/5 -rotate-6 opacity-40"
             />
-            <Stairs
-                className="-bottom-28 -left-28 size-64 -rotate-12"
-                colors={['bg-wrapped-violet', 'bg-wrapped-pink', 'bg-wrapped-blue']}
-                offset={-16}
+            <CampusPhoto
+                src={ICC_CORRIDOR}
+                className="-right-16 bottom-8 h-72 w-3/5 rotate-6 opacity-30"
+                delay={0.3}
             />
-            <Sparkle className="top-1/4 left-8 size-8 text-wrapped-lime" delay={0.8} />
-            <Sparkle className="right-10 bottom-1/3 size-5 text-wrapped-yellow" delay={1.2} />
             <Page className="items-center text-center">
                 <Pop
                     delay={0.2}
-                    className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2"
+                    className="flex items-center gap-2 rounded-full bg-wrapped-paper px-4 py-2 text-wrapped-ink shadow-lg"
                 >
                     <FollowwLogo className="size-6" />
                     <span className="text-sm font-bold tracking-widest uppercase">Wrapped</span>
                 </Pop>
-                <p
-                    aria-label={String(wrapped.year)}
-                    className="flex text-8xl font-black tracking-tighter sm:text-9xl"
-                >
+                <p aria-label={String(wrapped.year)} className="flex gap-2 py-2">
                     {String(wrapped.year)
                         .split('')
                         .map((digit, index, digits) => (
                             <m.span
                                 key={digits.slice(0, index + 1).join('')}
                                 aria-hidden
-                                className="inline-block"
-                                initial={{ y: -260, rotate: index % 2 ? 25 : -25, opacity: 0 }}
-                                animate={{ y: 0, rotate: 0, opacity: 1 }}
+                                className="relative drop-shadow-xl"
+                                initial={{
+                                    opacity: 0,
+                                    scale: 1.8,
+                                    rotate: DIGIT_TILT[index % 4] * 4
+                                }}
+                                animate={{ opacity: 1, scale: 1, rotate: DIGIT_TILT[index % 4] }}
                                 transition={{
                                     type: 'spring',
-                                    bounce: 0.5,
-                                    visualDuration: 0.6,
-                                    delay: 0.4 + index * 0.12
+                                    bounce: 0.35,
+                                    visualDuration: 0.45,
+                                    delay: 0.4 + index * 0.15
                                 }}
                             >
-                                {digit}
+                                <span className="block bg-wrapped-paper px-2 pt-2 pb-1 text-7xl leading-none font-black tracking-tighter text-wrapped-ink wrapped-torn sm:text-8xl">
+                                    {digit}
+                                </span>
+                                {index % 2 === 0 ? (
+                                    <Tape
+                                        className="-top-3 -left-3 w-12 -rotate-12"
+                                        delay={0.7 + index * 0.15}
+                                    />
+                                ) : (
+                                    <Tape
+                                        className="-right-4 -bottom-2 w-12 rotate-12"
+                                        delay={0.7 + index * 0.15}
+                                    />
+                                )}
                             </m.span>
                         ))}
                 </p>
-                <Title text={`Oi, ${wrapped.firstName}.`} delay={1.2} className="text-5xl" />
-                <Rise delay={1.8} className="max-w-xs text-lg text-white/75">
+                <Title text={`Oi, ${wrapped.firstName}.`} delay={1.3} className="text-5xl" />
+                <Rise delay={1.9} className="max-w-xs text-lg text-wrapped-paper/80">
                     Seu ano na UnB foi intenso. Bora relembrar como ele foi?
                 </Rise>
             </Page>
@@ -162,13 +179,9 @@ function CampusYear({ year, campusYear }: { year: number; campusYear: number }) 
             >
                 {year}
             </p>
-            <Sparkle className="top-28 right-10 size-10 text-wrapped-pink" delay={0.9} />
+            <Minhocao className="inset-x-0 bottom-0 h-24 text-wrapped-ink/15" delay={0.4} />
             <Page>
-                <Pop delay={0.2} rotate={-6} className="w-fit">
-                    <span className="block rounded-full bg-wrapped-ink px-4 py-1.5 text-sm font-black tracking-widest text-wrapped-yellow uppercase">
-                        {badge}
-                    </span>
-                </Pop>
+                <Stamp delay={0.3}>{badge}</Stamp>
                 <Title text={`${year} foi o seu`} delay={0.5} className="text-4xl" />
                 <Pop delay={1.1} rotate={8} className="w-fit">
                     <span className="block text-9xl leading-none font-black tracking-tighter">
@@ -180,8 +193,13 @@ function CampusYear({ year, campusYear }: { year: number; campusYear: number }) 
                         />
                     </span>
                 </Pop>
-                <Rise delay={1.5} className="text-4xl font-black tracking-tighter">
+                <Rise delay={1.5} className="relative w-fit text-4xl font-black tracking-tighter">
                     ano na UnB.
+                    <Scribble
+                        shape="underline"
+                        className="inset-x-0 -bottom-3 h-4 w-full text-wrapped-earth"
+                        delay={2}
+                    />
                 </Rise>
                 <Rise delay={2.1} className="max-w-xs text-lg font-medium">
                     {message}
@@ -198,11 +216,7 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
     const gain = Math.max(0, course.end - course.start);
     return (
         <>
-            <Stairs
-                className="-right-24 -bottom-20 size-56 -rotate-6"
-                colors={['bg-wrapped-lime', 'bg-wrapped-yellow', 'bg-wrapped-cyan']}
-            />
-            <Sparkle className="top-28 right-10 size-9 text-wrapped-ink" delay={1.4} />
+            <Scribble shape="arrow" className="top-32 right-8 h-12 w-24 rotate-12" delay={1.6} />
             <Page>
                 <Title text="E o seu curso andou" />
                 <p className="flex items-baseline gap-1 text-8xl leading-none font-black tracking-tighter">
@@ -213,9 +227,9 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
                     da integralização em um ano.
                 </Rise>
                 <div className="flex flex-col gap-2">
-                    <div className="relative h-6 overflow-hidden rounded-full bg-wrapped-ink/15">
+                    <div className="relative h-8 overflow-hidden bg-wrapped-ink/15 wrapped-tape">
                         <m.div
-                            className="absolute inset-y-0 left-0 origin-left rounded-full bg-wrapped-ink"
+                            className="absolute inset-y-0 left-0 origin-left bg-wrapped-ink"
                             style={{ width: `${course.start}%` }}
                             initial={{ scaleX: 0 }}
                             animate={{ scaleX: 1 }}
@@ -227,7 +241,7 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
                             }}
                         />
                         <m.div
-                            className="absolute inset-y-0 origin-left rounded-full bg-white"
+                            className="absolute inset-y-0 origin-left bg-wrapped-paper"
                             style={{ left: `${course.start}%`, width: `${gain}%` }}
                             initial={{ scaleX: 0 }}
                             animate={{ scaleX: 1 }}
@@ -258,21 +272,28 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
 function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
     return (
         <>
-            <Blob className="-top-24 -left-24 size-80 bg-wrapped-lime/60" />
-            <Blob className="-right-24 -bottom-24 size-96 bg-wrapped-pink/70" delay={0.6} />
-            <Sparkle className="top-28 right-10 size-10 text-wrapped-yellow" delay={1} />
+            <CampusPhoto
+                src={ICC_CORRIDOR}
+                className="-right-20 -bottom-10 h-72 w-3/5 rotate-6 opacity-25"
+                delay={0.4}
+            />
             <Page>
                 <Title text={`Em ${year}, você encarou`} />
                 <div className="flex flex-col">
-                    <span className="text-9xl leading-none font-black tracking-tighter text-wrapped-lime">
+                    <span className="relative w-fit text-9xl leading-none font-black tracking-tighter text-wrapped-ipe">
                         <CountUp value={subjects.count} delay={0.6} />
+                        <Scribble
+                            shape="circle"
+                            className="-inset-x-6 -inset-y-3 h-auto w-auto text-wrapped-paper"
+                            delay={1.3}
+                        />
                     </span>
                     <Rise delay={0.9} className="text-5xl font-black tracking-tighter">
                         {subjects.count === 1 ? 'matéria' : 'matérias'}
                     </Rise>
                 </div>
                 {subjects.hours > 0 && (
-                    <Rise delay={1.6} className="text-xl font-medium text-white/85">
+                    <Rise delay={1.6} className="text-xl font-medium text-wrapped-paper/85">
                         somando{' '}
                         <strong className="font-black text-white">
                             <CountUp value={subjects.hours} delay={1.6} />h
@@ -280,16 +301,17 @@ function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
                         de carga horária.
                     </Rise>
                 )}
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-4">
                     {subjects.semesters.map((semester, index) => (
-                        <Pop
+                        <Paper
                             key={semester}
                             delay={2.2 + index * 0.15}
-                            rotate={index % 2 ? 10 : -10}
-                            className="rounded-full bg-wrapped-ink px-5 py-2 text-lg font-black text-wrapped-lime"
+                            rotate={index % 2 ? 3 : -3}
+                            tapes="corner"
+                            paperClassName="px-5 py-2 text-lg font-black"
                         >
                             {semester}
-                        </Pop>
+                        </Paper>
                     ))}
                 </div>
             </Page>
@@ -311,13 +333,13 @@ function Units({ wrapped: { subjects } }: { wrapped: Wrapped }) {
                     departamentos
                 </Rise>
             </p>
-            <Rise delay={1} className="flex flex-col gap-3">
-                <Marquee items={names} itemClassName="bg-wrapped-ink text-wrapped-lime" />
+            <Rise delay={1} className="flex -rotate-3 flex-col gap-3">
+                <Marquee items={names} itemClassName="bg-wrapped-tape text-wrapped-ink" />
                 <Marquee
                     items={names.toReversed()}
                     reverse
                     duration={20}
-                    itemClassName="bg-wrapped-pink text-white"
+                    itemClassName="bg-wrapped-ink text-wrapped-paper"
                 />
             </Rise>
             <Rise delay={1.8} className="text-xl font-medium">
@@ -331,12 +353,11 @@ function Units({ wrapped: { subjects } }: { wrapped: Wrapped }) {
 function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendance']> }) {
     return (
         <>
-            <Blob className="-top-20 -right-28 size-96 bg-wrapped-cyan/50" />
-            <Blob className="-bottom-32 -left-20 size-80 bg-wrapped-violet/80" delay={0.5} />
+            <Minhocao className="inset-x-0 bottom-0 h-28 text-white/10" delay={0.3} />
             <Page>
                 <Title text="Você marcou" />
                 <div className="flex flex-col">
-                    <span className="text-9xl leading-none font-black tracking-tighter text-wrapped-cyan">
+                    <span className="text-9xl leading-none font-black tracking-tighter text-wrapped-ipe">
                         <CountUp value={attendance.presences} delay={0.5} duration={1.8} />
                     </span>
                     <Rise delay={0.8} className="text-5xl font-black tracking-tighter">
@@ -382,7 +403,7 @@ function Ring({ value }: { value: number }) {
                     fill="none"
                     strokeWidth="12"
                     strokeLinecap="round"
-                    className="stroke-wrapped-lime"
+                    className="stroke-wrapped-ipe"
                     initial={{ pathLength: 0 }}
                     animate={{ pathLength: value / 100 }}
                     transition={{ duration: 1.6, delay: 1.4, ease: [0.16, 1, 0.3, 1] }}
@@ -403,8 +424,8 @@ function Clock({ attendance }: { attendance: NonNullable<Wrapped['attendance']> 
             <m.div
                 aria-hidden
                 className={cn(
-                    'absolute -bottom-40 left-1/2 size-96 -translate-x-1/2 rounded-full',
-                    morning ? 'bg-wrapped-yellow' : 'bg-wrapped-cream'
+                    'absolute -bottom-24 left-1/2 size-80 -translate-x-1/2 rounded-full',
+                    morning ? 'bg-wrapped-ipe' : 'bg-wrapped-paper'
                 )}
                 initial={{ y: 200 }}
                 animate={{ y: 0 }}
@@ -413,28 +434,47 @@ function Clock({ attendance }: { attendance: NonNullable<Wrapped['attendance']> 
             {morning ? (
                 <m.div
                     aria-hidden
-                    className="absolute -bottom-40 left-1/2 size-96 -translate-x-1/2"
+                    className="absolute -bottom-24 left-1/2 size-80 -translate-x-1/2"
                     animate={{ rotate: 360 }}
                     transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}
                 >
                     {Array.from({ length: 12 }, (_, index) => (
                         <span
                             key={index}
-                            className="absolute top-1/2 left-1/2 h-2 w-full origin-left rounded-full bg-linear-to-r from-transparent to-wrapped-yellow/60"
+                            className="absolute top-1/2 left-1/2 h-2 w-full origin-left rounded-full bg-linear-to-r from-transparent to-wrapped-ipe/60"
                             style={{ rotate: `${index * 30}deg` }}
                         />
                     ))}
                 </m.div>
             ) : (
-                <>
-                    <Sparkle className="top-28 left-10 size-6 text-wrapped-cream" delay={0.4} />
-                    <Sparkle className="top-1/3 right-12 size-4 text-wrapped-yellow" delay={0.9} />
-                    <Sparkle
-                        className="right-1/3 bottom-1/2 size-3 text-wrapped-cream"
-                        delay={1.3}
-                    />
-                </>
+                <div aria-hidden className="absolute inset-0">
+                    {[
+                        'top-28 left-10',
+                        'top-1/3 right-12',
+                        'top-1/2 left-1/3',
+                        'top-40 right-1/3',
+                        'top-2/5 left-16'
+                    ].map((position, index) => (
+                        <m.span
+                            key={position}
+                            className={cn(
+                                'absolute size-1.5 rounded-full bg-wrapped-paper',
+                                position
+                            )}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: [0, 1, 0.4, 1] }}
+                            transition={{ duration: 3, repeat: Infinity, delay: index * 0.4 }}
+                        />
+                    ))}
+                </div>
             )}
+            <Minhocao
+                className={cn(
+                    'inset-x-0 bottom-0 h-40',
+                    morning ? 'text-wrapped-ink/70' : 'text-wrapped-concrete'
+                )}
+                delay={0.8}
+            />
             <Page className="justify-start pt-32">
                 <Pop delay={0.3}>
                     <Icon className="size-14" />
@@ -450,7 +490,7 @@ function Clock({ attendance }: { attendance: NonNullable<Wrapped['attendance']> 
                             : 'aulas depois das 18h. A noite é sua.'
                     }
                 />
-                <Rise delay={1.8} className="text-lg font-medium opacity-80">
+                <Rise delay={1.8} className="text-lg font-medium opacity-85">
                     {morning
                         ? 'O café da manhã virou lanche de intervalo.'
                         : 'Enquanto o campus esvazia, você segue firme.'}
@@ -465,60 +505,56 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
     const max = Math.max(...attendance.weekdays.map((day) => day.absences), 1);
     const absences = attendance.weekdays.find((day) => day.weekday === toughest)?.absences ?? 0;
     return (
-        <>
-            <Sparkle className="top-28 right-10 size-10 text-wrapped-pink" delay={0.6} />
-            <Page>
-                <Title text="O dia mais difícil de sair de casa:" className="text-3xl" />
-                <Pop delay={0.7} rotate={-4} className="w-fit">
-                    <span className="block -rotate-2 rounded-2xl bg-wrapped-pink px-4 py-2 text-4xl font-black tracking-tighter text-white">
-                        {WEEKDAYS[toughest]}
-                    </span>
-                </Pop>
-                <div className="flex h-48 items-end gap-2" aria-hidden>
-                    {attendance.weekdays.map((day, index) => (
-                        <div
-                            key={day.weekday}
-                            className="flex h-full flex-1 flex-col items-center justify-end gap-2"
-                        >
-                            <Rise delay={1.4 + index * 0.08} className="text-sm font-black">
-                                {day.absences}
-                            </Rise>
-                            <m.div
-                                className={cn(
-                                    'w-full origin-bottom rounded-t-xl',
-                                    day.weekday === toughest
-                                        ? 'bg-wrapped-pink'
-                                        : 'bg-wrapped-ink/15'
-                                )}
-                                style={{ height: `${Math.max(4, (day.absences / max) * 100)}%` }}
-                                initial={{ scaleY: 0 }}
-                                animate={{ scaleY: 1 }}
-                                transition={{
-                                    type: 'spring',
-                                    bounce: 0.35,
-                                    visualDuration: 0.7,
-                                    delay: 1.1 + index * 0.08
-                                }}
-                            />
-                            <span className="text-xs font-bold uppercase">
-                                {WEEKDAYS_SHORT[day.weekday]}
-                            </span>
-                        </div>
-                    ))}
-                </div>
-                <Rise delay={2} className="text-xl font-medium">
-                    {plural(absences, 'falta', 'faltas')} só nesse dia. A cama venceu algumas vezes.
-                </Rise>
-            </Page>
-        </>
+        <Page>
+            <Title text="O dia mais difícil de sair de casa:" className="text-3xl" />
+            <Paper
+                delay={0.7}
+                rotate={-3}
+                tapes="corner"
+                className="w-fit"
+                paperClassName="bg-wrapped-earth px-4 py-2 text-4xl font-black tracking-tighter text-white"
+            >
+                {WEEKDAYS[toughest]}
+            </Paper>
+            <div className="flex h-48 items-end gap-2" aria-hidden>
+                {attendance.weekdays.map((day, index) => (
+                    <div
+                        key={day.weekday}
+                        className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+                    >
+                        <Rise delay={1.4 + index * 0.08} className="text-sm font-black">
+                            {day.absences}
+                        </Rise>
+                        <m.div
+                            className={cn(
+                                'w-full origin-bottom wrapped-torn',
+                                day.weekday === toughest ? 'bg-wrapped-earth' : 'bg-wrapped-ink/15'
+                            )}
+                            style={{ height: `${Math.max(4, (day.absences / max) * 100)}%` }}
+                            initial={{ scaleY: 0 }}
+                            animate={{ scaleY: 1 }}
+                            transition={{
+                                type: 'spring',
+                                bounce: 0.35,
+                                visualDuration: 0.7,
+                                delay: 1.1 + index * 0.08
+                            }}
+                        />
+                        <span className="text-xs font-bold uppercase">
+                            {WEEKDAYS_SHORT[day.weekday]}
+                        </span>
+                    </div>
+                ))}
+            </div>
+            <Rise delay={2} className="text-xl font-medium">
+                {plural(absences, 'falta', 'faltas')} só nesse dia. A cama venceu algumas vezes.
+            </Rise>
+        </Page>
     );
 }
 
-const COVERS = [
-    'from-wrapped-yellow to-wrapped-orange',
-    'from-wrapped-lime to-wrapped-green',
-    'from-wrapped-cyan to-wrapped-blue'
-];
+// etiquetas de papel com o código da matéria
+const LABELS = ['bg-wrapped-paper', 'bg-wrapped-ipe', 'bg-wrapped-stone'];
 
 function RankedList<T>({
     items,
@@ -556,15 +592,18 @@ function RankedList<T>({
     );
 }
 
-function SubjectCover({ subject, index }: { subject: WrappedSubject; index: number }) {
+function SubjectLabel({ subject, index }: { subject: WrappedSubject; index: number }) {
     return (
-        <span
-            className={cn(
-                'flex size-16 shrink-0 items-end rounded-xl bg-linear-to-br p-1.5 text-xs font-black text-wrapped-ink shadow-lg',
-                COVERS[index % COVERS.length]
-            )}
-        >
-            {subject.code}
+        <span className="relative shrink-0 drop-shadow-lg">
+            <span
+                className={cn(
+                    'flex size-16 items-end p-1.5 text-xs font-black text-wrapped-ink wrapped-torn',
+                    LABELS[index % LABELS.length]
+                )}
+            >
+                {subject.code}
+            </span>
+            <Tape className="-top-2 left-2 w-10 -rotate-6" delay={1.4 + index * 0.3} />
         </span>
     );
 }
@@ -572,9 +611,10 @@ function SubjectCover({ subject, index }: { subject: WrappedSubject; index: numb
 function LeastLoved({ subjects }: { subjects: WrappedSubject[] }) {
     return (
         <>
-            <Stairs
-                className="-right-20 -bottom-20 size-56 -rotate-12"
-                colors={['bg-wrapped-green', 'bg-wrapped-lime', 'bg-wrapped-ink']}
+            <CampusPhoto
+                src={ICC_EXTERIOR}
+                className="-right-24 -bottom-6 h-48 w-4/5 -rotate-6 opacity-20"
+                delay={0.3}
             />
             <Page>
                 <Title text="As matérias que você menos gostou de ir" />
@@ -584,7 +624,7 @@ function LeastLoved({ subjects }: { subjects: WrappedSubject[] }) {
                     keyOf={(subject) => subject.id}
                     render={(subject, index) => (
                         <>
-                            <SubjectCover subject={subject} index={index} />
+                            <SubjectLabel subject={subject} index={index} />
                             <span className="flex min-w-0 flex-col">
                                 <span className="line-clamp-2 text-lg leading-tight font-black">
                                     {subject.name}
@@ -610,8 +650,16 @@ function Perfect({ attendance }: { attendance: NonNullable<Wrapped['attendance']
         <>
             <Confetti />
             <Page className="items-center text-center">
-                <Pop delay={0.3} className="text-9xl leading-none font-black tracking-tighter">
+                <Pop
+                    delay={0.3}
+                    className="relative text-9xl leading-none font-black tracking-tighter"
+                >
                     0
+                    <Scribble
+                        shape="circle"
+                        className="-inset-x-10 -inset-y-4 h-auto w-auto text-wrapped-earth"
+                        delay={0.9}
+                    />
                 </Pop>
                 <Title text="faltas no ano inteiro." delay={0.7} className="text-5xl" />
                 <Rise delay={1.4} className="max-w-xs text-xl font-medium">
@@ -631,27 +679,28 @@ function MostLoved({ subject }: { subject: WrappedSubject }) {
                 aria-hidden
                 className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
                 initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: [1, 1.18, 1, 1.12, 1], opacity: 1 }}
+                animate={{ scale: [1, 1.12, 1, 1.08, 1], opacity: 1 }}
                 transition={{
                     opacity: { duration: 0.4, delay: 0.3 },
                     scale: { duration: 1.2, repeat: Infinity, repeatDelay: 0.6, delay: 0.8 }
                 }}
             >
-                <Heart className="size-96 fill-wrapped-red/80 text-wrapped-red/80" />
+                <Heart className="size-96 fill-wrapped-paper/15 text-transparent" />
             </m.div>
             <Page>
                 <Title text="E a que você nunca deixou na mão:" className="text-3xl" />
-                <Rise
+                <Paper
                     delay={1}
-                    className="text-5xl leading-none font-black tracking-tighter text-balance"
+                    rotate={-2}
+                    paperClassName="px-5 py-4 text-4xl leading-none font-black tracking-tighter text-balance"
                 >
                     {subject.name}
-                </Rise>
+                </Paper>
                 <Rise delay={1.6} className="flex flex-wrap gap-2 text-lg font-bold">
                     <span className="rounded-full bg-wrapped-ink px-4 py-1 text-white">
                         {plural(subject.presences, 'presença', 'presenças')}
                     </span>
-                    <span className="rounded-full bg-white px-4 py-1">
+                    <span className="rounded-full bg-wrapped-paper px-4 py-1 text-wrapped-ink">
                         {percentage}% de frequência
                     </span>
                 </Rise>
@@ -672,13 +721,19 @@ function People({
             items={people}
             delay={1}
             keyOf={(person) => person.key}
-            render={(person) => (
+            render={(person, index) => (
                 <>
-                    <Portrait
-                        name={person.name}
-                        photo={person.photo}
-                        className="aspect-3/4 w-16 rounded-xl text-lg shadow-lg"
-                    />
+                    <span className="relative shrink-0">
+                        <Portrait
+                            name={person.name}
+                            photo={person.photo}
+                            className={cn(
+                                'aspect-3/4 w-16 border-4 border-wrapped-paper text-lg shadow-lg',
+                                index % 2 ? 'rotate-3' : '-rotate-3'
+                            )}
+                        />
+                        <Tape className="-top-2 left-3 w-10 rotate-6" delay={1.3 + index * 0.3} />
+                    </span>
                     <span className="flex min-w-0 flex-col">
                         <span className="line-clamp-2 text-lg leading-tight font-black">
                             {person.name}
@@ -696,11 +751,7 @@ function People({
 function Professors({ professors }: { professors: WrappedPerson[] }) {
     return (
         <>
-            <Stairs
-                className="-right-24 -bottom-24 size-56 rotate-6"
-                colors={['bg-wrapped-blue', 'bg-wrapped-violet', 'bg-wrapped-cyan']}
-                steps={6}
-            />
+            <Minhocao className="inset-x-0 bottom-0 h-28 text-wrapped-ink/10" delay={0.3} />
             <Page>
                 <Title text="Seus professores do ano" />
                 <People
@@ -727,7 +778,10 @@ function Classmates({
 }) {
     return (
         <>
-            <Blob className="-top-24 right-0 size-80 bg-wrapped-pink/60" />
+            <CampusPhoto
+                src={ICC_CORRIDOR}
+                className="-top-4 -right-16 h-56 w-1/2 rotate-6 opacity-20"
+            />
             <Page className="gap-5">
                 <div className="flex items-center gap-4">
                     <Pop delay={0.1} rotate={-12}>
@@ -740,7 +794,7 @@ function Classmates({
                     <Title text="Você dividiu sala com" className="text-3xl" />
                 </div>
                 <p className="flex items-baseline gap-3">
-                    <span className="text-8xl leading-none font-black tracking-tighter text-wrapped-yellow">
+                    <span className="text-8xl leading-none font-black tracking-tighter text-wrapped-ipe">
                         <CountUp value={classmates.total} delay={0.4} duration={1.8} />
                     </span>
                     <Rise delay={0.7} className="text-2xl leading-none font-black">
@@ -761,7 +815,7 @@ function Classmates({
                             <Portrait
                                 name={person.name}
                                 photo={person.photo}
-                                className="size-20 rounded-full text-xl ring-4 ring-wrapped-yellow"
+                                className="size-20 rounded-full text-xl ring-4 ring-wrapped-ipe"
                             />
                             <span className="line-clamp-1 text-sm font-black">
                                 {person.name.split(' ')[0]}
@@ -785,13 +839,14 @@ function Posts({ posts }: { posts: NonNullable<Wrapped['posts']> }) {
     ].filter((stat) => stat.value > 0);
     return (
         <>
+            {/* recados de papel subindo pelo mural */}
             {[0, 1, 2, 3].map((index) => (
                 <m.div
                     key={index}
                     aria-hidden
-                    className="absolute flex h-10 w-16 items-center justify-center gap-1 rounded-2xl rounded-bl-none bg-white/60"
+                    className="absolute flex h-14 w-12 flex-col gap-1.5 bg-wrapped-paper/80 px-2 pt-3 wrapped-torn"
                     style={{ left: `${10 + index * 22}%` }}
-                    initial={{ bottom: '-10%', opacity: 0 }}
+                    initial={{ bottom: '-10%', opacity: 0, rotate: index % 2 ? 8 : -8 }}
                     animate={{ bottom: '110%', opacity: [0, 1, 1, 0] }}
                     transition={{
                         duration: 6,
@@ -800,8 +855,8 @@ function Posts({ posts }: { posts: NonNullable<Wrapped['posts']> }) {
                         ease: 'easeOut'
                     }}
                 >
-                    {[0, 1, 2].map((dot) => (
-                        <span key={dot} className="size-1.5 rounded-full bg-wrapped-ink/60" />
+                    {[0, 1, 2].map((line) => (
+                        <span key={line} className="h-1 rounded-full bg-wrapped-ink/30" />
                     ))}
                 </m.div>
             ))}
@@ -822,18 +877,14 @@ function Posts({ posts }: { posts: NonNullable<Wrapped['posts']> }) {
                     ))}
                 </div>
                 {posts.chattiest && (
-                    <Pop
-                        delay={2}
-                        rotate={-3}
-                        className="flex items-start gap-3 rounded-3xl rounded-bl-none bg-wrapped-ink p-4 text-white"
-                    >
-                        <MessageCircle className="size-6 shrink-0 text-wrapped-cyan" />
+                    <Paper delay={2} rotate={-3} paperClassName="flex items-start gap-3 p-4">
+                        <MessageCircle className="size-6 shrink-0 text-wrapped-teal" />
                         <span className="text-base">
                             A turma mais tagarela foi{' '}
                             <strong className="font-black">{posts.chattiest.name}</strong>, com{' '}
                             {plural(posts.chattiest.count, 'notícia', 'notícias')}.
                         </span>
-                    </Pop>
+                    </Paper>
                 )}
             </Page>
         </>
@@ -841,12 +892,12 @@ function Posts({ posts }: { posts: NonNullable<Wrapped['posts']> }) {
 }
 
 const GRADE_COLORS: Record<string, string> = {
-    SS: 'bg-wrapped-green',
-    MS: 'bg-wrapped-lime',
-    MM: 'bg-wrapped-yellow',
-    MI: 'bg-wrapped-orange',
-    II: 'bg-wrapped-red',
-    SR: 'bg-wrapped-pink'
+    SS: 'bg-wrapped-tape',
+    MS: 'bg-wrapped-mint',
+    MM: 'bg-wrapped-ipe',
+    MI: 'bg-wrapped-earth',
+    II: 'bg-wrapped-lilac',
+    SR: 'bg-wrapped-stone'
 };
 
 function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
@@ -854,16 +905,22 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
     const [top] = grades.counts;
     return (
         <>
-            <Sparkle className="top-28 right-10 size-8 text-wrapped-lime" delay={0.5} />
             <Page>
-                <Title text="E as menções?" className="text-5xl" />
+                <span className="relative w-fit">
+                    <Title text="E as menções?" className="text-5xl" />
+                    <Scribble
+                        shape="underline"
+                        className="inset-x-0 -bottom-3 h-4 w-full text-wrapped-ipe"
+                        delay={0.8}
+                    />
+                </span>
                 <div className="flex flex-col gap-3">
                     {grades.counts.map((item, index) => (
                         <div key={item.grade} className="flex items-center gap-3">
                             <span className="w-10 text-xl font-black">{item.grade}</span>
                             <m.div
                                 className={cn(
-                                    'h-10 origin-left rounded-full',
+                                    'h-10 origin-left wrapped-tape',
                                     GRADE_COLORS[item.grade]
                                 )}
                                 style={{ width: `${Math.max(12, (item.count / max) * 80)}%` }}
@@ -896,7 +953,7 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
                         {grades.best.map((name) => (
                             <span
                                 key={name}
-                                className="rounded-full bg-white px-3 py-1 text-sm font-black text-wrapped-ink"
+                                className="rounded-full bg-wrapped-paper px-3 py-1 text-sm font-black text-wrapped-ink"
                             >
                                 {name}
                             </span>
@@ -923,27 +980,43 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
 function Persona({ wrapped }: { wrapped: Wrapped }) {
     return (
         <>
-            <Rings className="top-1/2 left-1/2 size-96 -translate-x-1/2 -translate-y-1/3 text-white" />
-            <Sparkle className="top-28 left-8 size-8 text-white" delay={2} />
-            <Sparkle className="right-8 bottom-24 size-10 text-wrapped-ink" delay={2.4} />
+            <Minhocao className="inset-x-0 bottom-0 h-32 text-wrapped-ink/15" delay={0.3} />
             <Page className="items-center text-center">
                 <Title
                     text={`Sua personalidade acadêmica de ${wrapped.year} é...`}
                     className="text-3xl"
                 />
-                <div className="perspective-distant">
+                <div className="relative perspective-distant">
+                    {/* carteirinha de estudante */}
                     <m.div
-                        className="flex flex-col items-center gap-4 rounded-4xl bg-wrapped-ink p-8 text-white shadow-2xl"
+                        className="flex w-full max-w-xs flex-col overflow-hidden rounded-3xl bg-wrapped-paper text-left text-wrapped-ink shadow-2xl"
                         initial={{ rotateY: 180, scale: 0.6, opacity: 0 }}
                         animate={{ rotateY: 0, scale: 1, opacity: 1 }}
                         transition={{ type: 'spring', bounce: 0.35, visualDuration: 1, delay: 1.6 }}
                     >
-                        <Vinyl className="size-24" labelClassName="bg-wrapped-pink" duration={3} />
-                        <span className="text-4xl leading-none font-black tracking-tighter text-balance text-wrapped-yellow">
-                            {wrapped.persona.title}
-                        </span>
-                        <span className="text-lg text-white/85">{wrapped.persona.description}</span>
+                        <div className="flex items-center gap-2 bg-wrapped-teal px-5 py-3 text-white">
+                            <FollowwLogo className="size-6" />
+                            <span className="text-xs font-black tracking-widest uppercase">
+                                UnB · {wrapped.year}
+                            </span>
+                        </div>
+                        <div className="flex flex-col gap-3 p-5">
+                            <span className="text-4xl leading-none font-black tracking-tighter text-balance">
+                                {wrapped.persona.title}
+                            </span>
+                            <span className="text-lg text-wrapped-ink/80">
+                                {wrapped.persona.description}
+                            </span>
+                        </div>
                     </m.div>
+                    <Stamp
+                        delay={2.6}
+                        rotate={-12}
+                        className="absolute -right-4 -bottom-5 bg-wrapped-paper/70 text-wrapped-earth"
+                    >
+                        {wrapped.firstName}
+                    </Stamp>
+                    <Tape className="-top-3 left-1/2 w-20 -translate-x-1/2 -rotate-3" delay={2.4} />
                 </div>
             </Page>
         </>
@@ -956,23 +1029,19 @@ function Summary({ wrapped, restart }: { wrapped: Wrapped; restart: () => void }
 
     return (
         <>
-            <Blob className="-top-24 -left-24 size-80 bg-wrapped-green/40" />
-            <Blob className="-right-24 -bottom-24 size-80 bg-wrapped-pink/40" delay={0.4} />
+            <CampusPhoto
+                src={ICC_EXTERIOR}
+                className="-top-2 -left-16 h-48 w-4/5 -rotate-6 opacity-25"
+            />
             <Page className="justify-between gap-4 pt-24 pb-8">
-                <Rise className="flex flex-col gap-4 rounded-4xl bg-linear-to-br from-wrapped-green to-wrapped-lime p-5 text-wrapped-ink shadow-2xl">
+                <Paper rotate={-1} paperClassName="flex flex-col gap-4 p-5">
                     <div className="flex items-center gap-4">
-                        <div className="relative">
-                            <Vinyl
-                                className="absolute top-2 -right-8 size-20"
-                                labelClassName="bg-wrapped-pink"
-                            />
-                            <Portrait
-                                name={wrapped.firstName}
-                                photo={wrapped.photo}
-                                className="relative aspect-3/4 w-20 rounded-2xl text-2xl shadow-xl"
-                            />
-                        </div>
-                        <div className="ml-8 flex min-w-0 flex-col">
+                        <Portrait
+                            name={wrapped.firstName}
+                            photo={wrapped.photo}
+                            className="aspect-3/4 w-20 -rotate-3 border-4 border-white text-2xl shadow-xl"
+                        />
+                        <div className="flex min-w-0 flex-col">
                             <span className="text-xs font-black tracking-widest uppercase">
                                 Wrapped {wrapped.year}
                             </span>
@@ -1016,11 +1085,11 @@ function Summary({ wrapped, restart }: { wrapped: Wrapped; restart: () => void }
                     </div>
                     <div className="flex flex-col rounded-2xl bg-wrapped-ink px-4 py-3 text-white">
                         <span className="text-xs font-bold text-white/70">Personalidade</span>
-                        <span className="text-lg font-black text-wrapped-yellow">
+                        <span className="text-lg font-black text-wrapped-ipe">
                             {wrapped.persona.title}
                         </span>
                     </div>
-                </Rise>
+                </Paper>
                 <Rise delay={0.6}>
                     <ShareActions wrapped={wrapped} restart={restart} />
                 </Rise>
@@ -1089,23 +1158,32 @@ function ShareActions({ wrapped, restart }: { wrapped: Wrapped; restart: () => v
 
 function Empty({ wrapped }: { wrapped: Wrapped }) {
     return (
-        <Page className="items-center text-center">
-            <Vinyl className="size-48" labelClassName="bg-wrapped-pink">
-                <FollowwLogo className="size-8" />
-            </Vinyl>
-            <Title text={`Ainda não encontramos turmas de ${wrapped.year}.`} className="text-3xl" />
-            <Rise delay={1} className="max-w-xs text-lg text-white/80">
-                Assim que suas turmas aparecerem no SIGAA, seu Wrapped fica pronto por aqui.
-            </Rise>
-            <Rise delay={1.4}>
-                <Link
-                    to="/"
-                    className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink focus-visible:focus-ring"
-                >
-                    Voltar ao Followw
-                </Link>
-            </Rise>
-        </Page>
+        <>
+            <CampusPhoto
+                src={ICC_CORRIDOR}
+                className="-top-4 -left-16 h-64 w-3/5 -rotate-6 opacity-30"
+            />
+            <Page className="items-center text-center">
+                <Paper rotate={-4} paperClassName="p-6">
+                    <FollowwLogo className="size-16" />
+                </Paper>
+                <Title
+                    text={`Ainda não encontramos turmas de ${wrapped.year}.`}
+                    className="text-3xl"
+                />
+                <Rise delay={1} className="max-w-xs text-lg text-white/80">
+                    Assim que suas turmas aparecerem no SIGAA, seu Wrapped fica pronto por aqui.
+                </Rise>
+                <Rise delay={1.4}>
+                    <Link
+                        to="/"
+                        className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink focus-visible:focus-ring"
+                    >
+                        Voltar ao Followw
+                    </Link>
+                </Rise>
+            </Page>
+        </>
     );
 }
 
@@ -1136,7 +1214,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             shareAfter: 2.4,
             label: `Seu ${wrapped.year} na UnB`,
             duration: 6500,
-            className: 'bg-wrapped-ink text-white',
+            className: 'bg-wrapped-concrete text-white',
             render: () => <Intro wrapped={wrapped} />
         },
         wrapped.campusYear != null && {
@@ -1146,7 +1224,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             label: `Seu ${wrapped.campusYear}º ano na UnB`,
             duration: 6500,
             light: true,
-            className: 'bg-wrapped-yellow text-wrapped-ink',
+            className: 'bg-wrapped-ipe text-wrapped-ink',
             render: () => <CampusYear year={wrapped.year} campusYear={wrapped.campusYear!} />
         }
     ];
@@ -1156,7 +1234,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('sem-turmas'),
             label: 'Sem turmas no ano',
             duration: null,
-            className: 'bg-wrapped-violet text-white',
+            className: 'bg-wrapped-concrete text-white',
             render: () => <Empty wrapped={wrapped} />
         });
         return stories.filter((story) => !!story);
@@ -1169,7 +1247,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             shareAfter: 3,
             label: 'Matérias do ano',
             duration: 7000,
-            className: 'bg-wrapped-violet text-white',
+            className: 'bg-wrapped-sky text-white',
             render: () => <Subjects wrapped={wrapped} />
         },
         wrapped.courseProgress && {
@@ -1179,7 +1257,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             label: 'Progresso no curso',
             duration: 7500,
             light: true,
-            className: 'bg-wrapped-green text-wrapped-ink',
+            className: 'bg-wrapped-mint text-wrapped-ink',
             render: () => <Course course={wrapped.courseProgress!} />
         },
         subjects.units.length >= MIN_UNITS && {
@@ -1189,7 +1267,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             label: 'Departamentos',
             duration: 7500,
             light: true,
-            className: 'bg-wrapped-lime text-wrapped-ink',
+            className: 'bg-wrapped-paper text-wrapped-ink',
             render: () => <Units wrapped={wrapped} />
         },
         attendance && {
@@ -1198,7 +1276,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             shareAfter: 3,
             label: 'Presença',
             duration: 8000,
-            className: 'bg-wrapped-blue text-white',
+            className: 'bg-wrapped-teal text-white',
             render: () => <Attendance attendance={attendance} />
         },
         attendance &&
@@ -1208,10 +1286,9 @@ export function buildStories(wrapped: Wrapped): Story[] {
                 shareAfter: 2.4,
                 label: attendance.morning >= attendance.night ? 'Aulas cedo' : 'Aulas à noite',
                 duration: 7000,
-                light: attendance.morning >= attendance.night,
                 className:
                     attendance.morning >= attendance.night
-                        ? 'bg-wrapped-orange text-wrapped-ink'
+                        ? 'bg-wrapped-sky text-white'
                         : 'bg-wrapped-ink text-white',
                 render: () => <Clock attendance={attendance} />
             },
@@ -1222,7 +1299,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             label: 'Dia mais difícil',
             duration: 7500,
             light: true,
-            className: 'bg-wrapped-cream text-wrapped-ink',
+            className: 'bg-wrapped-paper text-wrapped-ink',
             render: () => <Weekday attendance={attendance} />
         },
         wrapped.leastLoved.length > 0
@@ -1232,7 +1309,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
                   shareAfter: 3.2,
                   label: 'Matérias que você menos gostou de ir',
                   duration: 9000,
-                  className: 'bg-wrapped-red text-white',
+                  className: 'bg-wrapped-earth text-white',
                   render: () => <LeastLoved subjects={wrapped.leastLoved} />
               }
             : attendance && {
@@ -1242,7 +1319,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
                   label: 'Nenhuma falta',
                   duration: 7000,
                   light: true,
-                  className: 'bg-wrapped-yellow text-wrapped-ink',
+                  className: 'bg-wrapped-ipe text-wrapped-ink',
                   render: () => <Perfect attendance={attendance} />
               },
         wrapped.mostLoved && {
@@ -1251,8 +1328,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             shareAfter: 2.2,
             label: 'Matéria mais frequentada',
             duration: 7000,
-            light: true,
-            className: 'bg-wrapped-pink text-wrapped-ink',
+            className: 'bg-wrapped-lilac text-white',
             render: () => <MostLoved subject={wrapped.mostLoved!} />
         },
         wrapped.professors.length > 0 && {
@@ -1262,7 +1338,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             label: 'Professores do ano',
             duration: 9000,
             light: true,
-            className: 'bg-wrapped-yellow text-wrapped-ink',
+            className: 'bg-wrapped-stone text-wrapped-ink',
             render: () => <Professors professors={wrapped.professors} />
         },
         wrapped.classmates && {
@@ -1271,7 +1347,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             shareAfter: 2.8,
             label: 'Colegas de turma',
             duration: 9000,
-            className: 'bg-linear-to-br from-wrapped-violet to-wrapped-blue text-white',
+            className: 'bg-wrapped-teal text-white',
             render: () => (
                 <Classmates
                     classmates={wrapped.classmates!}
@@ -1287,7 +1363,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             label: 'Murais das turmas',
             duration: 8000,
             light: true,
-            className: 'bg-wrapped-cyan text-wrapped-ink',
+            className: 'bg-wrapped-stone text-wrapped-ink',
             render: () => <Posts posts={wrapped.posts!} />
         },
         wrapped.grades && {
@@ -1306,8 +1382,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             label: 'Personalidade acadêmica',
             duration: 8500,
             light: true,
-            className:
-                'bg-linear-to-br from-wrapped-pink via-wrapped-orange to-wrapped-yellow text-wrapped-ink',
+            className: 'bg-linear-to-br from-wrapped-ipe to-wrapped-mint text-wrapped-ink',
             render: () => <Persona wrapped={wrapped} />
         },
         {
@@ -1315,7 +1390,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('resumo'),
             label: 'Resumo',
             duration: null,
-            className: 'bg-wrapped-ink text-white',
+            className: 'bg-wrapped-concrete text-white',
             render: ({ restart }) => <Summary wrapped={wrapped} restart={restart} />
         }
     );

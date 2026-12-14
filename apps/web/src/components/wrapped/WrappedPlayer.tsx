@@ -185,6 +185,10 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
                         aria-label={`${index + 1} de ${stories.length}: ${story.label}`}
                     >
                         {story.render({ restart })}
+                        <div
+                            aria-hidden
+                            className="pointer-events-none absolute inset-0 z-20 wrapped-grain opacity-25"
+                        />
                     </m.div>
                 </AnimatePresence>
                 {story.shareAfter != null && (

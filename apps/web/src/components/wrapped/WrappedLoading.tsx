@@ -3,14 +3,14 @@ import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useState } from 'react';
 
 import { FollowwLogo } from '#/components/FollowwLogo';
-import { Blob, Sparkle, Vinyl } from '#/components/wrapped/effects';
+import { CampusPhoto, ICC_CORRIDOR, ICC_EXTERIOR, Tape } from '#/components/wrapped/effects';
 
 const MESSAGES = [
     'Contando suas presenças',
     'Fingindo não ver as faltas',
     'Chamando seus colegas',
     'Lendo os murais das turmas',
-    'Afinando as menções'
+    'Conferindo as menções'
 ];
 
 export function WrappedLoading({ year }: { year: number }) {
@@ -24,21 +24,38 @@ export function WrappedLoading({ year }: { year: number }) {
     }, []);
 
     return (
-        <main className="fixed inset-0 flex flex-col items-center justify-center gap-10 overflow-hidden bg-wrapped-ink px-8 text-white">
-            <Blob className="-top-24 -left-24 size-96 bg-wrapped-violet/60" />
-            <Blob className="-right-24 -bottom-24 size-96 bg-wrapped-pink/50" delay={0.5} />
-            <Sparkle className="top-1/4 right-1/4 size-6 text-wrapped-lime" />
-            <Vinyl className="size-56" labelClassName="bg-wrapped-pink" duration={2.4}>
-                <FollowwLogo className="size-10" />
-            </Vinyl>
+        <main className="fixed inset-0 flex flex-col items-center justify-center gap-10 overflow-hidden bg-wrapped-concrete px-8 text-white">
+            <CampusPhoto
+                src={ICC_EXTERIOR}
+                className="-top-6 -left-20 h-56 w-4/5 -rotate-6 opacity-30"
+            />
+            <CampusPhoto
+                src={ICC_CORRIDOR}
+                className="-right-16 -bottom-6 h-64 w-3/5 rotate-6 opacity-25"
+                delay={0.3}
+            />
+            <div aria-hidden className="absolute inset-0 wrapped-grain opacity-30" />
+            {/* o cartaz do Followw sendo colado de novo e de novo */}
+            <m.div
+                aria-hidden
+                className="relative drop-shadow-2xl"
+                animate={{ rotate: [-4, 3, -4], y: [0, -6, 0] }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+            >
+                <div className="bg-wrapped-paper p-8 wrapped-torn">
+                    <FollowwLogo className="size-24" />
+                </div>
+                <Tape className="-top-3 -left-5 w-20 -rotate-12" delay={0.3} />
+                <Tape className="-right-5 -bottom-2 w-20 -rotate-12" delay={0.5} />
+            </m.div>
             <div className="relative flex w-full max-w-xs flex-col items-center gap-4 text-center">
                 <h1 className="text-3xl font-black tracking-tighter">
                     Preparando seu Wrapped {year}
                 </h1>
                 <progress className="sr-only" aria-label="Carregando o Wrapped" />
-                <div aria-hidden className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+                <div aria-hidden className="h-3 w-full overflow-hidden bg-white/15 wrapped-tape">
                     <m.div
-                        className="h-full w-2/5 rounded-full bg-linear-to-r from-wrapped-pink via-wrapped-orange to-wrapped-lime"
+                        className="h-full w-2/5 bg-wrapped-tape"
                         initial={{ x: '-100%' }}
                         animate={{ x: '250%' }}
                         transition={{ duration: 1.4, ease: 'easeInOut', repeat: Infinity }}
@@ -64,8 +81,8 @@ export function WrappedLoading({ year }: { year: number }) {
 
 export function WrappedError() {
     return (
-        <main className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-wrapped-red px-8 text-center text-white">
-            <h1 className="text-4xl font-black tracking-tighter">O disco arranhou.</h1>
+        <main className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-wrapped-earth px-8 text-center text-white">
+            <h1 className="text-4xl font-black tracking-tighter">Esse cartaz descolou.</h1>
             <p className="max-w-xs text-lg text-white/85">
                 Não conseguimos buscar suas turmas agora. Tente de novo em alguns instantes.
             </p>

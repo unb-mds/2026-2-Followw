@@ -64,23 +64,13 @@ export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
         ellipsize(text, (value) => ctx.measureText(value).width <= max);
     const text = (value: string, x: number, y: number, max = Infinity) =>
         ctx.fillText(fit(value, max), x, y);
-    const glow = (x: number, y: number, radius: number, token: string) => {
-        const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-        gradient.addColorStop(0, color(token));
-        gradient.addColorStop(1, 'transparent');
-        ctx.globalAlpha = 0.5;
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, WIDTH, HEIGHT);
-        ctx.globalAlpha = 1;
-    };
 
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
-    ctx.fillStyle = ink;
+    ctx.fillStyle = color('--color-wrapped-concrete');
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    glow(80, 260, 700, '--color-wrapped-green');
-    glow(1000, 1750, 800, '--color-wrapped-pink');
-    glow(980, 260, 500, '--color-wrapped-violet');
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+    drawMinhocao(ctx, { x: 0, y: 1560, width: WIDTH, height: 360 });
     ctx.textBaseline = 'alphabetic';
 
     // cabeçalho
@@ -89,21 +79,19 @@ export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
     text('FOLLOWW WRAPPED', 90, 160);
     font(240, 900, -8);
     text(String(wrapped.year), 80, 400);
-    drawVinyl(ctx, 870, 290, 160, color);
 
-    // cartão
-    const gradient = ctx.createLinearGradient(
-        CARD.x,
-        CARD.y,
-        CARD.x + CARD.width,
-        CARD.y + CARD.height
-    );
-    gradient.addColorStop(0, color('--color-wrapped-green'));
-    gradient.addColorStop(1, color('--color-wrapped-lime'));
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.roundRect(CARD.x, CARD.y, CARD.width, CARD.height, 64);
+    // cartaz de papel rasgado, preso com fita
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 40;
+    ctx.shadowOffsetY = 16;
+    ctx.fillStyle = color('--color-wrapped-paper');
+    tornRect(ctx, CARD);
     ctx.fill();
+    ctx.restore();
+    const tape = color('--color-wrapped-tape');
+    drawTape(ctx, CARD.x + 40, CARD.y - 10, 220, -0.2, tape);
+    drawTape(ctx, CARD.x + CARD.width - 40, CARD.y - 4, 220, 0.2, tape);
 
     drawPortrait(ctx, photo, wrapped.firstName, { x: INNER, y: 540, width: 180, height: 240 }, ink);
     ctx.fillStyle = ink;
@@ -154,7 +142,7 @@ export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
     font(26, 700);
     text('Personalidade', pill.x + 40, pill.y + 50);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = color('--color-wrapped-yellow');
+    ctx.fillStyle = color('--color-wrapped-ipe');
     font(50, 900);
     text(wrapped.persona.title, pill.x + 40, pill.y + 110, pill.width - 80);
 
@@ -168,32 +156,101 @@ export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
     return canvasToPng(canvas, 'Não foi possível gerar a imagem do Wrapped.');
 }
 
-function drawVinyl(
+/** Silhueta da fachada do ICC, com os pilares em fila, na cor atual do contexto. */
+function drawMinhocao(
+    ctx: CanvasRenderingContext2D,
+    box: { x: number; y: number; width: number; height: number }
+) {
+    const sx = box.width / 400;
+    const sy = box.height / 100;
+    const poly = (points: [number, number][]) => {
+        ctx.beginPath();
+        points.forEach(([x, y], index) =>
+            index
+                ? ctx.lineTo(box.x + x * sx, box.y + y * sy)
+                : ctx.moveTo(box.x + x * sx, box.y + y * sy)
+        );
+        ctx.closePath();
+        ctx.fill();
+    };
+    poly([
+        [0, 0],
+        [400, 48],
+        [400, 54],
+        [0, 14]
+    ]);
+    for (let index = 0; index < 16; index++) {
+        const x = (400 * (1 - 0.84 ** index)) / (1 - 0.84 ** 16);
+        const width = 16 * 0.86 ** index;
+        const top = 14 + (x / 400) * 40;
+        const bottom = 100 - (x / 400) * 28;
+        poly([
+            [x, top],
+            [x + width, top],
+            [x + width, bottom],
+            [x, bottom]
+        ]);
+    }
+}
+
+// deslocamento pseudoaleatório e estável da borda rasgada
+const jitter = (index: number) => Math.sin(index * 12.9898) * 7;
+
+/** Retângulo com as bordas rasgadas, sempre igual para a mesma caixa. */
+function tornRect(
+    ctx: CanvasRenderingContext2D,
+    box: { x: number; y: number; width: number; height: number }
+) {
+    const step = 36;
+    const edge = (from: [number, number], to: [number, number], normal: [number, number]) => {
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const count = Math.max(1, Math.round(length / step));
+        for (let index = 1; index <= count; index++) {
+            const t = index / count;
+            const offset = index === count ? 0 : jitter(index + from[0] + from[1]);
+            ctx.lineTo(
+                from[0] + (to[0] - from[0]) * t + normal[0] * offset,
+                from[1] + (to[1] - from[1]) * t + normal[1] * offset
+            );
+        }
+    };
+    const { x, y, width, height } = box;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    edge([x, y], [x + width, y], [0, 1]);
+    edge([x + width, y], [x + width, y + height], [-1, 0]);
+    edge([x + width, y + height], [x, y + height], [0, -1]);
+    edge([x, y + height], [x, y], [1, 0]);
+    ctx.closePath();
+}
+
+/** Fita adesiva com as pontas picotadas, centrada em (x, y). */
+function drawTape(
     ctx: CanvasRenderingContext2D,
     x: number,
     y: number,
-    radius: number,
-    color: (token: string) => string
+    width: number,
+    angle: number,
+    color: string
 ) {
-    const circle = (r: number) => {
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-    };
-    circle(radius);
-    ctx.fillStyle = color('--color-wrapped-ink');
+    const height = 64;
+    const teeth = 5;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-width / 2, -height / 2);
+    ctx.lineTo(width / 2, -height / 2);
+    for (let index = 1; index <= teeth; index++)
+        ctx.lineTo(width / 2 - (index % 2) * 10, -height / 2 + (height * index) / teeth);
+    ctx.lineTo(-width / 2, height / 2);
+    for (let index = teeth - 1; index >= 0; index--)
+        ctx.lineTo(-width / 2 + (index % 2) * 10, -height / 2 + (height * index) / teeth);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.lineWidth = 2;
-    for (let r = radius - 12; r > radius * 0.4; r -= 14) {
-        circle(r);
-        ctx.stroke();
-    }
-    circle(radius * 0.34);
-    ctx.fillStyle = color('--color-wrapped-pink');
-    ctx.fill();
-    circle(8);
-    ctx.fillStyle = color('--color-wrapped-ink');
-    ctx.fill();
+    ctx.restore();
 }
 
 function drawPortrait(
