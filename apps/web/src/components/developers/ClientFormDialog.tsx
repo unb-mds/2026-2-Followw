@@ -276,7 +276,7 @@ export function ClientFormDialog(props: Props) {
                         </Button>
                         <Button type="submit" disabled={submitting}>
                             {submitting
-                                ? 'Salvando...'
+                                ? 'Salvando…'
                                 : editing
                                   ? 'Salvar alterações'
                                   : 'Criar aplicação'}

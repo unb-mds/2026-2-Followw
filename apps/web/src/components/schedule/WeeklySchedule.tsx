@@ -114,7 +114,7 @@ export function WeeklySchedule({
                                                     style={style}
                                                     className={cn(
                                                         className,
-                                                        'transition-colors hover:border-primary hover:bg-primary/20 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring'
+                                                        'transition-colors hover:border-primary hover:bg-primary/20 focus-visible:z-10 focus-visible:focus-ring'
                                                     )}
                                                     onClick={() => onSelect(entry.key)}
                                                 >

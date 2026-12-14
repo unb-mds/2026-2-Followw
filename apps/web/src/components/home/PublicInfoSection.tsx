@@ -50,7 +50,7 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
 
     return (
         <section aria-label="RU">
-            <SectionHeader title="RU" actionLabel="Ver Cardápio" actionTo="/ru" />
+            <SectionHeader title="RU" actionLabel="Ver cardápio" actionTo="/ru" />
             <Card
                 size="sm"
                 className={cn(
@@ -84,7 +84,7 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
                     </span>
                 </div>
                 {isLoading && published.length === 0 ? (
-                    <LoadingSkeleton label="Carregando cardápio..." className="pointer-events-none">
+                    <LoadingSkeleton label="Carregando cardápio…" className="pointer-events-none">
                         <LinesSkeleton
                             lines={isToday ? ['h-8 w-3/4'] : ['w-full', 'w-full', 'w-full']}
                         />

@@ -78,7 +78,7 @@ export function SubjectPageSection({
                     disabled={pages.loading}
                     onClick={pages.loadMore}
                 >
-                    {pages.loading ? 'Carregando...' : 'Mostrar mais'}
+                    {pages.loading ? 'Carregando…' : 'Mostrar mais'}
                 </Button>
             )}
         </>

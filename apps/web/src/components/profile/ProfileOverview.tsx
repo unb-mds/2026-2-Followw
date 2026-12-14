@@ -79,7 +79,7 @@ export function AcademicPerformance({
                         {indexes.map((index) => (
                             <div
                                 key={index.label}
-                                className="rounded-2xl border bg-card px-4 py-2 shadow-sm lg:p-5"
+                                className="rounded-2xl bg-card px-4 py-2 shadow-card ring-1 ring-foreground/8 lg:p-5"
                             >
                                 <dt className="text-xs font-medium text-muted-foreground">
                                     <abbr title={index.description} className="no-underline">
@@ -169,7 +169,7 @@ function Bio({ text }: { text: string }) {
                     type="button"
                     onClick={() => setExpanded(!expanded)}
                     aria-expanded={expanded}
-                    className="text-sm font-medium text-primary"
+                    className="rounded-sm text-sm font-medium text-primary focus-visible:focus-ring"
                 >
                     {expanded ? 'Ler menos' : 'Ler mais'}
                 </button>
@@ -201,7 +201,7 @@ function RegistrationCopy({ value }: { value: string }) {
             aria-label={label}
             title={label}
             className={cn(
-                'inline-flex items-center gap-1 text-sm leading-none tabular-nums lg:gap-1.5 lg:text-base',
+                'inline-flex items-center gap-1 rounded-sm text-sm leading-none tabular-nums focus-visible:focus-ring lg:gap-1.5 lg:text-base',
                 copied ? 'text-primary' : 'text-muted-foreground'
             )}
         >

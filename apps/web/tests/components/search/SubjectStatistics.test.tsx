@@ -213,5 +213,5 @@ test('sem login pede para entrar em vez de mostrar as estatisticas', () => {
     expect(link.getAttribute('href')).toBe('/login');
     expect(page.getByText(/para ver as estatísticas anteriores/)).toBeTruthy();
     expect(page.queryAllByRole('button')).toHaveLength(0);
-    expect(page.queryByText('Carregando estatísticas...')).toBeNull();
+    expect(page.queryByText('Carregando estatísticas…')).toBeNull();
 });

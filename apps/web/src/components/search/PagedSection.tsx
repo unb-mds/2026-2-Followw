@@ -60,7 +60,7 @@ export function PagedSection<T, E, K extends QueryKey>({
                           className="mt-1 self-center text-xs"
                       >
                           {pages.loading
-                              ? 'Carregando...'
+                              ? 'Carregando…'
                               : `Ver mais ${noun} (${pages.remaining} restantes)`}
                       </Button>
                   )}

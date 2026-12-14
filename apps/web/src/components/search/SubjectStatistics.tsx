@@ -56,7 +56,7 @@ export function SubjectStatistics({
                 </p>
             ) : null}
             {user !== null && query.isPending ? (
-                <LoadingSkeleton label="Carregando estatísticas...">
+                <LoadingSkeleton label="Carregando estatísticas…">
                     <div className="flex gap-2">
                         {repeat(3, () => (
                             <Skeleton className="h-8 w-24 rounded-full" />
@@ -93,7 +93,7 @@ export function SubjectStatistics({
                     {period ? (
                         <Suspense
                             fallback={
-                                <LoadingSkeleton label="Carregando gráfico...">
+                                <LoadingSkeleton label="Carregando gráfico…">
                                     <StatisticsChartSkeleton />
                                 </LoadingSkeleton>
                             }

@@ -220,7 +220,7 @@ describeSearchPage('Resultados da busca', (fixture) => {
         };
         apiClient.use(fixture.middleware);
         const page = fixture.renderPage('?q=Carlos Silva');
-        expect(page.getAllByText('Buscando...')).toHaveLength(1);
+        expect(page.getAllByText('Buscando…')).toHaveLength(1);
         await page.findByText('Não foi possível buscar.');
         expect(page.queryByText(/Não foi possível buscar (as|os)/)).toBeNull();
         expect(page.queryByRole('heading', { name: 'Docentes' })).toBeNull();

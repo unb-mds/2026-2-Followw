@@ -484,7 +484,7 @@ function RUPage() {
 
 function MenuSkeleton() {
     return (
-        <LoadingSkeleton label="Carregando cardápio..." className="lg:gap-4">
+        <LoadingSkeleton label="Carregando cardápio…" className="lg:gap-4">
             <Card className="py-3 lg:py-6">
                 <CardContent className="flex flex-col gap-3 px-3 lg:gap-6 lg:px-4">
                     <LinesSkeleton lines={['h-3 w-24', 'h-7 w-2/3 lg:h-9']} />
@@ -525,13 +525,13 @@ function MealPicker({
                     aria-pressed={item.key === selected}
                     onClick={() => onSelect(item.key)}
                     className={cn(
-                        'flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring',
+                        'flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:focus-ring',
                         item.key === selected && 'bg-muted hover:bg-muted'
                     )}
                 >
                     {item.label}
                     <span className="font-semibold text-foreground tabular-nums">
-                        {item.start} – {item.end}
+                        {item.start}–{item.end}
                     </span>
                 </button>
             ))}
@@ -632,7 +632,7 @@ function MealHighlight({ main, alternatives }: { main: MenuSection; alternatives
                     </div>
 
                     {alternatives.length > 0 && (
-                        <ul className="desktop:*:flex-1 mt-3 flex flex-col gap-2 border-t border-primary/15 pt-3 lg:mt-6 lg:flex-row lg:gap-6 lg:pt-6">
+                        <ul className="mt-3 flex flex-col gap-2 border-t border-primary/15 pt-3 lg:mt-6 lg:flex-row lg:gap-6 lg:pt-6 lg:*:flex-1">
                             {alternatives.map((section) => {
                                 const info = section.key ? ALTERNATIVES[section.key] : undefined;
                                 const Icon = info?.icon ?? Leaf;

@@ -41,7 +41,7 @@ export function ProfessorDetailsSection({ professor }: { professor: ProfessorDet
             {professor.interests && (
                 <DetailCard
                     icon={Lightbulb}
-                    title="Áreas de Interesse"
+                    title="Áreas de interesse"
                     className="text-sm leading-relaxed text-muted-foreground"
                 >
                     {professor.interests}
@@ -49,7 +49,7 @@ export function ProfessorDetailsSection({ professor }: { professor: ProfessorDet
             )}
 
             {professor.education.length > 0 && (
-                <DetailCard icon={GraduationCap} title="Formação Acadêmica">
+                <DetailCard icon={GraduationCap} title="Formação acadêmica">
                     <ul className="flex flex-col gap-3">
                         {professor.education.map((degree) => (
                             <DegreeItem
@@ -64,7 +64,7 @@ export function ProfessorDetailsSection({ professor }: { professor: ProfessorDet
             {semesters.length > 0 && (
                 <DetailCard
                     icon={BookOpen}
-                    title="Disciplinas de Graduação Ministradas"
+                    title="Disciplinas de graduação ministradas"
                     className="flex flex-col gap-5"
                 >
                     {displayedSemesters.map((group) => (
@@ -123,7 +123,7 @@ function DetailCard({
 function DegreeItem({ degree }: { degree: ProfessorDegree }) {
     const period =
         degree.start_year && degree.end_year
-            ? `${degree.start_year} - ${degree.end_year}`
+            ? `${degree.start_year}–${degree.end_year}`
             : degree.end_year || degree.start_year || null;
 
     return (
@@ -151,7 +151,7 @@ function DisciplineItem({ item }: { item: ProfessorDiscipline }) {
             <Link
                 to="/buscar"
                 search={{ q: item.code }}
-                className="text-foreground transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none"
+                className="rounded-sm text-foreground transition-colors hover:text-primary focus-visible:text-primary focus-visible:focus-ring"
                 aria-label={`Buscar ${item.name ?? `matéria ${item.code}`}`}
             >
                 {item.name ?? 'Matéria desconhecida'}

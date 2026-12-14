@@ -83,7 +83,7 @@ export function TurmaSectionSkeleton({ title = false }: { title?: boolean }) {
             {title && <SectionHeaderSkeleton />}
             <div className="flex flex-col gap-2">
                 {repeat(5, () => (
-                    <div className="flex items-center gap-3 rounded-2xl border bg-card px-3 py-3 lg:px-5 lg:py-4">
+                    <div className="flex items-center gap-3 rounded-2xl bg-card px-3 py-3 shadow-card ring-1 ring-foreground/8 lg:px-5 lg:py-4">
                         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                             <Skeleton className="h-3 w-16" />
                             <Skeleton className="h-4 w-3/4 lg:h-6" />

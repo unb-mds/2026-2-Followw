@@ -98,7 +98,7 @@ export const Route = createFileRoute('/_app/turmas_/$id')({
     }),
     staticData: {
         hideNavigation: true,
-        header: () => <BackHeader sticky to="/turmas" title="Minhas Turmas" />
+        header: () => <BackHeader sticky to="/turmas" title="Minhas turmas" />
     },
     errorComponent: ErrorState,
     component: ClassroomPage
@@ -173,7 +173,7 @@ function ClassroomPage() {
 function ClassroomSkeleton() {
     return (
         <LoadingSkeleton
-            label="Carregando turma..."
+            label="Carregando turma…"
             className="classroom-detail-columns gap-0 lg:grid lg:items-start lg:gap-10"
         >
             <div className="flex flex-col gap-2">
@@ -197,7 +197,7 @@ function ClassroomSkeleton() {
 
 function MembersSkeleton() {
     return (
-        <LoadingSkeleton label="Carregando participantes..." className="gap-4">
+        <LoadingSkeleton label="Carregando participantes…" className="gap-4">
             {repeat(2, () => (
                 <div className="flex flex-col gap-2">
                     <Skeleton className="h-5 w-32" />
@@ -236,7 +236,7 @@ function FrequencyTab({ id }: { id: string }) {
 
     if (frequency.isPending)
         return (
-            <LoadingSkeleton label="Carregando frequência..." className="gap-2">
+            <LoadingSkeleton label="Carregando frequência…" className="gap-2">
                 <FrequencyContentSkeleton />
             </LoadingSkeleton>
         );

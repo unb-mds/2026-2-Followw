@@ -15,7 +15,7 @@ describe('LoginSubmitButton', () => {
     test('bloqueia novos envios e informa que o login está em andamento', () => {
         const markup = renderToStaticMarkup(<LoginSubmitButton pending />);
 
-        expect(markup).toContain('Entrando...');
+        expect(markup).toContain('Entrando…');
         expect(markup).toContain('aria-busy="true"');
         expect(markup).toContain('disabled=""');
         expect(markup).toContain('aria-hidden="true"');

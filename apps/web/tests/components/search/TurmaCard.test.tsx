@@ -365,7 +365,7 @@ describe('TurmaSection', () => {
         expect(markup.match(/group\/badge/g)).toHaveLength(2);
     });
 
-    test('semestre fica azul nas matérias já feitas ou em andamento', () => {
+    test('semestre fica verde nas matérias já feitas ou em andamento', () => {
         const markup = renderWithRouter(
             <TurmaSection
                 title="Resultados"
@@ -377,7 +377,7 @@ describe('TurmaSection', () => {
                 taken={new Set([subject.code])}
             />
         );
-        expect(markup.match(/text-blue-500/g)).toHaveLength(1);
+        expect(markup.match(/text-success/g)).toHaveLength(1);
     });
 
     test('seção vazia mantém o cabeçalho e o resumo sem listar matérias', () => {

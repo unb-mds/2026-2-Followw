@@ -7,7 +7,7 @@ export function DeleteAccountLink() {
     return (
         <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">Seus dados</h2>
-            <div className="overflow-hidden rounded-2xl border bg-card">
+            <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8">
                 <Link
                     to="/excluir-conta"
                     className={buttonVariants({

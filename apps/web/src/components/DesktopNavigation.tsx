@@ -17,13 +17,13 @@ const items = [
 ] as const;
 
 const itemClass =
-    'relative flex h-12 w-28 items-center justify-center gap-2 rounded-full text-sm font-medium transition-[color,background-color,scale] duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring active:scale-95 motion-reduce:transition-none';
+    'relative flex h-12 w-28 items-center justify-center gap-2 rounded-full text-sm font-medium transition-[color,background-color,scale] duration-200 hover:bg-muted focus-visible:focus-ring active:scale-95 motion-reduce:transition-none';
 
 export function DesktopNavigation() {
     const pathname = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? '/' });
     const { data: user, isPending } = useQuery(meQueryOptions);
     const onRestaurantClick = useRestaurantShortcut(pathname);
-    const profile = pathname === '/perfil';
+    const profile = pathname === '/perfil' || pathname.startsWith('/perfil/');
     const searching = pathname === '/buscar';
 
     return (
@@ -32,7 +32,7 @@ export function DesktopNavigation() {
                 <Link
                     to="/"
                     aria-label="Followw, início"
-                    className="rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+                    className="rounded-lg focus-visible:focus-ring"
                 >
                     <FollowwLogo className="size-10" />
                 </Link>
@@ -84,7 +84,7 @@ export function DesktopNavigation() {
                     to="/perfil"
                     aria-current={profile ? 'page' : undefined}
                     className={cn(
-                        'flex h-14 shrink-0 items-center gap-2 rounded-full border bg-muted/40 px-5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+                        'flex h-14 shrink-0 items-center gap-2 rounded-full border bg-muted/40 px-5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground focus-visible:focus-ring',
                         profile && 'border-primary/30 bg-primary/10 text-primary hover:text-primary'
                     )}
                 >

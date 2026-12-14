@@ -70,7 +70,7 @@ function EvaluationList() {
                     to="/avaliacao-institucional/$id"
                     params={{ id: evaluation.sigaa_id }}
                     preload={false}
-                    className="flex items-center gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10 hover:bg-muted"
+                    className="flex items-center gap-4 rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/8 transition-colors hover:bg-muted focus-visible:focus-ring"
                 >
                     <ClipboardList className="size-5 shrink-0 text-primary" aria-hidden="true" />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">

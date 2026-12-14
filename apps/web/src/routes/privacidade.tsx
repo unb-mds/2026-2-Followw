@@ -130,7 +130,7 @@ function PrivacyPage() {
                     </section>
                     <section
                         aria-labelledby="termos-de-uso"
-                        className="article flex flex-col gap-4 border-border pt-8"
+                        className="article flex flex-col gap-4 border-t border-border pt-8"
                     >
                         <h2
                             id="termos-de-uso"

@@ -50,7 +50,7 @@ export function ClassroomPosts({ id }: { id: string }) {
 
     if (posts.isPending)
         return (
-            <LoadingSkeleton label="Carregando postagens...">
+            <LoadingSkeleton label="Carregando postagens…">
                 <div className="flex gap-2">
                     {repeat(4, () => (
                         <Skeleton className="h-7 w-20 rounded-full" />
@@ -234,7 +234,7 @@ function PostDetail({ classroomId, postId }: { classroomId: string; postId: stri
     const detail = useQuery(classroomPostDetailQueryOptions(classroomId, postId));
     if (detail.isPending)
         return (
-            <LoadingSkeleton label="Carregando postagem...">
+            <LoadingSkeleton label="Carregando postagem…">
                 <LinesSkeleton lines={['w-full', 'w-full', 'w-2/3']} />
             </LoadingSkeleton>
         );

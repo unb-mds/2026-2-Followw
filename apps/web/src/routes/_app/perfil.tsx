@@ -173,7 +173,7 @@ function LogoutButton() {
                 }
             >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/10">
-                    <LogOut className="size-4" />
+                    <LogOut className="size-4" aria-hidden="true" />
                 </span>
                 <span className="flex-1 text-left">Desconectar</span>
             </AlertDialogTrigger>
@@ -191,7 +191,7 @@ function LogoutButton() {
                         disabled={logout.isPending}
                         onClick={() => logout.mutate({})}
                     >
-                        {logout.isPending ? 'Saindo...' : 'Sair'}
+                        {logout.isPending ? 'Saindo…' : 'Sair'}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

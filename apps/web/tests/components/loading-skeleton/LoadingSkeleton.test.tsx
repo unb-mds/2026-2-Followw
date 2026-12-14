@@ -11,7 +11,7 @@ function PendingQuery({ skeleton }: { skeleton?: React.ReactNode }) {
     return (
         <QueryState
             query={query}
-            loading="Buscando..."
+            loading="Buscando…"
             error="Falhou."
             stale="Desatualizado."
             skeleton={skeleton}
@@ -29,13 +29,13 @@ const render = (skeleton?: React.ReactNode) =>
 describe('esboço de carregamento', () => {
     test('anuncia o carregamento só para leitores de tela', () => {
         const markup = renderToStaticMarkup(
-            <LoadingSkeleton label="Carregando turmas...">
+            <LoadingSkeleton label="Carregando turmas…">
                 <Skeleton />
             </LoadingSkeleton>
         );
 
         expect(markup).toContain('<output');
-        expect(markup).toContain('<span class="sr-only">Carregando turmas...</span>');
+        expect(markup).toContain('<span class="sr-only">Carregando turmas…</span>');
         expect(markup).toContain('data-slot="skeleton"');
     });
 
@@ -50,6 +50,6 @@ describe('esboço de carregamento', () => {
         const markup = render();
 
         expect(markup).toContain('animate-spin');
-        expect(markup).toContain('Buscando...');
+        expect(markup).toContain('Buscando…');
     });
 });

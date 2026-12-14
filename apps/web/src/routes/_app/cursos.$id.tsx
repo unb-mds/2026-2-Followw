@@ -71,7 +71,7 @@ export const Route = createFileRoute('/_app/cursos/$id')({
     pendingComponent: () => (
         <div className="flex flex-col gap-4 px-4 lg:px-6">
             <FlowHeader />
-            <LoadingText>Carregando fluxo...</LoadingText>
+            <LoadingText>Carregando fluxo…</LoadingText>
         </div>
     ),
     errorComponent: (props) => (
@@ -115,7 +115,7 @@ function FlowContent({
     renderSummary: (download?: React.ReactNode) => React.ReactNode;
 }) {
     if (!ownCourse && isPending)
-        return <LoadingText className="p-4">Carregando curso...</LoadingText>;
+        return <LoadingText className="p-4">Carregando curso…</LoadingText>;
     if (!ownCourse && isError) {
         return (
             <div className="p-4">

@@ -37,7 +37,7 @@ export function DevelopersHeader({
                     <FollowwLogo className="size-10 shrink-0" />
                     <div className="flex flex-col gap-1">
                         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                            Portal de Desenvolvedores
+                            Portal de desenvolvedores
                         </h1>
                     </div>
                 </div>

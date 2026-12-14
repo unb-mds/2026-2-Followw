@@ -7,6 +7,12 @@ import { useDom } from '../../helpers/dom';
 import { appPage } from './helpers';
 
 const dom = useDom();
+const fullDay = new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC'
+});
 
 async function render() {
     const now = nowInBrasilia();
@@ -24,9 +30,10 @@ test('início no dia atual não mostra o atalho para hoje', async () => {
 
 test('ao escolher outro dia da semana mostra o atalho e volta para hoje', async () => {
     const { now, view } = await render();
-    const other =
+    const otherDate =
         weekDays(now.date).find((day) => day.date !== now.date)?.date ?? addDays(now.date, 1);
-    dom.testing.fireEvent.click(view.getByTitle('Exibir dias da semana'));
+    const other = fullDay.format(new Date(`${otherDate}T00:00:00Z`));
+    dom.testing.fireEvent.click(view.getByTitle('Mostrar dias da semana'));
     const picker = view.getByLabelText('Escolher dia');
     const classes = view.getByRole('heading', { name: 'Aulas do dia' }).closest('section');
     expect(picker.nextElementSibling).toBe(classes);

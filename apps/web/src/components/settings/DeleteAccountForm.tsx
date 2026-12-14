@@ -32,7 +32,7 @@ export function DeleteAccountForm({
     return (
         <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">Confirmar exclusão</h2>
-            <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+            <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/8">
                 <p className="text-sm text-muted-foreground">
                     {user.name ? `${user.name} · ` : ''}Matrícula {user.registration}
                 </p>

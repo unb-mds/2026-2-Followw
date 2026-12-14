@@ -5,7 +5,7 @@ export function DeveloperPortalLink() {
     return (
         <Link
             to="/developers"
-            className="flex min-h-12 items-center gap-3 px-4 py-2.5 transition-colors not-first:border-t hover:bg-accent"
+            className="flex min-h-12 items-center gap-3 px-4 py-2.5 transition-colors not-first:border-t hover:bg-accent focus-visible:focus-ring-inset"
         >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Code2 className="size-4" aria-hidden="true" />

@@ -115,7 +115,7 @@ function Canvas({
             onWheel={release}
             onKeyDown={release}
             className={cn(
-                'focus-visible:outline-2 focus-visible:outline-primary',
+                'focus-visible:focus-ring',
                 page
                     ? 'snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain'
                     : 'min-h-0 flex-1 overflow-auto overscroll-contain'

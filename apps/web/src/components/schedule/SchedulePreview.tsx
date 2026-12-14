@@ -129,7 +129,7 @@ export function SchedulePreview() {
             {items.length > 0 && (
                 <Button variant="outline" disabled={exporting} onClick={() => void download()}>
                     <Download aria-hidden="true" />
-                    {exporting ? 'Gerando imagem...' : 'Baixar imagem'}
+                    {exporting ? 'Gerando imagem…' : 'Baixar imagem'}
                 </Button>
             )}
             {exportError && items.length > 0 && (
@@ -161,7 +161,7 @@ export function SchedulePreview() {
                         </Button>
                     )}
                 </div>
-                <div className="schedule-content flex flex-col gap-5 overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-sm">
+                <div className="schedule-content flex flex-col gap-5 overflow-y-auto overscroll-contain rounded-2xl bg-card p-5 shadow-card ring-1 ring-foreground/8">
                     {content}
                 </div>
             </aside>

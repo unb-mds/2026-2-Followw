@@ -128,7 +128,7 @@ function BuscarPage() {
                         void setSearch({ q: value.trim() ? value : null });
                     }}
                     maxLength={SEARCH_MAX_LENGTH}
-                    placeholder={`${searchLabel}...`}
+                    placeholder={`${searchLabel}…`}
                     aria-label={searchLabel}
                     className="h-11 bg-card pr-12 pl-10 text-sm transition-none lg:h-14 lg:rounded-full lg:border-primary lg:bg-background lg:pl-12 lg:dark:bg-background"
                 />
@@ -195,7 +195,7 @@ function BuscarPage() {
                     (user ? (
                         <InternshipResults text={view.text} />
                     ) : (
-                        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-8 text-center text-card-foreground">
+                        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-card p-8 text-center text-card-foreground shadow-card ring-1 ring-foreground/8">
                             <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                                 <Briefcase className="size-6" aria-hidden="true" />
                             </div>

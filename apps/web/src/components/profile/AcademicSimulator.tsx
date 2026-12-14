@@ -204,7 +204,7 @@ export function AcademicSimulator({
                     ) : (
                         <Suspense
                             fallback={
-                                <LoadingSkeleton label="Carregando gráfico...">
+                                <LoadingSkeleton label="Carregando gráfico…">
                                     <Skeleton className="h-56 w-full" />
                                 </LoadingSkeleton>
                             }

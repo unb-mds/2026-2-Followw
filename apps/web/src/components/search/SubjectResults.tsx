@@ -17,7 +17,7 @@ export function SubjectResults({ query, title }: { query: SubjectsQuery; title: 
         <div aria-busy={result.isFetching} className="flex flex-col gap-5">
             <QueryState
                 query={result}
-                loading={query.recommended ? 'Buscando recomendações...' : 'Buscando matérias...'}
+                loading={query.recommended ? 'Buscando recomendações…' : 'Buscando matérias…'}
                 error={
                     query.kind?.length && error instanceof ApiError && error.isNotFound
                         ? 'Matriz curricular não encontrada para filtrar por tipo de matéria.'

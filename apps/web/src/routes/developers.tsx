@@ -24,7 +24,7 @@ import { requireUser } from '#/lib/require-user';
 import { meQueryOptions } from '#/queries/me';
 
 export const Route = createFileRoute('/developers')({
-    head: () => ({ meta: [{ title: 'Portal de Desenvolvedores | Followw' }] }),
+    head: () => ({ meta: [{ title: 'Portal de desenvolvedores | Followw' }] }),
     loader: async ({ context: { queryClient }, location }) => {
         await requireUser(queryClient, location.href);
         await loadQuery(queryClient, oauthClientsQueryOptions).catch(() => null);
@@ -67,7 +67,7 @@ function DevelopersPage() {
                         onRetry={() => void clients.refetch()}
                     />
                 ) : clients.isPending ? (
-                    <LoadingSkeleton label="Carregando aplicações...">
+                    <LoadingSkeleton label="Carregando aplicações…">
                         <div className="flex flex-col gap-4">
                             <Skeleton className="h-36 w-full rounded-xl" />
                             <Skeleton className="h-36 w-full rounded-xl" />

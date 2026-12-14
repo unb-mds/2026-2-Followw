@@ -6,9 +6,9 @@ import { renderWithRouter } from '../helpers/router';
 
 describe('BackHeader', () => {
     test('renderiza botão de voltar e título da página', () => {
-        const html = renderWithRouter(<BackHeader to="/turmas" title="Minhas Turmas" />);
+        const html = renderWithRouter(<BackHeader to="/turmas" title="Minhas turmas" />);
 
-        expect(html).toContain('Minhas Turmas');
+        expect(html).toContain('Minhas turmas');
         expect(html).toContain('href="/turmas"');
         expect(html).toContain('aria-label="Voltar"');
     });

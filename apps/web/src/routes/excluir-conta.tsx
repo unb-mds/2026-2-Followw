@@ -32,7 +32,7 @@ function DeleteAccountPage() {
     if (deleted) {
         return (
             <main className="min-h-dvh bg-background px-6 py-10 text-foreground">
-                <section className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl border bg-card p-5">
+                <section className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl bg-card p-5 shadow-card ring-1 ring-foreground/8">
                     <h1 ref={focusHeading} tabIndex={-1} className="text-xl font-semibold">
                         Exclusão concluída
                     </h1>
@@ -120,7 +120,7 @@ function DeletionPanel({ onDeleted }: { onDeleted: () => void }) {
     if (user) return <DeleteAccountForm user={user} onDeleted={onDeleted} />;
 
     return (
-        <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
+        <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-card ring-1 ring-foreground/8">
             <h2 className="font-semibold">Você não está conectado</h2>
             <p className="text-sm leading-6 text-muted-foreground">
                 Entre com o SIGAA para continuar. Se você nunca entrou no Followw, não há dados

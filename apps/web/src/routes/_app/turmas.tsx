@@ -27,11 +27,11 @@ export const Route = createFileRoute('/_app/turmas')({
         const user = await loadQuery(queryClient, meQueryOptions);
         if (user) await loadQuery(queryClient, allClassroomsQueryOptions).catch(noop);
     },
-    head: () => ({ meta: [{ title: 'Minhas Turmas | Followw' }] }),
+    head: () => ({ meta: [{ title: 'Minhas turmas | Followw' }] }),
     staticData: {
         header: () => (
             <HeaderBar hideOnDesktop>
-                <HeaderTitle>Minhas Turmas</HeaderTitle>
+                <HeaderTitle>Minhas turmas</HeaderTitle>
             </HeaderBar>
         )
     },
@@ -117,7 +117,7 @@ function Classrooms() {
                 )}
             </div>
             {isPending ? (
-                <LoadingSkeleton label="Carregando turmas..." className="gap-2 lg:gap-4">
+                <LoadingSkeleton label="Carregando turmas…" className="gap-2 lg:gap-4">
                     {repeat(5, () => (
                         <ClassCardSkeleton />
                     ))}

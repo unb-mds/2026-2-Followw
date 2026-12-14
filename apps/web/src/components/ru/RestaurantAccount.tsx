@@ -149,7 +149,7 @@ export function RestaurantAccount({
                         ) : (
                             <RefreshCw className="size-4" aria-hidden="true" />
                         )}
-                        {refreshing ? 'Atualizando...' : 'Atualizar'}
+                        {refreshing ? 'Atualizando…' : 'Atualizar'}
                     </Button>
                 </div>
 
@@ -215,7 +215,7 @@ function StudentCardDrawer({
                     {credentials.data && <StudentCard credentials={credentials.data} />}
                     {credentials.isPending && !credentials.data && (
                         <LoadingSkeleton
-                            label="Carregando carteirinha..."
+                            label="Carregando carteirinha…"
                             className="my-4 items-center gap-2"
                         >
                             <Skeleton className="size-60 max-w-full rounded-2xl" />
@@ -312,7 +312,7 @@ function StatementSkeleton({ action }: { action: React.ReactNode }) {
     return (
         <>
             <div className="flex items-center justify-between gap-3">
-                <LoadingSkeleton label="Carregando saldo e extrato...">
+                <LoadingSkeleton label="Carregando saldo e extrato…">
                     <Skeleton className="h-10 w-40" />
                 </LoadingSkeleton>
                 {action}

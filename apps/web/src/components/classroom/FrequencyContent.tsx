@@ -318,7 +318,7 @@ function LessonRow({
                     <DropdownMenuTrigger
                         aria-label={`Situação de ${formatClassroomDate(lesson.occurred_on)}, aula: ${label}. Alterar situação.`}
                         disabled={pending}
-                        className="relative flex size-4 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-2 after:rounded-full hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                        className="relative flex size-4 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-2 after:rounded-full hover:opacity-70 focus-visible:focus-ring disabled:opacity-50"
                     >
                         <view.icon className={cn('size-4', view.color)} aria-hidden />
                     </DropdownMenuTrigger>

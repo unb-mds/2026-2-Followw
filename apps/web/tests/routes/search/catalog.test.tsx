@@ -20,7 +20,7 @@ describeSearchPage('Cursos e docentes na busca', (fixture) => {
         const page = fixture.renderPage('?category=professors&q=carlos%20CIC');
         await page.findByRole('region', { name: 'Docentes' });
         expect(
-            page.getByRole('searchbox', { name: 'Busque por docente, departamento' })
+            page.getByRole('searchbox', { name: 'Busque por docente ou departamento' })
         ).toBeTruthy();
         expect(
             fixture.requests
@@ -112,7 +112,7 @@ describeSearchPage('Cursos e docentes na busca', (fixture) => {
         const { promise, resolve: release } = Promise.withResolvers<void>();
         fixture.gate = promise;
         fixture.testing.fireEvent.click(section.getByRole('button', more));
-        const loading = await section.findByRole('button', { name: 'Carregando...' });
+        const loading = await section.findByRole('button', { name: 'Carregando…' });
         expect(loading.hasAttribute('disabled')).toBe(true);
         expect(section.queryByText('Não foi possível carregar mais cursos.')).toBeNull();
         release();

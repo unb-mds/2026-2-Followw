@@ -253,7 +253,7 @@ describe('busca sem escolha de semestre', () => {
             dom.testing.fireEvent.click(view.getByRole('link', { name: 'Buscar' }));
             const input = await view.findByRole('searchbox');
             expect(view.getAllByRole('searchbox')).toHaveLength(1);
-            expect(view.getByText('Buscando recomendações...')).toBeDefined();
+            expect(view.getByText('Buscando recomendações…')).toBeDefined();
             expect(page.client.getQueryState(allClassroomsQueryOptions.queryKey)?.status).toBe(
                 'pending'
             );

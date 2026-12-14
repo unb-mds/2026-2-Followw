@@ -21,7 +21,7 @@ export function LoginSubmitButton({ pending }: LoginSubmitButtonProps) {
                     <LoginProgressBar />
                     <span className="relative z-10 flex items-center gap-2">
                         <Spinner aria-hidden="true" />
-                        Entrando...
+                        Entrando…
                     </span>
                 </>
             ) : (

@@ -42,7 +42,7 @@ export function ConnectedApps() {
             {list?.length !== 0 && failed && (
                 <GrantsError fetching={grants.isFetching} onRetry={() => void grants.refetch()} />
             )}
-            <div className="overflow-hidden rounded-2xl border bg-card">
+            <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8">
                 {list?.length === 0 && <NoGrants />}
                 {list && list.length > 0 && (
                     <div className="flex flex-col divide-y">

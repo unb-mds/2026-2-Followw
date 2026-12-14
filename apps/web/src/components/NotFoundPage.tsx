@@ -11,7 +11,7 @@ export const NotFoundPage: React.FC = () => (
             <Link
                 to="/"
                 aria-label="Followw — voltar ao início"
-                className="block rounded-lg opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                className="block rounded-lg opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:focus-ring"
             >
                 <FollowwLogo className="size-10" />
             </Link>

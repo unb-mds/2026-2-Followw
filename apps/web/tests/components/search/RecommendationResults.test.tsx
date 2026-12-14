@@ -248,7 +248,7 @@ describe('resultados das recomendadas', () => {
             });
         const page = await renderSection();
         await testing.waitFor(() =>
-            expect(page.getByText('Buscando recomendações...')).toBeDefined()
+            expect(page.getByText('Buscando recomendações…')).toBeDefined()
         );
         expect(page.queryByText(/Nenhuma matéria recomendada/)).toBeNull();
         await testing.act(async () => resolve(Response.json(subjectPage([]))));

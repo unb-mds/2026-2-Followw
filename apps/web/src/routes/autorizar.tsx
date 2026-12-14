@@ -112,7 +112,7 @@ function Consent({ request, returnTo }: { request: AuthorizationRequest; returnT
                     confiar nele.
                 </p>
             </header>
-            <ul className="flex flex-col divide-y rounded-2xl border bg-card px-4">
+            <ul className="flex flex-col divide-y rounded-2xl bg-card px-4 shadow-card ring-1 ring-foreground/8">
                 {details.permissions.map((permission) => (
                     <li key={permission.scope} className="flex flex-col gap-1 py-4">
                         <span className="font-medium">{permission.label}</span>
