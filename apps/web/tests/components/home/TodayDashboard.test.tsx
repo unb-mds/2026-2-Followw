@@ -99,3 +99,16 @@ test('avaliação respondida continua visível com sua situação', () => {
     expect(html).toContain('href="/avaliacao-institucional/7"');
     expect(html).toContain('Ver confirmação de');
 });
+
+test('mostra as aulas do dia durante o período de aulas', () => {
+    expect(dashboard(null)).toContain('Aulas do dia');
+});
+
+test.each([
+    ['sem login', null],
+    ['com login', user]
+] as const)('oculta as aulas do dia fora do período de aulas %s', (_, profile) => {
+    const html = dashboard(profile, [], '2026-12-20');
+    expect(html).not.toContain('Aulas do dia');
+    expect(html).not.toContain('Sem aulas por hoje');
+});

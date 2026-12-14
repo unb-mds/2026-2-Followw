@@ -49,7 +49,7 @@ export function NewsNotifications() {
                     <Button
                         variant="ghost"
                         size="icon-lg"
-                        className="relative size-11 rounded-full"
+                        className="relative size-10 rounded-full"
                         aria-label={unread ? 'Notificações, há novidades' : 'Notificações'}
                     />
                 }

@@ -31,7 +31,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     return (
         <header
             className={cn(
-                'flex items-center justify-between py-4 max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 lg:mb-4 lg:gap-8 lg:pt-2 lg:pb-2',
+                'flex h-16 items-center justify-between max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 lg:mb-4 lg:gap-8',
                 hideOnDesktop && 'lg:hidden',
                 progress !== null && 'lg:relative',
                 sticky && 'lg:sticky lg:top-28 lg:z-30 lg:bg-background'
@@ -85,21 +85,32 @@ export const HeaderToggle: React.FC<HeaderToggleProps> = ({ children, open, onTo
     </Button>
 );
 
-interface BackHeaderProps {
+export interface BackHeaderProps {
     to: LinkProps['to'];
+    params?: LinkProps['params'];
     title: string;
+    actions?: React.ReactNode;
     ariaLabel?: string;
     sticky?: boolean;
     progress?: number | null;
 }
 
-export function BackHeader({ to, title, ariaLabel = 'Voltar', sticky, progress }: BackHeaderProps) {
+export function BackHeader({
+    to,
+    params,
+    title,
+    actions,
+    ariaLabel = 'Voltar',
+    sticky,
+    progress
+}: BackHeaderProps) {
     const goBack = useGoBack();
 
     return (
-        <HeaderBar showLogo={false} sticky={sticky} progress={progress}>
+        <HeaderBar showLogo={false} sticky={sticky} progress={progress} actions={actions}>
             <Link
                 to={to}
+                params={params}
                 aria-label={ariaLabel}
                 onClick={goBack}
                 className={buttonVariants({ variant: 'ghost', className: 'size-10' })}

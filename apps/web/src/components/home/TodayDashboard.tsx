@@ -1,6 +1,7 @@
 import type { Day } from '@followw/core/lib/schedule.ts';
 import type { ReactNode } from 'react';
 
+import { isOutsideClassPeriod } from '@followw/core/calendar.ts';
 import { lessonsOn } from '@followw/core/lib/schedule.ts';
 import { weekLessonsQueryOptions } from '@followw/core/queries/lessons.ts';
 import { campusOf, useMenuPreview } from '@followw/core/queries/restaurant.ts';
@@ -28,6 +29,7 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
     const selected = lessons.data?.find((item) => item.date === day.date);
     const time = day.date === now.date ? now.time : undefined;
     const classes = lessonsOn(selected?.lessons ?? [], day.weekday, time);
+    const showClasses = !isOutsideClassPeriod(day.date);
 
     return (
         <div
@@ -44,21 +46,24 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
                 )}
             >
                 {dayPicker}
-                <TodayClassesSection
-                    loggedIn={Boolean(user)}
-                    className={user ? 'lg:row-start-2' : undefined}
-                    noClassReason={selected?.no_class_reason ?? undefined}
-                    isLoadingError={lessons.isLoadingError}
-                    onRetry={() => void lessons.refetch()}
-                    classes={classes}
-                    date={day.date}
-                    now={now}
-                />
+                {showClasses && (
+                    <TodayClassesSection
+                        loggedIn={Boolean(user)}
+                        className={user ? 'lg:row-start-2' : undefined}
+                        noClassReason={selected?.no_class_reason ?? undefined}
+                        isLoadingError={lessons.isLoadingError}
+                        onRetry={() => void lessons.refetch()}
+                        classes={classes}
+                        date={day.date}
+                        now={now}
+                    />
+                )}
             </div>
-            <aside
+            <div
                 className={cn(
                     'flex min-w-0 flex-col gap-6 lg:gap-8',
-                    user && 'lg:col-start-2 lg:row-start-2'
+                    'lg:col-start-2',
+                    user && 'lg:row-start-2'
                 )}
             >
                 <PublicInfoSection
@@ -70,7 +75,7 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
                     now={now}
                 />
                 <SemesterSection today={now.date} loggedIn={Boolean(user)} />
-            </aside>
+            </div>
         </div>
     );
 }
