@@ -54,7 +54,7 @@ export const PublicInfoSection: React.FC<PublicInfoSectionProps> = ({
             <Card
                 size="sm"
                 className={cn(
-                    'relative gap-3 p-4 lg:p-6',
+                    'relative gap-3 p-4',
                     isToday && 'justify-center gap-2',
                     isToday && (next.dish || isLoading) && 'min-h-24'
                 )}

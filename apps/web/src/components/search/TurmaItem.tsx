@@ -31,7 +31,7 @@ export function TurmaItem({
             value={subject.code}
             className="overflow-hidden rounded-2xl bg-card text-card-foreground shadow-card ring-1 ring-foreground/8"
         >
-            <AccordionTrigger className="items-center gap-3 rounded-none px-3 py-3 hover:bg-primary/5 hover:no-underline focus-visible:ring-inset lg:px-5 lg:py-4">
+            <AccordionTrigger className="items-center gap-3 rounded-none px-3 py-3 hover:bg-primary/5 hover:no-underline focus-visible:ring-inset">
                 <SubjectSummary
                     subject={subject}
                     currentPeriod={currentPeriod}

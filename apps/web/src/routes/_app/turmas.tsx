@@ -15,6 +15,7 @@ import { LoginPromptCard } from '#/components/home/LoginPromptCard';
 import { LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { SlideSwitch } from '#/components/Motion';
 import { WeeklySchedule } from '#/components/schedule/WeeklySchedule';
+import { SectionHeader } from '#/components/SectionHeader';
 import { TabFilter } from '#/components/TabFilter';
 import { Card, CardContent } from '#/components/ui/card';
 import { rise, useEntrance, useSlideDirection } from '#/lib/motion';
@@ -30,7 +31,7 @@ export const Route = createFileRoute('/_app/turmas')({
     head: () => ({ meta: [{ title: 'Minhas turmas | Followw' }] }),
     staticData: {
         header: () => (
-            <HeaderBar hideOnDesktop>
+            <HeaderBar>
                 <HeaderTitle>Minhas turmas</HeaderTitle>
             </HeaderBar>
         )
@@ -75,11 +76,11 @@ function Classrooms() {
                     onChange={setSelected}
                 />
             )}
-            <div className="classroom-columns lg:grid lg:items-start lg:gap-10">
+            <div className="classroom-columns lg:grid lg:items-start lg:gap-8">
                 <section className="min-w-0">
                     <SlideSwitch id={semester ?? ''} direction={direction}>
                         <m.div
-                            className="flex flex-col gap-2 lg:gap-4"
+                            className="flex flex-col gap-2"
                             initial={direction ? false : entrance.initial}
                             animate={entrance.animate}
                         >
@@ -101,7 +102,7 @@ function Classrooms() {
                 </section>
                 {desktop && items && items.length > 0 && (
                     <aside className="min-w-0">
-                        <h2 className="mb-4 text-xl font-medium">Minha grade · {semester}</h2>
+                        <SectionHeader title={`Minha grade · ${semester}`} />
                         <WeeklySchedule
                             label={`Grade das turmas de ${semester}`}
                             entries={items.map((item) => ({
@@ -117,7 +118,7 @@ function Classrooms() {
                 )}
             </div>
             {isPending ? (
-                <LoadingSkeleton label="Carregando turmas…" className="gap-2 lg:gap-4">
+                <LoadingSkeleton label="Carregando turmas…" className="gap-2">
                     {repeat(5, () => (
                         <ClassCardSkeleton />
                     ))}

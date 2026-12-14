@@ -18,7 +18,7 @@ export function StandalonePage({
 }: StandalonePageProps) {
     return (
         <div className="min-h-dvh bg-background text-foreground">
-            <div className={cn('mx-auto w-full px-4 pb-10', width)}>
+            <div className={cn('mx-auto w-full px-4 pb-10 lg:px-8', width)}>
                 <BackHeader {...header} />
                 <main className={cn('flex flex-col gap-8 pt-2', className)}>{children}</main>
             </div>

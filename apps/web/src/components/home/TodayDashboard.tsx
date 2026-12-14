@@ -32,12 +32,7 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
     const showClasses = !isOutsideClassPeriod(day.date);
 
     return (
-        <div
-            className={cn(
-                'home-columns flex flex-col gap-6 lg:grid lg:items-start lg:gap-x-10 lg:gap-y-0 lg:pt-5',
-                dayPicker && 'lg:-mt-4 lg:pt-0'
-            )}
-        >
+        <div className="home-columns flex flex-col gap-6 lg:grid lg:items-start lg:gap-x-8 lg:gap-y-0">
             <div
                 className={cn(
                     'min-w-0 empty:hidden',
@@ -61,7 +56,7 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
             </div>
             <div
                 className={cn(
-                    'flex min-w-0 flex-col gap-6 lg:gap-8',
+                    'flex min-w-0 flex-col gap-6',
                     'lg:col-start-2',
                     user && 'lg:row-start-2'
                 )}

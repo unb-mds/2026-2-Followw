@@ -21,11 +21,13 @@ async function render() {
     return { now, view: dom.testing.render(page.element) };
 }
 
-const bar = () => dom.testing.screen.queryByRole('toolbar', { name: 'Dia selecionado' });
+// consulta pelo render: o `screen` fica preso ao document do primeiro arquivo da suíte
+const bar = (view: Awaited<ReturnType<typeof render>>['view']) =>
+    view.queryByRole('toolbar', { name: 'Dia selecionado' });
 
 test('início no dia atual não mostra o atalho para hoje', async () => {
-    await render();
-    expect(bar()).toBeNull();
+    const { view } = await render();
+    expect(bar(view)).toBeNull();
 });
 
 test('ao escolher outro dia da semana mostra o atalho e volta para hoje', async () => {
@@ -41,5 +43,5 @@ test('ao escolher outro dia da semana mostra o atalho e volta para hoje', async 
     expect(view.getByRole('button', { name: other }).getAttribute('aria-pressed')).toBe('true');
     dom.testing.fireEvent.click(await view.findByRole('button', { name: 'Voltar para hoje' }));
     expect(view.getByRole('button', { name: other }).getAttribute('aria-pressed')).toBe('false');
-    await dom.testing.waitFor(() => expect(bar()).toBeNull());
+    await dom.testing.waitFor(() => expect(bar(view)).toBeNull());
 });

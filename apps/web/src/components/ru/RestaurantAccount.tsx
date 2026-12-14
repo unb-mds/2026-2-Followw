@@ -198,7 +198,7 @@ function StudentCardDrawer({
                     <Button
                         size="icon-sm"
                         variant="secondary"
-                        className="size-14 rounded-2xl lg:size-16"
+                        className="size-14 rounded-2xl"
                         aria-label="Ver QR code da carteirinha"
                         title="Ver QR code da carteirinha"
                     />

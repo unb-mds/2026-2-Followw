@@ -63,20 +63,20 @@ function TodayClassesContent({
             <Card
                 size="sm"
                 aria-hidden="true"
-                className="absolute inset-y-0 right-0 left-3.5 py-0 lg:left-4.5"
+                className="absolute inset-y-0 right-0 left-3.5 py-0"
             />
             <m.div key={day} className="relative flex flex-col" {...entrance}>
                 {timeline.map(({ item, start, end, status, progress, gap, overlap }, index) => (
                     <Fragment key={item.id}>
                         {index > 0 && (
-                            <div className="flex gap-3 lg:gap-4">
+                            <div className="flex gap-3">
                                 <ClassProgress progress={progress > 0 ? 1 : 0} absent={false} />
                                 <div className={cn(CONTENT, 'flex')}>
                                     <Divider gap={gap} overlap={overlap} />
                                 </div>
                             </div>
                         )}
-                        <div className="flex gap-3 lg:gap-4">
+                        <div className="flex gap-3">
                             <ClassProgress
                                 progress={isWeekLessonCancelled(item) ? 0 : progress}
                                 absent={item.status === 'falta'}

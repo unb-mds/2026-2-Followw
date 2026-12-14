@@ -86,7 +86,7 @@ export const Route = createFileRoute('/_app/buscar')({
     head: () => ({ meta: [{ title: 'Buscar | Followw' }] }),
     staticData: {
         header: () => (
-            <HeaderBar hideOnDesktop actions={<SemesterSelect />}>
+            <HeaderBar actions={<SemesterSelect />}>
                 <HeaderTitle>Buscar</HeaderTitle>
             </HeaderBar>
         )
@@ -109,8 +109,8 @@ function BuscarPage() {
     const view = searchView(category, q, text, user, filters, semester);
     const searchLabel = searchPlaceholder(category, filters);
     return (
-        <div className="search-columns flex flex-col gap-5 lg:grid lg:items-start lg:gap-x-10">
-            <div className="desktop-search-field relative lg:fixed">
+        <div className="search-columns flex flex-col gap-5 lg:grid lg:items-start lg:gap-x-8">
+            <div className="relative lg:col-start-1 lg:row-start-1">
                 <Search
                     className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
@@ -130,11 +130,11 @@ function BuscarPage() {
                     maxLength={SEARCH_MAX_LENGTH}
                     placeholder={`${searchLabel}…`}
                     aria-label={searchLabel}
-                    className="h-11 bg-card pr-12 pl-10 text-sm transition-none lg:h-14 lg:rounded-full lg:border-primary lg:bg-background lg:pl-12 lg:dark:bg-background"
+                    className="h-11 bg-card pr-12 pl-10 text-sm transition-none"
                 />
                 {subjects && <SubjectFilters />}
             </div>
-            <div className="-my-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 lg:col-start-1 lg:row-start-1 lg:my-0 lg:mb-4">
+            <div className="-my-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 lg:col-start-1 lg:row-start-2">
                 <TabFilter
                     label="Categoria da busca"
                     value={category}
@@ -142,12 +142,11 @@ function BuscarPage() {
                     labels={searchCategoryLabels}
                     onChange={(value) => void setSearch({ category: value })}
                 />
-                <SemesterSelect className="ml-auto max-lg:hidden" />
             </div>
             <SchedulePreview />
             <div
                 aria-live="polite"
-                className="search-results flex min-w-0 flex-col gap-5 pb-8 lg:col-start-1 lg:row-start-2"
+                className="flex min-w-0 flex-col gap-5 pb-8 lg:col-start-1 lg:row-start-3"
             >
                 {!view && (
                     <p className="py-8 text-center text-sm text-muted-foreground">

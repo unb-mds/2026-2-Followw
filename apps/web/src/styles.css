@@ -15,7 +15,16 @@
         .home-columns,
         .ru-columns,
         .profile-columns {
-            grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        }
+
+        /* a última linha absorve a altura da coluna longa, sem abrir vão entre os blocos */
+        .ru-columns {
+            grid-template-rows: auto 1fr;
+        }
+
+        .profile-columns {
+            grid-template-rows: auto auto 1fr;
         }
 
         .professor-columns,
@@ -29,30 +38,23 @@
 
         .search-columns {
             grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-            grid-template-rows: auto 1fr;
+            grid-template-rows: auto auto 1fr;
         }
 
         .schedule-panel {
             grid-column: 2;
-            grid-row: 1 / 3;
+            grid-row: 1 / 4;
         }
 
+        /* abaixo do header (5rem) e do título do painel (2,75rem), com folga na base */
         .schedule-content {
-            max-height: calc(100dvh - 11rem);
-        }
-
-        /* centralizado, sem sobrepor a navegação (31.375rem) nem o botão de perfil (12.625rem) */
-        .desktop-search-field {
-            position: fixed;
-            top: 1.75rem;
-            left: max(50% - 16rem, 31.375rem);
-            z-index: 50;
-            width: min(32rem, 100% - 44rem);
+            max-height: calc(100dvh - 9.5rem);
         }
     }
 }
 
 @theme inline {
+    --spacing-sidebar: 14rem;
     --text-meal-preview: 1.375rem;
     --text-meal-preview--line-height: 1.75rem;
     --font-heading: var(--font-sans);
@@ -369,6 +371,11 @@ body {
 /* mesmo foco dos botões: borda na cor ring + halo */
 @utility focus-ring {
     @apply ring-3 ring-ring/50 outline-1 -outline-offset-1 outline-ring;
+}
+
+/* centro da área de conteúdo, à direita da sidebar */
+@utility left-content {
+    left: calc(50% + var(--spacing-sidebar) / 2);
 }
 
 @utility focus-ring-inset {

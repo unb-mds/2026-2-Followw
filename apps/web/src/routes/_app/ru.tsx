@@ -11,8 +11,7 @@ import {
     MEAL_TIMES,
     groupSalads,
     renameSections,
-    restaurantSharePath,
-    type MealKey
+    restaurantSharePath
 } from '@followw/core/lib/restaurant.ts';
 import { addDays, nowInBrasilia, weekDays } from '@followw/core/lib/schedule.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
@@ -28,7 +27,7 @@ import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react
 import { ChevronLeft, ChevronRight, Coffee, Leaf, Soup, UtensilsCrossed } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useQueryStates } from 'nuqs';
-import { lazy, Suspense, useCallback, useEffect, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect } from 'react';
 
 import { BackToTodayBar } from '#/components/BackToTodayBar';
 import { useDesktop } from '#/components/DesktopContext';
@@ -39,6 +38,7 @@ import { SlideSwitch } from '#/components/Motion';
 import { usePageState } from '#/components/PageState';
 import { emptyMenuContent } from '#/components/ru/empty-menu';
 import { ALTERNATIVES, SECTION_ICONS } from '#/components/ru/menu-icons';
+import { SectionHeader } from '#/components/SectionHeader';
 import { ShareButton } from '#/components/ShareButton';
 import { Button } from '#/components/ui/button';
 import { Card, CardContent } from '#/components/ui/card';
@@ -52,6 +52,7 @@ import {
 } from '#/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs';
 import { WeekDayPicker } from '#/components/WeekDayPicker';
+import { useHydrated } from '#/lib/desktop';
 import { rise, slide, useEntrance, useSlideDirection } from '#/lib/motion';
 import { repeat } from '#/lib/repeat';
 import {
@@ -61,7 +62,6 @@ import {
     restaurantSelection,
     validateRestaurantSearch
 } from '#/lib/restaurant-share';
-import { cn } from '#/lib/shadcn';
 import { meQueryOptions } from '#/queries/me';
 
 const RestaurantAccount = lazy(() =>
@@ -85,8 +85,6 @@ declare module '@tanstack/history' {
         studentCard?: boolean;
     }
 }
-
-const subscribe = () => () => {};
 
 export const Route = createFileRoute('/_app/ru')({
     validateSearch: validateRestaurantSearch,
@@ -148,11 +146,7 @@ function useMenuSelection() {
         history: 'replace',
         scroll: false
     });
-    const hydrated = useSyncExternalStore(
-        subscribe,
-        () => true,
-        () => false
-    );
+    const hydrated = useHydrated();
     const defaults =
         loaded && !hydrated ? loaded.defaults : restaurantDefaults(campusOf(user?.unit?.code));
     const selection = restaurantSelection(search, defaults);
@@ -171,7 +165,6 @@ function useMenuSelection() {
 function MenuFilters({
     days,
     selectedDate,
-    selectedMeal,
     campus,
     isNextWeek,
     onSelect,
@@ -179,63 +172,53 @@ function MenuFilters({
 }: {
     days: ReturnType<typeof weekDays>;
     selectedDate: string;
-    selectedMeal: MealKey;
     campus: RestaurantSelection['campus'];
     isNextWeek: boolean;
     onSelect: (change: Partial<RestaurantSelection>) => void;
     onShiftWeek: (weeks: number) => () => void;
 }) {
     return (
-        <div className="ru-filters lg:col-start-2 lg:row-start-2">
-            <div className="lg:rounded-2xl lg:bg-card lg:p-4 lg:shadow-card lg:ring-1 lg:ring-foreground/8">
-                <h2 className="mb-5 hidden text-lg font-bold lg:block">Data e campus</h2>
-                <WeekDayPicker
-                    days={days}
-                    selectedDate={selectedDate}
-                    onSelect={(day) => onSelect({ date: day.date })}
-                    week={{
-                        label: isNextWeek ? 'Próxima semana' : 'Esta semana',
-                        onPrevious: isNextWeek ? onShiftWeek(-1) : undefined,
-                        onNext: isNextWeek ? undefined : onShiftWeek(1)
-                    }}
-                />
+        <section aria-label="Dia e campus" className="lg:col-start-2 lg:row-start-2">
+            <SectionHeader title="Dia e campus" className="max-lg:hidden" />
+            <WeekDayPicker
+                days={days}
+                selectedDate={selectedDate}
+                onSelect={(day) => onSelect({ date: day.date })}
+                week={{
+                    label: isNextWeek ? 'Próxima semana' : 'Esta semana',
+                    onPrevious: isNextWeek ? onShiftWeek(-1) : undefined,
+                    onNext: isNextWeek ? undefined : onShiftWeek(1)
+                }}
+            />
 
-                <div className="mb-5">
-                    <Label
-                        htmlFor="menu-campus"
-                        className="mb-2 px-1 text-xs text-muted-foreground"
-                    >
-                        Campus
-                    </Label>
-                    <Select
-                        items={CAMPUS_OPTIONS.map((option) => ({
-                            value: option,
-                            label: CAMPUS_LABELS[option]
-                        }))}
-                        value={campus}
-                        onValueChange={(value) => {
-                            const selected = CAMPUS_OPTIONS.find((option) => option === value);
-                            if (selected) onSelect({ campus: selected });
-                        }}
-                    >
-                        <SelectTrigger
-                            id="menu-campus"
-                            className="w-full bg-background lg:h-12 lg:rounded-xl lg:px-4"
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {CAMPUS_OPTIONS.map((option) => (
-                                <SelectItem key={option} value={option}>
-                                    {CAMPUS_LABELS[option]}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-                <MealPicker selected={selectedMeal} onSelect={(key) => onSelect({ meal: key })} />
+            <div className="mb-5">
+                <Label htmlFor="menu-campus" className="mb-2 px-1 text-xs text-muted-foreground">
+                    Campus
+                </Label>
+                <Select
+                    items={CAMPUS_OPTIONS.map((option) => ({
+                        value: option,
+                        label: CAMPUS_LABELS[option]
+                    }))}
+                    value={campus}
+                    onValueChange={(value) => {
+                        const selected = CAMPUS_OPTIONS.find((option) => option === value);
+                        if (selected) onSelect({ campus: selected });
+                    }}
+                >
+                    <SelectTrigger id="menu-campus" className="w-full bg-background">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {CAMPUS_OPTIONS.map((option) => (
+                            <SelectItem key={option} value={option}>
+                                {CAMPUS_LABELS[option]}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
-        </div>
+        </section>
     );
 }
 
@@ -365,12 +348,11 @@ function RUPage() {
     );
 
     return (
-        <div className="ru-columns lg:grid lg:items-start lg:gap-x-10 lg:gap-y-8">
+        <div className="ru-columns lg:grid lg:items-start lg:gap-x-8 lg:gap-y-6">
             {(filtersOpen || desktop) && (
                 <MenuFilters
                     days={days}
                     selectedDate={selectedDate}
-                    selectedMeal={selectedMeal}
                     campus={campus}
                     isNextWeek={isNextWeek}
                     onSelect={select}
@@ -379,14 +361,14 @@ function RUPage() {
             )}
 
             <Tabs
-                className="ru-menu lg:col-start-1 lg:row-start-1 lg:row-end-3"
+                className="lg:col-start-1 lg:row-start-1 lg:row-end-3"
                 value={selectedMeal}
                 onValueChange={(value) => {
                     const selected = MEALS.find((item) => item.key === value);
                     if (selected) select({ meal: selected.key });
                 }}
             >
-                <div className="flex items-center justify-between gap-2 lg:mb-2">
+                <div className="flex items-center justify-between gap-2">
                     <Button
                         variant="ghost"
                         size="icon-sm"
@@ -410,14 +392,14 @@ function RUPage() {
                     </Button>
                 </div>
                 <TabsList
-                    className="w-full group-data-horizontal/tabs:h-auto lg:hidden"
+                    className="w-full group-data-horizontal/tabs:h-auto"
                     aria-label="Escolher refeição"
                 >
                     {MEALS.map((item) => (
                         <TabsTrigger
                             key={item.key}
                             value={item.key}
-                            className="h-auto flex-col gap-1 py-3 text-xs lg:flex-row lg:gap-2 lg:rounded-full lg:py-2"
+                            className="h-auto flex-col gap-1 py-3 text-xs"
                         >
                             <item.icon className="size-5" aria-hidden="true" />
                             {item.label}
@@ -429,7 +411,7 @@ function RUPage() {
                     <SlideSwitch
                         id={`${selectedDate}-${selectedMeal}-${campus}`}
                         direction={menuDirection}
-                        className="flex min-h-40 flex-col gap-2 lg:gap-6"
+                        className="flex min-h-40 flex-col gap-2"
                     >
                         <MenuBody
                             sections={sections}
@@ -454,7 +436,7 @@ function RUPage() {
                 </TabsContent>
             </Tabs>
 
-            <div className="ru-account lg:col-start-2 lg:row-start-1">
+            <div className="lg:col-start-2 lg:row-start-1">
                 {user ? (
                     <Suspense fallback={null}>
                         <RestaurantAccount
@@ -464,7 +446,7 @@ function RUPage() {
                         />
                     </Suspense>
                 ) : (
-                    <Card className="mt-4">
+                    <Card className="mt-4 lg:mt-0">
                         <CardContent className="text-muted-foreground">
                             <Link to="/login" className="font-bold text-primary hover:underline">
                                 Entre com o SIGAA
@@ -484,58 +466,23 @@ function RUPage() {
 
 function MenuSkeleton() {
     return (
-        <LoadingSkeleton label="Carregando cardápio…" className="lg:gap-4">
-            <Card className="py-3 lg:py-6">
-                <CardContent className="flex flex-col gap-3 px-3 lg:gap-6 lg:px-4">
-                    <LinesSkeleton lines={['h-3 w-24', 'h-7 w-2/3 lg:h-9']} />
-                    <div className="flex flex-col gap-3 border-t border-border pt-3 lg:flex-row lg:gap-6 lg:pt-6">
+        <LoadingSkeleton label="Carregando cardápio…">
+            <Card className="py-3">
+                <CardContent className="flex flex-col gap-3 px-3">
+                    <LinesSkeleton lines={['h-3 w-24', 'h-7 w-2/3']} />
+                    <div className="flex flex-col gap-3 border-t border-border pt-3">
                         {repeat(2, () => (
                             <LinesSkeleton lines={['h-3 w-1/3', 'w-2/3']} />
                         ))}
                     </div>
                 </CardContent>
             </Card>
-            <div className="flex flex-col divide-y divide-foreground/8 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8 lg:grid lg:grid-cols-2 lg:gap-4 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:bg-transparent lg:shadow-none lg:ring-0">
+            <div className="flex flex-col divide-y divide-foreground/8 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8">
                 {repeat(4, () => (
-                    <LinesSkeleton
-                        lines={['h-3 w-1/3', 'w-3/4']}
-                        className="gap-2 px-3 py-2 lg:gap-3 lg:rounded-2xl lg:bg-card lg:p-5 lg:shadow-card lg:ring-1 lg:ring-foreground/8"
-                    />
+                    <LinesSkeleton lines={['h-3 w-1/3', 'w-3/4']} className="gap-2 px-3 py-2" />
                 ))}
             </div>
         </LoadingSkeleton>
-    );
-}
-
-// no desktop, a refeição é escolhida na coluna lateral
-function MealPicker({
-    selected,
-    onSelect
-}: {
-    selected: MealKey;
-    onSelect: (key: MealKey) => void;
-}) {
-    return (
-        <fieldset className="hidden flex-col gap-1 lg:flex">
-            <legend className="sr-only">Escolher refeição</legend>
-            {MEALS.map((item) => (
-                <button
-                    key={item.key}
-                    type="button"
-                    aria-pressed={item.key === selected}
-                    onClick={() => onSelect(item.key)}
-                    className={cn(
-                        'flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:focus-ring',
-                        item.key === selected && 'bg-muted hover:bg-muted'
-                    )}
-                >
-                    {item.label}
-                    <span className="font-semibold text-foreground tabular-nums">
-                        {item.start}–{item.end}
-                    </span>
-                </button>
-            ))}
-        </fieldset>
     );
 }
 
@@ -573,7 +520,7 @@ function MealDetails({ sections, cascade }: { sections: MenuSection[]; cascade: 
 
     return (
         <m.div
-            className="flex flex-col gap-2 lg:gap-4"
+            className="flex flex-col gap-2"
             initial={cascade ? entrance.initial : false}
             animate={entrance.animate}
         >
@@ -583,7 +530,7 @@ function MealDetails({ sections, cascade }: { sections: MenuSection[]; cascade: 
                 </m.div>
             )}
             {others.length > 0 && (
-                <dl className="flex flex-col divide-y divide-foreground/8 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8 lg:grid lg:grid-cols-2 lg:gap-4 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:bg-transparent lg:shadow-none lg:ring-0">
+                <dl className="flex flex-col divide-y divide-foreground/8 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8">
                     {others.map((section, index) => {
                         const Icon = (section.key && SECTION_ICONS[section.key]) || UtensilsCrossed;
                         return (
@@ -591,16 +538,14 @@ function MealDetails({ sections, cascade }: { sections: MenuSection[]; cascade: 
                                 key={section.name}
                                 custom={offset + index}
                                 variants={rise}
-                                className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-3 px-3 py-2 lg:content-start lg:gap-x-2 lg:gap-y-3 lg:rounded-2xl lg:bg-card lg:p-5 lg:shadow-card lg:ring-1 lg:ring-foreground/8"
+                                className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-3 px-3 py-2"
                             >
                                 <Icon
-                                    className="row-span-2 size-5 text-primary lg:row-span-1 lg:size-4"
+                                    className="row-span-2 size-5 text-primary"
                                     aria-hidden="true"
                                 />
-                                <dt className="text-xs text-muted-foreground lg:font-medium lg:tracking-wide lg:uppercase">
-                                    {section.name}
-                                </dt>
-                                <dd className="col-start-2 flex flex-col text-sm leading-snug font-medium text-foreground lg:col-span-2 lg:col-start-1 lg:gap-1.5 lg:text-base">
+                                <dt className="text-xs text-muted-foreground">{section.name}</dt>
+                                <dd className="col-start-2 flex flex-col text-sm leading-snug font-medium text-foreground">
                                     {section.items.map((item) => (
                                         <p key={item}>{item}</p>
                                     ))}
@@ -617,14 +562,14 @@ function MealDetails({ sections, cascade }: { sections: MenuSection[]; cascade: 
 function MealHighlight({ main, alternatives }: { main: MenuSection; alternatives: MenuSection[] }) {
     return (
         <section aria-label={main.name}>
-            <Card className="bg-primary/5 py-3 ring-primary/30 lg:py-6">
-                <CardContent className="px-3 lg:px-4">
+            <Card className="bg-primary/5 py-3 ring-primary/30">
+                <CardContent className="px-3">
                     <p className="text-xs font-semibold text-primary">{main.name}</p>
                     <div className="mt-1 flex flex-col gap-1">
                         {main.items.map((item) => (
                             <p
                                 key={item}
-                                className="text-lg leading-tight font-bold tracking-tight lg:mt-3 lg:text-3xl lg:font-medium"
+                                className="text-lg leading-tight font-bold tracking-tight"
                             >
                                 {item}
                             </p>
@@ -632,16 +577,13 @@ function MealHighlight({ main, alternatives }: { main: MenuSection; alternatives
                     </div>
 
                     {alternatives.length > 0 && (
-                        <ul className="mt-3 flex flex-col gap-2 border-t border-primary/15 pt-3 lg:mt-6 lg:flex-row lg:gap-6 lg:pt-6 lg:*:flex-1">
+                        <ul className="mt-3 flex flex-col gap-2 border-t border-primary/15 pt-3">
                             {alternatives.map((section) => {
                                 const info = section.key ? ALTERNATIVES[section.key] : undefined;
                                 const Icon = info?.icon ?? Leaf;
                                 return (
-                                    <li
-                                        key={section.name}
-                                        className="flex items-center gap-2 lg:gap-3"
-                                    >
-                                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary lg:size-8">
+                                    <li key={section.name} className="flex items-center gap-2">
+                                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                             <Icon className="size-4" aria-hidden="true" />
                                         </span>
                                         <div className="min-w-0">

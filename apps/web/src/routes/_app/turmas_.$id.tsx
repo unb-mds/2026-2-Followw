@@ -19,6 +19,7 @@ import { loadQuery } from '@followw/core/queries/load.ts';
 import { type QueryClient, noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQueryStates } from 'nuqs';
+import { useEffect } from 'react';
 
 import { ClassroomPosts } from '#/components/classroom/ClassroomPosts';
 import { ClassroomStatistics } from '#/components/classroom/ClassroomStatistics';
@@ -48,6 +49,7 @@ import {
     validateClassroomSearch
 } from '#/lib/classroom-search';
 import { useSlideDirection } from '#/lib/motion';
+import { rememberClassroom } from '#/lib/recent-classrooms';
 import { repeat } from '#/lib/repeat';
 import { meQueryOptions } from '#/queries/me';
 
@@ -98,7 +100,7 @@ export const Route = createFileRoute('/_app/turmas_/$id')({
     }),
     staticData: {
         hideNavigation: true,
-        header: () => <BackHeader sticky to="/turmas" title="Minhas turmas" />
+        header: () => <BackHeader to="/turmas" title="Minhas turmas" />
     },
     errorComponent: ErrorState,
     component: ClassroomPage
@@ -122,6 +124,11 @@ function ClassroomPage() {
     const classroom = classrooms.data?.find((item) => item.id === id);
     const active = classroomTab(tab, classroom?.current ?? false);
     const direction = useSlideDirection(CLASSROOM_TABS.indexOf(active));
+    const code = classroom?.subject.code;
+    const name = classroom?.subject.name;
+    useEffect(() => {
+        if (code && name) rememberClassroom({ id, code, name });
+    }, [id, code, name]);
 
     if (!user) return <LoginPromptCard />;
     if (classrooms.isLoadingError) {
@@ -133,9 +140,9 @@ function ClassroomPage() {
     const tabs = CLASSROOM_TABS.filter((item) => classroomTab(item, classroom.current) === item);
 
     return (
-        <div className="classroom-detail-columns lg:grid lg:items-start lg:gap-10">
-            {/* abaixo da topbar (7rem) e do cabeçalho fixo (3,5rem) */}
-            <div className="lg:sticky lg:top-44">
+        <div className="classroom-detail-columns lg:grid lg:items-start lg:gap-8">
+            {/* abaixo do cabeçalho fixo (4rem) */}
+            <div className="lg:sticky lg:top-20">
                 <ClassroomSummary classroom={classroom} />
             </div>
             <Tabs
@@ -174,7 +181,7 @@ function ClassroomSkeleton() {
     return (
         <LoadingSkeleton
             label="Carregando turma…"
-            className="classroom-detail-columns gap-0 lg:grid lg:items-start lg:gap-10"
+            className="classroom-detail-columns gap-0 lg:grid lg:items-start lg:gap-8"
         >
             <div className="flex flex-col gap-2">
                 <Skeleton className="h-3 w-48" />
@@ -201,7 +208,7 @@ function MembersSkeleton() {
             {repeat(2, () => (
                 <div className="flex flex-col gap-2">
                     <Skeleton className="h-5 w-32" />
-                    <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+                    <div className="grid gap-3 lg:grid-cols-2">
                         {repeat(4, () => (
                             <CardSkeleton
                                 media="aspect-3/4 w-14 rounded-lg"
@@ -312,7 +319,7 @@ function MemberGroup({
     return (
         <section>
             <GroupTitle title={title} count={count} />
-            <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">{children}</div>
+            <div className="grid gap-3 lg:grid-cols-2">{children}</div>
         </section>
     );
 }

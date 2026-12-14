@@ -56,7 +56,6 @@ export const ThemeToggle: React.FC = () => {
             onClick={toggle}
             aria-label={`${label}. Alternar tema`}
             title={label}
-            className="lg:size-14 lg:rounded-full lg:border lg:bg-muted/40 lg:shadow-sm"
         >
             <AnimatePresence initial={false} mode="popLayout">
                 <m.span

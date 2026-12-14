@@ -51,7 +51,7 @@ function ProfessorPage() {
     const { data: professor } = useSuspenseQuery(professorQueryOptions(siape));
 
     return (
-        <div className="professor-columns flex flex-col gap-5 pb-8 lg:grid lg:items-start lg:gap-10">
+        <div className="professor-columns flex flex-col gap-5 pb-8 lg:grid lg:items-start lg:gap-8">
             <ProfessorHeader professor={professor} />
             <ProfessorDetailsSection professor={professor} />
         </div>
