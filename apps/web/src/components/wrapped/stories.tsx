@@ -2,17 +2,7 @@ import type { Wrapped, WrappedPerson, WrappedSubject } from '@followw/core/lib/w
 
 import { plural } from '@followw/core/lib/plural.ts';
 import { Link } from '@tanstack/react-router';
-import {
-    Download,
-    Heart,
-    Info,
-    Loader2,
-    MessageCircle,
-    Moon,
-    RotateCcw,
-    Share2,
-    Sun
-} from 'lucide-react';
+import { Download, Heart, Info, Loader2, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
 import { m } from 'motion/react';
 import { useState } from 'react';
 
@@ -831,66 +821,6 @@ function Classmates({
     );
 }
 
-function Posts({ posts }: { posts: NonNullable<Wrapped['posts']> }) {
-    const stats = [
-        { value: posts.materials, label: posts.materials === 1 ? 'material' : 'materiais' },
-        { value: posts.news, label: posts.news === 1 ? 'notícia' : 'notícias' },
-        { value: posts.assessments, label: posts.assessments === 1 ? 'avaliação' : 'avaliações' }
-    ].filter((stat) => stat.value > 0);
-    return (
-        <>
-            {/* recados de papel subindo pelo mural */}
-            {[0, 1, 2, 3].map((index) => (
-                <m.div
-                    key={index}
-                    aria-hidden
-                    className="absolute flex h-14 w-12 flex-col gap-1.5 bg-wrapped-paper/80 px-2 pt-3 wrapped-torn"
-                    style={{ left: `${10 + index * 22}%` }}
-                    initial={{ bottom: '-10%', opacity: 0, rotate: index % 2 ? 8 : -8 }}
-                    animate={{ bottom: '110%', opacity: [0, 1, 1, 0] }}
-                    transition={{
-                        duration: 6,
-                        repeat: Infinity,
-                        delay: index * 1.4,
-                        ease: 'easeOut'
-                    }}
-                >
-                    {[0, 1, 2].map((line) => (
-                        <span key={line} className="h-1 rounded-full bg-wrapped-ink/30" />
-                    ))}
-                </m.div>
-            ))}
-            <Page>
-                <Title text="Nos murais das suas turmas, rolaram" />
-                <div className="flex flex-col gap-2">
-                    {stats.map((stat, index) => (
-                        <Rise
-                            key={stat.label}
-                            delay={0.8 + index * 0.25}
-                            className="flex items-baseline gap-3"
-                        >
-                            <span className="text-6xl font-black tracking-tighter">
-                                <CountUp value={stat.value} delay={0.8 + index * 0.25} />
-                            </span>
-                            <span className="text-2xl font-black">{stat.label}</span>
-                        </Rise>
-                    ))}
-                </div>
-                {posts.chattiest && (
-                    <Paper delay={2} rotate={-3} paperClassName="flex items-start gap-3 p-4">
-                        <MessageCircle className="size-6 shrink-0 text-wrapped-teal" />
-                        <span className="text-base">
-                            A turma mais tagarela foi{' '}
-                            <strong className="font-black">{posts.chattiest.name}</strong>, com{' '}
-                            {plural(posts.chattiest.count, 'notícia', 'notícias')}.
-                        </span>
-                    </Paper>
-                )}
-            </Page>
-        </>
-    );
-}
-
 const GRADE_COLORS: Record<string, string> = {
     SS: 'bg-wrapped-tape',
     MS: 'bg-wrapped-mint',
@@ -1355,16 +1285,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
                     photo={wrapped.photo}
                 />
             )
-        },
-        wrapped.posts && {
-            id: 'posts',
-            file: file('murais'),
-            shareAfter: 2.6,
-            label: 'Murais das turmas',
-            duration: 8000,
-            light: true,
-            className: 'bg-wrapped-stone text-wrapped-ink',
-            render: () => <Posts posts={wrapped.posts!} />
         },
         wrapped.grades && {
             id: 'grades',
