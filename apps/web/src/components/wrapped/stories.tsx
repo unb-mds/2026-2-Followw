@@ -660,74 +660,6 @@ function MostLoved({ subject }: { subject: WrappedSubject }) {
     );
 }
 
-function Numbers({ wrapped }: { wrapped: Wrapped }) {
-    const tiles = numberTiles(wrapped);
-    return (
-        <Page>
-            <Title text="Seu ano em números que ninguém pediu" />
-            <div className="grid grid-cols-2 gap-3">
-                {tiles.map((tile, index) => (
-                    <Pop
-                        key={tile.label}
-                        delay={0.8 + index * 0.25}
-                        rotate={index % 2 ? 8 : -8}
-                        className={cn(
-                            'flex flex-col justify-between gap-6 rounded-3xl p-4 text-wrapped-ink',
-                            tile.className,
-                            tiles.length % 2 && index === 0 && 'col-span-2'
-                        )}
-                    >
-                        <span className="text-5xl font-black tracking-tighter">
-                            <CountUp value={tile.value} delay={1 + index * 0.25} />
-                        </span>
-                        <span className="text-sm leading-tight font-bold">{tile.label}</span>
-                    </Pop>
-                ))}
-            </div>
-        </Page>
-    );
-}
-
-const pick = (count: number | undefined, one: string, many: string) => (count === 1 ? one : many);
-
-function numberTiles({ attendance, posts }: Wrapped) {
-    const tiles = [
-        {
-            value: attendance?.longestStreak ?? 0,
-            label: pick(
-                attendance?.longestStreak,
-                'aula sem faltar, seu recorde',
-                'aulas seguidas sem faltar, seu recorde'
-            ),
-            className: 'bg-wrapped-lime'
-        },
-        {
-            value: attendance?.cancelled ?? 0,
-            label: pick(
-                attendance?.cancelled,
-                'aula cancelada que caiu do céu',
-                'aulas canceladas que caíram do céu'
-            ),
-            className: 'bg-wrapped-pink'
-        },
-        {
-            value: posts?.assessments ?? 0,
-            label: pick(
-                posts?.assessments,
-                'avaliação marcada pelas turmas',
-                'avaliações marcadas pelas turmas'
-            ),
-            className: 'bg-wrapped-cyan'
-        },
-        {
-            value: attendance?.absences ?? 0,
-            label: pick(attendance?.absences, 'falta, e tudo bem', 'faltas, e tudo bem'),
-            className: 'bg-wrapped-yellow'
-        }
-    ];
-    return tiles.filter((tile) => tile.value > 0);
-}
-
 function People({
     people,
     detail
@@ -1322,15 +1254,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             light: true,
             className: 'bg-wrapped-pink text-wrapped-ink',
             render: () => <MostLoved subject={wrapped.mostLoved!} />
-        },
-        numberTiles(wrapped).length >= 2 && {
-            id: 'numbers',
-            file: file('numeros'),
-            shareAfter: 3.2,
-            label: 'Números do ano',
-            duration: 8000,
-            className: 'bg-wrapped-ink text-white',
-            render: () => <Numbers wrapped={wrapped} />
         },
         wrapped.professors.length > 0 && {
             id: 'professors',
