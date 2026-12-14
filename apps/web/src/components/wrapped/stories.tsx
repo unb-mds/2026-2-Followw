@@ -26,6 +26,7 @@ import {
     Tape,
     Words
 } from '#/components/wrapped/effects';
+import { Landmark } from '#/components/wrapped/landmarks';
 import { saveFile } from '#/lib/download';
 import { cn } from '#/lib/shadcn';
 import { createWrappedPng, shareImage, wrappedColumns, wrappedStats } from '#/lib/wrapped-image';
@@ -169,7 +170,11 @@ function CampusYear({ year, campusYear }: { year: number; campusYear: number }) 
             >
                 {year}
             </p>
-            <Minhocao className="inset-x-0 bottom-0 h-24 text-wrapped-ink/15" delay={0.4} />
+            <Landmark
+                name="planoPiloto"
+                className="bottom-4 -left-6 h-48 w-72 text-wrapped-ink opacity-30"
+                delay={0.4}
+            />
             <Page>
                 <Stamp delay={0.3}>{badge}</Stamp>
                 <Title text={`${year} foi o seu`} delay={0.5} className="text-4xl" />
@@ -207,6 +212,11 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
     return (
         <>
             <Scribble shape="arrow" className="top-32 right-8 h-12 w-24 rotate-12" delay={1.6} />
+            <Landmark
+                name="reitoria"
+                className="inset-x-0 bottom-0 h-28 w-full text-wrapped-ink opacity-25"
+                delay={0.3}
+            />
             <Page>
                 <Title text="E o seu curso andou" />
                 <p className="flex items-baseline gap-1 text-8xl leading-none font-black tracking-tighter">
@@ -262,9 +272,9 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
 function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
     return (
         <>
-            <CampusPhoto
-                src={ICC_CORRIDOR}
-                className="-right-20 -bottom-10 h-72 w-3/5 rotate-6 opacity-25"
+            <Landmark
+                name="bce"
+                className="-right-4 bottom-2 h-40 w-64 text-white opacity-30"
                 delay={0.4}
             />
             <Page>
@@ -343,7 +353,11 @@ function Units({ wrapped: { subjects } }: { wrapped: Wrapped }) {
 function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendance']> }) {
     return (
         <>
-            <Minhocao className="inset-x-0 bottom-0 h-28 text-white/10" delay={0.3} />
+            <Landmark
+                name="onibus"
+                className="bottom-2 -left-4 h-28 w-60 text-white opacity-30"
+                delay={0.3}
+            />
             <Page>
                 <Title text="Você marcou" />
                 <div className="flex flex-col">
@@ -495,51 +509,60 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
     const max = Math.max(...attendance.weekdays.map((day) => day.absences), 1);
     const absences = attendance.weekdays.find((day) => day.weekday === toughest)?.absences ?? 0;
     return (
-        <Page>
-            <Title text="O dia mais difícil de sair de casa:" className="text-3xl" />
-            <Paper
-                delay={0.7}
-                rotate={-3}
-                tapes="corner"
-                className="w-fit"
-                paperClassName="bg-wrapped-earth px-4 py-2 text-4xl font-black tracking-tighter text-white"
-            >
-                {WEEKDAYS[toughest]}
-            </Paper>
-            <div className="flex h-48 items-end gap-2" aria-hidden>
-                {attendance.weekdays.map((day, index) => (
-                    <div
-                        key={day.weekday}
-                        className="flex h-full flex-1 flex-col items-center justify-end gap-2"
-                    >
-                        <Rise delay={1.4 + index * 0.08} className="text-sm font-black">
-                            {day.absences}
-                        </Rise>
-                        <m.div
-                            className={cn(
-                                'w-full origin-bottom wrapped-torn',
-                                day.weekday === toughest ? 'bg-wrapped-earth' : 'bg-wrapped-ink/15'
-                            )}
-                            style={{ height: `${Math.max(4, (day.absences / max) * 100)}%` }}
-                            initial={{ scaleY: 0 }}
-                            animate={{ scaleY: 1 }}
-                            transition={{
-                                type: 'spring',
-                                bounce: 0.35,
-                                visualDuration: 0.7,
-                                delay: 1.1 + index * 0.08
-                            }}
-                        />
-                        <span className="text-xs font-bold uppercase">
-                            {WEEKDAYS_SHORT[day.weekday]}
-                        </span>
-                    </div>
-                ))}
-            </div>
-            <Rise delay={2} className="text-xl font-medium">
-                {plural(absences, 'falta', 'faltas')} só nesse dia. A cama venceu algumas vezes.
-            </Rise>
-        </Page>
+        <>
+            <Landmark
+                name="bandejao"
+                className="-right-6 bottom-4 h-36 w-56 rotate-6 text-wrapped-ink opacity-25"
+                delay={0.4}
+            />
+            <Page>
+                <Title text="O dia mais difícil de sair de casa:" className="text-3xl" />
+                <Paper
+                    delay={0.7}
+                    rotate={-3}
+                    tapes="corner"
+                    className="w-fit"
+                    paperClassName="bg-wrapped-earth px-4 py-2 text-4xl font-black tracking-tighter text-white"
+                >
+                    {WEEKDAYS[toughest]}
+                </Paper>
+                <div className="flex h-48 items-end gap-2" aria-hidden>
+                    {attendance.weekdays.map((day, index) => (
+                        <div
+                            key={day.weekday}
+                            className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+                        >
+                            <Rise delay={1.4 + index * 0.08} className="text-sm font-black">
+                                {day.absences}
+                            </Rise>
+                            <m.div
+                                className={cn(
+                                    'w-full origin-bottom wrapped-torn',
+                                    day.weekday === toughest
+                                        ? 'bg-wrapped-earth'
+                                        : 'bg-wrapped-ink/15'
+                                )}
+                                style={{ height: `${Math.max(4, (day.absences / max) * 100)}%` }}
+                                initial={{ scaleY: 0 }}
+                                animate={{ scaleY: 1 }}
+                                transition={{
+                                    type: 'spring',
+                                    bounce: 0.35,
+                                    visualDuration: 0.7,
+                                    delay: 1.1 + index * 0.08
+                                }}
+                            />
+                            <span className="text-xs font-bold uppercase">
+                                {WEEKDAYS_SHORT[day.weekday]}
+                            </span>
+                        </div>
+                    ))}
+                </div>
+                <Rise delay={2} className="text-xl font-medium">
+                    {plural(absences, 'falta', 'faltas')} só nesse dia. A cama venceu algumas vezes.
+                </Rise>
+            </Page>
+        </>
     );
 }
 
@@ -601,9 +624,9 @@ function SubjectLabel({ subject, index }: { subject: WrappedSubject; index: numb
 function LeastLoved({ subjects }: { subjects: WrappedSubject[] }) {
     return (
         <>
-            <CampusPhoto
-                src={ICC_EXTERIOR}
-                className="-right-24 -bottom-6 h-48 w-4/5 -rotate-6 opacity-20"
+            <Landmark
+                name="pequi"
+                className="-right-4 bottom-6 size-40 rotate-12 text-white opacity-40"
                 delay={0.3}
             />
             <Page>
@@ -639,6 +662,11 @@ function Perfect({ attendance }: { attendance: NonNullable<Wrapped['attendance']
     return (
         <>
             <Confetti />
+            <Landmark
+                name="ipe"
+                className="inset-x-0 bottom-0 h-44 w-full text-wrapped-ink opacity-30"
+                delay={0.4}
+            />
             <Page className="items-center text-center">
                 <Pop
                     delay={0.3}
@@ -677,6 +705,11 @@ function MostLoved({ subject }: { subject: WrappedSubject }) {
             >
                 <Heart className="size-96 fill-wrapped-paper/15 text-transparent" />
             </m.div>
+            <Landmark
+                name="beijodromo"
+                className="inset-x-0 bottom-0 h-36 w-full text-white opacity-40"
+                delay={0.4}
+            />
             <Page>
                 <Title text="E a que você nunca deixou na mão:" className="text-3xl" />
                 <Paper
@@ -741,7 +774,11 @@ function People({
 function Professors({ professors }: { professors: WrappedPerson[] }) {
     return (
         <>
-            <Minhocao className="inset-x-0 bottom-0 h-28 text-wrapped-ink/10" delay={0.3} />
+            <Landmark
+                name="lago"
+                className="inset-x-0 bottom-0 h-28 w-full text-wrapped-ink opacity-20"
+                delay={0.3}
+            />
             <Page>
                 <Title text="Seus professores do ano" />
                 <People
@@ -768,9 +805,10 @@ function Classmates({
 }) {
     return (
         <>
-            <CampusPhoto
-                src={ICC_CORRIDOR}
-                className="-top-4 -right-16 h-56 w-1/2 rotate-6 opacity-20"
+            <Landmark
+                name="capivaras"
+                className="inset-x-0 bottom-2 h-24 w-full text-white opacity-40"
+                delay={0.3}
             />
             <Page className="gap-5">
                 <div className="flex items-center gap-4">
@@ -910,7 +948,11 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
 function Persona({ wrapped }: { wrapped: Wrapped }) {
     return (
         <>
-            <Minhocao className="inset-x-0 bottom-0 h-32 text-wrapped-ink/15" delay={0.3} />
+            <Landmark
+                name="cerrado"
+                className="inset-x-0 bottom-0 h-40 w-full text-wrapped-ink opacity-25"
+                delay={0.3}
+            />
             <Page className="items-center text-center">
                 <Title
                     text={`Sua personalidade acadêmica de ${wrapped.year} é...`}
@@ -959,9 +1001,9 @@ function Summary({ wrapped, restart }: { wrapped: Wrapped; restart: () => void }
 
     return (
         <>
-            <CampusPhoto
-                src={ICC_EXTERIOR}
-                className="-top-2 -left-16 h-48 w-4/5 -rotate-6 opacity-25"
+            <Landmark
+                name="arena"
+                className="-top-2 -left-10 h-40 w-80 -rotate-6 text-white opacity-25"
             />
             <Page className="justify-between gap-4 pt-24 pb-8">
                 <Paper rotate={-1} paperClassName="flex flex-col gap-4 p-5">
