@@ -136,7 +136,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                         href={detail.attachment.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-xl border bg-card p-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5"
+                        className="inline-flex items-center gap-2 rounded-xl border bg-card p-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:focus-ring"
                     >
                         <Download className="size-4 shrink-0" aria-hidden="true" />
                         <span className="truncate">{detail.attachment.name}</span>

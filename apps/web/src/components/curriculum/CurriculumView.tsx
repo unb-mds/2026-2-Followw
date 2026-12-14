@@ -43,7 +43,7 @@ function CurriculumNotices({
             : 'Não foi possível carregar a matriz curricular.';
 
     return (
-        <div className="flex max-h-64 shrink-0 flex-col gap-2 overflow-y-auto px-4 pb-3 text-sm empty:hidden lg:px-6">
+        <div className="flex max-h-64 shrink-0 flex-col gap-2 overflow-y-auto px-4 pb-3 text-sm empty:hidden lg:px-8">
             <QueryState
                 query={matrix}
                 loading="Carregando matriz…"
@@ -196,7 +196,7 @@ export function CurriculumView({
                 selected={selected}
             />
             {downloadError && (
-                <output className="px-4 pb-3 text-sm text-destructive lg:px-6">
+                <output className="px-4 pb-3 text-sm text-destructive lg:px-8">
                     Não foi possível baixar o fluxograma. Tente novamente.
                 </output>
             )}

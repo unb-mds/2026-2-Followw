@@ -17,25 +17,28 @@ function PrivacyPage() {
                 </p>
                 <nav aria-label="Nesta página" className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
                     <a
-                        className="text-primary underline underline-offset-4"
+                        className="rounded-sm text-primary underline underline-offset-4 focus-visible:focus-ring"
                         href="#politica-de-privacidade"
                     >
                         Política de privacidade
                     </a>
-                    <a className="text-primary underline underline-offset-4" href="#termos-de-uso">
+                    <a
+                        className="rounded-sm text-primary underline underline-offset-4 focus-visible:focus-ring"
+                        href="#termos-de-uso"
+                    >
                         Termos de uso
                     </a>
                 </nav>
             </div>
 
-            <article>
+            <article className="flex flex-col gap-8">
                 <section
                     aria-labelledby="politica-de-privacidade"
                     className="article flex flex-col gap-4"
                 >
                     <h2
                         id="politica-de-privacidade"
-                        className="scroll-mt-6 text-lg font-semibold text-foreground"
+                        className="scroll-mt-20 text-lg font-semibold text-foreground"
                     >
                         Política de privacidade
                     </h2>
@@ -91,7 +94,7 @@ function PrivacyPage() {
                             Para apagar seus dados acadêmicos e preferências salvos no Followw,
                             acesse a página{' '}
                             <Link
-                                className="text-primary underline underline-offset-4"
+                                className="rounded-sm text-primary underline underline-offset-4 focus-visible:focus-ring"
                                 to="/excluir-conta"
                             >
                                 Excluir meus dados
@@ -110,7 +113,7 @@ function PrivacyPage() {
                 >
                     <h2
                         id="termos-de-uso"
-                        className="scroll-mt-6 text-lg font-semibold text-foreground"
+                        className="scroll-mt-20 text-lg font-semibold text-foreground"
                     >
                         Termos de uso
                     </h2>
@@ -126,7 +129,7 @@ function PrivacyPage() {
                         revisar e revogar os acessos nas configurações. Caso tenha dúvidas ou
                         precise integrar nossa API, entre em contato conosco através do e-mail{' '}
                         <a
-                            className="text-primary underline underline-offset-4"
+                            className="rounded-sm text-primary underline underline-offset-4 focus-visible:focus-ring"
                             href={mailto(EMAILS.contact)}
                         >
                             {EMAILS.contact}
@@ -140,7 +143,6 @@ function PrivacyPage() {
                         outras práticas abusivas. O Followw reserva o direito de suspender o acesso
                         em caso de suspeita de violação destes termos a qualquer momento.
                     </p>
-                    <p></p>
                     <p>
                         O Followw depende dos sistemas da UnB e pode apresentar indisponibilidade ou
                         dados desatualizados. Confira informações e procedimentos acadêmicos

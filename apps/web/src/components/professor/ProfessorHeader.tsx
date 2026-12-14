@@ -21,9 +21,9 @@ export function ProfessorHeader({ professor }: { professor: ProfessorDetails }) 
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-1">
                 <div className="flex flex-col gap-1">
-                    <h1 className="text-xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-2xl">
+                    <h2 className="text-xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-2xl">
                         {titleCase(professor.name)}
-                    </h1>
+                    </h2>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Building2 className="size-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{unitLabel(professor.unit)}</span>

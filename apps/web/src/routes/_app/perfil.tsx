@@ -66,14 +66,14 @@ function PerfilPage() {
 
     return (
         <div className="profile-columns lg:grid lg:items-start lg:gap-x-8 lg:gap-y-6">
-            <div className="profile-identity lg:col-start-1 lg:row-start-1">
+            <div className="lg:col-start-1 lg:row-start-1">
                 <ProfileIdentity user={user} displayName={settings.displayName} />
             </div>
             <div className="my-4 flex flex-col gap-4 lg:contents">
-                <div className="profile-install contents lg:hidden">
+                <div className="contents lg:hidden">
                     <InstallPromptCard />
                 </div>
-                <div className="profile-performance contents lg:col-start-2 lg:row-start-1 lg:block">
+                <div className="contents lg:col-start-2 lg:row-start-1 lg:block">
                     <AcademicPerformance
                         user={user}
                         action={
@@ -91,7 +91,7 @@ function PerfilPage() {
                         }
                     />
                 </div>
-                <div className="profile-progress contents lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:block">
+                <div className="contents lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:block">
                     <ProgressSection user={user} />
                 </div>
                 <div className="lg:col-start-2 lg:row-start-2">
@@ -99,7 +99,7 @@ function PerfilPage() {
                         <DocumentDownloads download={download} />
                     </ProfileSection>
                 </div>
-                <div className="profile-account flex flex-col gap-6 lg:col-start-2 lg:row-start-3">
+                <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-3">
                     <AccountSection
                         user={user}
                         displayName={settings.displayName}

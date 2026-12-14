@@ -448,7 +448,10 @@ function RUPage() {
                 ) : (
                     <Card className="mt-4 lg:mt-0">
                         <CardContent className="text-muted-foreground">
-                            <Link to="/login" className="font-bold text-primary hover:underline">
+                            <Link
+                                to="/login"
+                                className="rounded-sm font-bold text-primary hover:underline focus-visible:focus-ring"
+                            >
                                 Entre com o SIGAA
                             </Link>{' '}
                             para ver seu saldo, extrato e carteirinha do RU.

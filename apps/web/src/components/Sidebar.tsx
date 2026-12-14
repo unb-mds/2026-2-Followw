@@ -1,4 +1,5 @@
 import { titleCase } from '@followw/core/lib/profile.ts';
+import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from '@tanstack/react-router';
 import { m } from 'motion/react';
@@ -10,7 +11,7 @@ import { FollowwLogo } from '#/components/FollowwLogo';
 import { useRestaurantShortcut } from '#/components/useRestaurantShortcut';
 import { spring } from '#/lib/motion';
 import { isNavActive, NAV_ITEMS } from '#/lib/navigation';
-import { useRecentClassrooms } from '#/lib/recent-classrooms';
+import { keepRecentOrder, useRecentClassrooms } from '#/lib/recent-classrooms';
 import { cn } from '#/lib/shadcn';
 import { meQueryOptions } from '#/queries/me';
 
@@ -31,7 +32,7 @@ export function Sidebar({ className }: { className?: string }) {
         <nav
             aria-label="Navegação principal do aplicativo"
             className={cn(
-                'sticky top-0 flex h-dvh w-sidebar shrink-0 flex-col gap-6 overflow-y-auto border-r px-3 py-3',
+                'sticky top-0 flex h-dvh w-sidebar shrink-0 flex-col gap-6 overflow-y-auto p-3',
                 className
             )}
         >
@@ -111,8 +112,15 @@ function SidebarLink({
 }
 
 function RecentClassrooms({ pathname }: { pathname: string }) {
-    const recents = useRecentClassrooms();
+    const stored = useRecentClassrooms();
+    const { data: classrooms } = useQuery({
+        ...allClassroomsQueryOptions,
+        enabled: stored.length > 0
+    });
     const heading = useId();
+    const recents = classrooms
+        ? stored.filter(({ id }) => classrooms.some((classroom) => classroom.id === id))
+        : stored;
     if (recents.length === 0) return null;
 
     return (
@@ -129,6 +137,7 @@ function RecentClassrooms({ pathname }: { pathname: string }) {
                                 to="/turmas/$id"
                                 params={{ id: classroom.id }}
                                 aria-current={current ? 'page' : undefined}
+                                onClick={keepRecentOrder}
                                 className={cn(
                                     'flex flex-col rounded-lg px-3 py-1.5 transition-colors hover:bg-muted focus-visible:focus-ring motion-reduce:transition-none',
                                     current && 'bg-muted'

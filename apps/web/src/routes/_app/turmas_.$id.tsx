@@ -140,15 +140,12 @@ function ClassroomPage() {
     const tabs = CLASSROOM_TABS.filter((item) => classroomTab(item, classroom.current) === item);
 
     return (
-        <div className="classroom-detail-columns lg:grid lg:items-start lg:gap-8">
-            {/* abaixo do cabeçalho fixo (4rem) */}
-            <div className="lg:sticky lg:top-20">
-                <ClassroomSummary classroom={classroom} />
-            </div>
+        <div className="mx-auto w-full max-w-2xl">
+            <ClassroomSummary classroom={classroom} />
             <Tabs
                 value={active}
                 onValueChange={(value: ClassroomTab) => void setSearch({ tab: value })}
-                className="mt-5 min-w-0 gap-4 lg:mt-0"
+                className="mt-5 min-w-0 gap-4"
             >
                 {/* Sem leitura do plano ainda, a página dele consulta o SIGAA. */}
                 {classroom.has_teaching_plan !== false && <TeachingPlanLink id={id} />}
@@ -179,10 +176,7 @@ function ClassroomPage() {
 
 function ClassroomSkeleton() {
     return (
-        <LoadingSkeleton
-            label="Carregando turma…"
-            className="classroom-detail-columns gap-0 lg:grid lg:items-start lg:gap-8"
-        >
+        <LoadingSkeleton label="Carregando turma…" className="mx-auto w-full max-w-2xl gap-0">
             <div className="flex flex-col gap-2">
                 <Skeleton className="h-3 w-48" />
                 <Skeleton className="h-7 w-3/4" />
@@ -192,7 +186,7 @@ function ClassroomSkeleton() {
                     ))}
                 </div>
             </div>
-            <div className="mt-5 flex flex-col gap-4 lg:mt-0">
+            <div className="mt-5 flex flex-col gap-4">
                 <Skeleton className="h-10 w-full" />
                 {repeat(4, () => (
                     <CardSkeleton lines={['h-3 w-1/3', 'w-3/4', 'w-1/2']} className="p-3" />
@@ -336,7 +330,7 @@ function ProfessorRow({ professor }: { professor: Professor }) {
                     <Link
                         to="/professores/$siape"
                         params={{ siape: professor.siape }}
-                        className="hover:text-primary"
+                        className="rounded-sm hover:text-primary focus-visible:focus-ring"
                     >
                         {name}
                     </Link>
@@ -379,7 +373,10 @@ function PersonRow({
                     <p className="truncate text-base font-medium text-foreground">{name}</p>
                     {details && <p className="truncate">{details}</p>}
                     {email && (
-                        <a className="break-all text-primary" href={mailto(email)}>
+                        <a
+                            className="rounded-sm break-all text-primary focus-visible:focus-ring"
+                            href={mailto(email)}
+                        >
                             {email}
                         </a>
                     )}

@@ -59,7 +59,7 @@ export function EvaluationSummary({
                         <AccordionItem
                             key={target.questions[0]?.field ?? index}
                             value={String(index)}
-                            className="overflow-hidden rounded-2xl bg-card text-card-foreground shadow-card ring-1 ring-foreground/8"
+                            className="overflow-hidden rounded-2xl bg-card text-card-foreground shadow-card ring-1 ring-foreground/8 not-last:border-b-0"
                         >
                             <AccordionTrigger className="items-center gap-3 rounded-none px-3 py-3 hover:bg-primary/5 hover:no-underline focus-visible:ring-inset">
                                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">

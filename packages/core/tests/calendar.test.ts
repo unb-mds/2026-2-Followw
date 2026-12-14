@@ -143,8 +143,11 @@ describe('isOutsideClassPeriod', () => {
         expect(isOutsideClassPeriod('2026-11-20')).toBe(false);
     });
 
-    test('é falso quando a data não consta no calendário', () => {
+    test('é falso quando a data não consta no calendário ou é inválida', () => {
         expect(isOutsideClassPeriod('2030-03-01')).toBe(false);
         expect(isOutsideClassPeriod('2020-03-01')).toBe(false);
+        expect(isOutsideClassPeriod('')).toBe(false);
+        expect(isOutsideClassPeriod('invalida')).toBe(false);
+        expect(isOutsideClassPeriod('2026-13-45')).toBe(false);
     });
 });

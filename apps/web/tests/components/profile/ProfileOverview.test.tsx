@@ -70,7 +70,7 @@ describe('ProfileIdentity', () => {
 
     test('usa o nome de exibição sem alterar o nome do SIGAA', () => {
         const markup = renderToStaticMarkup(<ProfileIdentity user={user} displayName="Ana" />);
-        expect(markup).toContain('>Ana</h1>');
+        expect(markup).toContain('>Ana</h2>');
         expect(markup).not.toContain('Nome Discente');
 
         const original = renderToStaticMarkup(<ProfileIdentity user={user} displayName={null} />);

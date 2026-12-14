@@ -27,8 +27,7 @@
             grid-template-rows: auto auto 1fr;
         }
 
-        .professor-columns,
-        .classroom-detail-columns {
+        .professor-columns {
             grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
         }
 
@@ -54,7 +53,7 @@
 }
 
 @theme inline {
-    --spacing-sidebar: 14rem;
+    --spacing-sidebar: 16rem;
     --text-meal-preview: 1.375rem;
     --text-meal-preview--line-height: 1.75rem;
     --font-heading: var(--font-sans);
@@ -85,6 +84,7 @@
     --color-destructive: var(--destructive);
     --color-warning: var(--warning);
     --color-success: var(--success);
+    --color-accent-blue: var(--accent-blue);
     --color-info: var(--info);
     --color-forecast: var(--forecast);
     --color-forecast-foreground: var(--forecast-foreground);
@@ -132,9 +132,10 @@
     --destructive: oklch(0.577 0.245 27.325);
     --warning: oklch(0.53 0.13 70);
     --success: oklch(0.52 0.14 150);
-    --info: oklch(0.4 0.15 262);
-    --forecast: oklch(0.487 0.163 261.9);
-    --forecast-foreground: var(--forecast);
+    --accent-blue: oklch(0.487 0.163 261.9);
+    --info: var(--accent-blue);
+    --forecast: var(--accent-blue);
+    --forecast-foreground: var(--accent-blue);
     --flow-1: oklch(0.55 0.11 168);
     --flow-2: oklch(0.55 0.13 240);
     --flow-3: oklch(0.55 0.15 300);
@@ -168,9 +169,10 @@
     --destructive: oklch(0.704 0.191 22.216);
     --warning: oklch(0.82 0.16 85);
     --success: oklch(0.76 0.17 152);
-    --info: oklch(0.58 0.2 262);
-    --forecast: var(--info);
-    --forecast-foreground: oklch(0.66 0.14 262);
+    --accent-blue: oklch(0.66 0.14 262);
+    --info: var(--accent-blue);
+    --forecast: var(--accent-blue);
+    --forecast-foreground: var(--accent-blue);
     --flow-1: oklch(0.7 0.11 168);
     --flow-2: oklch(0.72 0.12 240);
     --flow-3: oklch(0.72 0.13 300);
@@ -370,7 +372,7 @@ body {
 
 /* mesmo foco dos botões: borda na cor ring + halo */
 @utility focus-ring {
-    @apply ring-3 ring-ring/50 outline-1 -outline-offset-1 outline-ring;
+    @apply ring-3 ring-ring/50 outline-1 -outline-offset-1 outline-ring outline-solid;
 }
 
 /* centro da área de conteúdo, à direita da sidebar */
@@ -379,5 +381,5 @@ body {
 }
 
 @utility focus-ring-inset {
-    @apply ring-3 ring-ring/50 outline-1 -outline-offset-1 outline-ring ring-inset;
+    @apply ring-3 ring-ring/50 outline-1 -outline-offset-1 outline-ring outline-solid ring-inset;
 }

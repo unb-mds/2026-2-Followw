@@ -156,7 +156,7 @@ function NewsItem({ item: { classroom, post } }: { item: FeedPost }) {
                             {post.content}
                         </ReactMarkdown>
                     ) : (
-                        'Toque para ler mais.'
+                        'Clique para ler mais.'
                     )}
                 </span>
             )}

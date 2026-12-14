@@ -120,7 +120,7 @@ describeSearchPage('Semestre da busca', (fixture) => {
     test.each([
         ['courses', 'Engenharia Civil 1'],
         ['professors', 'Carlos Silva'],
-        ['internships', 'Ofertas de Estágio do SIGAA']
+        ['internships', 'Ofertas de estágio do SIGAA']
     ])('na aba %s sem matérias, não injeta semester na URL', async (category, text) => {
         fixture.courses = [makeCourse(1)];
         const page = fixture.renderPage(`?category=${category}`);

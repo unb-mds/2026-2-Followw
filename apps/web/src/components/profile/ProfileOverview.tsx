@@ -30,16 +30,16 @@ export function ProfileIdentity({
     return (
         <header>
             <div className="flex items-center gap-4">
-                <PersonPhoto src={user.photo} size="lg" />
+                <PersonPhoto src={user.photo} size="lg" className="lg:w-28" />
                 <div className="flex min-w-0 flex-col gap-4">
                     <div className="flex flex-col gap-1">
-                        <h1 className="text-2xl leading-tight font-semibold tracking-tight text-balance">
+                        <h2 className="text-2xl leading-tight font-semibold tracking-tight text-balance">
                             {displayName || titleCase(user.name)}
-                        </h1>
+                        </h2>
                         <RegistrationCopy value={user.registration} />
                     </div>
                     <div className="flex flex-col gap-1">
-                        <p className="text-sm wrap-anywhere text-primary">
+                        <p className="text-sm wrap-anywhere text-primary lg:text-base">
                             {user.course && titleCase(user.course.name)}
                             {period != null && (
                                 <span className="whitespace-nowrap">
@@ -47,7 +47,9 @@ export function ProfileIdentity({
                                 </span>
                             )}
                         </p>
-                        <p className="text-xs font-medium text-muted-foreground">{user.level}</p>
+                        <p className="text-xs font-medium text-muted-foreground lg:text-sm">
+                            {user.level}
+                        </p>
                     </div>
                 </div>
             </div>

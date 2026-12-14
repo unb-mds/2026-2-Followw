@@ -50,7 +50,7 @@ export const BottomNavigation: React.FC<{ hidden?: boolean; className?: string }
                             aria-current={isActive ? 'page' : undefined}
                             onClick={item.to === '/ru' ? onRestaurantClick : undefined}
                             className={cn(
-                                'group relative flex h-full w-full items-center justify-center rounded-full px-1 transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 motion-reduce:transition-none',
+                                'group relative flex h-full w-full items-center justify-center rounded-full px-1 transition-transform outline-none focus-visible:focus-ring active:scale-90 motion-reduce:transition-none',
                                 isActive ? 'text-primary' : 'text-muted-foreground'
                             )}
                         >

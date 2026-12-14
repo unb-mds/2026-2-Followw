@@ -157,7 +157,10 @@ function BuscarPage() {
                 )}
                 {subjects && !user && text && view?.kind !== 'curriculum-login' && (
                     <p className="text-sm text-muted-foreground">
-                        <Link className="font-bold text-primary hover:underline" to="/login">
+                        <Link
+                            className="rounded-sm font-bold text-primary hover:underline focus-visible:focus-ring"
+                            to="/login"
+                        >
                             Entre na sua conta
                         </Link>{' '}
                         para visualizar seu fluxo.
@@ -184,7 +187,10 @@ function BuscarPage() {
                 )}
                 {view?.kind === 'curriculum-login' && (
                     <p>
-                        <Link className="font-bold text-primary" to="/login">
+                        <Link
+                            className="rounded-sm font-bold text-primary hover:underline focus-visible:focus-ring"
+                            to="/login"
+                        >
                             Entre na sua conta
                         </Link>{' '}
                         para filtrar as matérias pela matriz do seu curso.
@@ -200,7 +206,7 @@ function BuscarPage() {
                             </div>
                             <div className="flex max-w-sm flex-col gap-1">
                                 <h3 className="text-base font-semibold">
-                                    Ofertas de Estágio do SIGAA
+                                    Ofertas de estágio do SIGAA
                                 </h3>
                                 <p className="text-sm text-muted-foreground">
                                     Entre na sua conta para consultar as vagas de estágio abertas

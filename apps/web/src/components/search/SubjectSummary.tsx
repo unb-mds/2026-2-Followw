@@ -33,7 +33,7 @@ export function SubjectSummary({
                             }
                             className={
                                 done
-                                    ? 'border-transparent bg-success/10 text-success'
+                                    ? 'border-transparent bg-accent-blue/10 text-accent-blue'
                                     : ahead
                                       ? 'bg-primary/10 text-primary'
                                       : undefined

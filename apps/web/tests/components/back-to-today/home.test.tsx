@@ -1,5 +1,5 @@
 import { addDays, nowInBrasilia, weekDays } from '@followw/core/lib/schedule.ts';
-import { expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test';
 
 import { Route } from '#/routes/_app/index';
 
@@ -7,12 +7,16 @@ import { useDom } from '../../helpers/dom';
 import { appPage } from './helpers';
 
 const dom = useDom();
+const CLASS_DAY = new Date('2026-10-20T12:00:00-03:00');
 const fullDay = new Intl.DateTimeFormat('pt-BR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC'
 });
+
+beforeEach(() => setSystemTime(CLASS_DAY));
+afterEach(() => setSystemTime());
 
 async function render() {
     const now = nowInBrasilia();

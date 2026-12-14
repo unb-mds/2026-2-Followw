@@ -20,13 +20,20 @@ import { Route as ClassroomRoute } from '#/routes/_app/turmas_.$id';
 
 import { desktopClassrooms, desktopUser } from '../../helpers/desktop-page';
 
+const olderClassrooms = ['a', 'b', 'c'].map((id) =>
+    Object.assign({}, desktopClassrooms[0], { id })
+);
+
 // sidebar ao lado da página real da turma, com a aba de participantes já carregada
 export function sidebarPage(url: string, user: UserProfile | null = desktopUser) {
     const client = new QueryClient({
         defaultOptions: { queries: { staleTime: Infinity, retry: false } }
     });
     client.setQueryData(meQueryOptions.queryKey, user);
-    client.setQueryData(allClassroomsQueryOptions.queryKey, desktopClassrooms);
+    client.setQueryData(allClassroomsQueryOptions.queryKey, [
+        ...desktopClassrooms,
+        ...olderClassrooms
+    ]);
     for (const { id } of desktopClassrooms) {
         client.setQueryData(classroomMembersQueryOptions(id).queryKey, {
             professors: [],

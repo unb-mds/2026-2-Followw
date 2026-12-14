@@ -15,9 +15,9 @@ export function ClassroomSummary({ classroom }: { classroom: Classroom }) {
                 <span className="font-semibold text-primary">{classroom.subject.code}</span>
                 {` · Turma ${classroom.number} · ${classroom.semester}`}
             </p>
-            <h1 className="mt-1 text-xl leading-tight font-semibold tracking-tight text-balance">
+            <h2 className="mt-1 text-xl leading-tight font-semibold tracking-tight text-balance">
                 {classroom.subject.name}
-            </h1>
+            </h2>
             <ul className="mt-3 flex flex-col gap-1 text-sm text-muted-foreground">
                 <SummaryItem icon={Clock3}>
                     <span className="font-medium text-primary tabular-nums">

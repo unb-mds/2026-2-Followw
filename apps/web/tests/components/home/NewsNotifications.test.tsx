@@ -140,7 +140,7 @@ describe('popover de notificações', () => {
         async (content) => {
             const view = mount(clientWith([news(1, { content })]));
             await open(view);
-            expect(view.getByText('Toque para ler mais.')).toBeTruthy();
+            expect(view.getByText('Clique para ler mais.')).toBeTruthy();
         }
     );
 
@@ -167,7 +167,7 @@ describe('popover de notificações', () => {
         expect(view.getByText('Avaliação 1')).toBeTruthy();
         expect(view.getByText('29/10/2026 · 14:00')).toBeTruthy();
         expect(view.getByText('Avaliação')).toBeTruthy();
-        expect(view.queryByText('Toque para ler mais.')).toBeNull();
+        expect(view.queryByText('Clique para ler mais.')).toBeNull();
     });
 
     test('avaliação nova volta a mostrar o ponto mesmo com a mesma notícia', async () => {

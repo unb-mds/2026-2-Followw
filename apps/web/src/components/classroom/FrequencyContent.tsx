@@ -144,7 +144,7 @@ export function FrequencyContent({
                             )}
                         </div>
                     ) : (
-                        <ListCard>
+                        <ListCard className="max-h-96 overflow-y-auto overscroll-contain">
                             {lessons.map((lesson) => (
                                 <LessonRow
                                     key={lesson.id}

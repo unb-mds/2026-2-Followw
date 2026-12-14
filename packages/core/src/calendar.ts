@@ -81,14 +81,20 @@ export function getNoClassReason(date: string): string | undefined {
     return undefined;
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 /** Datas dentro do calendário, mas fora de qualquer período de aulas (férias, matrículas, entre semestres). */
 export function isOutsideClassPeriod(date: string): boolean {
+    if (!ISO_DATE.test(date) || Number.isNaN(Date.parse(date))) return false;
     const semesters = listSemesters();
     if (!semesters.length) return false;
-    const first = Math.min(...semesters.map(({ period }) => Date.parse(period.start)));
-    const last = Math.max(...semesters.map(({ period }) => Date.parse(period.end)));
-    const time = Date.parse(date);
-    if (time < first || time > last) return false;
+    let first = semesters[0].period.start;
+    let last = semesters[0].period.end;
+    for (const { period } of semesters) {
+        if (period.start < first) first = period.start;
+        if (period.end > last) last = period.end;
+    }
+    if (date < first || date > last) return false;
     return !semesters.some(({ classes }) => classes.start <= date && date <= classes.end);
 }
 
