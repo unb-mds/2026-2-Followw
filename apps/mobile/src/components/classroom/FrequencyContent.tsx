@@ -17,9 +17,9 @@ import {
 } from '@followw/core/lib/classroom-details.ts';
 import { nowInBrasilia } from '@followw/core/lib/schedule.ts';
 import { Portal } from '@rn-primitives/portal';
-import { CalendarDays, List } from 'lucide-react-native';
+import { CalendarDays, Menu } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { LessonCalendar } from '@/components/classroom/LessonCalendar';
 import { LESSON_VIEW, LessonMenuContent } from '@/components/classroom/LessonMenu';
@@ -111,6 +111,7 @@ export function FrequencyContent({
                             )}
                             <ToggleGroup
                                 type="single"
+                                spacing={0}
                                 accessibilityLabel="Visualização das aulas"
                                 size="sm"
                                 variant="outline"
@@ -125,7 +126,7 @@ export function FrequencyContent({
                                 }
                             >
                                 <ToggleGroupItem value="list" accessibilityLabel="Lista" isFirst>
-                                    <ToggleGroupIcon as={List} />
+                                    <ToggleGroupIcon as={Menu} />
                                 </ToggleGroupItem>
                                 <ToggleGroupItem
                                     value="calendar"
@@ -137,34 +138,42 @@ export function FrequencyContent({
                             </ToggleGroup>
                         </View>
                     )}
-                    {view === 'calendar' && lessons.length > 0 ? (
-                        <View className="gap-2">
-                            <LessonCalendar lessons={lessons} onMark={onMark} pending={pending} />
-                            {notice && (
-                                <Text className="px-1 text-center text-sm text-muted-foreground">
-                                    {notice}
-                                </Text>
-                            )}
-                        </View>
-                    ) : (
-                        <ListCard>
-                            {lessons.map((lesson) => (
-                                <LessonRow
-                                    key={lesson.id}
-                                    lesson={lesson}
+                    <View className="gap-2">
+                        {lessons.length > 0 &&
+                            (view === 'calendar' ? (
+                                <LessonCalendar
+                                    lessons={lessons}
                                     onMark={onMark}
                                     pending={pending}
-                                    selected={selectedIds.has(lesson.id)}
-                                    onSelect={(checked) => toggle(lesson, checked)}
                                 />
+                            ) : (
+                                <ListCard className="max-h-96 px-0">
+                                    <ScrollView nestedScrollEnabled className="px-3">
+                                        {lessons.map((lesson, index) => (
+                                            <View
+                                                key={lesson.id}
+                                                className={
+                                                    index > 0 ? 'border-t border-border' : undefined
+                                                }
+                                            >
+                                                <LessonRow
+                                                    lesson={lesson}
+                                                    onMark={onMark}
+                                                    pending={pending}
+                                                    selected={selectedIds.has(lesson.id)}
+                                                    onSelect={(checked) => toggle(lesson, checked)}
+                                                />
+                                            </View>
+                                        ))}
+                                    </ScrollView>
+                                </ListCard>
                             ))}
-                            {notice && (
-                                <Text className="py-2.5 text-center text-sm text-muted-foreground">
-                                    {notice}
-                                </Text>
-                            )}
-                        </ListCard>
-                    )}
+                        {notice && (
+                            <Text className="px-1 text-center text-sm text-muted-foreground">
+                                {notice}
+                            </Text>
+                        )}
+                    </View>
                 </View>
             )}
             <FloatingSelection
@@ -279,7 +288,7 @@ function LessonsProgress({ data }: { data: ClassroomFrequency }) {
                 <Text role="heading" aria-level={3} className="text-sm font-medium">
                     Andamento das aulas
                 </Text>
-                <Text className="text-sm font-semibold text-primary">
+                <Text className="text-sm font-semibold text-primary tabular-nums">
                     {percentage.toLocaleString('pt-BR')}%
                 </Text>
             </View>
@@ -365,7 +374,7 @@ function LessonRow({
                 <Text className={cn('text-sm', tint, struck)}>{relativeDay}</Text>
             ) : (
                 <>
-                    <Text className={cn('text-sm', tint, struck)}>
+                    <Text className={cn('text-sm tabular-nums', tint, struck)}>
                         {formatClassroomDate(lesson.occurred_on)}
                     </Text>
                     <Text className={cn(secondary, tint)}>
@@ -429,7 +438,10 @@ function Stat({
         <View className={cn('flex-1 px-3 py-3', bordered && 'border-l border-border')}>
             <Text className="text-xs font-medium text-muted-foreground">{label}</Text>
             <Text
-                className={cn('mt-1 text-2xl font-semibold tracking-tight text-primary', className)}
+                className={cn(
+                    'mt-1 text-2xl font-semibold tracking-tight text-primary tabular-nums',
+                    className
+                )}
             >
                 {value}
             </Text>

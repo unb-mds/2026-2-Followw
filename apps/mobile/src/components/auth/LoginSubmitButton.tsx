@@ -25,7 +25,7 @@ export function LoginSubmitButton({ pending, onPress }: LoginSubmitButtonProps) 
                     <LoginProgressBar />
                     <View className="flex-row items-center gap-2">
                         <ActivityIndicator size="small" color={spinner} />
-                        <Text className="font-bold">Entrando...</Text>
+                        <Text className="font-bold">Entrando…</Text>
                     </View>
                 </>
             ) : (

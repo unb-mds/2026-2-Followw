@@ -30,6 +30,7 @@ import { Screen } from '@/components/Screen';
 import { CatalogResults } from '@/components/search/CatalogResults';
 import { InternshipResults } from '@/components/search/InternshipSection';
 import { SearchResults } from '@/components/search/SearchResults';
+import { SemesterSelect } from '@/components/search/SemesterSelect';
 import { SubjectFilters } from '@/components/search/SubjectFilters';
 import { SubjectResults } from '@/components/search/SubjectResults';
 import { TabFilter } from '@/components/TabFilter';
@@ -37,7 +38,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { useSubjectFilters } from '@/lib/search-filters';
+import { useSearchSemester, useSubjectFilters } from '@/lib/search-filters';
 import { cn } from '@/lib/utils';
 
 export { ErrorState as ErrorBoundary } from '@/components/ErrorState';
@@ -53,6 +54,7 @@ export default function SearchScreen() {
     const [q, setQ] = useState('');
     const [category, setCategory] = useState<SearchCategory>('all');
     const filters = useSubjectFilters();
+    const { selected: semester } = useSearchSemester();
     const subjects = showsSubjects(category);
 
     // links vindos de outras telas (matéria, docente, curso) preenchem a busca
@@ -72,14 +74,14 @@ export default function SearchScreen() {
         const timer = setTimeout(() => setText((previous) => searchText(q, previous)), 300);
         return () => clearTimeout(timer);
     }, [q]);
-    const view = searchView(category, q, text, user, filters);
+    const view = searchView(category, q, text, user, filters, semester);
     const searchLabel = searchPlaceholder(category, filters);
 
     return (
         <View className="relative flex-1 bg-background">
             <Screen
                 header={
-                    <HeaderBar>
+                    <HeaderBar actions={<SemesterSelect category={category} />}>
                         <HeaderTitle>Buscar</HeaderTitle>
                     </HeaderBar>
                 }
@@ -89,7 +91,12 @@ export default function SearchScreen() {
                     if (view?.kind === 'search')
                         return refreshQuery(
                             queryClient,
-                            searchQueryOptions(view.text, searchTypes[category], view.available)
+                            searchQueryOptions(
+                                view.text,
+                                searchTypes[category],
+                                view.available,
+                                view.semester
+                            )
                         );
                     if (view?.kind === 'catalog')
                         return view.category === 'courses'
@@ -117,7 +124,7 @@ export default function SearchScreen() {
                         autoCapitalize="none"
                         autoCorrect={false}
                         clearButtonMode="while-editing"
-                        placeholder={`${searchLabel}...`}
+                        placeholder={`${searchLabel}…`}
                         aria-label={searchLabel}
                         className={cn('h-11 bg-card pl-10 text-sm', subjects && 'pr-12')}
                     />
@@ -160,6 +167,7 @@ export default function SearchScreen() {
                             text={view.text}
                             types={searchTypes[category]}
                             available={view.available}
+                            semester={view.semester}
                             empty={searchEmptyMessages[category]}
                             onShowCategory={category === 'all' ? setCategory : undefined}
                         />
@@ -184,7 +192,7 @@ export default function SearchScreen() {
                             <InternshipResults text={view.text} />
                         ) : (
                             !me.isPending && (
-                                <View className="items-center justify-center gap-3 rounded-2xl border border-border bg-card p-8">
+                                <View className="items-center justify-center gap-3 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-8 shadow-card">
                                     <View className="size-12 items-center justify-center rounded-2xl bg-primary/10">
                                         <Icon as={Briefcase} className="size-6 text-primary" />
                                     </View>
@@ -194,7 +202,7 @@ export default function SearchScreen() {
                                             aria-level={3}
                                             className="text-base font-semibold"
                                         >
-                                            Ofertas de Estágio do SIGAA
+                                            Ofertas de estágio do SIGAA
                                         </Text>
                                         <Text className="text-center text-sm text-muted-foreground">
                                             Entre na sua conta para consultar as vagas de estágio

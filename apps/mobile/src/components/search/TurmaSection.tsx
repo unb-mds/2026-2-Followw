@@ -67,7 +67,7 @@ export function TurmaSection({
                             <Rise key={subject.code} index={index % PAGE_SIZE}>
                                 <AccordionItem
                                     value={subject.code}
-                                    className="overflow-hidden rounded-2xl border border-border bg-card"
+                                    className="overflow-hidden rounded-2xl border border-foreground/8 bg-card shadow-card"
                                 >
                                     <AccordionTrigger className="items-center gap-3 rounded-none px-3 py-3 active:bg-primary/5">
                                         <SubjectSummary
@@ -126,7 +126,7 @@ export function TurmaSectionSkeleton({ title = false }: { title?: boolean }) {
             {title && <SectionHeaderSkeleton />}
             <View className="flex-col gap-2">
                 {repeat(5, () => (
-                    <View className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3">
+                    <View className="flex-row items-center gap-3 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-3 shadow-card">
                         <View className="min-w-0 flex-1 flex-col gap-1.5">
                             <Skeleton className="h-3 w-16" />
                             <Skeleton className="h-4 w-3/4" />

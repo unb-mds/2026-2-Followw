@@ -8,7 +8,7 @@ import {
     internshipsQueryOptions
 } from '@followw/core/queries/internships.ts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Building2, Download, GraduationCap, Users, Wallet } from 'lucide-react-native';
+import { Building2, Bus, Download, GraduationCap, Users, Wallet } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { LinesSkeleton, LoadingSkeleton, repeat } from '@/components/LoadingSkeleton';
@@ -25,14 +25,14 @@ import {
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 
-function SectionTitle({ icon, children }: { icon?: typeof Briefcase; children: string }) {
+function SectionTitle({ icon, children }: { icon?: typeof Building2; children: string }) {
     return (
         <View className="flex-row items-center gap-1.5">
             {icon && <Icon as={icon} className="size-4 text-primary" />}
             <Text
                 role="heading"
-                aria-level={4}
-                className="text-sm font-semibold tracking-wider text-muted-foreground uppercase"
+                aria-level={3}
+                className="text-sm font-semibold text-muted-foreground"
             >
                 {children}
             </Text>
@@ -40,7 +40,7 @@ function SectionTitle({ icon, children }: { icon?: typeof Briefcase; children: s
     );
 }
 
-function Fact({ icon, label, value }: { icon: typeof Briefcase; label: string; value: string }) {
+function Fact({ icon, label, value }: { icon: typeof Building2; label: string; value: string }) {
     return (
         <View className="gap-1 rounded-xl border border-border p-3">
             <View className="flex-row items-center gap-1.5">
@@ -58,7 +58,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
             <DialogHeader className="gap-2">
                 <View className="flex-row flex-wrap items-center gap-2">
                     <Badge variant={detail.is_my_course ? 'default' : 'secondary'}>
-                        <Text>{detail.is_my_course ? 'Seu Curso' : 'Geral'}</Text>
+                        <Text>{detail.is_my_course ? 'Seu curso' : 'Geral'}</Text>
                     </Badge>
                     <Badge variant="outline">
                         <Text>
@@ -103,8 +103,8 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                     value={formatInternshipMoney(detail.stipend) ?? 'A combinar'}
                 />
                 <Fact
-                    icon={Briefcase}
-                    label="Aux. Transporte"
+                    icon={Bus}
+                    label="Auxílio-transporte"
                     value={
                         detail.transport_allowance
                             ? `${formatInternshipMoney(detail.transport_allowance.amount)} / ${detail.transport_allowance.period}`
@@ -121,7 +121,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
             {detail.courses.length > 0 && (
                 <View className="gap-2">
                     <SectionTitle icon={GraduationCap}>
-                        {`Cursos Elegíveis (${detail.courses.length})`}
+                        {`Cursos elegíveis (${detail.courses.length})`}
                     </SectionTitle>
                     <View className="gap-1">
                         {detail.courses.map((course) => (
@@ -139,7 +139,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
 
             {detail.description && (
                 <View className="gap-2">
-                    <SectionTitle>Descrição da Vaga</SectionTitle>
+                    <SectionTitle>Descrição da vaga</SectionTitle>
                     <View className="rounded-xl border border-border bg-card p-4">
                         <Markdown>{detail.description}</Markdown>
                     </View>
@@ -148,7 +148,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
 
             {detail.attachment && (
                 <View className="gap-2">
-                    <SectionTitle>Edital / Anexo</SectionTitle>
+                    <SectionTitle>Edital ou anexo</SectionTitle>
                     <Pressable
                         accessibilityRole="link"
                         onPress={() => detail.attachment && openLink(detail.attachment.url)}
@@ -199,7 +199,7 @@ export function InternshipDetailDialog({
                                 {`Inscrições até ${summary ? formatInternshipDate(summary.published_until) : ''}`}
                             </DialogDescription>
                             <LoadingSkeleton
-                                label="Carregando detalhes da vaga..."
+                                label="Carregando detalhes da vaga…"
                                 className="mt-4 gap-6"
                             >
                                 {repeat(3, () => (

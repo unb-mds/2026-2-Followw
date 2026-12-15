@@ -30,10 +30,15 @@ export function SubjectStatistics({
     });
     const [selected, setSelected] = useState('overall');
     const data = user ? query.data : undefined;
+    const options = data
+        ? [
+              ...(data.overall.classrooms > 0 ? ['overall'] : []),
+              ...data.semesters.flatMap(({ semester }) => (semester ? [semester] : []))
+          ]
+        : [];
+    const active = options.includes(selected) ? selected : (options[0] ?? 'overall');
     const period =
-        selected === 'overall'
-            ? data?.overall
-            : data?.semesters.find((s) => s.semester === selected);
+        active === 'overall' ? data?.overall : data?.semesters.find((s) => s.semester === active);
 
     return (
         <View className="gap-3 rounded-xl border border-border p-4">
@@ -51,7 +56,7 @@ export function SubjectStatistics({
                 </Text>
             )}
             {user !== null && query.isPending && (
-                <LoadingSkeleton label="Carregando estatísticas...">
+                <LoadingSkeleton label="Carregando estatísticas…">
                     <View className="flex-row gap-2">
                         {repeat(3, () => (
                             <Skeleton className="h-8 w-24 rounded-full" />
@@ -76,17 +81,12 @@ export function SubjectStatistics({
                     docentes.
                 </Text>
             )}
-            {data && data.semesters.length > 0 && (
+            {data && options.length > 0 && (
                 <>
                     <TabFilter
                         label="Período das estatísticas"
-                        value={selected}
-                        options={[
-                            'overall',
-                            ...data.semesters.flatMap(({ semester }) =>
-                                semester ? [semester] : []
-                            )
-                        ]}
+                        value={active}
+                        options={options}
                         labels={{ overall: 'Média geral' }}
                         onChange={setSelected}
                     />
@@ -94,6 +94,11 @@ export function SubjectStatistics({
                         <StatisticsChart
                             data={period.shares}
                             label={`Situação dos discentes · ${period.semester ?? 'Média geral'}`}
+                            subtitle={
+                                period.classrooms > 1
+                                    ? `Média de ${period.classrooms} turmas`
+                                    : undefined
+                            }
                         />
                     )}
                 </>

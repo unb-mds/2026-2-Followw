@@ -25,8 +25,10 @@ export interface DiagramProps {
     // ausente fora do curso do aluno
     state?: (subject: FlowSubject) => AcademicState;
     initialPeriod: number;
-    // header da página e avisos, que rolam acima do seletor de semestre
+    // BackHeader fixo no topo da tela
     header?: React.ReactNode;
+    // resumo do curso e avisos, que rolam acima do seletor de semestre
+    summary?: React.ReactNode;
     notices?: React.ReactNode;
     refreshControl?: React.ReactElement<object>;
 }
@@ -38,6 +40,7 @@ export function Diagram({
     state,
     initialPeriod,
     header,
+    summary,
     notices,
     refreshControl
 }: DiagramProps) {
@@ -88,17 +91,25 @@ export function Diagram({
 
     const period = periods[index];
     return (
-        <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+        <View className="flex-1 bg-background">
+            {header && (
+                <View style={{ paddingTop: insets.top }} className="z-30 bg-background">
+                    <View className="w-full max-w-2xl self-center px-4">{header}</View>
+                </View>
+            )}
             <ScrollView
                 ref={vertical}
                 refreshControl={refreshControl}
                 // índice do seletor de semestre
                 stickyHeaderIndices={[2]}
-                contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+                contentContainerStyle={{
+                    paddingTop: header ? 0 : insets.top,
+                    paddingBottom: insets.bottom + 16
+                }}
             >
-                <View className="w-full max-w-2xl self-center px-4">
-                    {header}
+                <View className="w-full max-w-2xl self-center px-4 pt-2">
                     <OfflineBanner />
+                    {summary}
                 </View>
                 <View className={cn('w-full max-w-2xl gap-2 self-center px-4', notices && 'pb-3')}>
                     {notices}

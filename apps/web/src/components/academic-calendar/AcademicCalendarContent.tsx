@@ -1,88 +1,36 @@
 import type { ReactElement } from 'react';
 
-import { academicCalendar, listSemesters } from '@followw/core/calendar.ts';
 import {
-    calendarSemestersForMonth,
-    semesterCalendarEvents,
-    semesterDates
-} from '@followw/core/lib/semester-dates.ts';
-import { allClassroomsQueryOptions, isEnrolled } from '@followw/core/queries/classrooms.ts';
-import { ApiError } from '@followw/core/queries/errors.ts';
-import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+    canRetryCalendarError,
+    useAcademicCalendar
+} from '@followw/core/queries/academic-calendar.ts';
 
 import { AcademicCalendarView } from '#/components/academic-calendar/AcademicCalendarView';
-import { useCalendarFeed } from '#/components/academic-calendar/useCalendarFeed';
 import { StaleDataNotice } from '#/components/ErrorState';
 import { LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { Button } from '#/components/ui/button';
 import { Skeleton } from '#/components/ui/skeleton';
 
-const CALENDAR_START_MONTH = '2026-01';
-const CALENDAR_START_DATE = `${CALENDAR_START_MONTH}-01`;
-const SEMESTER_EVENTS = listSemesters().flatMap(semesterCalendarEvents);
-const CALENDAR_END_MONTH = SEMESTER_EVENTS.reduce(
-    (latest, { end_date }) => (end_date > latest ? end_date : latest),
-    ''
-).slice(0, 7);
-const classroomQueryBehavior = {
-    retry: false,
-    retryOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false
-} as const;
-
-function canRetry(error: unknown) {
-    return !(error instanceof ApiError) || error.isServerError || error.isTooManyRequests;
-}
-
 export function AcademicCalendarContent({ today, loggedIn }: { today: string; loggedIn: boolean }) {
-    const currentMonth = today.slice(0, 7);
-    const startMonth = CALENDAR_START_MONTH;
-    const endMonth = CALENDAR_END_MONTH || currentMonth;
-    const [month, setMonth] = useState(currentMonth);
-    const viewedMonth = month < startMonth ? startMonth : month > endMonth ? endMonth : month;
-
-    const classroomsQuery = useQuery({
-        ...allClassroomsQueryOptions,
-        ...classroomQueryBehavior,
-        enabled: loggedIn
-    });
-    const classrooms = useMemo(() => {
-        if (!loggedIn || !classroomsQuery.data) return [];
-        const viewedSemesters = new Set(calendarSemestersForMonth(viewedMonth));
-        return classroomsQuery.data.filter(
-            (classroom) =>
-                isEnrolled(classroom) &&
-                (viewedSemesters.has(classroom.semester) ||
-                    (viewedSemesters.size === 0 &&
-                        viewedMonth === currentMonth &&
-                        classroom.current))
-        );
-    }, [loggedIn, classroomsQuery.data, viewedMonth, currentMonth]);
-    const classroomIds = useMemo(() => classrooms.map(({ id }) => id), [classrooms]);
-    const feed = useCalendarFeed(classroomIds);
-    const dates = useMemo(
-        () =>
-            semesterDates(
-                [...SEMESTER_EVENTS, ...academicCalendar.holidays],
-                classrooms.map((classroom) => ({
-                    classroom,
-                    posts: feed.items?.[classroom.id] ?? []
-                }))
-            ).filter(({ date }) => date >= CALENDAR_START_DATE),
-        [classrooms, feed.items]
-    );
-    const loading = loggedIn && (classroomsQuery.isPending || feed.loading);
-    const classroomsFailed = loggedIn && classroomsQuery.isError;
-    const hasFeedback = loading || classroomsFailed || feed.failed || feed.timedOut;
+    const {
+        startMonth,
+        endMonth,
+        month,
+        setMonth,
+        dates,
+        classroomsQuery,
+        feed,
+        loading,
+        classroomsFailed,
+        hasFeedback
+    } = useAcademicCalendar(today, loggedIn);
 
     return (
         <AcademicCalendarView
             today={today}
             startMonth={startMonth}
             endMonth={endMonth}
-            month={viewedMonth}
+            month={month}
             dates={dates}
             onMonthChange={setMonth}
         >
@@ -109,7 +57,7 @@ export function AcademicCalendarContent({ today, loggedIn }: { today: string; lo
                                 )
                             }
                             onRetry={
-                                canRetry(classroomsQuery.error)
+                                canRetryCalendarError(classroomsQuery.error)
                                     ? () => void classroomsQuery.refetch({ cancelRefetch: false })
                                     : undefined
                             }
@@ -127,7 +75,11 @@ export function AcademicCalendarContent({ today, loggedIn }: { today: string; lo
                                     'Não foi possível carregar todas as avaliações.'
                                 )
                             }
-                            onRetry={feed.timedOut || canRetry(feed.error) ? feed.retry : undefined}
+                            onRetry={
+                                feed.timedOut || canRetryCalendarError(feed.error)
+                                    ? feed.retry
+                                    : undefined
+                            }
                             fetching={feed.fetching}
                         />
                     )}

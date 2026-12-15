@@ -1,6 +1,5 @@
 import type { GridSemester } from '@followw/core/lib/planned-schedule.ts';
 
-import { classKey } from '@followw/core/lib/planned-schedule.ts';
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
@@ -9,16 +8,11 @@ import { cn } from '@/lib/utils';
 const TIME_WIDTH = 84;
 
 /** Tabela da grade para a imagem exportada, como a do PNG do web. */
-export function WeeklyTable({
-    grid: { semester, hours, rows, days, unscheduled },
-    maxHours
-}: {
-    grid: GridSemester;
-    maxHours: number | null;
-}) {
+export function WeeklyTable({ grid: { rows, days } }: { grid: GridSemester }) {
+    if (rows.length === 0) return null;
     const column = { flex: 1 };
-    const table = (
-        <View className="overflow-hidden rounded-lg border border-border">
+    return (
+        <View className="w-full min-w-0 overflow-hidden rounded-lg border border-border">
             <View className="flex-row bg-foreground dark:bg-background">
                 <Text
                     style={{ width: TIME_WIDTH }}
@@ -39,7 +33,7 @@ export function WeeklyTable({
             {rows.map(({ start, end, cells }) => (
                 <View key={start} className="flex-row border-t border-border">
                     <View style={{ width: TIME_WIDTH }} className="justify-center bg-muted p-2">
-                        <Text className="text-center text-xs font-medium">
+                        <Text className="text-center text-xs font-medium tabular-nums">
                             {start}–{end}
                         </Text>
                     </View>
@@ -65,28 +59,6 @@ export function WeeklyTable({
                         </View>
                     ))}
                 </View>
-            ))}
-        </View>
-    );
-
-    return (
-        <View className="w-full min-w-0 gap-2">
-            <View>
-                <Text className="text-base font-semibold">Semestre {semester}</Text>
-                <Text
-                    className={cn(
-                        'text-xs text-muted-foreground',
-                        maxHours != null && hours > maxHours && 'text-destructive'
-                    )}
-                >
-                    {maxHours == null ? `${hours}h` : `${hours}h de ${maxHours}h`}
-                </Text>
-            </View>
-            {rows.length > 0 && table}
-            {unscheduled.map((entry) => (
-                <Text key={classKey(entry)} className="text-sm text-muted-foreground">
-                    {entry.code} · T{entry.number}: horário a definir.
-                </Text>
             ))}
         </View>
     );

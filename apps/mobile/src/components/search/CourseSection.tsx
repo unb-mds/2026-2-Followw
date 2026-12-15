@@ -31,17 +31,25 @@ export function CourseSection({
             {(courses) => (
                 <View className="gap-3">
                     {courses.map((course, index) => (
-                        <Rise key={course.id} index={index}>
+                        <Rise
+                            key={`${course.id}:${course.matrix ?? ''}`}
+                            index={index % Math.max(1, page.items.length)}
+                        >
                             <Pressable
                                 accessibilityRole="link"
                                 accessibilityHint="Abrir fluxograma do curso"
                                 onPress={() =>
                                     router.push({
                                         pathname: '/cursos/[id]',
-                                        params: { id: String(course.id) }
+                                        params: {
+                                            id: String(course.id),
+                                            ...(course.matrix
+                                                ? { matrix: String(course.matrix) }
+                                                : {})
+                                        }
                                     })
                                 }
-                                className="flex-row items-center gap-4 rounded-2xl border border-border bg-card p-5 active:bg-primary/5"
+                                className="flex-row items-center gap-4 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-5 shadow-card active:bg-primary/5"
                             >
                                 <View className="size-14 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                                     <Icon as={GraduationCap} className="size-8 text-primary" />
@@ -49,6 +57,7 @@ export function CourseSection({
                                 <View className="min-w-0 flex-1 gap-2">
                                     <Text className="text-base leading-snug font-semibold">
                                         {titleCase(course.name)}
+                                        {course.track && ` · ${titleCase(course.track)}`}
                                     </Text>
                                     <Text className="text-sm font-medium text-primary">
                                         {course.degree ? titleCase(course.degree) : 'Curso'}

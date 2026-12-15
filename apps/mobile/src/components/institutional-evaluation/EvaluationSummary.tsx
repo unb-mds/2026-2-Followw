@@ -65,7 +65,7 @@ export function EvaluationSummary({
                             <AccordionItem
                                 key={target.questions[0]?.field ?? index}
                                 value={String(index)}
-                                className="overflow-hidden rounded-2xl border border-border bg-card"
+                                className="overflow-hidden rounded-2xl border border-foreground/8 bg-card shadow-card"
                             >
                                 <AccordionTrigger className="items-center gap-3 rounded-none px-3 py-3 active:bg-primary/5">
                                     <View className="min-w-0 flex-1 gap-0.5">
@@ -74,7 +74,7 @@ export function EvaluationSummary({
                                             {details.title}
                                         </Text>
                                     </View>
-                                    <Text className="shrink-0 text-sm font-normal text-muted-foreground">
+                                    <Text className="shrink-0 text-sm font-normal text-muted-foreground tabular-nums">
                                         {answered}/{target.questions.length}
                                     </Text>
                                     {answered === target.questions.length && (
@@ -94,7 +94,7 @@ export function EvaluationSummary({
                                                     className="flex-row items-center gap-2.5 rounded-xl bg-muted/50 px-2.5 py-1.5"
                                                 >
                                                     <View className="size-5 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                                                        <Text className="text-xs font-semibold text-primary">
+                                                        <Text className="text-xs font-semibold text-primary tabular-nums">
                                                             {position + 1}
                                                         </Text>
                                                     </View>
@@ -103,7 +103,7 @@ export function EvaluationSummary({
                                                     </Text>
                                                     <Text
                                                         className={cn(
-                                                            'max-w-1/3 shrink-0 text-right',
+                                                            'max-w-1/3 shrink-0 text-right tabular-nums',
                                                             label
                                                                 ? 'text-sm font-semibold text-primary'
                                                                 : 'text-xs text-muted-foreground'
@@ -122,7 +122,7 @@ export function EvaluationSummary({
                                             onPress={() => onSelect(index)}
                                             disabled={disabled}
                                         >
-                                            <Icon as={Pencil} className="size-4" />
+                                            <Icon as={Pencil} className="size-3.5" />
                                             <Text>Editar respostas</Text>
                                         </Button>
                                     </View>

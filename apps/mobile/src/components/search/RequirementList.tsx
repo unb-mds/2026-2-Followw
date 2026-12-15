@@ -8,12 +8,7 @@ import { SubjectSearchLink } from '@/components/search/SubjectSearchLink';
 import { Text } from '@/components/ui/text';
 
 export function RequirementList({ requirements }: { requirements: Requirements }) {
-    if (!requirements.length)
-        return (
-            <Text className="text-xs font-normal text-muted-foreground">
-                Nenhuma alternativa completa no currículo ou com turmas no semestre consultado.
-            </Text>
-        );
+    if (!requirements.length) return null;
     const alternatives = requirements.length > 1;
 
     return (

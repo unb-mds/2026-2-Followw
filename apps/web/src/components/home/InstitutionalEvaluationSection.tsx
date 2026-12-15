@@ -1,4 +1,5 @@
 import { formatClassroomDate } from '@followw/core/lib/classroom-details.ts';
+import { openEvaluations } from '@followw/core/lib/institutional-evaluation.ts';
 import { evaluationsQueryOptions } from '@followw/core/queries/institutional-evaluations.ts';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -10,9 +11,7 @@ import { cn } from '#/lib/shadcn';
 
 export function InstitutionalEvaluationSection({ today }: { today: string }) {
     const { data = [] } = useQuery(evaluationsQueryOptions);
-    const evaluations = data.filter(
-        (item) => item.response_starts_on <= today && today <= item.response_ends_on
-    );
+    const evaluations = openEvaluations(data, today);
     if (evaluations.length === 0) return null;
 
     return (

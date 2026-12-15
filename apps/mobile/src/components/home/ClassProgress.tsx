@@ -13,7 +13,11 @@ export function ClassProgress({ progress, absent }: { progress: number; absent: 
     }, [fill, progress]);
     const style = useAnimatedStyle(() => ({ height: `${Math.round(fill.value * 100)}%` }));
     return (
-        <View className="w-0.5 shrink-0 bg-muted">
+        <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="w-0.5 shrink-0 bg-muted"
+        >
             {/* absoluto: no Yoga, altura em % no fluxo estica a linha até a altura da tela */}
             <Animated.View
                 className={cn('absolute inset-x-0 top-0', absent ? 'bg-destructive' : 'bg-primary')}

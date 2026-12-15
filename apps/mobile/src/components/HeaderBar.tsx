@@ -19,10 +19,10 @@ interface HeaderBarProps {
     progress?: number | null;
 }
 
-/** Header das páginas do web: logo e título à esquerda, ações à direita; rola com o conteúdo. */
+/** Header fixo das páginas do web: logo e título à esquerda, ações à direita. */
 export function HeaderBar({ children, actions, showLogo = true, progress = null }: HeaderBarProps) {
     return (
-        <View className="relative mb-2 flex-row items-center justify-between pt-4 pb-2">
+        <View className="relative -mx-4 h-16 flex-row items-center justify-between gap-4 bg-background px-4">
             <View className="shrink flex-row items-center gap-2">
                 {showLogo && <FollowwLogo size={40} />}
                 {children}
@@ -44,7 +44,7 @@ export function HeaderTitle({ children }: { children: React.ReactNode }) {
         <Text
             role="heading"
             aria-level={1}
-            className="text-xl leading-tight font-bold tracking-tight"
+            className="text-xl leading-none font-bold tracking-tight"
         >
             {children}
         </Text>

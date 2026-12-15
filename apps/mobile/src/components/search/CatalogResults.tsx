@@ -73,7 +73,7 @@ function Catalog<T extends { total: number }>({
     return (
         <QueryState
             query={query}
-            loading={`Carregando ${noun}...`}
+            loading={`Carregando ${noun}…`}
             error={`Não foi possível carregar os ${noun}.`}
             stale={`Não foi possível atualizar os ${noun}. Exibindo os dados salvos.`}
             skeleton={

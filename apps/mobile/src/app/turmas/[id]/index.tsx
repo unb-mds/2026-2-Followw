@@ -40,6 +40,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
+import { SlideSwitch, useSlideDirection } from '@/lib/motion';
 
 export { ErrorState as ErrorBoundary } from '@/components/ErrorState';
 
@@ -66,11 +67,12 @@ export default function ClassroomScreen() {
     const activeTab = classroom
         ? classroomTab(isTab(tab) ? tab : 'frequency', classroom.current)
         : 'frequency';
+    const tabDirection = useSlideDirection(CLASSROOM_TABS.indexOf(activeTab));
 
     return (
         <Screen
             fullscreen
-            header={<BackHeader to="/turmas" title="Minhas Turmas" />}
+            header={<BackHeader to="/turmas" title="Minhas turmas" />}
             onRefreshData={(queryClient) =>
                 Promise.all([
                     refreshQuery(queryClient, meQueryOptions),
@@ -124,21 +126,23 @@ export default function ClassroomScreen() {
                                 </TabsTrigger>
                             ))}
                         </TabsList>
-                        <TabsContent value="posts">
-                            <ClassroomPosts key={id} id={classroom.id} />
-                        </TabsContent>
-                        {classroom.current ? (
-                            <TabsContent value="frequency">
-                                <FrequencyTab id={classroom.id} />
+                        <SlideSwitch id={activeTab} direction={tabDirection}>
+                            <TabsContent value="posts">
+                                <ClassroomPosts key={id} id={classroom.id} />
                             </TabsContent>
-                        ) : (
-                            <TabsContent value="statistics">
-                                <ClassroomStatistics id={classroom.id} />
+                            {classroom.current ? (
+                                <TabsContent value="frequency">
+                                    <FrequencyTab id={classroom.id} />
+                                </TabsContent>
+                            ) : (
+                                <TabsContent value="statistics">
+                                    <ClassroomStatistics id={classroom.id} />
+                                </TabsContent>
+                            )}
+                            <TabsContent value="members">
+                                <MembersTab id={classroom.id} />
                             </TabsContent>
-                        )}
-                        <TabsContent value="members">
-                            <MembersTab id={classroom.id} />
-                        </TabsContent>
+                        </SlideSwitch>
                     </Tabs>
                 </>
             )}
@@ -167,7 +171,7 @@ function InformationCard({ children }: { children: React.ReactNode }) {
 
 function ClassroomSkeleton() {
     return (
-        <LoadingSkeleton label="Carregando turma..." className="gap-0">
+        <LoadingSkeleton label="Carregando turma…" className="gap-0">
             <View className="flex-col gap-2">
                 <Skeleton className="h-3 w-48" />
                 <Skeleton className="h-7 w-3/4" />
@@ -189,7 +193,7 @@ function ClassroomSkeleton() {
 
 function MembersSkeleton() {
     return (
-        <LoadingSkeleton label="Carregando participantes..." className="gap-4">
+        <LoadingSkeleton label="Carregando participantes…" className="gap-4">
             {repeat(2, () => (
                 <View className="flex-col gap-2">
                     <Skeleton className="h-5 w-32" />
@@ -218,7 +222,7 @@ function FrequencyTab({ id }: { id: string }) {
 
     if (frequency.isPending)
         return (
-            <LoadingSkeleton label="Carregando frequência..." className="gap-2">
+            <LoadingSkeleton label="Carregando frequência…" className="gap-2">
                 <FrequencyContentSkeleton />
             </LoadingSkeleton>
         );
@@ -321,7 +325,7 @@ function ProfessorRow({ professor }: { professor: Professor }) {
                         onPress={() =>
                             router.push({ pathname: '/professores/[siape]', params: { siape } })
                         }
-                        className="text-base font-medium"
+                        className="text-base font-medium active:text-primary"
                     >
                         {name}
                     </Text>
@@ -373,7 +377,7 @@ function PersonRow({
                         <Text
                             accessibilityRole="link"
                             onPress={() => openLink(mailto(email))}
-                            className="text-sm text-primary"
+                            className="text-sm text-primary active:opacity-70"
                         >
                             {email}
                         </Text>

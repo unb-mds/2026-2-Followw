@@ -1,16 +1,48 @@
-import type { ClassroomPost } from '@followw/core/queries/classrooms.ts';
-import type { CalendarPost } from '@followw/core/queries/posts.ts';
+import type { QueryClient } from '@tanstack/react-query';
 
-import { classroomPostsQueryOptions } from '@followw/core/queries/classrooms.ts';
-import { apiClient } from '@followw/core/queries/client.ts';
-import {
-    calendarPostsQueryOptions,
-    POSTS_FEED_POLL_INTERVAL
-} from '@followw/core/queries/posts.ts';
 import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
+import type { ClassroomPost } from './classrooms.ts';
+import type { CalendarPost } from './posts.ts';
+
+import { academicCalendar, listSemesters } from '../calendar.ts';
+import {
+    calendarSemestersForMonth,
+    semesterCalendarEvents,
+    semesterDates
+} from '../lib/semester-dates.ts';
+import { allClassroomsQueryOptions, classroomPostsQueryOptions, isEnrolled } from './classrooms.ts';
+import { apiClient } from './client.ts';
+import { ApiError } from './errors.ts';
+import { calendarPostsQueryOptions, POSTS_FEED_POLL_INTERVAL } from './posts.ts';
+import { refreshQuery } from './refresh.ts';
+
 const SYNC_WAIT_LIMIT = 90_000;
+const CALENDAR_START_MONTH = '2026-01';
+const CALENDAR_START_DATE = `${CALENDAR_START_MONTH}-01`;
+const SEMESTER_EVENTS = listSemesters().flatMap(semesterCalendarEvents);
+const CALENDAR_END_MONTH = SEMESTER_EVENTS.reduce(
+    (latest, { end_date }) => (end_date > latest ? end_date : latest),
+    ''
+).slice(0, 7);
+
+const classroomQueryBehavior = {
+    retry: false,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
+} as const;
+
+export function canRetryCalendarError(error: unknown) {
+    return !(error instanceof ApiError) || error.isServerError || error.isTooManyRequests;
+}
+
+/** Atualiza turmas e avaliações do calendário acadêmico. */
+export async function refreshAcademicCalendar(queryClient: QueryClient) {
+    await refreshQuery(queryClient, allClassroomsQueryOptions);
+    await queryClient.refetchQueries({ queryKey: ['get', '/posts/calendar'], type: 'active' });
+}
 
 export function useCalendarFeed(classroomIds: readonly string[]) {
     const queryClient = useQueryClient();
@@ -105,5 +137,60 @@ export function useCalendarFeed(classroomIds: readonly string[]) {
             retryingBatch.current = batch;
             void feed.refetch();
         }
+    };
+}
+
+export function useAcademicCalendar(today: string, loggedIn: boolean) {
+    const currentMonth = today.slice(0, 7);
+    const startMonth = CALENDAR_START_MONTH;
+    const endMonth = CALENDAR_END_MONTH || currentMonth;
+    const [month, setMonth] = useState(currentMonth);
+    const viewedMonth = month < startMonth ? startMonth : month > endMonth ? endMonth : month;
+
+    const classroomsQuery = useQuery({
+        ...allClassroomsQueryOptions,
+        ...classroomQueryBehavior,
+        enabled: loggedIn
+    });
+    const classrooms = useMemo(() => {
+        if (!loggedIn || !classroomsQuery.data) return [];
+        const viewedSemesters = new Set(calendarSemestersForMonth(viewedMonth));
+        return classroomsQuery.data.filter(
+            (classroom) =>
+                isEnrolled(classroom) &&
+                (viewedSemesters.has(classroom.semester) ||
+                    (viewedSemesters.size === 0 &&
+                        viewedMonth === currentMonth &&
+                        classroom.current))
+        );
+    }, [loggedIn, classroomsQuery.data, viewedMonth, currentMonth]);
+    const classroomIds = useMemo(() => classrooms.map(({ id }) => id), [classrooms]);
+    const feed = useCalendarFeed(classroomIds);
+    const dates = useMemo(
+        () =>
+            semesterDates(
+                [...SEMESTER_EVENTS, ...academicCalendar.holidays],
+                classrooms.map((classroom) => ({
+                    classroom,
+                    posts: feed.items?.[classroom.id] ?? []
+                }))
+            ).filter(({ date }) => date >= CALENDAR_START_DATE),
+        [classrooms, feed.items]
+    );
+    const loading = loggedIn && (classroomsQuery.isPending || feed.loading);
+    const classroomsFailed = loggedIn && classroomsQuery.isError;
+    const hasFeedback = loading || classroomsFailed || feed.failed || feed.timedOut;
+
+    return {
+        startMonth,
+        endMonth,
+        month: viewedMonth,
+        setMonth,
+        dates,
+        classroomsQuery,
+        feed,
+        loading,
+        classroomsFailed,
+        hasFeedback
     };
 }

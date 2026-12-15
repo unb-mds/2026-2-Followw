@@ -123,7 +123,7 @@ export function SubjectFilters() {
                 </Button>
             </DrawerTrigger>
             <DrawerContent className="mx-auto max-w-lg">
-                <DrawerHeader className="border-b border-border">
+                <DrawerHeader className="border-b border-border pb-3">
                     <DrawerTitle>Filtros de matérias</DrawerTitle>
                 </DrawerHeader>
                 <ScrollView

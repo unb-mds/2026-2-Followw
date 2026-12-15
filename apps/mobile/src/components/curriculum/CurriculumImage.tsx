@@ -15,7 +15,6 @@ import { ImageExport } from '@/components/ImageExport';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
-const HEADER_HEIGHT = 74;
 const FOOTER_HEIGHT = 64;
 
 // mesmas cores dos cartões do fluxo
@@ -42,14 +41,12 @@ export function CurriculumImageExport({
     onDone: (failed: boolean) => void;
 }) {
     const geometry = useMemo(() => layoutCurriculum(model, 0), [model]);
-    const width = Math.ceil(Math.max(520, geometry.width));
+    const titleWidth = name.length * 14 + 48;
+    const width = Math.ceil(Math.max(520, titleWidth, geometry.width));
     return (
         <ImageExport width={width} title={`Fluxograma de ${name}`} onDone={onDone}>
-            <View
-                style={{ width, height: geometry.height + HEADER_HEIGHT + FOOTER_HEIGHT }}
-                className="bg-background"
-            >
-                <View style={{ height: HEADER_HEIGHT }} className="justify-center px-6">
+            <View style={{ width }} className="bg-background">
+                <View className="min-h-[74px] justify-center px-6 py-4">
                     <Text className="text-2xl font-bold">{name}</Text>
                     <Text className="text-sm text-muted-foreground">{matrix}</Text>
                 </View>

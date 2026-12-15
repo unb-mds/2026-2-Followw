@@ -7,7 +7,10 @@ import { QueryState } from '@/components/QueryState';
 
 jest.mock('@/components/ErrorState', () => ({ ErrorCard: 'View' }));
 jest.mock('@/components/ui/skeleton', () => ({ Skeleton: 'View' }));
-jest.mock('@/components/ui/text', () => ({ Text: require('react-native').Text }));
+jest.mock('@/components/ui/text', () => ({
+    Text: require('react-native').Text,
+    TextClassContext: require('react').createContext(undefined)
+}));
 jest.mock('@/lib/colors', () => ({ useColor: () => '#000' }));
 
 const pending = { isPending: true } as UseQueryResult<string>;

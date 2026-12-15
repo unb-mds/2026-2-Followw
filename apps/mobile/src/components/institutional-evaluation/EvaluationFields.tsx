@@ -73,33 +73,28 @@ export function EvaluationFields({
     const positions = Array.from({ length: Math.min(total + 1, 7) }, (_, index) => start + index);
     return (
         <View accessibilityLabel="Preenchimento da avaliação" className="gap-5">
-            <View
-                accessible
-                accessibilityLabel={
-                    target
-                        ? `Docente ${page + 1} de ${total}: ${target.instructor}`
-                        : 'Resumo da avaliação'
-                }
-            >
-                {target && details ? (
-                    <View className="flex-row items-start gap-4">
-                        <PersonPhoto src={details.photo} size="lg" />
-                        <View className="min-w-0 flex-1 gap-1">
-                            <Text
-                                role="heading"
-                                aria-level={3}
-                                className="text-lg leading-snug font-semibold"
-                            >
-                                {target.instructor}
-                            </Text>
-                            {details.subject && (
-                                <Text className="text-sm leading-relaxed">{details.subject}</Text>
-                            )}
-                            <Text className="text-xs text-muted-foreground">{details.label}</Text>
-                        </View>
+            {target && details && (
+                <View
+                    accessible
+                    accessibilityLabel={`Docente ${page + 1} de ${total}: ${target.instructor}`}
+                    className="flex-row items-start gap-4"
+                >
+                    <PersonPhoto src={details.photo} size="lg" />
+                    <View className="min-w-0 flex-1 gap-1">
+                        <Text
+                            role="heading"
+                            aria-level={3}
+                            className="text-lg leading-snug font-semibold"
+                        >
+                            {target.instructor}
+                        </Text>
+                        {details.subject && (
+                            <Text className="text-sm leading-relaxed">{details.subject}</Text>
+                        )}
+                        <Text className="text-xs text-muted-foreground">{details.label}</Text>
                     </View>
-                ) : null}
-            </View>
+                </View>
+            )}
             {target ? (
                 <View
                     pointerEvents={disabled ? 'none' : 'auto'}

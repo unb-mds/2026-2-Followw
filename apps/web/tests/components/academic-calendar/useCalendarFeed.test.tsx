@@ -1,13 +1,13 @@
 import type { ClassroomPost } from '@followw/core/queries/classrooms.ts';
 import type { PropsWithChildren } from 'react';
 
+import { useCalendarFeed } from '@followw/core/queries/academic-calendar.ts';
 import { classroomPostsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { calendarPostsQueryOptions } from '@followw/core/queries/posts.ts';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, jest, test } from 'bun:test';
 
-import { useCalendarFeed } from '#/components/academic-calendar/useCalendarFeed';
 import { ssrRequest } from '#/queries/ssr';
 
 import { useDom } from '../../helpers/dom';

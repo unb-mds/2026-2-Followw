@@ -62,7 +62,14 @@ export function AcademicSimulator({
     curriculum: Set<string> | null;
 }) {
     const overrides = useSyncExternalStore(simulatedGrades.subscribe, simulatedGrades.getSnapshot);
-    const [showPrevious, setShowPrevious] = useState(false);
+    const [openSemesters, setOpenSemesters] = useState<ReadonlySet<string>>(() => new Set());
+    const toggleSemester = (semester: string) =>
+        setOpenSemesters((previous) => {
+            const next = new Set(previous);
+            if (next.has(semester)) next.delete(semester);
+            else next.add(semester);
+            return next;
+        });
     const groups = groupBySemester(simulationClassrooms(classrooms, entry, current));
     const currentClassrooms = groups.find(([semester]) => semester === current)?.[1] ?? [];
     const previous = groups.filter(([semester]) => semester !== current);
@@ -119,13 +126,13 @@ export function AcademicSimulator({
                 <View className="flex-row gap-4" aria-live="polite">
                     <View className="flex-1">
                         <Text className="text-muted-foreground">IRA</Text>
-                        <Text className="text-2xl font-semibold text-primary">
+                        <Text className="text-2xl font-semibold text-primary tabular-nums">
                             {displayIndex(ira)}
                         </Text>
                     </View>
                     <View className="flex-1">
                         <Text className="text-muted-foreground">MP</Text>
-                        <Text className="text-2xl font-semibold text-primary">
+                        <Text className="text-2xl font-semibold text-primary tabular-nums">
                             {displayIndex(mp)}
                         </Text>
                     </View>
@@ -164,36 +171,40 @@ export function AcademicSimulator({
                 </Card>
             </View>
             {previous.length > 0 && (
-                <Card className="gap-0 overflow-hidden py-0">
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: showPrevious }}
-                        onPress={() => setShowPrevious(!showPrevious)}
-                        className="flex-row items-center justify-between gap-2 px-4 py-3 active:bg-accent"
-                    >
-                        <Text className="font-semibold">Semestres anteriores</Text>
-                        <Icon
-                            as={ChevronDown}
-                            className={cn(
-                                'size-4 text-muted-foreground',
-                                showPrevious && 'rotate-180'
-                            )}
-                        />
-                    </Pressable>
-                    {showPrevious &&
-                        previous.map(([semester, items]) => (
-                            <View key={semester} className="border-t border-border">
-                                <Text
-                                    role="heading"
-                                    aria-level={3}
-                                    className="px-4 pt-3 text-sm font-semibold"
-                                >
-                                    {semester}
-                                </Text>
-                                {rows(items)}
-                            </View>
-                        ))}
-                </Card>
+                <View>
+                    <Text role="heading" aria-level={2} className="mb-2 px-1 text-sm font-semibold">
+                        Semestres anteriores
+                    </Text>
+                    <View className="gap-2">
+                        {previous.map(([semester, items]) => {
+                            const open = openSemesters.has(semester);
+                            return (
+                                <Card key={semester} className="gap-0 py-0">
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityState={{ expanded: open }}
+                                        onPress={() => toggleSemester(semester)}
+                                        className="flex-row items-center justify-between gap-2 px-4 py-3 active:bg-accent"
+                                    >
+                                        <Text className="text-sm font-semibold">{semester}</Text>
+                                        <Icon
+                                            as={ChevronDown}
+                                            className={cn(
+                                                'size-4 text-muted-foreground',
+                                                open && 'rotate-180'
+                                            )}
+                                        />
+                                    </Pressable>
+                                    {open && (
+                                        <View className="border-t border-border">
+                                            {rows(items)}
+                                        </View>
+                                    )}
+                                </Card>
+                            );
+                        })}
+                    </View>
+                </View>
             )}
             <View>
                 <Text role="heading" aria-level={2} className="mb-2 px-1 text-sm font-semibold">
@@ -222,6 +233,31 @@ export function AcademicSimulator({
 }
 
 const POINT_SPACING = 42;
+const Y_AXIS_WIDTH = 24;
+const INITIAL_SPACING = 16;
+const END_SPACING = 20;
+
+interface EvolutionPoint {
+    value: number;
+    semester: string;
+    projected: boolean;
+    label: string;
+}
+
+function renderEvolutionTooltip(items: EvolutionPoint[]) {
+    const item = items[0];
+    if (!item?.semester || item.value == null) return null;
+    return (
+        <View className="rounded-lg border border-border bg-popover px-2.5 py-1.5 shadow-md">
+            <Text className="text-xs font-medium text-popover-foreground">
+                {item.projected ? `${item.semester} · Projeção` : item.semester}
+            </Text>
+            <Text className="text-xs font-semibold text-primary tabular-nums">
+                IRA {formatAcademicIndex(item.value)}
+            </Text>
+        </View>
+    );
+}
 
 function EvolutionChart({
     evolution,
@@ -231,46 +267,67 @@ function EvolutionChart({
     // semestre projetado, marcado com asterisco
     current?: string;
 }) {
+    const [chartWidth, setChartWidth] = useState(0);
     const primary = useColor('primary');
     const muted = useColor('muted-foreground');
     const border = useColor('border');
-    const data = evolution.map(({ semester, ira }) => ({
+    const data: EvolutionPoint[] = evolution.map(({ semester, ira }) => ({
         value: ira,
+        semester,
+        projected: semester === current,
         label: semester.slice(2) + (semester === current ? '*' : '')
     }));
+    const available = Math.max(0, chartWidth - Y_AXIS_WIDTH - INITIAL_SPACING - END_SPACING);
+    const spacing =
+        evolution.length > 1
+            ? Math.max(POINT_SPACING, Math.floor(available / (evolution.length - 1)))
+            : POINT_SPACING;
+
     return (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View
-                accessible
-                accessibilityLabel={evolution
-                    .map(({ semester, ira }) => `${semester}: IRA ${formatAcademicIndex(ira)}`)
-                    .join(', ')}
-            >
-                <LineChart
-                    data={data}
-                    height={180}
-                    maxValue={5}
-                    noOfSections={5}
-                    spacing={POINT_SPACING}
-                    initialSpacing={16}
-                    endSpacing={20}
-                    color={primary}
-                    thickness={2}
-                    dataPointsColor={primary}
-                    dataPointsRadius={3}
-                    rulesColor={border}
-                    rulesType="solid"
-                    xAxisColor={border}
-                    yAxisColor="transparent"
-                    yAxisLabelWidth={24}
-                    formatYLabel={(label) => String(Math.round(Number(label)))}
-                    yAxisTextStyle={{ color: muted, fontSize: 12 }}
-                    xAxisLabelTextStyle={{ color: muted, fontSize: 12 }}
-                    isAnimated={false}
-                    disableScroll
-                />
-            </View>
-        </ScrollView>
+        <View onLayout={(event) => setChartWidth(event.nativeEvent.layout.width)}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View
+                    accessible
+                    accessibilityLabel={evolution
+                        .map(({ semester, ira }) => `${semester}: IRA ${formatAcademicIndex(ira)}`)
+                        .join(', ')}
+                >
+                    <LineChart
+                        data={data}
+                        height={224}
+                        maxValue={5}
+                        noOfSections={5}
+                        spacing={spacing}
+                        initialSpacing={INITIAL_SPACING}
+                        endSpacing={END_SPACING}
+                        color={primary}
+                        thickness={2}
+                        dataPointsColor={primary}
+                        dataPointsRadius={3}
+                        rulesColor={border}
+                        rulesType="solid"
+                        xAxisColor={border}
+                        yAxisColor="transparent"
+                        yAxisLabelWidth={Y_AXIS_WIDTH}
+                        formatYLabel={(label) => String(Math.round(Number(label)))}
+                        yAxisTextStyle={{ color: muted, fontSize: 12 }}
+                        xAxisLabelTextStyle={{ color: muted, fontSize: 12 }}
+                        isAnimated={false}
+                        disableScroll
+                        pointerConfig={{
+                            pointerStripColor: border,
+                            pointerStripWidth: 1,
+                            pointerColor: primary,
+                            radius: 5,
+                            pointerLabelWidth: 128,
+                            pointerLabelHeight: 52,
+                            autoAdjustPointerLabelPosition: true,
+                            pointerLabelComponent: renderEvolutionTooltip
+                        }}
+                    />
+                </View>
+            </ScrollView>
+        </View>
     );
 }
 

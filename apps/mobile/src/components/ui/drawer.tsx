@@ -187,7 +187,7 @@ function DrawerContent({ className, children, ...props }: ViewProps) {
                             { maxHeight: windowHeight - 96, paddingBottom: insets.bottom }
                         ]}
                         className={cn(
-                            'absolute inset-x-0 bottom-0 rounded-t-xl border-t border-border bg-popover',
+                            'absolute inset-x-0 bottom-0 overflow-hidden rounded-t-xl border-t border-border bg-popover',
                             className
                         )}
                         {...props}

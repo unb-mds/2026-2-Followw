@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import type { DailyMenu } from '../../../src/queries/restaurant.ts';
 
-import { previewMenuMeals } from '../../../src/lib/restaurant.ts';
+import { emptyDayMenuReason, previewMenuMeals } from '../../../src/lib/restaurant.ts';
 
 function menu(date: string): DailyMenu {
     return {
@@ -56,5 +56,16 @@ describe('previewMenuMeals', () => {
             '2026-11-11:lunch:Frango',
             '2026-11-11:dinner:Sopa'
         ]);
+    });
+});
+
+describe('emptyDayMenuReason', () => {
+    test('diferencia campus fechado, dia sem atendimento e cardápio não publicado', () => {
+        // 2026-10-11 é domingo (Ceilândia não abre) e 2026-10-10 é sábado (abre sem jantar)
+        expect(emptyDayMenuReason(undefined, 'Ceilandia', '2026-10-11')).toBe('campus_closed');
+        expect(emptyDayMenuReason(undefined, 'Ceilandia', '2026-10-10')).toBe('unpublished');
+        expect(emptyDayMenuReason({ date: '2026-10-10' }, 'Ceilandia', '2026-10-10')).toBe(
+            'closed_day'
+        );
     });
 });

@@ -9,7 +9,7 @@ import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { refreshQuery } from '@followw/core/queries/refresh.ts';
 import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react-native';
+import { Download, LoaderCircle } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -20,28 +20,33 @@ import { Screen } from '@/components/Screen';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { Spin } from '@/lib/motion';
 import { usePullToRefresh } from '@/lib/pull-to-refresh';
 
 export function CurriculumView({
     courseId,
     courseName,
     entrySemester,
+    matrixId,
     currentPeriod,
     selected,
     ownCourse,
     loggedIn,
-    header
+    header,
+    renderSummary
 }: {
     courseId: number;
     courseName: string;
     entrySemester: string;
+    matrixId?: number;
     currentPeriod: number | null;
     selected?: string;
     ownCourse: boolean;
     loggedIn: boolean;
     header: React.ReactNode;
+    renderSummary?: (download: React.ReactNode) => React.ReactNode;
 }) {
-    const options = curriculumQueryOptions(courseId, entrySemester);
+    const options = curriculumQueryOptions(courseId, entrySemester, matrixId);
     const matrix = useQuery(options);
     const history = useQuery({ ...allClassroomsQueryOptions, enabled: loggedIn });
     const completed = useQuery({ ...completedSubjectsQueryOptions, enabled: loggedIn });
@@ -60,11 +65,36 @@ export function CurriculumView({
         : null;
     const refreshControl = usePullToRefresh((queryClient) => refreshQuery(queryClient, options));
 
+    const downloadButton = model && model.subjects.length > 0 && (
+        <Button
+            variant="outline"
+            size="sm"
+            className="h-7 rounded-full px-2.5"
+            accessibilityLabel="Baixar fluxograma"
+            accessibilityState={{ busy: downloading }}
+            disabled={downloading}
+            onPress={() => {
+                setDownloadError(false);
+                setDownloading(true);
+            }}
+        >
+            {downloading ? (
+                <Spin active>
+                    <Icon as={LoaderCircle} className="size-3.5 text-muted-foreground" />
+                </Spin>
+            ) : (
+                <Icon as={Download} className="size-3.5 text-muted-foreground" />
+            )}
+        </Button>
+    );
+
+    const summary = renderSummary ? renderSummary(downloadButton) : downloadButton;
+
     const notices = (
         <>
             <QueryState
                 query={matrix}
-                loading="Carregando matriz..."
+                loading="Carregando matriz…"
                 error={
                     matrix.error instanceof ApiError && matrix.error.isNotFound
                         ? 'Nenhuma matriz disponível para este curso e semestre de ingresso.'
@@ -75,7 +105,7 @@ export function CurriculumView({
             {model && loggedIn && (
                 <QueryState
                     query={history}
-                    loading="Carregando histórico; estados acadêmicos ainda indisponíveis..."
+                    loading="Carregando histórico; estados acadêmicos ainda indisponíveis…"
                     error="Histórico indisponível. Os estados acadêmicos não puderam ser determinados."
                     stale="Não foi possível atualizar o histórico. Exibindo os estados salvos."
                 />
@@ -95,31 +125,15 @@ export function CurriculumView({
                     Nenhuma disciplina nos períodos regulares desta matriz.
                 </Text>
             )}
-            {model && model.subjects.length > 0 && (
-                <View className="flex-row flex-wrap items-center gap-2">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={downloading}
-                        onPress={() => {
-                            setDownloadError(false);
-                            setDownloading(true);
-                        }}
-                    >
-                        <Icon as={Download} className="size-4" />
-                        <Text>{downloading ? 'Preparando arquivo…' : 'Baixar fluxograma'}</Text>
-                    </Button>
-                    {downloadError && (
-                        <Text role="alert" className="text-sm text-destructive">
-                            Não foi possível baixar o fluxograma. Tente novamente.
-                        </Text>
-                    )}
-                </View>
+            {downloadError && (
+                <Text role="alert" className="text-sm text-destructive">
+                    Não foi possível baixar o fluxograma. Tente novamente.
+                </Text>
             )}
             {downloading && model && matrix.data && (
                 <CurriculumImageExport
                     model={model}
-                    name={courseName}
+                    name={matrix.data.track ? `${courseName} · ${matrix.data.track}` : courseName}
                     matrix={`Matriz ${matrix.data.code} · ${matrix.data.valid_from}`}
                     state={state}
                     onDone={(failed) => {
@@ -138,19 +152,21 @@ export function CurriculumView({
                 header={header}
                 onRefreshData={(queryClient) => refreshQuery(queryClient, options)}
             >
+                {summary}
                 <View className="gap-2">{notices}</View>
             </Screen>
         );
     return (
         <Diagram
             // semestre inicial vale por matriz/seleção
-            key={`${courseId}:${entrySemester}:${selected}:${initialPeriod}`}
+            key={`${courseId}:${entrySemester}:${matrixId ?? ''}:${selected}:${initialPeriod}`}
             model={model}
             selected={selected}
             state={state}
             initialPeriod={initialPeriod}
             refreshControl={refreshControl}
             header={header}
+            summary={summary}
             notices={notices}
         />
     );

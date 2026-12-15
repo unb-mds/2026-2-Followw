@@ -71,9 +71,16 @@ describe('carteirinha do RU', () => {
             JSON.stringify({ registration, credentials: card(addDays(today, -40)), updatedAt: 1 })
         );
         const valid = card(addDays(today, 30));
-        ({ eject } = fakeApi(() => Response.json(valid)));
+        let deliver!: (response: Response) => void;
+        ({ eject } = fakeApi(
+            () =>
+                new Promise<Response>((resolve) => {
+                    deliver = resolve;
+                })
+        ));
         const { result } = await renderHook(() => useStudentCard(registration), { wrapper });
         expect(result.current.data).toBeUndefined();
+        deliver(Response.json(valid));
         await waitFor(() => expect(saved().credentials).toEqual(valid));
     });
 });

@@ -52,8 +52,10 @@ function Toggle({
   className,
   variant,
   size,
+  'aria-invalid': ariaInvalid,
   ...props
-}: React.ComponentProps<typeof TogglePrimitive.Root> & VariantProps<typeof toggleVariants>) {
+}: React.ComponentProps<typeof TogglePrimitive.Root> &
+  VariantProps<typeof toggleVariants> & { 'aria-invalid'?: boolean }) {
   return (
     <TextClassContext.Provider
       value={toggleTextVariants({ size })}>
@@ -61,6 +63,7 @@ function Toggle({
         className={cn(
           toggleVariants({ variant, size }),
           props.disabled && 'opacity-50',
+          ariaInvalid && 'border-destructive',
           props.pressed && 'bg-muted',
           className
         )}

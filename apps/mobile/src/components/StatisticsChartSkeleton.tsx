@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export function StatisticsChartSkeleton() {
     return (
         <View className="gap-3">
-            <View className="items-center py-1">
+            <View className="h-52 items-center justify-center">
                 <Skeleton className="size-44 rounded-full" />
             </View>
             <View className="gap-2">

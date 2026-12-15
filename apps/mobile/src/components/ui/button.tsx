@@ -15,7 +15,7 @@ const buttonVariants = cva(
       variant: {
         default: cn('bg-primary active:bg-primary/80', Platform.select({ web: 'hover:bg-primary/80' })),
         outline: cn(
-          'border-border bg-background active:bg-muted dark:border-input dark:bg-input/30 dark:active:bg-input/50',
+          'border-border bg-background shadow-xs active:bg-muted dark:border-input dark:bg-input/30 dark:active:bg-input/50',
           Platform.select({ web: 'hover:bg-muted dark:hover:bg-input/50' })
         ),
         secondary: cn(
@@ -88,13 +88,18 @@ const buttonTextVariants = cva(
 
 type ButtonProps = React.ComponentProps<typeof Pressable> &
   React.RefAttributes<typeof Pressable> &
-  VariantProps<typeof buttonVariants>;
+  VariantProps<typeof buttonVariants> & { 'aria-invalid'?: boolean };
 
-function Button({ className, variant, size, ...props }: ButtonProps) {
+function Button({ className, variant, size, 'aria-invalid': ariaInvalid, ...props }: ButtonProps) {
   return (
     <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
       <Pressable
-        className={cn(props.disabled && 'opacity-50', buttonVariants({ variant, size }), className)}
+        className={cn(
+          props.disabled && 'opacity-50',
+          ariaInvalid && 'border-destructive',
+          buttonVariants({ variant, size }),
+          className
+        )}
         role="button"
         {...props}
       />

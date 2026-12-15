@@ -49,7 +49,7 @@ export function ClassroomPosts({ id }: { id: string }) {
 
     if (posts.isPending)
         return (
-            <LoadingSkeleton label="Carregando postagens...">
+            <LoadingSkeleton label="Carregando postagens…">
                 <View className="flex-row gap-2">
                     {repeat(4, () => (
                         <Skeleton className="h-7 w-20 rounded-full" />
@@ -125,6 +125,7 @@ export function ClassroomPosts({ id }: { id: string }) {
             ) : (
                 <ListCard>
                     <Accordion
+                        key={type}
                         type="single"
                         collapsible
                         value={openedId ?? ''}
@@ -145,7 +146,7 @@ export function ClassroomPosts({ id }: { id: string }) {
                                                     <Text>{postTypeLabels[post.type]}</Text>
                                                 </Badge>
                                                 {postDateLabel(post) && (
-                                                    <Text className="text-xs font-medium text-muted-foreground">
+                                                    <Text className="text-xs font-medium text-muted-foreground tabular-nums">
                                                         {postDateLabel(post)}
                                                     </Text>
                                                 )}
@@ -237,7 +238,7 @@ function PostDetail({ classroomId, postId }: { classroomId: string; postId: stri
     const detail = useQuery(classroomPostDetailQueryOptions(classroomId, postId));
     if (detail.isPending)
         return (
-            <LoadingSkeleton label="Carregando postagem...">
+            <LoadingSkeleton label="Carregando postagem…">
                 <LinesSkeleton lines={['w-full', 'w-full', 'w-2/3']} />
             </LoadingSkeleton>
         );
@@ -303,7 +304,9 @@ function PostContent({ classroomId, post }: { classroomId: string; post: Classro
                 </View>
             )}
             {post.type === 'news' && date && (
-                <Text className="text-xs text-muted-foreground">Publicada em {date}</Text>
+                <Text className="text-xs text-muted-foreground tabular-nums">
+                    Publicada em {date}
+                </Text>
             )}
             {post.type === 'news' && !post.content && attachments.length === 0 && (
                 <Text className="text-sm text-muted-foreground">

@@ -68,8 +68,13 @@ function SelectTrigger({
     children,
     size = 'default',
     disabled,
+    'aria-invalid': ariaInvalid,
     ...props
-}: PressableProps & { size?: 'sm' | 'default'; children?: React.ReactNode }) {
+}: PressableProps & {
+    size?: 'sm' | 'default';
+    children?: React.ReactNode;
+    'aria-invalid'?: boolean;
+}) {
     const { setOpen, open } = useDrawer();
     return (
         <Pressable
@@ -80,6 +85,7 @@ function SelectTrigger({
             className={cn(
                 'flex-row items-center justify-between gap-1.5 self-start rounded-lg border border-input bg-transparent pr-2 pl-2.5 active:bg-input/50 dark:bg-input/30',
                 size === 'default' ? 'h-8' : 'h-7 rounded-md',
+                ariaInvalid && 'border-destructive',
                 disabled && 'opacity-50',
                 className
             )}
@@ -163,6 +169,10 @@ function SelectItem({
     );
 }
 
+function SelectGroup({ className, ...props }: React.ComponentProps<typeof View>) {
+    return <View className={cn('gap-0.5 py-1', className)} {...props} />;
+}
+
 function SelectLabel({ className, ...props }: React.ComponentProps<typeof Text>) {
     return (
         <Text className={cn('px-3 py-1 text-xs text-muted-foreground', className)} {...props} />
@@ -173,5 +183,14 @@ function SelectSeparator({ className }: { className?: string }) {
     return <View className={cn('-mx-1 my-1 h-px bg-border', className)} />;
 }
 
-export { Select, SelectContent, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue };
+export {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectSeparator,
+    SelectTrigger,
+    SelectValue
+};
 export type { SelectItemData };

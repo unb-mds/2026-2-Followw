@@ -54,17 +54,17 @@ export function TurmaDetails({ subject, classroom }: TurmaProps) {
                         {subject.hours == null ? 'Não informada' : `${subject.hours} horas`}
                     </Value>
                 </Detail>
-                {subject.prerequisites?.length ? (
+                {prerequisites?.length ? (
                     <Detail label="Pré-requisitos" full>
-                        <RequirementList requirements={prerequisites ?? []} />
+                        <RequirementList requirements={prerequisites} />
                     </Detail>
                 ) : null}
-                {subject.corequisites?.length ? (
+                {corequisites?.length ? (
                     <Detail label="Correquisitos" full>
-                        <Text className="text-xs font-normal text-muted-foreground">
+                        <Text className="mb-1 text-xs font-normal text-muted-foreground">
                             Podem ser cursados junto com esta matéria, conforme a regra acadêmica.
                         </Text>
-                        <RequirementList requirements={corequisites ?? []} />
+                        <RequirementList requirements={corequisites} />
                     </Detail>
                 ) : null}
                 {equivalences?.length ? (

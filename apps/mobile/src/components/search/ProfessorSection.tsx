@@ -26,7 +26,7 @@ export function ProfessorSection({
             {(professors) => (
                 <View className="gap-2">
                     {professors.map((professor, index) => (
-                        <Rise key={professor.siape} index={index}>
+                        <Rise key={professor.siape} index={index % Math.max(1, page.items.length)}>
                             <ProfessorCard professor={professor} />
                         </Rise>
                     ))}

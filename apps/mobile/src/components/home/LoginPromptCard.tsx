@@ -22,10 +22,10 @@ export function LoginPromptCard() {
                         aria-level={3}
                         className="text-lg font-bold tracking-tight text-foreground"
                     >
-                        Acesse com sua Matrícula UnB
+                        Acesse com sua matrícula UnB
                     </Text>
                     <Text className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        Conecte-se sua conta do SIGAA para visualizar suas turmas, horários e muito
+                        Conecte sua conta do SIGAA para visualizar suas turmas, horários e muito
                         mais.
                     </Text>
 

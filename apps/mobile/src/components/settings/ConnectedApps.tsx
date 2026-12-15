@@ -48,7 +48,7 @@ export function ConnectedApps() {
             {list?.length !== 0 && failed && (
                 <GrantsError fetching={grants.isFetching} onRetry={() => void grants.refetch()} />
             )}
-            <View className="overflow-hidden rounded-2xl border border-border bg-card">
+            <View className="overflow-hidden rounded-2xl border border-foreground/8 bg-card shadow-card">
                 {list?.length === 0 && <NoGrants />}
                 {list?.map((grant, index) => (
                     <View key={grant.id} className={index > 0 ? 'border-t border-border' : ''}>

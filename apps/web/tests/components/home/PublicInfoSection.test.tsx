@@ -91,7 +91,7 @@ describe('PublicInfoSection', () => {
         expect(markup).not.toContain('Alface');
     });
 
-    test('outro dia sem cardápio exibe o dia selecionado', async () => {
+    test('outro dia sem cardápio exibe aviso para o dia inteiro', async () => {
         const markup = await renderSection({
             campus: 'Darcy',
             day: 'Quarta-feira',
@@ -99,6 +99,16 @@ describe('PublicInfoSection', () => {
         });
 
         expect(markup).not.toContain('Cardápio não publicado');
-        expect(markup).toContain('Ainda não há pratos divulgados para esta refeição.');
+        expect(markup).toContain('Ainda não há pratos divulgados para este dia.');
+    });
+
+    test('outro dia em campus fechado informa fechamento sem citar uma refeição isolada', async () => {
+        const markup = await renderSection({
+            campus: 'Ceilandia',
+            day: 'Domingo',
+            date: '2026-10-11'
+        });
+
+        expect(markup).toContain('Este campus não abre aos domingos.');
     });
 });

@@ -117,8 +117,8 @@ export function ClassCard(props: ClassCardProps) {
                 {indicator}
             </View>
             {planned && (
-                <Badge variant="secondary" className="max-w-full self-start py-0">
-                    <Text className="text-xs">{time}</Text>
+                <Badge variant="secondary" className="max-w-full min-w-0 self-start py-0">
+                    <Text className="text-xs tabular-nums">{time}</Text>
                 </Badge>
             )}
             <View className="flex-row items-center gap-1">
@@ -151,7 +151,9 @@ export function ClassCard(props: ClassCardProps) {
         <>
             {lesson && (
                 <View className="flex-row items-center gap-2">
-                    <Text className="min-w-0 text-xs font-semibold text-primary">{time}</Text>
+                    <Text className="min-w-0 text-xs font-semibold text-primary tabular-nums">
+                        {time}
+                    </Text>
                     {statusInfo && (
                         <Badge
                             variant={statusInfo.variant}

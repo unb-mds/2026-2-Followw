@@ -121,7 +121,7 @@ export function Meter({
                 <Text role="heading" aria-level={3} className="text-sm font-medium">
                     {label}
                 </Text>
-                <Text className="text-sm font-semibold text-primary">
+                <Text className="text-sm font-semibold text-primary tabular-nums">
                     {value.toLocaleString('pt-BR')}%
                 </Text>
             </View>

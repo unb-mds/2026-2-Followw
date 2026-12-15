@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { SemesterCalendar } from '../../src/calendar.ts';
 import type { Classroom } from '../../src/queries/classrooms.ts';
 
-import { semesterProgress } from '../../src/lib/semester-dates.ts';
+import { semesterCountdown, semesterProgress } from '../../src/lib/semester-dates.ts';
 import { countsInSemester, isEnrolled } from '../../src/queries/classrooms.ts';
 
 const semester: SemesterCalendar = {
@@ -31,6 +31,15 @@ test.each([
     ['2026-09-02', 100, 0]
 ])('progresso usa o período de aulas em %s', (today, percent, remaining) => {
     expect(semesterProgress(semester, today)).toEqual({ percent, remaining });
+});
+
+test.each([
+    ['2026-08-01', 2, 0, 'até o início das aulas'],
+    ['2026-08-03', 27, 0, 'até o fim das aulas'],
+    ['2026-08-30', 0, 100, 'Último dia de aulas'],
+    ['2026-09-02', 0, 100, 'Período de aulas encerrado']
+])('contagem do semestre em %s informa o rótulo certo', (today, remaining, percent, label) => {
+    expect(semesterCountdown(semester, today)).toEqual({ remaining, percent, label });
 });
 
 test.each([

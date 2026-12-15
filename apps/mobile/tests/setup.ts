@@ -23,6 +23,13 @@ jest.mock('expo-secure-store', () => {
     };
 });
 
+jest.mock('uniwind', () => ({
+    useCSSVariable: () => '#000',
+    useUniwind: () => ({ theme: 'light' }),
+    Uniwind: { setTheme: jest.fn() },
+    withUniwind: (component: unknown) => component
+}));
+
 // sem o runtime nativo dos worklets, as animações viram estilos estáticos
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: (fn: () => void) => fn() }));
 const mockPassthrough = (value: unknown) => value;
@@ -50,7 +57,10 @@ jest.mock('react-native-reanimated', () => {
         ReduceMotion: { System: 'system' },
         LayoutAnimationConfig: ({ children }: { children: unknown }) => children,
         FadeIn: chain,
+        FadeInDown: chain,
         FadeOut: chain,
+        SlideInDown: chain,
+        SlideInUp: chain,
         LinearTransition: chain
     };
 });

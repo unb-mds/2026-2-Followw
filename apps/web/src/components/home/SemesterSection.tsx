@@ -1,5 +1,5 @@
 import { getActiveSemester } from '@followw/core/calendar.ts';
-import { semesterProgress } from '@followw/core/lib/semester-dates.ts';
+import { semesterCountdown } from '@followw/core/lib/semester-dates.ts';
 import { Link } from '@tanstack/react-router';
 import { CalendarDays } from 'lucide-react';
 
@@ -11,13 +11,7 @@ import { cn } from '#/lib/shadcn';
 
 export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: boolean }) {
     const semester = getActiveSemester(today);
-    const progress = semester && semesterProgress(semester, today);
-    const countdownLabel =
-        semester && today > semester.classes.end
-            ? 'Período de aulas encerrado'
-            : progress?.remaining === 0
-              ? 'Último dia de aulas'
-              : 'até o fim das aulas';
+    const progress = semester && semesterCountdown(semester, today);
 
     return (
         <section aria-label="Semestre">
@@ -31,7 +25,13 @@ export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: 
             </div>
             {loggedIn && <InstitutionalEvaluationSection today={today} />}
             <div className="grid grid-cols-3 gap-3">
-                {progress && <SemesterProgress {...progress} countdownLabel={countdownLabel} />}
+                {progress && (
+                    <SemesterProgress
+                        remaining={progress.remaining}
+                        percent={progress.percent}
+                        countdownLabel={progress.label}
+                    />
+                )}
                 <Link
                     to="/calendario"
                     className={buttonVariants({

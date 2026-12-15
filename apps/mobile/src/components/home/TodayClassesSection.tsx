@@ -28,10 +28,19 @@ interface TodayClassesSectionProps {
     now?: Day & { time: string };
 }
 
+function restMessage(date: string) {
+    const [year, month, day] = date.split('-').map(Number);
+    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    return weekday === 0 || weekday === 6 ? 'Bom descanso!' : 'Bons estudos!';
+}
+
 export function TodayClassesSection(props: TodayClassesSectionProps) {
+    const emptyDay =
+        props.loggedIn &&
+        (Boolean(props.noClassReason) || (!props.isLoadingError && !props.classes.length));
     return (
         <View>
-            <SectionHeader title="Aulas do dia" />
+            {!emptyDay && <SectionHeader title="Aulas do dia" />}
             <TodayClassesContent {...props} />
         </View>
     );
@@ -39,10 +48,10 @@ export function TodayClassesSection(props: TodayClassesSectionProps) {
 
 function EmptyDay({ description }: { description: string }) {
     return (
-        <View className="rounded-2xl bg-card p-4">
-            <Text className="font-semibold">Não há aulas hoje</Text>
+        <Card className="gap-0 p-4">
+            <Text className="font-semibold">Sem aulas por hoje</Text>
             <Text className="text-sm text-muted-foreground">{description}</Text>
-        </View>
+        </Card>
     );
 }
 
@@ -60,20 +69,21 @@ function TodayClassesContent({
     if (!loggedIn) return <LoginPromptCard />;
     if (noClassReason) return <EmptyDay description={noClassReason} />;
     if (isLoadingError) return <ErrorCard message={SIGAA_DOWN_MESSAGE} onRetry={onRetry} />;
-    if (!classes.length) return <EmptyDay description="Nenhuma aula agendada para este dia." />;
+    const selectedDate = date ?? now.date;
+    if (!classes.length) return <EmptyDay description={restMessage(selectedDate)} />;
 
-    const timeline = dayTimeline(classes, date ?? now.date, now);
+    const timeline = dayTimeline(classes, selectedDate, now);
     return (
         <View className="relative">
             {/* o fundo do card começa depois do trace, que fica fora dele */}
             <Card size="sm" className="absolute inset-y-0 right-0 left-3.5 py-0" />
-            <View key={date ?? now.date}>
+            <View key={selectedDate}>
                 {timeline.map(({ item, start, end, status, progress, gap, overlap }, index) => (
                     <Fragment key={item.id}>
                         {index > 0 && (
                             <View className="flex-row gap-3">
                                 <ClassProgress progress={progress > 0 ? 1 : 0} absent={false} />
-                                <View className="min-w-0 flex-1 flex-row pr-3 pl-4">
+                                <View className="min-w-0 flex-1 flex-row">
                                     <Divider gap={gap} overlap={overlap} />
                                 </View>
                             </View>

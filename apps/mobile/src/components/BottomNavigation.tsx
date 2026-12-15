@@ -52,16 +52,22 @@ export function BottomNavigation() {
     const keyboardVisible = useKeyboardVisible();
     const [itemWidth, setItemWidth] = useState(0);
     const activeIndex = activeNavIndex(pathname);
+    const hidden = !showsNavigation(pathname) || keyboardVisible;
 
     const position = useSharedValue(Math.max(activeIndex, 0));
+    const offsetY = useSharedValue(hidden ? 120 : 0);
     useEffect(() => {
-        position.value = withSpring(Math.max(activeIndex, 0), spring);
+        if (activeIndex !== -1) position.value = withSpring(activeIndex, spring);
     }, [activeIndex, position]);
+    useEffect(() => {
+        offsetY.value = withSpring(hidden ? 120 : 0, spring);
+    }, [hidden, offsetY]);
     const indicatorStyle = useAnimatedStyle(() => ({
         transform: [{ translateX: position.value * itemWidth }]
     }));
-
-    if (!showsNavigation(pathname) || keyboardVisible) return null;
+    const barStyle = useAnimatedStyle(() => ({
+        transform: [{ translateY: offsetY.value }]
+    }));
 
     const go = (href: Href) => {
         if (href !== pathname) router.navigate(href);
@@ -73,9 +79,11 @@ export function BottomNavigation() {
     };
 
     return (
-        <View
-            pointerEvents="box-none"
-            style={{ bottom: insets.bottom + 20 }}
+        <Animated.View
+            pointerEvents={hidden ? 'none' : 'box-none'}
+            accessibilityElementsHidden={hidden}
+            importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+            style={[barStyle, { bottom: insets.bottom + 20 }]}
             className="absolute inset-x-0 items-center px-4"
         >
             <View
@@ -95,7 +103,7 @@ export function BottomNavigation() {
                         ]}
                         className="absolute inset-y-0 left-0 px-1"
                     >
-                        <View className="h-full rounded-full bg-primary/10" />
+                        <View className="h-full rounded-full bg-primary/10 shadow-sm" />
                     </Animated.View>
                     {NAV_ITEMS.map((item, index) => {
                         const active = index === activeIndex;
@@ -116,7 +124,7 @@ export function BottomNavigation() {
                     })}
                 </View>
             </View>
-        </View>
+        </Animated.View>
     );
 }
 

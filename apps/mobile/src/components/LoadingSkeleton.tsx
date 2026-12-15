@@ -65,7 +65,7 @@ export function CardSkeleton({
     return (
         <View
             className={cn(
-                'flex-row items-center gap-3 rounded-2xl border border-foreground/10 bg-card p-4',
+                'flex-row items-center gap-3 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-4 shadow-card',
                 className
             )}
         >

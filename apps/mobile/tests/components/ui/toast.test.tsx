@@ -9,16 +9,6 @@ jest.mock('lucide-react-native', () => ({
     TriangleAlert: 'View',
     X: 'View'
 }));
-jest.mock('react-native-reanimated', () => {
-    const chain = { duration: () => chain, reduceMotion: () => chain };
-    return {
-        __esModule: true,
-        default: { View: require('react-native').View },
-        FadeOut: chain,
-        SlideInUp: chain,
-        ReduceMotion: { System: 'system' }
-    };
-});
 jest.mock('react-native-safe-area-context', () => ({
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 })
 }));

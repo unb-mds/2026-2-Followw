@@ -14,14 +14,13 @@ export function ProfessorCard({ professor }: { professor: ProfessorItem }) {
     return (
         <Pressable
             accessibilityRole="link"
-            accessibilityLabel={`Ver perfil de ${titleCase(professor.name)}`}
             onPress={() =>
                 router.push({
                     pathname: '/professores/[siape]',
                     params: { siape: professor.siape }
                 })
             }
-            className="flex-row items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-card p-3 shadow-sm shadow-black/5 active:border-primary/40"
+            className="flex-row items-center justify-between gap-3 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-3 shadow-card active:border-primary/40"
         >
             <View className="min-w-0 flex-1 flex-row items-center gap-3">
                 <PersonPhoto src={professor.photo} size="sm" />

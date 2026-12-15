@@ -136,9 +136,10 @@ function AlertDialogTitle({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+  const textClass = React.useContext(TextClassContext);
   return (
     <AlertDialogPrimitive.Title
-      className={cn('text-foreground text-base font-medium', className)}
+      className={cn('text-popover-foreground font-medium text-base', textClass, className)}
       {...props}
     />
   );
@@ -148,9 +149,10 @@ function AlertDialogDescription({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+  const textClass = React.useContext(TextClassContext);
   return (
     <AlertDialogPrimitive.Description
-      className={cn('text-muted-foreground font-sans text-sm', className)}
+      className={cn('text-muted-foreground font-sans text-sm', textClass, className)}
       {...props}
     />
   );

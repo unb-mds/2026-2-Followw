@@ -8,7 +8,7 @@ import { webUrl } from '@/lib/share';
 export async function shareMenuImage(selection: RestaurantSelection) {
     const destination = new File(
         Paths.cache,
-        `cardapio-ru-${selection.date}-${selection.meal}.png`
+        `cardapio-ru-${selection.campus}-${selection.date}-${selection.meal}.png`
     );
     const file = await File.downloadFileAsync(
         webUrl(restaurantSharePath(selection, '/share/ru.png')),

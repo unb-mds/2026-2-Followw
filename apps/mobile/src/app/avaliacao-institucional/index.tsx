@@ -8,14 +8,13 @@ import { refreshQuery } from '@followw/core/queries/refresh.ts';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useRouter } from 'expo-router';
 import { ChevronRight, ClipboardList } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { LoginRedirect } from '@/components/auth/LoginRedirect';
 import { ErrorCard } from '@/components/ErrorState';
 import { BackHeader } from '@/components/HeaderBar';
 import { CardSkeleton, LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { Screen } from '@/components/Screen';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -50,11 +49,16 @@ export default function EvaluationsScreen() {
             onRefreshData={(queryClient) => refreshQuery(queryClient, evaluationsQueryOptions)}
         >
             <View accessibilityLabel="Avaliações disponíveis" className="gap-3">
-                {(me.isPending || evaluations.isPending) && !evaluations.isError && (
-                    <LoadingSkeleton label="Carregando avaliações...">
+                {me.isLoadingError ? (
+                    <ErrorCard
+                        message="Não foi possível carregar as avaliações."
+                        onRetry={() => void me.refetch()}
+                    />
+                ) : (me.isPending || evaluations.isPending) && !evaluations.isError ? (
+                    <LoadingSkeleton label="Carregando avaliações…">
                         <CardSkeleton />
                     </LoadingSkeleton>
-                )}
+                ) : null}
                 {evaluations.isError && !evaluations.data && (
                     <ErrorCard
                         message="Não foi possível carregar as avaliações."
@@ -69,27 +73,31 @@ export default function EvaluationsScreen() {
                     </Card>
                 )}
                 {available.map((evaluation) => (
-                    <Button
-                        key={evaluation.sigaa_id}
-                        variant="ghost"
-                        className="h-auto justify-start gap-4 rounded-2xl border border-border bg-card p-4 active:bg-muted"
-                        onPress={() =>
-                            router.push({
-                                pathname: '/avaliacao-institucional/[id]',
-                                params: { id: evaluation.sigaa_id }
-                            })
-                        }
-                    >
-                        <Icon as={ClipboardList} className="size-5 shrink-0 text-primary" />
-                        <View className="min-w-0 flex-1 gap-1">
-                            <Text className="font-medium">{evaluation.title}</Text>
-                            <Text className="text-sm font-normal text-muted-foreground">
-                                {evaluation.semester} · Até{' '}
-                                {formatClassroomDate(evaluation.response_ends_on)}
-                            </Text>
-                        </View>
-                        <Icon as={ChevronRight} className="size-4 shrink-0 text-muted-foreground" />
-                    </Button>
+                    <Card key={evaluation.sigaa_id} className="p-0">
+                        <Pressable
+                            accessibilityRole="link"
+                            className="flex-row items-center gap-4 p-4 active:bg-muted"
+                            onPress={() =>
+                                router.push({
+                                    pathname: '/avaliacao-institucional/[id]',
+                                    params: { id: evaluation.sigaa_id }
+                                })
+                            }
+                        >
+                            <Icon as={ClipboardList} className="size-5 shrink-0 text-primary" />
+                            <View className="min-w-0 flex-1 gap-1">
+                                <Text className="font-medium">{evaluation.title}</Text>
+                                <Text className="text-sm font-normal text-muted-foreground tabular-nums">
+                                    {evaluation.semester} · Até{' '}
+                                    {formatClassroomDate(evaluation.response_ends_on)}
+                                </Text>
+                            </View>
+                            <Icon
+                                as={ChevronRight}
+                                className="size-4 shrink-0 text-muted-foreground"
+                            />
+                        </Pressable>
+                    </Card>
                 ))}
             </View>
         </Screen>

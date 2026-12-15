@@ -1,12 +1,13 @@
 import { openBrowserAsync } from 'expo-web-browser';
 import { useMemo } from 'react';
-import { Linking, Text as RNText, View } from 'react-native';
+import { Linking, Platform, Text as RNText, View } from 'react-native';
 import { Renderer, useMarkdown } from 'react-native-marked';
 
 import { useColor } from '@/lib/colors';
 
 const REGULAR = 'DMSans_400Regular';
 const BOLD = 'DMSans_700Bold';
+const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
 const CARD_SIZE = { fontSize: 14, lineHeight: 22 };
 const ARTICLE_SIZE = { fontSize: 16, lineHeight: 28 };
 
@@ -42,25 +43,92 @@ export function Markdown({ children, article = false }: { children: string; arti
     const elements = useMarkdown(children, {
         renderer,
         theme: { colors: { text, link, code, border } },
-        // no RN cada peso da DM Sans é uma família
+        // espelha `.markdown` de apps/web/src/styles.css
         styles: {
             text: { ...size, fontFamily: REGULAR },
-            strong: { ...size, fontFamily: BOLD },
-            em: { ...size, fontFamily: REGULAR },
+            strong: { ...size, fontFamily: BOLD, fontWeight: 'normal' },
+            em: { ...size, fontFamily: REGULAR, fontStyle: 'italic' },
             li: { ...size, fontFamily: REGULAR },
-            link: { ...size, fontFamily: REGULAR },
-            h1: { fontFamily: BOLD },
-            h2: { fontFamily: BOLD },
-            h3: { fontFamily: BOLD },
-            h4: { fontFamily: BOLD },
-            h5: { fontFamily: BOLD },
-            h6: { fontFamily: BOLD },
-            paragraph: { marginVertical: 4 }
+            link: {
+                ...size,
+                fontFamily: REGULAR,
+                fontStyle: 'normal',
+                textDecorationLine: 'underline'
+            },
+            h1: {
+                fontFamily: BOLD,
+                fontWeight: 'normal',
+                fontSize: 20,
+                lineHeight: 28,
+                borderBottomWidth: 0,
+                paddingBottom: 0,
+                marginVertical: 0
+            },
+            h2: {
+                fontFamily: BOLD,
+                fontWeight: 'normal',
+                fontSize: 18,
+                lineHeight: 26,
+                borderBottomWidth: 0,
+                paddingBottom: 0,
+                marginVertical: 0
+            },
+            h3: {
+                fontFamily: BOLD,
+                fontWeight: 'normal',
+                fontSize: 16,
+                lineHeight: 24,
+                marginVertical: 0
+            },
+            h4: {
+                fontFamily: BOLD,
+                fontWeight: 'normal',
+                fontSize: 16,
+                lineHeight: 24,
+                marginVertical: 0
+            },
+            h5: {
+                fontFamily: BOLD,
+                fontWeight: 'normal',
+                fontSize: 16,
+                lineHeight: 24,
+                marginVertical: 0
+            },
+            h6: {
+                fontFamily: BOLD,
+                fontWeight: 'normal',
+                fontSize: 16,
+                lineHeight: 24,
+                marginVertical: 0
+            },
+            blockquote: {
+                borderLeftWidth: 2,
+                borderLeftColor: link,
+                paddingLeft: 16,
+                opacity: 0.75
+            },
+            codespan: {
+                fontFamily: MONO,
+                fontStyle: 'normal',
+                fontWeight: 'normal',
+                backgroundColor: code,
+                borderRadius: 4,
+                paddingHorizontal: 4
+            },
+            code: {
+                backgroundColor: code,
+                borderRadius: 8,
+                padding: 12
+            },
+            paragraph: {
+                marginVertical: 0,
+                paddingVertical: 0
+            }
         }
     });
 
     return (
-        <View>
+        <View className="gap-3">
             {elements.map((element, index) => (
                 // oxlint-disable-next-line react/no-array-index-key -- blocos sem id
                 <View key={index}>{element}</View>

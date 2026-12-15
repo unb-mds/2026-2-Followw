@@ -14,11 +14,11 @@ import { DialogClose, DialogDescription, DialogTitle } from '@/components/ui/dia
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 
-function NameList({ names }: { names: string[] }) {
+function NameList({ subjects }: { subjects: Pick<FlowSubject, 'code' | 'name'>[] }) {
     return (
         <View className="gap-1 pl-4">
-            {names.map((name) => (
-                <View key={name} className="flex-row gap-2">
+            {subjects.map(({ code, name }) => (
+                <View key={code} className="flex-row gap-2">
                     <Text className="text-sm font-normal text-muted-foreground">•</Text>
                     <Text className="flex-1 text-sm font-normal text-muted-foreground">{name}</Text>
                 </View>
@@ -28,23 +28,48 @@ function NameList({ names }: { names: string[] }) {
 }
 
 // uma alternativa vira lista simples; várias são numeradas, cada uma com suas matérias
-function Groups({ groups }: { groups: string[][] }) {
-    if (groups.length === 1) return <NameList names={groups[0]} />;
+function Groups({ groups }: { groups: NonNullable<ReturnType<typeof requirementGroups>> }) {
+    if (groups.length === 1)
+        return (
+            <View className="gap-1">
+                {groups[0].length > 1 && (
+                    <Text className="text-sm font-normal text-muted-foreground">
+                        Todas as disciplinas deste grupo são necessárias.
+                    </Text>
+                )}
+                <NameList subjects={groups[0]} />
+            </View>
+        );
     return (
         <View className="gap-2">
-            {groups.map((names, index) => (
-                <View key={names.join('|')} className="gap-1">
+            {groups.map((subjects, index) => (
+                <View key={subjects.map(({ code }) => code).join('|')} className="gap-1">
                     <Text className="text-xs font-normal text-muted-foreground">
                         Alternativa {index + 1}
+                        {subjects.length > 1 && ' · Todas as disciplinas deste grupo'}
                     </Text>
-                    <NameList names={names} />
+                    <NameList subjects={subjects} />
                 </View>
             ))}
         </View>
     );
 }
 
-const list = (groups: string[][] | null) => groups && <Groups groups={groups} />;
+function list(requirements: Parameters<typeof requirementGroups>[0]) {
+    const groups = requirementGroups(requirements);
+    return (
+        groups && (
+            <View className="gap-1">
+                {groups.length > 1 && (
+                    <Text className="text-sm font-normal text-muted-foreground">
+                        Uma alternativa completa é suficiente.
+                    </Text>
+                )}
+                <Groups groups={groups} />
+            </View>
+        )
+    );
+}
 
 export function SubjectDetails({
     subject,
@@ -57,22 +82,16 @@ export function SubjectDetails({
 }) {
     const router = useRouter();
     const displayed = displayedRequirements(subject);
-    // como na busca, requisito existente sem alternativa exibida ganha aviso
-    const requirements = (key: 'prerequisites' | 'corequisites') =>
-        list(requirementGroups(displayed[key])) ??
-        (requirementGroups(subject[key]) && (
-            <Text className="text-sm font-normal text-muted-foreground">
-                Nenhuma alternativa na matriz ou com turmas no semestre.
-            </Text>
-        ));
     const sections = [
-        { label: 'Pré-requisitos', content: requirements('prerequisites') },
-        { label: 'Correquisitos', content: requirements('corequisites') },
-        { label: 'Equivalências', content: list(requirementGroups(displayed.equivalences)) },
+        { label: 'Pré-requisitos', content: list(displayed.prerequisites) },
+        { label: 'Correquisitos', content: list(displayed.corequisites) },
+        { label: 'Equivalências', content: list(displayed.equivalences) },
         {
             label: 'Desbloqueia',
             content: unlocks?.length ? (
-                <NameList names={unlocks.map((item) => titleCase(item.name))} />
+                <NameList
+                    subjects={unlocks.map(({ code, name }) => ({ code, name: titleCase(name) }))}
+                />
             ) : null
         }
     ].filter((section) => section.content);

@@ -12,7 +12,7 @@ import { useDownloadMaterial } from '@/queries/materials';
 export function MaterialDownload({ classroomId, postId }: { classroomId: string; postId: string }) {
     const download = useDownloadMaterial(classroomId, postId);
     const online = useOnline();
-    const muted = useColor('muted-foreground');
+    const foreground = useColor('foreground');
     const missing = download.error instanceof ApiError && download.error.isNotFound;
     return (
         <View className="flex-col items-start gap-2">
@@ -24,11 +24,11 @@ export function MaterialDownload({ classroomId, postId }: { classroomId: string;
                 onPress={() => download.mutate()}
             >
                 {download.isPending ? (
-                    <ActivityIndicator size="small" color={muted} />
+                    <ActivityIndicator size="small" color={foreground} />
                 ) : (
-                    <Icon as={Download} className="size-4" />
+                    <Icon as={Download} className="size-3.5" />
                 )}
-                <Text>{download.isPending ? 'Baixando...' : 'Baixar'}</Text>
+                <Text>{download.isPending ? 'Baixando…' : 'Baixar'}</Text>
             </Button>
             {download.isError && (
                 <Text role="alert" className="text-sm text-destructive">

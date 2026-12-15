@@ -1,7 +1,8 @@
 import { ShieldCheck, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
+import { openLink } from '@/components/Markdown';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -35,7 +36,7 @@ export function LoginPrivacyInfo() {
 
             <DialogContent className="max-w-110 gap-0 p-6 pb-8" showCloseButton={false}>
                 <View className="flex-row items-start justify-between gap-4">
-                    <View className="size-11 items-center justify-center rounded-2xl bg-primary/10">
+                    <View className="size-10 items-center justify-center rounded-2xl bg-primary/10">
                         <Icon as={ShieldCheck} className="size-6 text-primary" />
                     </View>
                     <DialogClose asChild>
@@ -69,7 +70,7 @@ export function LoginPrivacyInfo() {
                     <Text
                         accessibilityRole="link"
                         className="text-sm text-primary"
-                        onPress={() => void Linking.openURL(REPOSITORY_URL)}
+                        onPress={() => openLink(REPOSITORY_URL)}
                     >
                         GitHub
                     </Text>

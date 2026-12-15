@@ -16,20 +16,32 @@ function useSituationColors(): Record<StatisticsSituation, string> {
     const warning = useColor('warning');
     const primary = useColor('primary');
     const muted = useColor('muted-foreground');
+    const flow4 = useColor('flow-4');
+    const flow7 = useColor('flow-7');
+    const flow3 = useColor('flow-3');
+    const info = useColor('info');
     return {
         aprovado: success,
         reprovado: destructive,
         reprovado_por_faltas: warning,
-        reprovado_por_media_e_por_faltas: '#f43f5e',
+        reprovado_por_media_e_por_faltas: flow4,
         aprovado_por_nota: primary,
-        reprovado_por_nota: '#b91c1c',
-        reprovado_por_nota_e_faltas: '#a855f7',
+        reprovado_por_nota: flow7,
+        reprovado_por_nota_e_faltas: flow3,
         trancado: muted,
-        matriculado: '#3b82f6'
+        matriculado: info
     };
 }
 
-export function StatisticsChart({ data, label }: { data: StatisticsShare[]; label: string }) {
+export function StatisticsChart({
+    data,
+    label,
+    subtitle
+}: {
+    data: StatisticsShare[];
+    label: string;
+    subtitle?: string;
+}) {
     const colors = useSituationColors();
     const background = useColor('card');
     const shares = data
@@ -42,7 +54,7 @@ export function StatisticsChart({ data, label }: { data: StatisticsShare[]; labe
 
     return (
         <View className="gap-3" accessibilityLabel={label}>
-            <View className="items-center py-1">
+            <View className="h-52 items-center justify-center">
                 <PieChart
                     data={shares.map((share) => ({ value: share.percentage, color: share.color }))}
                     donut
@@ -54,6 +66,11 @@ export function StatisticsChart({ data, label }: { data: StatisticsShare[]; labe
                     isAnimated={false}
                 />
             </View>
+            {subtitle && (
+                <Text className="text-xs font-medium tracking-wide text-muted-foreground uppercase tabular-nums">
+                    {subtitle}
+                </Text>
+            )}
             <View className="gap-2">
                 {shares.map((share) => (
                     <View key={share.situation} className="flex-row items-center gap-2">
@@ -64,7 +81,7 @@ export function StatisticsChart({ data, label }: { data: StatisticsShare[]; labe
                         <Text className="flex-1 text-xs text-foreground">
                             {situationLabels[share.situation]}
                         </Text>
-                        <Text className="text-xs font-medium text-foreground">
+                        <Text className="text-xs font-medium text-foreground tabular-nums">
                             {shareLabel(share.percentage)}
                         </Text>
                     </View>

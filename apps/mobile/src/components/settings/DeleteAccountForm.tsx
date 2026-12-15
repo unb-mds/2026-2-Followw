@@ -36,7 +36,7 @@ export function DeleteAccountForm({
             <Text role="heading" aria-level={2} className="text-lg font-semibold">
                 Confirmar exclusão
             </Text>
-            <View className="gap-3 rounded-2xl border border-border bg-card p-4">
+            <View className="gap-3 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-4 shadow-card">
                 <Text className="text-sm text-muted-foreground">
                     {user.name ? `${user.name} · ` : ''}Matrícula {user.registration}
                 </Text>
@@ -64,7 +64,9 @@ export function DeleteAccountForm({
                     </Label>
                 </View>
                 {!online && (
-                    <Text className="text-sm text-muted-foreground">{OFFLINE_MESSAGE}</Text>
+                    <Text role="status" className="text-sm text-muted-foreground">
+                        {OFFLINE_MESSAGE}
+                    </Text>
                 )}
                 <Button
                     variant="destructive"
@@ -83,7 +85,7 @@ export function DeleteAccountForm({
                     if (!deletion.isPending) setConfirming(open);
                 }}
             >
-                <AlertDialogContent size="sm">
+                <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Excluir seus dados do Followw?</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -97,7 +99,9 @@ export function DeleteAccountForm({
                         </Text>
                     )}
                     {!online && (
-                        <Text className="text-sm text-muted-foreground">{OFFLINE_MESSAGE}</Text>
+                        <Text role="status" className="text-sm text-muted-foreground">
+                            {OFFLINE_MESSAGE}
+                        </Text>
                     )}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={deletion.isPending}>

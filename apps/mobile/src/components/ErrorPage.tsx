@@ -1,6 +1,7 @@
 import { ApiError } from '@followw/core/queries/errors.ts';
+import { useRouter } from 'expo-router';
 import { RefreshCw } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { FollowwLogo } from '@/components/FollowwLogo';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ interface ErrorPageProps {
 
 /** Erro de tela inteira (falha ao iniciar), com a mesma composição do web. */
 export function ErrorPage({ error, message, onRetry }: ErrorPageProps) {
+    const router = useRouter();
     const resolvedMessage =
         message ??
         (error instanceof ApiError && error.isServerError
@@ -39,6 +41,15 @@ export function ErrorPage({ error, message, onRetry }: ErrorPageProps) {
                     <Icon as={RefreshCw} className="size-4 text-primary-foreground" />
                     <Text>Tentar novamente</Text>
                 </Button>
+                <Pressable
+                    accessibilityRole="link"
+                    onPress={() => router.replace('/')}
+                    className="mt-4 py-1 active:opacity-70"
+                >
+                    <Text className="text-xs text-muted-foreground underline">
+                        Voltar ao início
+                    </Text>
+                </Pressable>
             </View>
         </View>
     );

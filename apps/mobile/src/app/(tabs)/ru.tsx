@@ -67,40 +67,52 @@ const MEALS = MEAL_TIMES.map(({ key, label, start, end }) => ({
 
 export default function RUPage() {
     const router = useRouter();
-    const params = useLocalSearchParams<{ carteirinha?: string; date?: string; meal?: string }>();
+    const params = useLocalSearchParams<{
+        carteirinha?: string;
+        date?: string;
+        meal?: string;
+        campus?: string;
+    }>();
     const { carteirinha } = params;
     const { data: user, isPending: userPending } = useQuery(meQueryOptions);
-    const [opening] = useState(() => currentOrNextMeal(nowInBrasilia()));
-    const today = nowInBrasilia().date;
+    const now = nowInBrasilia();
+    const today = now.date;
+    const opening = currentOrNextMeal(now);
     const [chosen, setChosen] = useState<Partial<RestaurantSelection>>({});
     const [filtersOpen, setFiltersOpen] = useState(false);
-    const selection: RestaurantSelection = {
-        date: chosen.date ?? opening.date,
-        meal: chosen.meal ?? opening.meal.key,
-        campus: chosen.campus ?? campusOf(user?.unit?.code)
-    };
-    const select = (change: Partial<RestaurantSelection>) => setChosen({ ...chosen, ...change });
-    const { date: selectedDate, meal: selectedMeal, campus } = selection;
     const defaults: RestaurantSelection = {
         date: opening.date,
         meal: opening.meal.key,
         campus: campusOf(user?.unit?.code)
     };
+    const selection: RestaurantSelection = {
+        date: chosen.date ?? defaults.date,
+        meal: chosen.meal ?? defaults.meal,
+        campus: chosen.campus ?? defaults.campus
+    };
+    const select = (change: Partial<RestaurantSelection>) => setChosen({ ...chosen, ...change });
+    const { date: selectedDate, meal: selectedMeal, campus } = selection;
 
-    // dia e refeição vindos de um link (início): aplica uma vez e limpa da rota
-    const link = params.date || params.meal ? `${params.date}|${params.meal}` : null;
+    // dia, refeição e campus vindos de um link: aplica uma vez e limpa da rota
+    const link =
+        params.date || params.meal || params.campus
+            ? `${params.date}|${params.meal}|${params.campus}`
+            : null;
     const [appliedLink, setAppliedLink] = useState<string | null>(null);
     if (link !== appliedLink) {
         setAppliedLink(link);
         if (link)
             setChosen((previous) => ({
                 ...previous,
-                date: isMenuDate(params.date, today) ? params.date : opening.date,
-                meal: MEAL_TIMES.find(({ key }) => key === params.meal)?.key ?? previous.meal
+                date: isMenuDate(params.date, today)
+                    ? params.date
+                    : (previous.date ?? defaults.date),
+                meal: MEAL_TIMES.find(({ key }) => key === params.meal)?.key ?? previous.meal,
+                campus: CAMPUS_OPTIONS.find((option) => option === params.campus) ?? previous.campus
             }));
     }
     useEffect(() => {
-        if (link) router.setParams({ date: undefined, meal: undefined });
+        if (link) router.setParams({ date: undefined, meal: undefined, campus: undefined });
     }, [link, router]);
 
     // pedido da barra inferior para abrir a carteirinha; limpa para não reabrir
@@ -184,7 +196,7 @@ export default function RUPage() {
                         />
 
                         <View className="mb-5">
-                            <Label className="mb-2 px-1 text-xs font-normal text-muted-foreground">
+                            <Label className="mb-2 px-1 text-xs text-muted-foreground">
                                 Campus
                             </Label>
                             <Select
@@ -269,9 +281,9 @@ export default function RUPage() {
                             ) : isPending ? (
                                 <MenuSkeleton />
                             ) : (
-                                <View className="min-h-40 justify-center px-1">
+                                <View className="min-h-40 items-center justify-center px-1">
                                     {isLoadingError && (
-                                        <Text className="text-sm text-muted-foreground">
+                                        <Text className="text-center text-sm text-muted-foreground">
                                             {failureMessage}{' '}
                                             <Text
                                                 accessibilityRole="button"
@@ -325,8 +337,8 @@ export default function RUPage() {
                 )}
             </Screen>
             <BackToTodayBar
-                open={selectedDate !== opening.date}
-                onBack={() => select({ date: opening.date })}
+                open={selectedDate !== defaults.date}
+                onBack={() => select({ date: defaults.date })}
             />
         </View>
     );
@@ -334,7 +346,7 @@ export default function RUPage() {
 
 function MenuSkeleton() {
     return (
-        <LoadingSkeleton label="Carregando cardápio...">
+        <LoadingSkeleton label="Carregando cardápio…">
             <Card className="py-3">
                 <CardContent className="gap-3 px-3">
                     <LinesSkeleton lines={['h-3 w-24', 'h-7 w-2/3']} />
@@ -345,7 +357,7 @@ function MenuSkeleton() {
                     </View>
                 </CardContent>
             </Card>
-            <View className="overflow-hidden rounded-2xl border border-foreground/10 bg-card">
+            <View className="overflow-hidden rounded-2xl border border-foreground/8 bg-card shadow-card">
                 {repeat(4, (index) => (
                     <LinesSkeleton
                         lines={['h-3 w-1/3', 'w-3/4']}

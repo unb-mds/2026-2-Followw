@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { useColor } from '@/lib/colors';
 import { cn } from '@/lib/utils';
 import {
   CircleCheck,
@@ -12,7 +13,7 @@ import {
 } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import Animated, { FadeOut, ReduceMotion, SlideInUp } from 'react-native-reanimated';
+import Animated, { FadeOut, ReduceMotion, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type ToastType = 'success' | 'info' | 'warning' | 'error' | 'loading';
@@ -83,7 +84,8 @@ function useToasts() {
 }
 
 function ToastIcon({ type }: { type?: ToastType }) {
-  if (type === 'loading') return <ActivityIndicator size="small" />;
+  const spinnerColor = useColor('popover-foreground');
+  if (type === 'loading') return <ActivityIndicator size="small" color={spinnerColor} />;
   const IconComponent = type ? ICONS[type] : undefined;
   if (!IconComponent) return null;
   return (
@@ -97,7 +99,7 @@ function ToastIcon({ type }: { type?: ToastType }) {
 function Toast({ item }: { item: ToastItem }) {
   return (
     <Animated.View
-      entering={SlideInUp.duration(300).reduceMotion(ReduceMotion.System)}
+      entering={SlideInDown.duration(300).reduceMotion(ReduceMotion.System)}
       exiting={FadeOut.duration(200).reduceMotion(ReduceMotion.System)}
       role="alert"
       className="bg-popover border-border flex-row items-center gap-3 rounded-2xl border p-4 shadow-lg shadow-black/10">
@@ -127,8 +129,8 @@ function Toaster() {
   return (
     <View
       pointerEvents="box-none"
-      className="absolute inset-x-0 top-0 z-50 items-center gap-2 px-4"
-      style={{ paddingTop: insets.top + 8 }}>
+      className="absolute inset-x-0 z-50 items-center gap-2 px-4"
+      style={{ bottom: insets.bottom + 96 }}>
       {toasts.map((item) => (
         <View key={item.id} className="w-full max-w-sm">
           <Toast item={item} />

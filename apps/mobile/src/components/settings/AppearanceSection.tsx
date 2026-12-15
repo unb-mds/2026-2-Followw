@@ -9,7 +9,7 @@ export function AppearanceSection() {
             <Text role="heading" aria-level={2} className="text-lg font-semibold">
                 Aparência
             </Text>
-            <View className="flex-row items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4">
+            <View className="flex-row items-center justify-between gap-4 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-4 shadow-card">
                 <View className="min-w-0 flex-1">
                     <Text role="heading" aria-level={3} className="font-medium">
                         Tema

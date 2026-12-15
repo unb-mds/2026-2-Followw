@@ -30,7 +30,7 @@ export default function SimulatorScreen() {
         >
             <QueryState
                 query={me}
-                loading="Carregando perfil..."
+                loading="Carregando perfil…"
                 error="Não foi possível carregar o perfil."
                 stale="Não foi possível atualizar o perfil."
                 skeleton={<AcademicSimulatorSkeleton />}
@@ -61,7 +61,7 @@ function SimulatorData({ user }: { user: UserProfile }) {
     }
     if (classrooms.isPending)
         return (
-            <LoadingSkeleton label="Carregando disciplinas...">
+            <LoadingSkeleton label="Carregando disciplinas…">
                 <AcademicSimulatorSkeleton />
             </LoadingSkeleton>
         );

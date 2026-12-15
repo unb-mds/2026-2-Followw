@@ -32,7 +32,7 @@ export function RevokeGrantDialog({
                 if (!open && !pending) onClose();
             }}
         >
-            <AlertDialogContent size="sm">
+            <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>Revogar acesso de {name}?</AlertDialogTitle>
                     <AlertDialogDescription>

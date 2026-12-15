@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { Image, type ImageSourcePropType, Pressable, View } from 'react-native';
@@ -7,6 +8,7 @@ import { FollowwLogo } from '@/components/FollowwLogo';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { useColor } from '@/lib/colors';
 
 const exterior: ImageSourcePropType = require('../../assets/images/not-found/icc-exterior.webp');
 const corredor: ImageSourcePropType = require('../../assets/images/not-found/icc-corredor.webp');
@@ -15,6 +17,7 @@ const collage: ImageSourcePropType = require('../../assets/images/not-found/coll
 export function NotFoundPage() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
+    const background = useColor('background');
     return (
         <View className="flex-1 overflow-hidden bg-background">
             <Pressable
@@ -34,18 +37,32 @@ export function NotFoundPage() {
                     pointerEvents="none"
                     className="relative aspect-[4/3] w-full"
                 >
-                    <Image
-                        source={exterior}
-                        accessibilityIgnoresInvertColors
-                        resizeMode="cover"
-                        className="absolute bottom-0 -left-16 h-3/5 w-3/5 -rotate-6 opacity-70"
-                    />
-                    <Image
-                        source={corredor}
-                        accessibilityIgnoresInvertColors
-                        resizeMode="cover"
-                        className="absolute top-6 -right-12 h-4/5 w-2/5 rotate-6 opacity-60"
-                    />
+                    <View className="absolute bottom-0 -left-16 h-3/5 w-3/5 -rotate-6 overflow-hidden">
+                        <Image
+                            source={exterior}
+                            accessibilityIgnoresInvertColors
+                            resizeMode="cover"
+                            className="size-full opacity-50 dark:opacity-70"
+                        />
+                        <LinearGradient
+                            colors={['transparent', background]}
+                            locations={[0.5, 1]}
+                            style={{ position: 'absolute', inset: 0 }}
+                        />
+                    </View>
+                    <View className="absolute top-6 -right-12 h-4/5 w-2/5 rotate-6 overflow-hidden">
+                        <Image
+                            source={corredor}
+                            accessibilityIgnoresInvertColors
+                            resizeMode="cover"
+                            className="size-full opacity-45 dark:opacity-65"
+                        />
+                        <LinearGradient
+                            colors={['transparent', background]}
+                            locations={[0.5, 1]}
+                            style={{ position: 'absolute', inset: 0 }}
+                        />
+                    </View>
                     <Image
                         source={collage}
                         accessibilityIgnoresInvertColors

@@ -74,7 +74,9 @@ export function EvaluationComment({
                 value={value}
                 onChangeText={change}
             />
-            <Text className="text-right text-xs text-muted-foreground">{value.length}/600</Text>
+            <Text className="text-right text-xs text-muted-foreground tabular-nums">
+                {value.length}/600
+            </Text>
             {!target && instructorField && (
                 <View className="gap-2">
                     <Text className="text-sm">Docente referente ao comentário</Text>

@@ -48,7 +48,7 @@ export function PagedSection<T, E, K extends QueryKey>({
                           variant="outline"
                           size="sm"
                           onPress={onShowAll}
-                          className="self-center"
+                          className="mt-1 self-center"
                       >
                           <Text className="text-xs">{`Ver todos os ${noun} (${first.total})`}</Text>
                       </Button>
@@ -59,11 +59,11 @@ export function PagedSection<T, E, K extends QueryKey>({
                           size="sm"
                           disabled={pages.loading}
                           onPress={pages.loadMore}
-                          className="self-center"
+                          className="mt-1 self-center"
                       >
                           <Text className="text-xs">
                               {pages.loading
-                                  ? 'Carregando...'
+                                  ? 'Carregando…'
                                   : `Ver mais ${noun} (${pages.remaining} restantes)`}
                           </Text>
                       </Button>

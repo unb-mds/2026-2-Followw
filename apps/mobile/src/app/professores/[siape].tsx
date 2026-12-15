@@ -1,4 +1,5 @@
 import { titleCase } from '@followw/core/lib/profile.ts';
+import { isSiape } from '@followw/core/lib/siape.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { professorQueryOptions } from '@followw/core/queries/professors.ts';
 import { refreshQuery } from '@followw/core/queries/refresh.ts';
@@ -17,9 +18,8 @@ import { ShareButton } from '@/components/ShareButton';
 
 export { ErrorState as ErrorBoundary } from '@/components/ErrorState';
 
-// mesmo padrão do `Path` da API; fora dele o docente não existe
 function parseSiape(value: string | undefined): string | null {
-    return value && /^[0-9]{1,8}$/.test(value) ? value : null;
+    return value && isSiape(value) ? value : null;
 }
 
 export default function ProfessorScreen() {
@@ -62,7 +62,7 @@ export default function ProfessorScreen() {
             ) : (
                 <QueryState
                     query={query}
-                    loading="Carregando docente..."
+                    loading="Carregando docente…"
                     error="Não foi possível carregar o docente."
                     stale="Não foi possível atualizar o docente."
                 >

@@ -19,19 +19,14 @@ export function InternshipCard({
     return (
         <Pressable
             accessibilityRole="button"
-            accessibilityLabel={titleCase(internship.title)}
             onPress={onPress}
-            className="gap-3 rounded-2xl border border-border bg-card p-4 active:border-primary/40 active:bg-primary/5"
+            className="gap-3 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-4 shadow-card active:border-primary/40 active:bg-primary/5"
         >
             <View className="flex-row items-center gap-2">
                 <View className="size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                     <Icon as={Briefcase} className="size-5 text-primary" />
                 </View>
-                <Text
-                    role="heading"
-                    aria-level={3}
-                    className="min-w-0 flex-1 text-sm leading-snug font-semibold"
-                >
+                <Text className="min-w-0 flex-1 text-sm leading-snug font-semibold">
                     {titleCase(internship.title)}
                 </Text>
             </View>

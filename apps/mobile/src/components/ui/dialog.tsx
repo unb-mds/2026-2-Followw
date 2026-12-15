@@ -103,7 +103,7 @@ function DialogContent({
                 variant="ghost"
                 size="icon-sm"
                 className="absolute right-2 top-2"
-                accessibilityLabel="Close">
+                accessibilityLabel="Fechar">
                 <Icon as={X} className="size-4" />
               </Button>
             </DialogPrimitive.Close>
@@ -135,7 +135,7 @@ function DialogFooter({
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
           <Button variant="outline">
-            <Text>Close</Text>
+            <Text>Fechar</Text>
           </Button>
         </DialogPrimitive.Close>
       )}

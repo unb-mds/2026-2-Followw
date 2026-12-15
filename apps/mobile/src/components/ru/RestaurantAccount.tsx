@@ -153,7 +153,7 @@ export function RestaurantAccount({
                             <Icon as={RefreshCw} className="size-4 text-primary" />
                         )}
                         <Text className="text-primary">
-                            {refreshing ? 'Atualizando...' : 'Atualizar'}
+                            {refreshing ? 'Atualizando…' : 'Atualizar'}
                         </Text>
                     </Button>
                 </View>
@@ -210,19 +210,16 @@ function StudentCardDrawer({
             <DrawerContent className="mx-auto max-w-lg">
                 <DrawerHeader>
                     <DrawerTitle>Carteirinha estudantil</DrawerTitle>
-                    <DrawerDescription>
-                        QR code para acesso ao Restaurante Universitário.
-                    </DrawerDescription>
+                    <DrawerDescription>Apresente este QR code na entrada do RU.</DrawerDescription>
                 </DrawerHeader>
                 <ScrollView contentContainerClassName="p-4">
                     {credentials.data && <StudentCard credentials={credentials.data} />}
                     {credentials.isPending && !credentials.data && (
                         <LoadingSkeleton
-                            label="Carregando carteirinha..."
-                            className="mt-4 items-center gap-2"
+                            label="Carregando carteirinha…"
+                            className="my-4 items-center gap-2"
                         >
-                            <Skeleton className="size-64 max-w-full" />
-                            <Skeleton className="h-4 w-56" />
+                            <Skeleton className="size-60 max-w-full rounded-2xl" />
                             <Skeleton className="h-3 w-32" />
                         </LoadingSkeleton>
                     )}
@@ -254,7 +251,7 @@ function StatementSkeleton({ action }: { action: React.ReactNode }) {
     return (
         <>
             <View className="flex-row items-center justify-between gap-3">
-                <LoadingSkeleton label="Carregando saldo e extrato...">
+                <LoadingSkeleton label="Carregando saldo e extrato…">
                     <Skeleton className="h-10 w-40" />
                 </LoadingSkeleton>
                 {action}
@@ -282,7 +279,7 @@ export function StatementDetails({
             <View className="flex-row items-center justify-between gap-3">
                 <Text
                     className={cn(
-                        'shrink text-4xl font-extrabold text-primary',
+                        'shrink text-4xl font-extrabold text-primary tabular-nums',
                         insufficient && 'text-destructive'
                     )}
                 >
@@ -319,12 +316,12 @@ export function StatementDetails({
                                             >
                                                 {entryDescription(entry.description)}
                                             </Text>
-                                            <Text className="shrink-0 text-xs text-muted-foreground">
+                                            <Text className="shrink-0 text-xs text-muted-foreground tabular-nums">
                                                 {formatStatementTime(entry.occurred_at)}
                                             </Text>
                                             <Text
                                                 className={cn(
-                                                    'ml-auto shrink-0 text-sm font-bold',
+                                                    'ml-auto shrink-0 text-sm font-bold tabular-nums',
                                                     Number(entry.amount) < 0
                                                         ? 'text-destructive'
                                                         : 'text-success'

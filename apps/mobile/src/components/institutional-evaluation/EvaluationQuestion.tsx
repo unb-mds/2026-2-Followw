@@ -69,10 +69,12 @@ export function EvaluationQuestion({
     }
 
     return (
-        <View className="gap-2 rounded-2xl border border-border bg-card p-3">
+        <View className="gap-2 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-3 shadow-card">
             <View className="flex-row items-center gap-2.5">
                 <View className="size-6 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                    <Text className="text-xs font-semibold text-primary">{index + 1}</Text>
+                    <Text className="text-xs font-semibold text-primary tabular-nums">
+                        {index + 1}
+                    </Text>
                 </View>
                 <Text className="flex-1 text-sm leading-snug">{prompt}</Text>
             </View>
@@ -81,6 +83,9 @@ export function EvaluationQuestion({
                     <View className="flex-row items-start gap-4">
                         <View className="min-w-0 flex-1">
                             <Slider
+                                min={0}
+                                max={10}
+                                marks
                                 value={shown < 0 ? null : shown}
                                 disabled={locked}
                                 accessibilityLabel={prompt}
@@ -94,18 +99,18 @@ export function EvaluationQuestion({
                                 onValueChange={(next) => change(scale.numbers[next].value)}
                             />
                             <View className="flex-row justify-between gap-6">
-                                <Text className="text-xs text-muted-foreground">
+                                <Text className="shrink text-xs text-muted-foreground">
                                     Discordo totalmente
                                 </Text>
-                                <Text className="text-right text-xs text-muted-foreground">
+                                <Text className="shrink text-right text-xs text-muted-foreground">
                                     Concordo totalmente
                                 </Text>
                             </View>
                         </View>
-                        <View className="h-9 min-w-12 items-end justify-center">
+                        <View className="min-h-11 min-w-12 items-end justify-center">
                             <Text
                                 className={cn(
-                                    'text-2xl font-semibold',
+                                    'text-2xl font-semibold tabular-nums',
                                     note >= 0 || notApplicable
                                         ? 'text-primary'
                                         : 'text-muted-foreground'

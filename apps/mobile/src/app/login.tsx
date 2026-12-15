@@ -1,5 +1,7 @@
 import { useOnline } from '@followw/core/lib/online.ts';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { meQueryOptions } from '@followw/core/queries/me.ts';
+import { useQuery } from '@tanstack/react-query';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import {
@@ -38,6 +40,7 @@ const FOOTER_LINK = 'text-xs text-muted-foreground underline';
 export default function LoginScreen() {
     const router = useRouter();
     const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+    const me = useQuery(meQueryOptions);
     const login = useLogin();
     const online = useOnline();
     const passwordInput = useRef<TextInputInstance>(null);
@@ -46,17 +49,18 @@ export default function LoginScreen() {
     const [showPassword, setShowPassword] = useState(false);
     const [invalid, setInvalid] = useState<string | null>(null);
 
-    const error = invalid ?? loginErrorMessage(login.error, online);
+    if (me.data) return <Redirect href={safeLoginReturn(returnTo)} />;
+
+    const error = !online
+        ? loginErrorMessage(login.error, online)
+        : (invalid ?? loginErrorMessage(login.error, online));
 
     const submit = () => {
         if (login.isPending || !online) return;
         const problem = validateLogin(registration, password);
         setInvalid(problem);
         if (problem) return;
-        login.mutate(
-            { body: { registration, password } },
-            { onSuccess: () => router.replace(safeLoginReturn(returnTo)) }
-        );
+        login.mutate({ body: { registration, password } });
     };
 
     return (
@@ -87,7 +91,10 @@ export default function LoginScreen() {
                     <View className="mt-11 w-full max-w-90">
                         <Input
                             value={registration}
-                            onChangeText={(text) => setRegistration(text.replace(/\D/g, ''))}
+                            onChangeText={(text) => {
+                                setInvalid(null);
+                                setRegistration(text.replace(/\D/g, ''));
+                            }}
                             placeholder="Matrícula"
                             aria-label="Matrícula"
                             keyboardType="number-pad"
@@ -105,7 +112,10 @@ export default function LoginScreen() {
                             <Input
                                 ref={passwordInput}
                                 value={password}
-                                onChangeText={setPassword}
+                                onChangeText={(text) => {
+                                    setInvalid(null);
+                                    setPassword(text);
+                                }}
                                 placeholder="Senha do SIGAA"
                                 aria-label="Senha do SIGAA"
                                 secureTextEntry={!showPassword}
@@ -163,9 +173,9 @@ export default function LoginScreen() {
                     </Pressable>
                     <Pressable
                         accessibilityRole="link"
-                        onPress={() => openLink(webUrl('/privacidade#termos-de-servico'))}
+                        onPress={() => openLink(webUrl('/privacidade#termos-de-uso'))}
                     >
-                        <Text className={FOOTER_LINK}>Termos de serviço</Text>
+                        <Text className={FOOTER_LINK}>Termos de uso</Text>
                     </Pressable>
                 </View>
             </Screen>

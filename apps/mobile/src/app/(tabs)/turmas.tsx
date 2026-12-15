@@ -30,7 +30,7 @@ export default function ClassroomsScreen() {
         <Screen
             header={
                 <HeaderBar>
-                    <HeaderTitle>Minhas Turmas</HeaderTitle>
+                    <HeaderTitle>Minhas turmas</HeaderTitle>
                 </HeaderBar>
             }
             onRefreshData={(queryClient) =>
@@ -42,7 +42,14 @@ export default function ClassroomsScreen() {
         >
             <QueryState
                 query={me}
-                loading="Carregando turmas..."
+                loading="Carregando turmas…"
+                skeleton={
+                    <LoadingSkeleton label="Carregando turmas…" className="gap-2">
+                        {repeat(5, () => (
+                            <ClassCardSkeleton />
+                        ))}
+                    </LoadingSkeleton>
+                }
                 error="Não foi possível carregar a conta."
                 stale="Não foi possível atualizar a conta."
             >
@@ -97,7 +104,7 @@ function Classrooms() {
                 ))}
             </SlideSwitch>
             {isPending ? (
-                <LoadingSkeleton label="Carregando turmas..." className="gap-2">
+                <LoadingSkeleton label="Carregando turmas…" className="gap-2">
                     {repeat(5, () => (
                         <ClassCardSkeleton />
                     ))}

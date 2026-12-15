@@ -1,32 +1,35 @@
 import { Icon } from '@/components/ui/icon';
 import { TextClassContext } from '@/components/ui/text';
-import { toggleVariants } from '@/components/ui/toggle';
+import { toggleTextVariants, toggleVariants } from '@/components/ui/toggle';
 import { cn } from '@/lib/utils';
 import * as ToggleGroupPrimitive from '@rn-primitives/toggle-group';
 import type { VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 import { Platform } from 'react-native';
 
-const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariants> | null>(null);
+type ToggleGroupContextValue = VariantProps<typeof toggleVariants> & { spacing: number };
+
+const ToggleGroupContext = React.createContext<ToggleGroupContextValue | null>(null);
 
 function ToggleGroup({
   className,
   variant,
   size,
+  spacing = 2,
   children,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
-  VariantProps<typeof toggleVariants>) {
+  VariantProps<typeof toggleVariants> & { spacing?: number }) {
   return (
     <ToggleGroupPrimitive.Root
+      style={spacing > 0 ? { gap: spacing * 4 } : undefined}
       className={cn(
-        'flex flex-row items-center rounded-md shadow-none',
+        'flex flex-row items-center rounded-lg shadow-none',
         Platform.select({ web: 'w-fit' }),
-        variant === 'outline' && 'shadow-sm shadow-black/5',
         className
       )}
       {...props}>
-      <ToggleGroupContext.Provider value={{ variant, size }}>
+      <ToggleGroupContext.Provider value={{ variant, size, spacing }}>
         {children}
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive.Root>
@@ -58,28 +61,27 @@ function ToggleGroupItem({
   }) {
   const context = useToggleGroupContext();
   const { value } = ToggleGroupPrimitive.useRootContext();
+  const resolvedVariant = context.variant || variant;
+  const resolvedSize = context.size || size;
+  const joined = context.spacing === 0;
+  const selected = ToggleGroupPrimitive.utils.getIsSelected(value, props.value);
 
   return (
     <TextClassContext.Provider
       value={cn(
-        'text-sm text-foreground font-medium',
-        ToggleGroupPrimitive.utils.getIsSelected(value, props.value)
-          ? 'text-accent-foreground'
-          : Platform.select({ web: 'group-hover:text-muted-foreground' })
+        toggleTextVariants({ size: resolvedSize }),
+        !selected && Platform.select({ web: 'group-hover:text-muted-foreground' })
       )}>
       <ToggleGroupPrimitive.Item
         className={cn(
-          toggleVariants({
-            variant: context.variant || variant,
-            size: context.size || size,
-          }),
+          toggleVariants({ variant: resolvedVariant, size: resolvedSize }),
           props.disabled && 'opacity-50',
-          ToggleGroupPrimitive.utils.getIsSelected(value, props.value) && 'bg-accent',
-          'min-w-0 shrink-0 rounded-none shadow-none',
-          isFirst && 'rounded-l-md',
-          isLast && 'rounded-r-md',
-          (context.variant === 'outline' || variant === 'outline') && 'border-l-0',
-          (context.variant === 'outline' || variant === 'outline') && isFirst && 'border-l',
+          selected && 'bg-muted',
+          'min-w-0 shrink-0 shadow-none',
+          joined && 'rounded-none',
+          joined && isFirst && (resolvedSize === 'sm' ? 'rounded-l-md' : 'rounded-l-lg'),
+          joined && isLast && (resolvedSize === 'sm' ? 'rounded-r-md' : 'rounded-r-lg'),
+          joined && resolvedVariant === 'outline' && !isFirst && 'border-l-0',
           Platform.select({
             web: 'flex-1 focus:z-10 focus-visible:z-10',
           }),
@@ -93,8 +95,14 @@ function ToggleGroupItem({
 }
 
 function ToggleGroupIcon({ className, ...props }: React.ComponentProps<typeof Icon>) {
+  const context = React.useContext(ToggleGroupContext);
   const textClass = React.useContext(TextClassContext);
-  return <Icon className={cn('size-4 shrink-0', textClass, className)} {...props} />;
+  return (
+    <Icon
+      className={cn(context?.size === 'sm' ? 'size-3.5' : 'size-4', 'shrink-0', textClass, className)}
+      {...props}
+    />
+  );
 }
 
 export { ToggleGroup, ToggleGroupIcon, ToggleGroupItem };

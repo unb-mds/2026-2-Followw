@@ -1,36 +1,53 @@
 import type { PublicCourse } from '@followw/core/queries/courses.ts';
+import type { CurriculumOption } from '@followw/core/queries/curriculum.ts';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { normalizeCurriculum } from '@followw/core/lib/curriculum/model.ts';
 import { estimatedProgress } from '@followw/core/lib/curriculum/progress.ts';
 import { plural } from '@followw/core/lib/plural.ts';
-import { hoursLabel, titleCase, unitLabel } from '@followw/core/lib/profile.ts';
+import { hoursLabel, titleCase } from '@followw/core/lib/profile.ts';
 import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
-import { courseQueryOptions } from '@followw/core/queries/courses.ts';
 import { curriculumQueryOptions, shiftLabels } from '@followw/core/queries/curriculum.ts';
-import { useQuery } from '@tanstack/react-query';
-import { Building2, ChartPie, Clock3, GraduationCap, Layers } from 'lucide-react-native';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ChartPie, Clock3, GraduationCap, Layers } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue
+} from '@/components/ui/select';
 import { Text } from '@/components/ui/text';
 
 export interface CourseSummaryProps {
     course: Pick<PublicCourse, 'id' | 'name' | 'shift'>;
     entrySemester?: string | null;
+    matrixId?: number;
+    onMatrixChange?: (matrixId: number) => void;
     // estima a integralização com as matérias concluídas do aluno
     estimate?: boolean;
+    download?: React.ReactNode;
 }
 
 /** Erros e carregamento ficam com a página; aqui só o que já estiver em cache. */
-export function CourseSummary({ course, entrySemester, estimate }: CourseSummaryProps) {
-    const listed = useQuery(courseQueryOptions(course.id));
+export function CourseSummary({
+    course,
+    entrySemester,
+    matrixId,
+    onMatrixChange,
+    estimate,
+    download
+}: CourseSummaryProps) {
     const matrix = useQuery({
-        ...curriculumQueryOptions(course.id, entrySemester ?? ''),
-        enabled: Boolean(entrySemester)
+        ...curriculumQueryOptions(course.id, entrySemester, matrixId),
+        placeholderData: keepPreviousData
     });
-    const unit = listed.data?.unit;
     const curriculum = matrix.data;
     const completed = useQuery({
         ...completedSubjectsQueryOptions,
@@ -40,27 +57,41 @@ export function CourseSummary({ course, entrySemester, estimate }: CourseSummary
         () => (curriculum && completed.data ? estimatedProgress(curriculum, completed.data) : null),
         [curriculum, completed.data]
     );
-    const shift = course.shift ?? (curriculum?.shift && shiftLabels[curriculum.shift]);
+    const shift = (curriculum?.shift && shiftLabels[curriculum.shift]) || course.shift;
     const flow = useMemo(() => (curriculum ? normalizeCurriculum(curriculum) : null), [curriculum]);
-    const meta = curriculum && `Matriz ${curriculum.code} - ${curriculum.valid_from}`;
+    const meta = curriculum && `Matriz ${curriculum.valid_from}`;
+    const options = curriculum?.alternatives ?? [];
 
     return (
         <View accessibilityLabel="Informações do curso">
-            <Text className="text-xs font-medium tracking-wide text-muted-foreground">
-                {unit?.code && (
-                    <Text className="text-xs font-semibold text-primary">{unit.code}</Text>
-                )}
-                {unit?.code && meta && ' · '}
-                {meta}
-            </Text>
-            <Text
-                role="heading"
-                aria-level={2}
-                className="mt-1 text-xl leading-tight font-semibold tracking-tight"
-            >
-                {course.name}
-            </Text>
-            <View className="mt-3 gap-1">
+            <View className="flex-row flex-wrap items-center gap-x-3 gap-y-2">
+                <Text
+                    role="heading"
+                    aria-level={2}
+                    className="min-w-0 basis-full text-xl leading-tight font-semibold tracking-tight text-foreground"
+                >
+                    {curriculum ? matrixName(curriculum, course.name) : course.name}
+                    {curriculum?.track && ` · ${titleCase(curriculum.track)}`}
+                </Text>
+                <View className="flex-row items-center gap-2">
+                    {curriculum && onMatrixChange && options.length > 1 ? (
+                        <MatrixSelect
+                            courseName={course.name}
+                            options={options}
+                            value={matrixId ?? curriculum.sigaa_id}
+                            onChange={onMatrixChange}
+                        />
+                    ) : (
+                        meta && (
+                            <Text className="text-xs font-medium text-muted-foreground">
+                                {meta}
+                            </Text>
+                        )
+                    )}
+                    {download}
+                </View>
+            </View>
+            <View className="mt-4 gap-2">
                 <SummaryItem icon={Clock3}>
                     <Text className="text-sm font-medium text-primary">
                         {[shift ? titleCase(shift) : 'Turno não informado', curriculum?.modality]
@@ -75,11 +106,6 @@ export function CourseSummary({ course, entrySemester, estimate }: CourseSummary
                         </Text>
                     </SummaryItem>
                 )}
-                <SummaryItem icon={Building2}>
-                    <Text className="text-sm text-muted-foreground">
-                        {unit ? unitLabel({ name: unit.name }) : 'Unidade não informada'}
-                    </Text>
-                </SummaryItem>
                 {curriculum && flow && (
                     <SummaryItem icon={Layers}>
                         <Text className="text-sm text-muted-foreground">
@@ -94,15 +120,74 @@ export function CourseSummary({ course, entrySemester, estimate }: CourseSummary
                         </Text>
                     </SummaryItem>
                 )}
-                {estimate && curriculum && (
+                {estimate && curriculum && !matrix.isPlaceholderData && (
                     <SummaryItem icon={ChartPie}>
-                        <Text className="text-sm text-muted-foreground">
-                            <ProgressSummary completed={completed} progress={progress} />
-                        </Text>
+                        <ProgressSummary completed={completed} progress={progress} />
                     </SummaryItem>
                 )}
             </View>
         </View>
+    );
+}
+
+function matrixName(option: CurriculumOption, fallback: string) {
+    return option.matrix.match(/^(.+?)\/\S+ - /)?.[1] ?? fallback;
+}
+
+function MatrixSelect({
+    courseName,
+    options,
+    value,
+    onChange
+}: {
+    courseName: string;
+    options: CurriculumOption[];
+    value: number;
+    onChange: (value: number) => void;
+}) {
+    const groups = new Map<string, CurriculumOption[]>();
+    for (const option of options) {
+        const name = titleCase(matrixName(option, courseName));
+        const shift = option.shift ? shiftLabels[option.shift] : 'Turno não informado';
+        const key = `${name} · ${shift}`;
+        const group = groups.get(key);
+        if (group) group.push(option);
+        else groups.set(key, [option]);
+    }
+    const items = options.map((option) => ({
+        value: String(option.sigaa_id),
+        label: `Matriz ${option.valid_from}`
+    }));
+
+    return (
+        <Select
+            items={items}
+            value={String(value)}
+            onValueChange={(id) => {
+                const parsed = Number(id);
+                if (Number.isSafeInteger(parsed) && parsed > 0) onChange(parsed);
+            }}
+        >
+            <SelectTrigger
+                size="sm"
+                className="h-7 rounded-full border-input"
+                accessibilityLabel="Escolher matriz curricular"
+            >
+                <SelectValue placeholder="Escolher matriz" />
+            </SelectTrigger>
+            <SelectContent title="Escolher matriz curricular">
+                {[...groups].map(([name, matrices]) => (
+                    <SelectGroup key={name}>
+                        <SelectLabel className="px-2 pt-2">{name}</SelectLabel>
+                        {matrices.toReversed().map((option) => (
+                            <SelectItem key={option.sigaa_id} value={String(option.sigaa_id)}>
+                                {`${option.code} – ${option.valid_from}${option.track ? ` · ${titleCase(option.track)}` : ''}${!option.active ? ' · Inativa' : ''}`}
+                            </SelectItem>
+                        ))}
+                    </SelectGroup>
+                ))}
+            </SelectContent>
+        </Select>
     );
 }
 
@@ -113,21 +198,25 @@ function ProgressSummary({
     completed: { data?: unknown; isError: boolean };
     progress: ReturnType<typeof estimatedProgress>;
 }) {
+    let text: string;
     if (!completed.data) {
-        return completed.isError
+        text = completed.isError
             ? 'Histórico indisponível para estimar a integralização.'
-            : 'Calculando integralização...';
+            : 'Calculando integralização…';
+    } else if (!progress) {
+        text = 'Carga horária da matriz indisponível para estimar a integralização.';
+    } else {
+        const percent = progress.percentage.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+        text = `Integralização estimada: ${hoursLabel(progress.completed)} de ${hoursLabel(progress.total)} (${percent}%)`;
     }
-    if (!progress) return 'Carga horária da matriz indisponível para estimar a integralização.';
-    const percent = progress.percentage.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-    return `Integralização estimada: ${hoursLabel(progress.completed)} de ${hoursLabel(progress.total)} (${percent}%)`;
+    return <Text className="text-sm text-muted-foreground tabular-nums">{text}</Text>;
 }
 
 function SummaryItem({ icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
     return (
         <View className="flex-row items-start gap-2">
-            <Icon as={icon} className="mt-1 size-3.5 shrink-0 text-muted-foreground" />
-            <View className="min-w-0 flex-1">{children}</View>
+            <Icon as={icon} className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <View className="min-w-0 flex-1 flex-row">{children}</View>
         </View>
     );
 }

@@ -70,9 +70,12 @@ describe('loginErrorMessage', () => {
 });
 
 describe('safeLoginReturn', () => {
-    test('volta para a rota interna de onde a sessão caiu', () => {
+    test('volta para a rota interna preservando query e hash', () => {
         expect(safeLoginReturn('/configuracoes')).toBe('/configuracoes');
         expect(safeLoginReturn('/turmas/1/plano-de-ensino')).toBe('/turmas/1/plano-de-ensino');
+        expect(safeLoginReturn('/turmas/1?tab=posts&tag=a#topo')).toBe(
+            '/turmas/1?tab=posts&tag=a#topo'
+        );
     });
 
     test.each([
@@ -80,8 +83,15 @@ describe('safeLoginReturn', () => {
         '',
         'https://exemplo.com',
         '//exemplo.com',
+        '/%2Fexemplo.com',
         '/\\exemplo',
         '/login',
-        '/login/'
+        '/login/',
+        '/%6c%6f%67%69%6e',
+        '/%6C%6F%67%69%6E/',
+        '/rota\nquebrada',
+        '/rota com espaco',
+        '/%0a',
+        '/%E0%A4%A'
     ])('retorno %p vira o perfil', (value) => expect(safeLoginReturn(value)).toBe('/perfil'));
 });

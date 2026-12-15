@@ -3,8 +3,10 @@ import { Platform, TextInput, type TextInputInstance } from 'react-native';
 
 function Input({
   className,
+  'aria-invalid': ariaInvalid,
   ...props
-}: React.ComponentProps<typeof TextInput> & React.RefAttributes<TextInputInstance>) {
+}: React.ComponentProps<typeof TextInput> &
+  React.RefAttributes<TextInputInstance> & { 'aria-invalid'?: boolean }) {
   return (
     <TextInput
       className={cn(
@@ -14,6 +16,7 @@ function Input({
             'bg-input/50 dark:bg-input/80 opacity-50',
             Platform.select({ web: 'disabled:pointer-events-none disabled:cursor-not-allowed' })
           ),
+        ariaInvalid && 'border-destructive',
         Platform.select({
           web: cn(
             'placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground outline-none transition-colors md:text-sm',

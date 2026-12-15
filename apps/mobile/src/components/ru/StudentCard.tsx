@@ -12,33 +12,29 @@ import { Text } from '@/components/ui/text';
 export function StudentCard({ credentials }: { credentials: RestaurantCredentials }) {
     // mesma proporção da tela que o QR ocupa no web
     const { width } = useWindowDimensions();
+    const qrSize = Math.min(200, Math.round(width * 0.52));
     const expired = cardIsExpired(credentials.valid_until, nowInBrasilia().date);
     return (
-        <View className="mt-4 items-center">
+        <View className="my-4 items-center">
             {expired ? (
                 <Text className="text-center text-sm font-semibold text-destructive">
                     Carteirinha vencida. Atualize para consultar uma nova carteirinha no SIGAA.
                 </Text>
             ) : (
-                <>
-                    <View
-                        accessibilityLabel="QR code da carteirinha estudantil"
-                        className="rounded-xl bg-white p-5"
-                    >
-                        <QRCode
-                            value={credentials.token}
-                            size={Math.round(width * 0.41)}
-                            ecl="M"
-                            color="#000000"
-                            backgroundColor="#ffffff"
-                        />
-                    </View>
-                    <Text className="mt-2 text-center text-sm text-muted-foreground">
-                        Apresente este QR code na entrada do RU.
-                    </Text>
-                </>
+                <View
+                    accessibilityLabel="QR code da carteirinha estudantil"
+                    className="rounded-2xl bg-white p-5"
+                >
+                    <QRCode
+                        value={credentials.token}
+                        size={qrSize}
+                        ecl="M"
+                        color="#000000"
+                        backgroundColor="#ffffff"
+                    />
+                </View>
             )}
-            <Text className="mt-2 text-center text-xs font-bold text-muted-foreground">
+            <Text className="mt-2 text-center text-xs font-bold text-muted-foreground tabular-nums">
                 Validade: {formatCardValidity(credentials.valid_until)}
             </Text>
         </View>

@@ -55,7 +55,7 @@ export default function ProfileScreen() {
         >
             <QueryState
                 query={me}
-                loading="Carregando perfil..."
+                loading="Carregando perfil…"
                 error="Não foi possível carregar o perfil."
                 stale="Não foi possível atualizar o perfil."
             >

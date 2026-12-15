@@ -15,8 +15,8 @@ import { documentFailureMessage, shareDocument } from '@/queries/documents';
 // sem `document`, o download ainda não existe e a linha fica desativada
 const documents: { document?: StudentDocument; icon: typeof IdCard; shortLabel: string }[] = [
     { document: 'student-card', icon: IdCard, shortLabel: 'Carteirinha' },
-    { icon: GraduationCap, shortLabel: 'Diploma' },
-    { document: 'transcript', icon: FileText, shortLabel: 'Histórico' }
+    { document: 'transcript', icon: FileText, shortLabel: 'Histórico' },
+    { icon: GraduationCap, shortLabel: 'Diploma' }
 ];
 
 /** Lista para baixar os documentos (PDF aberto na folha de compartilhamento). */
@@ -64,7 +64,7 @@ export function DocumentDownloads() {
                                     <Icon as={icon} className="size-4 text-primary" />
                                 </View>
                                 <View className="min-w-0 flex-1">
-                                    <Text className="text-left font-normal">{shortLabel}</Text>
+                                    <Text className="text-left">{shortLabel}</Text>
                                     {(isPending || message) && (
                                         <Text
                                             role={message ? 'alert' : undefined}
@@ -75,12 +75,16 @@ export function DocumentDownloads() {
                                                     : 'text-muted-foreground'
                                             )}
                                         >
-                                            {isPending ? 'Processando documento...' : message}
+                                            {isPending ? 'Processando documento…' : message}
                                         </Text>
                                     )}
                                 </View>
                                 {isPending ? (
-                                    <ActivityIndicator size="small" color={muted} />
+                                    <ActivityIndicator
+                                        size="small"
+                                        color={muted}
+                                        accessibilityLabel="Preparando download"
+                                    />
                                 ) : (
                                     <Icon as={Download} className="size-4 text-muted-foreground" />
                                 )}

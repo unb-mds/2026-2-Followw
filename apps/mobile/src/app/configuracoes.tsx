@@ -24,8 +24,12 @@ export default function SettingsScreen() {
         >
             <View className="gap-6 pb-6">
                 <AppearanceSection />
-                {me.data && <ConnectedApps />}
-                <DeleteAccountLink />
+                {me.data && (
+                    <>
+                        <ConnectedApps />
+                        <DeleteAccountLink />
+                    </>
+                )}
             </View>
         </Screen>
     );

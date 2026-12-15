@@ -20,13 +20,13 @@ jest.mock('@/queries/documents', () => ({
 }));
 
 describe('DocumentDownloads', () => {
-    test('lista os documentos em ordem alfabética', async () => {
+    test('lista os documentos disponíveis antes do diploma', async () => {
         await render(<DocumentDownloads />);
         const labels = screen.getAllByText(/^(Carteirinha|Histórico|Diploma)$/);
         expect(labels.map((label) => label.props.children)).toEqual([
             'Carteirinha',
-            'Diploma',
-            'Histórico'
+            'Histórico',
+            'Diploma'
         ]);
     });
 

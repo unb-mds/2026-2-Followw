@@ -45,7 +45,9 @@ export function SelectionBar({
                 <Icon as={X} className="size-4" />
             </Button>
             <Animated.View key={count} entering={pop}>
-                <Text className="pr-2 text-sm">{`${count} ${units[count === 1 ? 0 : 1]}`}</Text>
+                <Text numberOfLines={1} className="pr-2 text-sm tabular-nums">
+                    {`${count} ${units[count === 1 ? 0 : 1]}`}
+                </Text>
             </Animated.View>
             {children}
         </FloatingBar>

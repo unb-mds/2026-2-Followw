@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 
 export { ErrorState as ErrorBoundary } from '@/components/ErrorState';
 
-const BODY = 'text-sm leading-6 text-muted-foreground';
+const BODY = 'text-base leading-7 text-foreground';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
@@ -42,8 +42,11 @@ export default function DeleteAccountScreen() {
 
     if (deleted)
         return (
-            <Screen fullscreen header={<BackHeader to="/" title="Exclusão concluída" />}>
-                <View className="gap-4 rounded-2xl border border-border bg-card p-5">
+            <Screen fullscreen contentContainerClassName="grow justify-center py-12">
+                <View className="gap-4 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-5 shadow-card">
+                    <Text role="heading" aria-level={1} className="text-xl font-semibold">
+                        Exclusão concluída
+                    </Text>
                     <Text className={BODY}>
                         Seus dados acadêmicos e preferências foram apagados do Followw e você foi
                         desconectado.
@@ -61,10 +64,10 @@ export default function DeleteAccountScreen() {
 
     return (
         <Screen fullscreen header={<BackHeader to="/configuracoes" title="Excluir meus dados" />}>
-            <View className="gap-8">
-                <Text className="text-muted-foreground">
-                    Apague seus dados acadêmicos e preferências do Followw. Isso não afeta sua conta
-                    do SIGAA.
+            <View className="gap-8 pb-6">
+                <Text className={BODY}>
+                    Se desejar, você pode apagar seus dados salvos do Followw. Isso não afeta sua
+                    conta do SIGAA.
                 </Text>
                 <Section title="O que será apagado">
                     <View className="gap-2">
@@ -79,9 +82,8 @@ export default function DeleteAccountScreen() {
                 </Section>
                 <Section title="O que será mantido">
                     <Text className={BODY}>
-                        Nome, matrícula, foto, e-mail, curso e participação nas turmas, mesmo que
-                        tenham sido obtidos pelo seu login ou por colegas. Aulas, postagens,
-                        materiais e estatísticas coletivas também permanecem.
+                        Dados visíveis para outros usuários, como nome, matrícula, foto, e-mail,
+                        curso e participação nas turmas.
                     </Text>
                 </Section>
                 <Section title="O que acontece depois">
@@ -90,8 +92,8 @@ export default function DeleteAccountScreen() {
                         dados acadêmicos voltarão a ser salvos.
                     </Text>
                     <Text className={BODY}>
-                        Cópias em outros dispositivos, arquivos baixados, registros técnicos,
-                        métricas e backups não são removidos.
+                        Se você fez login no Followw em outros dispositivos, os dados que ficaram
+                        salvos não são removidos automaticamente.
                     </Text>
                 </Section>
                 <DeletionPanel onDeleted={() => setDeleted(true)} />
@@ -113,11 +115,11 @@ function DeletionPanel({ onDeleted }: { onDeleted: () => void }) {
     if (user) return <DeleteAccountForm user={user} onDeleted={onDeleted} />;
 
     return (
-        <View className="gap-4 rounded-2xl border border-border bg-card p-5">
+        <View className="gap-4 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-5 shadow-card">
             <Text role="heading" aria-level={2} className="font-semibold">
                 Você não está conectado
             </Text>
-            <Text className={BODY}>
+            <Text className="text-sm leading-6 text-muted-foreground">
                 Entre com o SIGAA para continuar. Se você nunca entrou no Followw, não há dados
                 obtidos pelo seu login para apagar.
             </Text>

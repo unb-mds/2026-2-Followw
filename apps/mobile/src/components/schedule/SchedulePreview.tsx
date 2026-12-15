@@ -74,7 +74,7 @@ export function SchedulePreview() {
                                 </Text>
                                 <Text
                                     className={cn(
-                                        'text-sm text-muted-foreground',
+                                        'text-sm text-muted-foreground tabular-nums',
                                         maxHours != null &&
                                             semester.hours > maxHours &&
                                             'text-destructive'
@@ -161,7 +161,7 @@ export function SchedulePreview() {
                             }}
                         >
                             <Icon as={Download} className="size-4" />
-                            <Text>{exporting ? 'Gerando imagem...' : 'Baixar imagem'}</Text>
+                            <Text>{exporting ? 'Gerando imagem…' : 'Baixar imagem'}</Text>
                         </Button>
                     )}
                     {exportError && items.length > 0 && (
@@ -174,7 +174,6 @@ export function SchedulePreview() {
             {exporting && (
                 <ScheduleImageExport
                     grid={grid}
-                    maxHours={maxHours}
                     onDone={(failed) => {
                         setExporting(false);
                         setExportError(failed);

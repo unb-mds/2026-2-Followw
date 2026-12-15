@@ -11,11 +11,13 @@ function Checkbox({
   checkedClassName,
   indicatorClassName,
   iconClassName,
+  'aria-invalid': ariaInvalid,
   ...props
 }: React.ComponentProps<typeof CheckboxPrimitive.Root> & {
     checkedClassName?: string;
     indicatorClassName?: string;
     iconClassName?: string;
+    'aria-invalid'?: boolean;
   }) {
   return (
     <CheckboxPrimitive.Root
@@ -26,6 +28,7 @@ function Checkbox({
           native: 'overflow-hidden',
         }),
         props.checked && cn('border-primary', checkedClassName),
+        ariaInvalid && 'border-destructive',
         props.disabled && 'opacity-50',
         className
       )}

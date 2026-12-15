@@ -40,18 +40,26 @@ function Questionnaire({ id }: { id: number }) {
     const [progress, setProgress] = useState<number | null>(null);
     const me = useQuery(meQueryOptions);
     const user = me.data;
-    const questionnaire = useQuery({ ...questionnaireQueryOptions(id), enabled: Boolean(user) });
+    const evaluations = useQuery({ ...evaluationsQueryOptions, enabled: false });
+    const knownAnswered =
+        evaluations.data?.some((evaluation) => evaluation.sigaa_id === id && evaluation.answered) ??
+        false;
+    const questionnaire = useQuery({
+        ...questionnaireQueryOptions(id),
+        enabled: Boolean(user) && !knownAnswered
+    });
     const classrooms = useQuery({
         ...semesterClassroomsQueryOptions(questionnaire.data?.evaluation.semester ?? ''),
-        enabled: Boolean(user && questionnaire.data)
+        enabled: Boolean(user && questionnaire.data) && !knownAnswered
     });
 
-    const answered = questionnaire.error instanceof ApiError && questionnaire.error.isConflict;
+    const conflict = questionnaire.error instanceof ApiError && questionnaire.error.isConflict;
+    const answered = knownAnswered || conflict;
     const unavailable = questionnaire.error instanceof ApiError && questionnaire.error.isNotFound;
     // o cache da lista dizia que faltava responder: corrige sem nova consulta
     useEffect(() => {
-        if (answered) markEvaluationAnswered(queryClient, id);
-    }, [answered, queryClient, id]);
+        if (conflict) markEvaluationAnswered(queryClient, id);
+    }, [conflict, queryClient, id]);
     // avaliação fechada: a lista em cache fica desatualizada e é relida na próxima abertura
     useEffect(() => {
         if (unavailable)
@@ -64,24 +72,26 @@ function Questionnaire({ id }: { id: number }) {
 
     const backToHome = (
         <Button variant="outline" onPress={() => router.replace('/')}>
-            <Text>Voltar para o início</Text>
+            <Text>Voltar ao início</Text>
         </Button>
     );
 
     let content: React.ReactNode;
-    if (me.isPending || questionnaire.isPending) {
-        content = (
-            <LoadingSkeleton label="Carregando questionário...">
-                <CardSkeleton />
-            </LoadingSkeleton>
-        );
-    } else if (answered) {
+    if (answered) {
         content = (
             <View className="min-h-96 items-center justify-center gap-4">
                 <Icon as={CircleCheck} className="size-24 text-primary" />
-                <Text className="text-lg font-semibold">Esta avaliação já foi respondida.</Text>
+                <Text className="text-center text-lg font-semibold">
+                    Esta avaliação já foi respondida.
+                </Text>
                 {backToHome}
             </View>
+        );
+    } else if (me.isPending || questionnaire.isPending) {
+        content = (
+            <LoadingSkeleton label="Carregando questionário…">
+                <CardSkeleton />
+            </LoadingSkeleton>
         );
     } else if (unavailable) {
         content = (

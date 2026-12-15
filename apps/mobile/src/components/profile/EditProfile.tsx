@@ -47,7 +47,25 @@ async function pickPhoto(): Promise<PickedPhoto | null> {
     });
     const asset = result.canceled ? null : result.assets[0];
     if (!asset) return null;
-    const image = await ImageManipulator.manipulate(asset.uri).resize(PHOTO_SIZE).renderAsync();
+    const context = ImageManipulator.manipulate(asset.uri);
+    // garante corte 4:5 centralizado quando o editor nativo (ex.: iOS) devolve outra proporção
+    if (asset.width && asset.height) {
+        const targetRatio = PHOTO_SIZE.width / PHOTO_SIZE.height;
+        const actualRatio = asset.width / asset.height;
+        if (Math.abs(actualRatio - targetRatio) > 0.02) {
+            const cropWidth =
+                actualRatio > targetRatio ? Math.round(asset.height * targetRatio) : asset.width;
+            const cropHeight =
+                actualRatio > targetRatio ? asset.height : Math.round(asset.width / targetRatio);
+            context.crop({
+                originX: Math.floor((asset.width - cropWidth) / 2),
+                originY: Math.floor((asset.height - cropHeight) / 2),
+                width: cropWidth,
+                height: cropHeight
+            });
+        }
+    }
+    const image = await context.resize(PHOTO_SIZE).renderAsync();
     const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
     return { uri: saved.uri };
 }
@@ -73,8 +91,8 @@ export function EditProfile({
                     <View className="size-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
                         <Icon as={Pencil} className="size-4 text-primary" />
                     </View>
-                    <Text className="flex-1 text-left font-normal">
-                        {saving ? 'Salvando perfil...' : 'Editar perfil'}
+                    <Text className="flex-1 text-left">
+                        {saving ? 'Salvando perfil…' : 'Editar perfil'}
                     </Text>
                     <Icon as={ChevronRight} className="size-4 text-muted-foreground" />
                 </Button>
@@ -189,60 +207,67 @@ function ProfileForm({
                 <DialogTitle>Editar perfil</DialogTitle>
                 <DialogDescription>Foto e bio serão atualizadas no SIGAA.</DialogDescription>
             </DialogHeader>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6">
-                <View className="gap-2">
-                    <Label>Foto de perfil</Label>
-                    <View className="flex-row items-center gap-4">
-                        <PersonPhoto src={image} size="lg" />
-                        <View className="shrink flex-row flex-wrap items-center gap-2">
-                            <Button
-                                variant="outline"
-                                disabled={pending}
-                                onPress={() => void choosePhoto()}
-                            >
-                                <Icon as={ImagePlus} className="size-4" />
-                                <Text>Escolher foto</Text>
-                            </Button>
-                            {image && (
-                                <Button
-                                    variant="ghost"
-                                    disabled={pending}
-                                    onPress={() => setPhoto({ action: 'remove' })}
-                                >
-                                    <Icon as={Trash2} className="size-4" />
-                                    <Text>Remover foto</Text>
-                                </Button>
-                            )}
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4">
+                <View className="gap-6">
+                    <View className="gap-2">
+                        <Label>Foto de perfil</Label>
+                        <View className="flex-row items-center gap-4">
+                            <PersonPhoto src={image} size="lg" />
+                            <View className="shrink gap-2">
+                                <View className="flex-row flex-wrap items-center gap-2">
+                                    <Button
+                                        variant="outline"
+                                        disabled={pending}
+                                        onPress={() => void choosePhoto()}
+                                    >
+                                        <Icon as={ImagePlus} className="size-4" />
+                                        <Text>Escolher foto</Text>
+                                    </Button>
+                                    {image && (
+                                        <Button
+                                            variant="ghost"
+                                            disabled={pending}
+                                            onPress={() => setPhoto({ action: 'remove' })}
+                                        >
+                                            <Icon as={Trash2} className="size-4" />
+                                            <Text>Remover foto</Text>
+                                        </Button>
+                                    )}
+                                </View>
+                                <Text className="text-xs text-muted-foreground">
+                                    JPEG ou PNG, até 4 MB.
+                                </Text>
+                            </View>
                         </View>
                     </View>
-                </View>
-                <View className="gap-2">
-                    <Label nativeID="display-name">Nome de exibição</Label>
-                    <Input
-                        aria-labelledby="display-name"
-                        value={name}
-                        maxLength={24}
-                        editable={!pending}
-                        onChangeText={setName}
-                        placeholder={user.name}
-                        autoComplete="nickname"
-                    />
-                    <Text className="text-xs text-muted-foreground">
-                        Este nome só aparecerá no seu Followw.
-                    </Text>
-                </View>
-                <View className="gap-2">
-                    <Label nativeID="profile-bio">Bio</Label>
-                    <Textarea
-                        aria-labelledby="profile-bio"
-                        value={bio}
-                        numberOfLines={4}
-                        editable={!pending}
-                        placeholder="Escreva um pouco sobre você"
-                        onChangeText={(value) => setBio(truncateProfileBio(value))}
-                        maxLength={MAX_PROFILE_BIO_LENGTH}
-                        className="h-28"
-                    />
+                    <View className="gap-2">
+                        <Label nativeID="display-name">Nome de exibição</Label>
+                        <Input
+                            aria-labelledby="display-name"
+                            value={name}
+                            maxLength={24}
+                            editable={!pending}
+                            onChangeText={setName}
+                            placeholder={user.name}
+                            autoComplete="nickname"
+                        />
+                        <Text className="text-xs text-muted-foreground">
+                            Este nome só aparecerá no seu Followw.
+                        </Text>
+                    </View>
+                    <View className="gap-2">
+                        <Label nativeID="profile-bio">Bio</Label>
+                        <Textarea
+                            aria-labelledby="profile-bio"
+                            value={bio}
+                            numberOfLines={4}
+                            editable={!pending}
+                            placeholder="Escreva um pouco sobre você"
+                            onChangeText={(value) => setBio(truncateProfileBio(value))}
+                            maxLength={MAX_PROFILE_BIO_LENGTH}
+                            className="h-28"
+                        />
+                    </View>
                 </View>
                 {error ? (
                     <Text role="alert" className="text-sm text-destructive">
@@ -256,7 +281,7 @@ function ProfileForm({
                     <Text>Cancelar</Text>
                 </Button>
                 <Button disabled={pending || !online} onPress={() => void save()}>
-                    <Text>{pending ? 'Salvando...' : 'Salvar alterações'}</Text>
+                    <Text>{pending ? 'Salvando…' : 'Salvar alterações'}</Text>
                 </Button>
             </DialogFooter>
         </>

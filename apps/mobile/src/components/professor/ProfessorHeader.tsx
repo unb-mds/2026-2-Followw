@@ -13,7 +13,7 @@ import { Rise } from '@/lib/motion';
 
 export function ProfessorHeader({ professor }: { professor: ProfessorDetails }) {
     return (
-        <Rise className="flex-row items-stretch gap-4 rounded-2xl border border-foreground/10 bg-card p-4 shadow-sm shadow-black/5">
+        <Rise className="flex-row items-stretch gap-4 overflow-hidden rounded-2xl border border-foreground/8 bg-card p-4 shadow-card">
             <View className="shrink-0 self-start rounded-xl border border-primary/20 bg-background/60 p-1 shadow-sm shadow-black/5">
                 <PersonPhoto src={professor.photo} size="xl" />
             </View>
@@ -21,7 +21,7 @@ export function ProfessorHeader({ professor }: { professor: ProfessorDetails }) 
                 <View className="gap-1">
                     <Text
                         role="heading"
-                        aria-level={1}
+                        aria-level={2}
                         className="text-xl leading-tight font-semibold tracking-tight text-foreground"
                     >
                         {titleCase(professor.name)}

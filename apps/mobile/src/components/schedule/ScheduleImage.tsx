@@ -10,35 +10,43 @@ import { Text } from '@/components/ui/text';
 
 const IMAGE_WIDTH = 600;
 
-function Snapshot({ grid, maxHours }: { grid: GridSemester[]; maxHours: number | null }) {
+function Snapshot({ grid }: { grid: GridSemester[] }) {
     return (
         <View style={{ width: IMAGE_WIDTH }} className="gap-8 bg-background p-6">
             {grid.map((semester) => (
                 <View key={semester.semester} className="gap-4">
                     <Text className="text-2xl font-bold">Minha grade · {semester.semester}</Text>
-                    <WeeklyTable grid={semester} maxHours={maxHours} />
+                    <WeeklyTable grid={semester} />
                     <View className="gap-2">
-                        {semester.classes.map((item) => (
-                            <View
-                                key={classKey(item)}
-                                className="gap-0.5 rounded-xl border border-border bg-card p-3"
-                            >
-                                <View className="flex-row justify-between gap-2">
-                                    <Text className="flex-1 text-xs font-semibold text-primary">
-                                        {describeSchedule(item.schedule) ?? 'Horário a definir'}
-                                    </Text>
-                                    <Text className="text-xs font-medium text-muted-foreground">
-                                        {item.code} · T{item.number}
-                                    </Text>
+                        {semester.classes.map((item) => {
+                            const details = [
+                                item.room,
+                                item.professors.map(({ name }) => name).join(', ')
+                            ]
+                                .filter(Boolean)
+                                .join(' · ');
+                            return (
+                                <View
+                                    key={classKey(item)}
+                                    className="gap-0.5 rounded-xl border border-border bg-card p-3"
+                                >
+                                    <View className="flex-row justify-between gap-2">
+                                        <Text className="flex-1 text-xs font-semibold text-primary tabular-nums">
+                                            {describeSchedule(item.schedule) ?? 'Horário a definir'}
+                                        </Text>
+                                        <Text className="text-xs font-medium text-muted-foreground">
+                                            {item.code} · T{item.number}
+                                        </Text>
+                                    </View>
+                                    <Text className="text-sm font-semibold">{item.name}</Text>
+                                    {details ? (
+                                        <Text className="text-xs text-muted-foreground">
+                                            {details}
+                                        </Text>
+                                    ) : null}
                                 </View>
-                                <Text className="text-sm font-semibold">{item.name}</Text>
-                                <Text className="text-xs text-muted-foreground">
-                                    {[item.room, item.professors.map(({ name }) => name).join(', ')]
-                                        .filter(Boolean)
-                                        .join(' · ')}
-                                </Text>
-                            </View>
-                        ))}
+                            );
+                        })}
                     </View>
                 </View>
             ))}
@@ -52,16 +60,14 @@ function Snapshot({ grid, maxHours }: { grid: GridSemester[]; maxHours: number |
 /** Grade exportada como imagem pelo share sheet. */
 export function ScheduleImageExport({
     grid,
-    maxHours,
     onDone
 }: {
     grid: GridSemester[];
-    maxHours: number | null;
     onDone: (failed: boolean) => void;
 }) {
     return (
         <ImageExport width={IMAGE_WIDTH} title="Minha grade" onDone={onDone}>
-            <Snapshot grid={grid} maxHours={maxHours} />
+            <Snapshot grid={grid} />
         </ImageExport>
     );
 }

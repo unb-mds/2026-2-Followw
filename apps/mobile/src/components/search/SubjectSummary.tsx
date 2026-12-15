@@ -24,7 +24,7 @@ export function SubjectSummary({
             <Text className="text-xs font-semibold text-primary">{subject.code}</Text>
             <Text className="text-sm leading-snug font-semibold">{subject.name}</Text>
             {(subject.kind || period != null) && (
-                <View className="flex-row flex-wrap items-center gap-2">
+                <View className="-ml-0.5 flex-row flex-wrap items-center gap-2">
                     <SubjectKindBadge kind={subject.kind} />
                     {period != null && (
                         <Badge
@@ -36,13 +36,13 @@ export function SubjectSummary({
                                       : 'destructive'
                             }
                             className={cn(
-                                done && 'border-transparent bg-blue-500/10',
+                                done && 'border-transparent bg-accent-blue/10',
                                 !done && ahead && 'bg-primary/10'
                             )}
                         >
                             <Text
                                 className={cn(
-                                    done && 'text-blue-500',
+                                    done && 'text-accent-blue',
                                     !done && ahead && 'text-primary'
                                 )}
                             >

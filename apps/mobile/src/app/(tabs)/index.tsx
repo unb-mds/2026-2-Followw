@@ -1,7 +1,5 @@
-import { getActiveSemester } from '@followw/core/calendar.ts';
-import { availableEvaluations } from '@followw/core/lib/institutional-evaluation.ts';
+import { isOutsideClassPeriod } from '@followw/core/calendar.ts';
 import { lessonsOn, nowInBrasilia, weekDays } from '@followw/core/lib/schedule.ts';
-import { semesterClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { evaluationsQueryOptions } from '@followw/core/queries/institutional-evaluations.ts';
 import { weekLessonsQueryOptions } from '@followw/core/queries/lessons.ts';
 import { meQueryOptions } from '@followw/core/queries/me.ts';
@@ -14,11 +12,11 @@ import {
 } from '@followw/core/queries/restaurant.ts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 
 import { BackToTodayBar } from '@/components/BackToTodayBar';
 import { HeaderBar, HeaderToggle } from '@/components/HeaderBar';
-import { EvaluationLink } from '@/components/home/EvaluationLink';
+import { LoginPromptCard } from '@/components/home/LoginPromptCard';
 import { NewsNotifications } from '@/components/home/NewsNotifications';
 import { PublicInfoSection } from '@/components/home/PublicInfoSection';
 import { SemesterSection } from '@/components/home/SemesterSection';
@@ -41,8 +39,15 @@ const WEEKDAYS = [
 function useNow() {
     const [now, setNow] = useState(() => nowInBrasilia());
     useEffect(() => {
-        const id = setInterval(() => setNow(nowInBrasilia()), 30_000);
-        return () => clearInterval(id);
+        const update = () => setNow(nowInBrasilia());
+        const id = setInterval(update, 30_000);
+        const subscription = AppState.addEventListener('change', (state) => {
+            if (state === 'active') update();
+        });
+        return () => {
+            clearInterval(id);
+            subscription.remove();
+        };
     }, []);
     return now;
 }
@@ -59,10 +64,7 @@ export default function HomeScreen() {
 
     const me = useQuery(meQueryOptions);
     const user = me.data;
-    const semester = getActiveSemester(now.date);
     const lessons = useQuery({ ...weekLessonsQueryOptions, enabled: Boolean(user) });
-    const evaluations = useQuery({ ...evaluationsQueryOptions, enabled: Boolean(user) });
-    const evaluationOpen = availableEvaluations(evaluations.data ?? [], now.date).length > 0;
     const campus = campusOf(user?.unit?.code);
     const preview = useMenuPreview({ campus, date: selectedDay.date, now });
     const selected = lessons.data?.find((item) => item.date === selectedDay.date);
@@ -71,6 +73,8 @@ export default function HomeScreen() {
         selectedDay.weekday,
         isToday ? now.time : undefined
     );
+    const showClasses = classes.length > 0 || !isOutsideClassPeriod(selectedDay.date);
+    const showTopBlock = weekOpen || showClasses || !user;
 
     return (
         <View className="flex-1">
@@ -80,7 +84,7 @@ export default function HomeScreen() {
                         <HeaderToggle
                             open={weekOpen}
                             onToggle={() => setWeekOpen((open) => !open)}
-                            title={weekOpen ? 'Ocultar seletor de dias' : 'Exibir dias da semana'}
+                            title={weekOpen ? 'Ocultar dias da semana' : 'Mostrar dias da semana'}
                         >
                             {label}
                         </HeaderToggle>
@@ -94,39 +98,39 @@ export default function HomeScreen() {
                             weeklyMenuQueryOptions({ campus, date: selectedDay.date })
                         ),
                         user && refreshQuery(queryClient, weekLessonsQueryOptions),
-                        user &&
-                            semester &&
-                            refreshQuery(
-                                queryClient,
-                                semesterClassroomsQueryOptions(semester.semester)
-                            ),
+                        user && refreshQuery(queryClient, evaluationsQueryOptions),
                         user && refreshQuery(queryClient, latestPostsQueryOptions)
                     ])
                 }
             >
                 <View className="flex-col gap-6">
-                    <View className="min-w-0">
-                        {weekOpen && (
-                            <WeekDayPicker
-                                variant="tiles"
-                                days={days}
-                                selectedDate={selectedDay.date}
-                                onSelect={(day) =>
-                                    setPicked(day.date === now.date ? null : day.date)
-                                }
-                            />
-                        )}
-                        <TodayClassesSection
-                            loggedIn={Boolean(user)}
-                            noClassReason={selected?.no_class_reason ?? undefined}
-                            isLoadingError={lessons.isLoadingError}
-                            onRetry={() => void lessons.refetch()}
-                            classes={classes}
-                            date={selectedDay.date}
-                            now={now}
-                        />
-                    </View>
-                    {user && evaluationOpen && <EvaluationLink />}
+                    {showTopBlock && (
+                        <View className="min-w-0">
+                            {weekOpen && (
+                                <WeekDayPicker
+                                    variant="tiles"
+                                    days={days}
+                                    selectedDate={selectedDay.date}
+                                    onSelect={(day) =>
+                                        setPicked(day.date === now.date ? null : day.date)
+                                    }
+                                />
+                            )}
+                            {showClasses ? (
+                                <TodayClassesSection
+                                    loggedIn={Boolean(user)}
+                                    noClassReason={selected?.no_class_reason ?? undefined}
+                                    isLoadingError={lessons.isLoadingError}
+                                    onRetry={() => void lessons.refetch()}
+                                    classes={classes}
+                                    date={selectedDay.date}
+                                    now={now}
+                                />
+                            ) : (
+                                !user && <LoginPromptCard />
+                            )}
+                        </View>
+                    )}
                     <PublicInfoSection
                         campus={campus}
                         menus={preview.menus}

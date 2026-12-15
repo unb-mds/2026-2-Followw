@@ -92,10 +92,12 @@ function TabsContent({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
   return (
-    <TabsPrimitive.Content
-      className={cn('flex-1', Platform.select({ web: 'outline-none' }), className)}
-      {...props}
-    />
+    <TextClassContext.Provider value="text-sm">
+      <TabsPrimitive.Content
+        className={cn('flex-1', Platform.select({ web: 'outline-none' }), className)}
+        {...props}
+      />
+    </TextClassContext.Provider>
   );
 }
 

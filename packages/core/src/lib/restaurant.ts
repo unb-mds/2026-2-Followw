@@ -173,6 +173,18 @@ export function hasAnyMeal(menu: DailyMenu | undefined): boolean {
     return Boolean(menu.breakfast?.length || menu.lunch?.length || menu.dinner?.length);
 }
 
+export type EmptyDayMenuReason = 'campus_closed' | 'closed_day' | 'unpublished';
+
+export function emptyDayMenuReason(
+    menu: DailyMenu | undefined,
+    campus: Campus,
+    date: string
+): EmptyDayMenuReason {
+    if (offeredMeals(campus, date).length === 0) return 'campus_closed';
+    if (!menu) return 'unpublished';
+    return 'closed_day';
+}
+
 export function emptyMenuReason(
     menu: DailyMenu | undefined,
     campus: Campus,

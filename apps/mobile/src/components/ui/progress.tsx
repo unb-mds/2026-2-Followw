@@ -32,7 +32,12 @@ function ProgressLabel({ className, ...props }: React.ComponentProps<typeof Text
 }
 
 function ProgressValue({ className, ...props }: React.ComponentProps<typeof Text>) {
-  return <Text className={cn('text-muted-foreground ml-auto text-sm', className)} {...props} />;
+  return (
+    <Text
+      className={cn('text-muted-foreground ml-auto text-sm tabular-nums', className)}
+      {...props}
+    />
+  );
 }
 
 export { Progress, ProgressLabel, ProgressValue };
@@ -68,7 +73,7 @@ function NativeIndicator({ value, className }: IndicatorProps) {
   const indicator = useAnimatedStyle(() => {
     return {
       width: withSpring(
-        `${interpolate(progress.value, [0, 100], [1, 100], Extrapolation.CLAMP)}%`,
+        `${interpolate(progress.value, [0, 100], [0, 100], Extrapolation.CLAMP)}%`,
         { overshootClamping: true }
       ),
     };

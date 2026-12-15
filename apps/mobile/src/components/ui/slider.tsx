@@ -4,12 +4,14 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { cn } from '@/lib/utils';
 
-const THUMB = 20;
+const THUMB = 16;
 const PADDING = THUMB / 2;
 
 interface SliderProps {
     min?: number;
     max?: number;
+    step?: number;
+    marks?: boolean;
     // sem valor, o marcador fica apagado e a barra vazia
     value: number | null;
     disabled?: boolean;
@@ -19,10 +21,12 @@ interface SliderProps {
     onValueChange: (value: number) => void;
 }
 
-/** Controle deslizante de passo inteiro: toque ou arraste; leitores de tela ajustam em ±1. */
+/** Controle deslizante: toque ou arraste; leitores de tela ajustam em ±step. */
 export function Slider({
     min = 0,
-    max = 10,
+    max = 100,
+    step = 1,
+    marks = false,
     value,
     disabled = false,
     className,
@@ -31,14 +35,14 @@ export function Slider({
     onValueChange
 }: SliderProps) {
     const [width, setWidth] = useState(0);
-    const steps = max - min;
+    const steps = Math.max(1, Math.round((max - min) / step));
     const track = Math.max(0, width - THUMB);
-    const position = (step: number) => PADDING + (step / steps) * track;
+    const position = (index: number) => PADDING + (index / steps) * track;
 
     function select(x: number) {
         if (disabled || track === 0) return;
         const ratio = Math.min(1, Math.max(0, (x - PADDING) / track));
-        const next = min + Math.round(ratio * steps);
+        const next = min + Math.round(ratio * steps) * step;
         if (next !== value) onValueChange(next);
     }
 
@@ -56,10 +60,11 @@ export function Slider({
     function adjust(direction: 1 | -1) {
         if (disabled) return;
         if (value === null) onValueChange(min);
-        else onValueChange(Math.min(max, Math.max(min, value + direction)));
+        else onValueChange(Math.min(max, Math.max(min, value + direction * step)));
     }
 
-    const filled = value === null ? 0 : position(value - min) - PADDING;
+    const stepIndex = value === null ? 0 : (value - min) / step;
+    const filled = value === null ? 0 : position(stepIndex) - PADDING;
     return (
         <GestureDetector gesture={Gesture.Race(pan, tap)}>
             <View
@@ -77,29 +82,30 @@ export function Slider({
                     adjust(event.nativeEvent.actionName === 'increment' ? 1 : -1)
                 }
                 onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-                className={cn('h-9 justify-center', disabled && 'opacity-50', className)}
+                className={cn('min-h-11 justify-center', disabled && 'opacity-50', className)}
             >
                 <View
-                    className="absolute h-1 rounded-full bg-muted"
+                    className="absolute h-1.5 rounded-full bg-muted"
                     style={{ left: PADDING, right: PADDING }}
                 />
                 <View
-                    className="absolute h-1 rounded-full bg-primary"
+                    className="absolute h-1.5 rounded-full bg-primary"
                     style={{ left: PADDING, width: filled }}
                 />
-                {Array.from({ length: steps + 1 }, (_, step) => (
-                    <View
-                        key={step}
-                        className="absolute size-1 rounded-full bg-muted-foreground/40"
-                        style={{ left: position(step) - 2 }}
-                    />
-                ))}
+                {marks &&
+                    Array.from({ length: steps + 1 }, (_, index) => (
+                        <View
+                            key={index}
+                            className="absolute size-1 rounded-full bg-foreground/25"
+                            style={{ left: position(index) - 2 }}
+                        />
+                    ))}
                 <View
                     className={cn(
-                        'absolute size-5 rounded-full border-2 bg-background',
+                        'absolute size-4 rounded-full border bg-background shadow-sm',
                         value === null ? 'border-muted-foreground bg-muted' : 'border-primary'
                     )}
-                    style={{ left: position(value === null ? 0 : value - min) - PADDING }}
+                    style={{ left: position(stepIndex) - PADDING }}
                 />
             </View>
         </GestureDetector>

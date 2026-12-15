@@ -45,7 +45,7 @@ export function ProfessorDetailsSection({ professor }: { professor: ProfessorDet
             )}
 
             {professor.interests && (
-                <DetailCard icon={Lightbulb} title="Áreas de Interesse">
+                <DetailCard icon={Lightbulb} title="Áreas de interesse">
                     <Text className="text-sm leading-relaxed font-normal text-muted-foreground">
                         {professor.interests}
                     </Text>
@@ -53,7 +53,7 @@ export function ProfessorDetailsSection({ professor }: { professor: ProfessorDet
             )}
 
             {professor.education.length > 0 && (
-                <DetailCard icon={GraduationCap} title="Formação Acadêmica">
+                <DetailCard icon={GraduationCap} title="Formação acadêmica">
                     <View className="gap-3">
                         {professor.education.map((degree) => (
                             <DegreeItem
@@ -66,7 +66,7 @@ export function ProfessorDetailsSection({ professor }: { professor: ProfessorDet
             )}
 
             {semesters.length > 0 && (
-                <DetailCard icon={BookOpen} title="Disciplinas de Graduação Ministradas">
+                <DetailCard icon={BookOpen} title="Disciplinas de graduação ministradas">
                     <View className="gap-5">
                         {displayedSemesters.map((group) => (
                             <View key={group.semester} className="gap-2">
@@ -147,7 +147,7 @@ function DetailCard({
 function DegreeItem({ degree }: { degree: ProfessorDegree }) {
     const period =
         degree.start_year && degree.end_year
-            ? `${degree.start_year} - ${degree.end_year}`
+            ? `${degree.start_year}–${degree.end_year}`
             : degree.end_year || degree.start_year || null;
 
     return (

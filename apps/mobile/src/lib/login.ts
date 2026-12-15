@@ -39,14 +39,38 @@ export function loginErrorMessage(error: unknown, online: boolean): string | und
 
 export const DEFAULT_LOGIN_RETURN: Href = '/perfil';
 
+const LOGIN_ORIGIN = 'https://followw.local';
+
+function hasControlChars(value: string) {
+    for (let i = 0; i < value.length; i++) {
+        const code = value.charCodeAt(i);
+        if (code <= 32 || code === 127) return true;
+    }
+    return false;
+}
+
 // caminho da própria app; uma rota inexistente cai no +not-found
-function isInternalPath(value: unknown): value is Extract<Href, string> {
-    return typeof value === 'string' && /^\/(?!\/)[^\s\\]*$/.test(value);
+function isInternalPath(value: string): value is Extract<Href, string> {
+    return (
+        value.startsWith('/') &&
+        !value.startsWith('//') &&
+        !value.includes('\\') &&
+        !hasControlChars(value)
+    );
 }
 
 /** Rota interna para voltar após o login; qualquer outra vira o perfil. */
 export function safeLoginReturn(value: unknown): Href {
-    if (!isInternalPath(value)) return DEFAULT_LOGIN_RETURN;
-    const pathname = value.split(/[?#]/)[0].replace(/\/+$/, '');
-    return pathname === '/login' ? DEFAULT_LOGIN_RETURN : value;
+    if (typeof value !== 'string' || !isInternalPath(value)) return DEFAULT_LOGIN_RETURN;
+    try {
+        const parsed = new URL(value, LOGIN_ORIGIN);
+        if (parsed.origin !== LOGIN_ORIGIN) return DEFAULT_LOGIN_RETURN;
+        const decoded = decodeURIComponent(parsed.pathname).replace(/\/+$/, '');
+        if (decoded === '/login' || decoded.startsWith('//') || hasControlChars(decoded))
+            return DEFAULT_LOGIN_RETURN;
+        const target = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        return isInternalPath(target) ? target : DEFAULT_LOGIN_RETURN;
+    } catch {
+        return DEFAULT_LOGIN_RETURN;
+    }
 }

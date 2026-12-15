@@ -9,12 +9,16 @@ export type EvaluationTarget = InstitutionalQuestionnaire['targets'][number];
 export type EvaluationComment = InstitutionalQuestionnaire['comments'][number];
 export type AnswersChange = (patch: EvaluationAnswers) => void;
 
+/** Avaliações com o período de resposta aberto em `today` (`AAAA-MM-DD`). */
+export function openEvaluations(evaluations: InstitutionalEvaluation[], today: string) {
+    return evaluations.filter(
+        (item) => item.response_starts_on <= today && today <= item.response_ends_on
+    );
+}
+
 /** Avaliações com o período de resposta aberto em `today` (`AAAA-MM-DD`) e ainda sem resposta. */
 export function availableEvaluations(evaluations: InstitutionalEvaluation[], today: string) {
-    return evaluations.filter(
-        (item) =>
-            !item.answered && item.response_starts_on <= today && today <= item.response_ends_on
-    );
+    return openEvaluations(evaluations, today).filter((item) => !item.answered);
 }
 
 export function updateAnswers(

@@ -21,14 +21,14 @@ export function ClassroomSummary({ classroom }: { classroom: Classroom }) {
             </Text>
             <Text
                 role="heading"
-                aria-level={1}
+                aria-level={2}
                 className="mt-1 text-xl leading-tight font-semibold tracking-tight"
             >
                 {classroom.subject.name}
             </Text>
             <View className="mt-3 flex-col gap-1">
                 <SummaryItem icon={Clock3}>
-                    <Text className="text-sm font-medium text-primary">
+                    <Text className="text-sm font-medium text-primary tabular-nums">
                         {schedule ?? 'Horário a definir'}
                     </Text>
                 </SummaryItem>

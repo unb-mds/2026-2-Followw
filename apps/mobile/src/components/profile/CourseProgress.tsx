@@ -102,15 +102,17 @@ export function CourseProgress({
                         )}
                         {progress ? (
                             <View className="min-w-0 shrink">
-                                <Text className="text-2xl font-medium tracking-tight">
-                                    {hoursLabel(progress.completed)}
+                                <View className="flex-row flex-wrap items-baseline gap-2">
+                                    <Text className="text-2xl font-medium tracking-tight tabular-nums">
+                                        {hoursLabel(progress.completed)}
+                                    </Text>
                                     {hoursGain > 0 && (
-                                        <Text className="text-base text-forecast-foreground">
-                                            {`  +${hoursLabel(hoursGain)}`}
+                                        <Text className="text-base font-medium text-forecast-foreground tabular-nums">
+                                            +{hoursLabel(hoursGain)}
                                         </Text>
                                     )}
-                                </Text>
-                                <Text className="text-sm text-muted-foreground">
+                                </View>
+                                <Text className="text-sm text-muted-foreground tabular-nums">
                                     de {hoursLabel(progress.total)} concluídas
                                 </Text>
                             </View>
@@ -167,10 +169,10 @@ function IntegralizationRing({
                 {projected != null && <RingArc percent={projected} color={forecast} />}
                 {value > 0 && <RingArc percent={Math.min(100, value)} color={primary} />}
             </Svg>
-            <Text className="text-xl leading-tight font-medium">
+            <Text className="text-xl leading-tight font-medium tabular-nums">
                 <AnimatedNumber
                     value={value}
-                    className="text-xl leading-tight font-medium"
+                    className="text-xl leading-tight font-medium tabular-nums"
                     // inteiro durante a contagem, exato ao final
                     format={(shown) =>
                         (shown === value ? shown : Math.round(shown)).toLocaleString('pt-BR')
@@ -179,7 +181,7 @@ function IntegralizationRing({
                 %
             </Text>
             {gain != null && gain > 0 && (
-                <Text className="text-xs leading-tight font-medium text-forecast-foreground">
+                <Text className="text-[10px] leading-tight font-medium text-forecast-foreground tabular-nums">
                     +{percentLabel(gain)}
                 </Text>
             )}
@@ -240,7 +242,12 @@ function CategoryRow({
     return (
         <View className="flex-row items-baseline justify-between gap-4">
             <Text className="text-sm text-muted-foreground">{label}</Text>
-            <Text className={cn('text-sm', muted ? 'text-muted-foreground' : 'font-medium')}>
+            <Text
+                className={cn(
+                    'text-sm tabular-nums',
+                    muted ? 'text-muted-foreground' : 'font-medium'
+                )}
+            >
                 {value}
             </Text>
         </View>

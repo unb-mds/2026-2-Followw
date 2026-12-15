@@ -17,7 +17,7 @@ function Card({
       <TextClassContext.Provider value="text-sm text-card-foreground">
         <View
           className={cn(
-            'bg-card border-foreground/10 flex flex-col rounded-2xl border shadow-sm shadow-black/5',
+            'bg-card border-foreground/8 flex flex-col overflow-hidden rounded-2xl border shadow-card',
             size === 'sm' ? 'gap-3 py-3' : 'gap-4 py-4',
             className
           )}

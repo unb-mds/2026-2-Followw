@@ -50,20 +50,19 @@ export function NewsNotifications() {
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="relative size-11 rounded-full"
+                    className="relative size-10 rounded-full"
                     accessibilityLabel={unread ? 'Notificações, há novidades' : 'Notificações'}
                 >
                     <Icon as={Bell} className="size-5" />
                     {unread && (
-                        <View
-                            testID="unread-dot"
-                            className="absolute top-2.5 right-2.5 size-2 rounded-full border-2 border-background bg-primary"
-                        />
+                        <View className="absolute top-1.5 right-1.5 rounded-full bg-background p-0.5">
+                            <View testID="unread-dot" className="size-2 rounded-full bg-primary" />
+                        </View>
                     )}
                 </Button>
             </DrawerTrigger>
             <DrawerContent className="mx-auto max-w-lg">
-                <DrawerHeader className="border-b border-border">
+                <DrawerHeader className="border-b border-border pb-3">
                     <DrawerTitle>Notificações</DrawerTitle>
                 </DrawerHeader>
                 <ScrollView className="max-h-96" contentContainerClassName="pb-2">
@@ -79,7 +78,7 @@ function NewsList({ onOpen }: { onOpen: () => void }) {
 
     if (feed.isPending)
         return (
-            <LoadingSkeleton label="Carregando notificações..." className="gap-0">
+            <LoadingSkeleton label="Carregando notificações…" className="gap-0">
                 {repeat(4, (index) => (
                     <LinesSkeleton
                         lines={['h-3 w-1/2', 'w-3/4', 'w-full']}
@@ -113,7 +112,7 @@ function NewsList({ onOpen }: { onOpen: () => void }) {
                 <NewsMessage>
                     <Text className="text-sm text-muted-foreground">
                         {updating
-                            ? 'Buscando novidades das turmas...'
+                            ? 'Buscando novidades das turmas…'
                             : 'Nenhuma notificação por enquanto.'}
                     </Text>
                 </NewsMessage>
@@ -157,7 +156,11 @@ function NewsItem({
                 <Text numberOfLines={1} className="min-w-0 shrink text-xs font-medium text-primary">
                     {classroom.subject.name}
                 </Text>
-                {date && <Text className="shrink-0 text-xs text-muted-foreground">{date}</Text>}
+                {date && (
+                    <Text className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                        {date}
+                    </Text>
+                )}
             </View>
             <Text numberOfLines={2} className="text-sm font-semibold">
                 {post.title}

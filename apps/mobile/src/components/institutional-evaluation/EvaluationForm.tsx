@@ -106,7 +106,7 @@ export function EvaluationForm({
                     </View>
                 </View>
                 <Button variant="outline" onPress={() => router.replace('/')}>
-                    <Text>Voltar para o início</Text>
+                    <Text>Voltar ao início</Text>
                 </Button>
             </Card>
         );
@@ -136,7 +136,7 @@ export function EvaluationForm({
                         disabled={pending || !online}
                         onPress={() => void check()}
                     >
-                        <Text>{checking ? 'Consultando...' : 'Consultar situação no SIGAA'}</Text>
+                        <Text>{checking ? 'Consultando…' : 'Consultar situação no SIGAA'}</Text>
                     </Button>
                 )}
                 <View className="gap-3">
@@ -177,14 +177,14 @@ export function EvaluationForm({
                             }}
                         >
                             <Icon as={Save} className="size-4" />
-                            <Text>{save.isPending ? 'Salvando...' : 'Salvar rascunho'}</Text>
+                            <Text>{save.isPending ? 'Salvando…' : 'Salvar rascunho'}</Text>
                         </Button>
                         <Button
                             disabled={disabled || !complete}
                             onPress={() => setConfirming(true)}
                         >
                             <Icon as={Send} className="size-4 text-primary-foreground" />
-                            <Text>{submit.isPending ? 'Enviando...' : 'Enviar avaliação'}</Text>
+                            <Text>{submit.isPending ? 'Enviando…' : 'Enviar avaliação'}</Text>
                         </Button>
                     </View>
                 </View>

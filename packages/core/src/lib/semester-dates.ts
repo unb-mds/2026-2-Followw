@@ -16,6 +16,25 @@ export function semesterProgress({ classes: { start, end } }: SemesterCalendar, 
     return { remaining, percent };
 }
 
+/** Contagem exibida no card do semestre (antes, durante ou após o período de aulas). */
+export function semesterCountdown(semester: SemesterCalendar, today: string) {
+    if (today < semester.classes.start) {
+        return {
+            remaining: daysFrom(today, semester.classes.start),
+            percent: 0,
+            label: 'até o início das aulas'
+        };
+    }
+    const progress = semesterProgress(semester, today);
+    const label =
+        today > semester.classes.end
+            ? 'Período de aulas encerrado'
+            : progress.remaining === 0
+              ? 'Último dia de aulas'
+              : 'até o fim das aulas';
+    return { ...progress, label };
+}
+
 function semesterEnd(semester: SemesterCalendar): string {
     const consolidation = semester.events.find(({ id }) => id === 'grades_consolidation')?.end_date;
     return consolidation && consolidation > semester.period.end

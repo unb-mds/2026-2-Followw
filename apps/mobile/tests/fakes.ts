@@ -4,12 +4,12 @@ import { apiClient, setApiOrigin } from '@followw/core/queries/client.ts';
 import { toApiError } from '@followw/core/queries/errors.ts';
 
 /** API falsa; converte o erro aqui porque a resposta do onRequest pula o onResponse. */
-export function fakeApi(respond: (request: Request) => Response) {
+export function fakeApi(respond: (request: Request) => Response | Promise<Response>) {
     const api = { requests: [] as Request[], respond };
     const middleware: Middleware = {
         onRequest: async ({ request }) => {
             api.requests.push(request);
-            const response = api.respond(request);
+            const response = await api.respond(request);
             if (!response.ok) throw toApiError(response.status, await response.json());
             return response;
         }

@@ -63,7 +63,7 @@ export function MealDetails({ sections, cascade }: { sections: MenuSection[]; ca
                 </Rise>
             )}
             {others.length > 0 && (
-                <View className="overflow-hidden rounded-2xl border border-foreground/10 bg-card shadow-sm shadow-black/5">
+                <View className="overflow-hidden rounded-2xl border border-foreground/8 bg-card shadow-card">
                     {others.map((section, index) => (
                         <Rise
                             key={section.name}

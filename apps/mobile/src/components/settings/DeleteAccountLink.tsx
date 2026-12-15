@@ -13,7 +13,7 @@ export function DeleteAccountLink() {
             <Text role="heading" aria-level={2} className="text-lg font-semibold">
                 Seus dados
             </Text>
-            <View className="overflow-hidden rounded-2xl border border-border bg-card">
+            <View className="overflow-hidden rounded-2xl border border-foreground/8 bg-card shadow-card">
                 <Button
                     variant="ghost"
                     accessibilityRole="link"
@@ -21,9 +21,7 @@ export function DeleteAccountLink() {
                     onPress={() => router.push('/excluir-conta')}
                 >
                     <Icon as={Trash2} className="size-5 shrink-0 text-destructive" />
-                    <Text className="flex-1 text-left font-normal text-destructive">
-                        Excluir meus dados
-                    </Text>
+                    <Text className="flex-1 text-left text-destructive">Excluir meus dados</Text>
                     <Icon as={ChevronRight} className="size-4 text-destructive" />
                 </Button>
             </View>
