@@ -132,6 +132,8 @@ original do histórico acadêmico, e `client.documents.get_transcript(registrati
 o currículo e todas as linhas de componentes de "Componentes Curriculares Cursados/Cursando" (com
 semestre, situação `TranscriptStatus` e menção opcional, preservando repetições), levantando
 `SigaaParseError` se o histórico for de outra matrícula.
+`client.documents.get_printable_report(report, registration)` retorna HTML para impressão
+do atestado (`enrollment-certificate`) ou das notas (`grades`) da matrícula informada.
 Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
 `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).
 

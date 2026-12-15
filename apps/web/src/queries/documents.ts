@@ -8,6 +8,22 @@ import { useMutation } from '@tanstack/react-query';
 
 import { saveFile } from '#/lib/download';
 
+export type PrintReport = 'enrollment-certificate' | 'grades';
+
+export function usePrintReport() {
+    return useMutation({
+        gcTime: 0,
+        retry: false,
+        mutationFn: async (report: PrintReport) => {
+            const { data } = await apiClient.POST('/me/print/{report}', {
+                params: { path: { report } }
+            });
+            if (!data?.trim()) throw new Error(EMPTY_DOCUMENT_MESSAGE);
+            return new Blob([data], { type: 'text/html;charset=utf-8' });
+        }
+    });
+}
+
 export async function getDocumentDownload(document: StudentDocument) {
     const { data } = await apiClient.POST(`/me/${document}`, { parseAs: 'blob' });
     if (!data || data.size === 0) throw new Error(EMPTY_DOCUMENT_MESSAGE);

@@ -18,6 +18,7 @@ from .helpers import (
 def documents(stub_sigaa):
     pdf = b"%PDF-1.7\n%teste\n%%EOF"
     stub_sigaa.documents = SimpleNamespace(
+        get_printable_report=AsyncMock(return_value="<html>Relatório</html>"),
         get_student_card_pdf=AsyncMock(return_value=pdf),
         get_transcript_pdf=AsyncMock(return_value=pdf),
     )

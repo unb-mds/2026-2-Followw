@@ -3303,6 +3303,52 @@
         "x-oauth-scope": "transcript:read"
       }
     },
+    "/me/print/{report}": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Preparar relatório para impressão no navegador",
+        "operationId": "print_report_me_print__report__post",
+        "parameters": [
+          {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "enrollment-certificate",
+                "grades"
+              ],
+              "type": "string",
+              "title": "Report"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "Response Print Report Me Print  Report  Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
+          }
+        }
+      }
+    },
     "/me/settings": {
       "get": {
         "tags": [

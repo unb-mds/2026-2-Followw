@@ -10,10 +10,15 @@ from ..exceptions import (
 from ..models import Transcript
 from ..utils.jsf import build_menu_action, read_viewstate
 from ..utils.parsing import clean_text, lookup_key
+from .classrooms import GRADES_MENU_ACTION
+from .print_reports import Report, printable_html
 from .session import Session
 from .transcript import parse_transcript
 
 _MENU_FORM_ID = "menu:form_menu_discente"
+_CERTIFICATE_ACTION = (
+    "menu_form_menu_discente_discente_menu:A]#{ portalDiscente.atestadoMatriculaUnb }"
+)
 _STUDENT_CARD_MENU_ACTION = (
     "menu_form_menu_discente_discente_menu:A]"
     "#{ portalDiscente.emitiCarteiraEstudantilUnb }"
@@ -28,6 +33,15 @@ _MISSING_PHOTO = "nao possui foto"
 class Documents:
     def __init__(self, session: Session) -> None:
         self._session = session
+
+    async def get_printable_report(self, report: Report, registration: str) -> str:
+        """Relatório autocontido para impressão pelo navegador do aluno."""
+        action = GRADES_MENU_ACTION if report == "grades" else _CERTIFICATE_ACTION
+        try:
+            content = await _post_menu(self._session, action, allow_renewal=True)
+        except SessionRenewed:
+            content = await _post_menu(self._session, action, allow_renewal=False)
+        return printable_html(content.decode("latin1"), report, registration)
 
     async def get_student_card_pdf(self) -> bytes:
         """PDF original da carteirinha estudantil do usuário autenticado."""

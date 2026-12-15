@@ -1,0 +1,17 @@
+@page { size: A4 portrait; margin: 10mm; }
+#relatorio-paisagem-container { width: 900px; margin: 0 auto; text-align: left; }
+#relatorio .linhaPar { background-color: #FFFFFF; }
+#relatorio .linhaImpar { background-color: #FFFFFF; }
+table.tabelaRelatorio { border-top:2px black solid; border-bottom:1px black solid; padding: 3px; }
+table.tabelaRelatorio caption { font-size: 1.1em; font-weight: bold; border-top:2px black solid; font-variant: small-caps; text-align: center; }
+table.tabelaRelatorio thead th { font-weight: bold; padding: 2px; text-align: left; }
+table.tabelaRelatorio tbody td { padding: 2px; text-align: left; }
+.linhaImpar { background-color: #EDF1F8; }
+h3 { text-align: center; font-variant: small-caps; border-bottom: 1px solid #BBB; margin-bottom: 5px; }
+#relatorio th { font-weight: bold; }
+#relatorio .linha { border-bottom: 1px dashed #BBB; }
+#relatorio table tr td, #relatorio table tr th { font-size: 0.9em }
+#relatorio .nota { width: 48px; text-align: center; }
+#relatorio .situacao { width: 85px; text-align: center; }
+#identificacao { border-bottom: 1px solid #CCC; width: 100%; }
+#identificacao td { font-size: 1.1em; padding: 2px; }

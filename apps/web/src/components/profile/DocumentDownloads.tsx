@@ -4,19 +4,38 @@ import {
     type StudentDocument
 } from '@followw/core/lib/documents.ts';
 import { useOnline } from '@followw/core/lib/online.ts';
-import { Download, FileText, GraduationCap, IdCard } from 'lucide-react';
-
-import type { useDownloadDocument } from '#/queries/documents';
+import {
+    CalendarDays,
+    Download,
+    FileText,
+    GraduationCap,
+    IdCard,
+    ListChecks,
+    Printer
+} from 'lucide-react';
 
 import { ListCard } from '#/components/ListCard';
+import { PrintPreview } from '#/components/profile/PrintPreview';
 import { Button } from '#/components/ui/button';
 import { Spinner } from '#/components/ui/spinner';
 import { cn } from '#/lib/shadcn';
+import { usePrintReport, type PrintReport, type useDownloadDocument } from '#/queries/documents';
 
-// sem `document`, o download ainda não existe e a linha fica desativada
-const documents: { document?: StudentDocument; icon: typeof IdCard; shortLabel: string }[] = [
+const reports = { 'enrollment-certificate': 'Atestado de matrícula', grades: 'Minhas notas' };
+type Entry = { icon: typeof IdCard; shortLabel: string } & (
+    | { document: StudentDocument; report?: never }
+    | { report: PrintReport; document?: never }
+    | { document?: never; report?: never }
+);
+const documents: Entry[] = [
     { document: 'student-card', icon: IdCard, shortLabel: 'Carteirinha' },
     { document: 'transcript', icon: FileText, shortLabel: 'Histórico' },
+    {
+        report: 'enrollment-certificate',
+        icon: CalendarDays,
+        shortLabel: reports['enrollment-certificate']
+    },
+    { report: 'grades', icon: ListChecks, shortLabel: reports.grades },
     { icon: GraduationCap, shortLabel: 'Diploma' }
 ];
 
@@ -25,35 +44,42 @@ export function DocumentDownloads({
 }: {
     download: ReturnType<typeof useDownloadDocument>;
 }) {
-    const pending = download.isPending ? download.variables : null;
-    const failure = download.isError
-        ? {
-              document: download.variables,
-              message:
-                  documentRefusal(download.error) ??
-                  'Não foi possível baixar o documento. Tente novamente.'
-          }
-        : null;
+    const preview = usePrintReport();
     const online = useOnline();
 
     return (
         <div className="flex flex-col gap-2">
             <ListCard>
-                {documents.map(({ document, icon: Icon, shortLabel }) => {
+                {documents.map(({ document, report, icon: Icon, shortLabel }) => {
                     const label = document ? studentDocuments[document].label : shortLabel;
-                    const isPending = document != null && pending === document;
+                    const action = report ? preview : download;
+                    const current = (report ?? document) === action.variables;
+                    const isPending = current && action.isPending;
                     const message =
-                        document && failure?.document === document ? failure.message : null;
+                        current && action.isError
+                            ? (documentRefusal(action.error) ??
+                              'Não foi possível obter o documento. Tente novamente.')
+                            : null;
+                    const ActionIcon = report ? Printer : Download;
                     return (
                         <div key={shortLabel} className="-mx-3">
                             <Button
                                 type="button"
                                 variant="ghost"
                                 className="h-auto min-h-12 w-full justify-start gap-3 rounded-none px-3 py-2.5"
-                                disabled={!document || !online || pending !== null}
-                                aria-label={`Baixar ${label.toLowerCase()}`}
+                                disabled={
+                                    (!document && !report) ||
+                                    !online ||
+                                    preview.isPending ||
+                                    download.isPending
+                                }
+                                aria-label={`${report ? 'Visualizar' : 'Baixar'} ${label.toLowerCase()}`}
                                 aria-busy={isPending}
-                                onClick={() => document && download.mutate(document)}
+                                onClick={() =>
+                                    report
+                                        ? preview.mutate(report)
+                                        : document && download.mutate(document)
+                                }
                             >
                                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                     <Icon className="size-4" aria-hidden="true" />
@@ -75,9 +101,9 @@ export function DocumentDownloads({
                                     )}
                                 </span>
                                 {isPending ? (
-                                    <Spinner aria-label="Preparando download" />
+                                    <Spinner aria-label="Preparando documento" />
                                 ) : (
-                                    <Download
+                                    <ActionIcon
                                         aria-hidden="true"
                                         className="text-muted-foreground"
                                     />
@@ -87,6 +113,13 @@ export function DocumentDownloads({
                     );
                 })}
             </ListCard>
+            {preview.isSuccess && (
+                <PrintPreview
+                    title={reports[preview.variables]}
+                    file={preview.data}
+                    onClose={preview.reset}
+                />
+            )}
             {!online && (
                 <output className="block px-1 text-xs text-muted-foreground">
                     Conecte-se à internet para baixar os documentos.

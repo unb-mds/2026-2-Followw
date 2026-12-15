@@ -164,6 +164,22 @@ async def get_transcript(client: SigaaClientDep, response: Response) -> Response
     return attachment(pdf, "historico.pdf", "application/pdf", response)
 
 
+@router.post(
+    "/print/{report}",
+    summary="Preparar relatório para impressão no navegador",
+    responses=_DOCUMENT_ERRORS,
+    dependencies=[NoStore],
+)
+async def print_report(
+    report: Literal["enrollment-certificate", "grades"],
+    session: WebSessionDep,
+    client: SigaaClientDep,
+) -> str:
+    return await client.documents.get_printable_report(
+        report, session.credentials.registration
+    )
+
+
 @router.get(
     "/settings",
     response_model=UserSettings,

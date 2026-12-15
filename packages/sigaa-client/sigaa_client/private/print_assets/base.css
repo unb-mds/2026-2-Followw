@@ -1,0 +1,24 @@
+#relatorio { font-size: 1em; }
+#relatorio table { font-size: 1em; }
+#relatorio td { font-size: 1em; }
+#relatorio-cabecalho { border: 1px solid #6A6A6A; padding: 6px; background-color: #FFFFFF; min-height: 55px; }
+#relatorio-cabecalho #ufrn { float: left; width: 22%; text-align: center; }
+#relatorio-cabecalho #sinfo { float: right; width: 22%; text-align: center; }
+#relatorio-cabecalho #texto { margin: 0 22%; font-size: 1.0em; font-variant: small-caps; text-align: center; font-weight: bold; }
+#relatorio-cabecalho #texto .dataAtual { font-weight: normal; text-align: left; }
+#relatorio-rodape { background: #FFFFFF; border: 1px; border-style: solid; }
+#relatorio-rodape p { clear: both; color: #000000; padding: 2px; text-align: center; border: 0; }
+#relatorio-rodape table tr td { font-size: 0.65em; }
+body { margin: 0; font-size: 70%; font-family: Verdana, sans-serif; text-decoration: none; text-align: center; }
+h3, h4, p { margin: 0; padding: 0; }
+h3 { font-size: 1.2em; }
+img { border: 0; }
+table { border-collapse:collapse; }
+table th { text-align: right; font-weight: normal; }
+table thead { background-color: #DEDFE3; font-weight: bold; }
+table thead tr th { text-align: center; font-weight: bold; }
+table thead th { font-weight: bold }
+.clear { clear: both; height: 1px; margin:0; padding: 0; }
+.linhaPar { background-color: #F9FBFD; }
+@media screen { body { padding: 20px 0; } }
+@media print { tr, #autenticacao { break-inside: avoid; } }
