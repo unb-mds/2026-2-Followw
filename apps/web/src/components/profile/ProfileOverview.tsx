@@ -3,11 +3,14 @@ import type { components } from '@followw/core/queries/schema.gen.ts';
 import { getCurrentSemester } from '@followw/core/calendar.ts';
 import {
     academicIndexes,
+    hasCurrentFreeSubject,
     titleCase,
     truncateProfileBio,
     coursePeriod
 } from '@followw/core/lib/profile.ts';
 import { classroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
+import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
+import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
 import { useQuery } from '@tanstack/react-query';
 import { Check, IdCard } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -109,8 +112,22 @@ export function ProgressSection({ user }: { user: UserProfile }) {
 }
 
 function CurrentCourseProgress({ user }: { user: UserProfile }) {
-    const { data } = useQuery(classroomsQueryOptions);
-    return <CourseProgress user={user} classrooms={data ?? []} />;
+    const { data: classrooms = [] } = useQuery(classroomsQueryOptions);
+    const enabled = Boolean(
+        user.course && user.entry_semester && user.workload && hasCurrentFreeSubject(classrooms)
+    );
+    const { data: matrix } = useQuery({
+        ...curriculumQueryOptions(user.course?.id ?? 0, user.entry_semester),
+        enabled
+    });
+    const { data: completed } = useQuery({ ...completedSubjectsQueryOptions, enabled });
+    return (
+        <CourseProgress
+            user={user}
+            classrooms={classrooms}
+            curriculum={enabled ? { matrix, completed } : undefined}
+        />
+    );
 }
 
 export function ProfileSection({

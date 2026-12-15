@@ -2,6 +2,10 @@ import type { components } from '@followw/core/queries/schema.gen.ts';
 
 import { getCurrentSemester } from '@followw/core/calendar.ts';
 import { coursePeriod } from '@followw/core/lib/profile.ts';
+import { classroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
+import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
+import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
+import { curriculum } from '@followw/core/tests/helpers/curriculum.ts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -123,8 +127,7 @@ describe('Bio', () => {
     });
 });
 
-function renderProgress(profile: typeof user) {
-    const client = new QueryClient();
+function renderProgress(profile: typeof user, client = new QueryClient()) {
     try {
         return renderToStaticMarkup(
             <QueryClientProvider client={client}>
@@ -146,6 +149,56 @@ describe('ProgressSection', () => {
         optional: null,
         complementary: null
     };
+
+    test('usa a matriz de ingresso e o histórico para mostrar o ganho de módulo livre', () => {
+        const client = new QueryClient();
+        client.setQueryData(classroomsQueryOptions.queryKey, [
+            {
+                id: 'livre',
+                number: '01',
+                semester: '2026.2',
+                current: true,
+                subject: { code: 'ML', name: 'Livre', kind: 'free', hours: 60 },
+                professors: []
+            }
+        ]);
+        client.setQueryData(
+            curriculumQueryOptions(1, '2025.1').queryKey,
+            curriculum({
+                course_id: 1,
+                sigaa_id: 2,
+                code: 'M',
+                matrix: 'Curso',
+                entry_semester: '2025.1',
+                valid_from: '2024.1',
+                shift: null,
+                periods: [],
+                elective_max_workload: 90
+            })
+        );
+        client.setQueryData(completedSubjectsQueryOptions.queryKey, {
+            ANTIGA: { status: 'approved', hours: 60 }
+        });
+        const markup = renderProgress(
+            {
+                ...user,
+                entry_semester: '2025.1',
+                integralization: 50,
+                workload: {
+                    ...workload,
+                    total: 1000,
+                    pending_mandatory: 400,
+                    pending_optional: 100,
+                    optional: 200
+                }
+            },
+            client
+        );
+        const text = markup.replace(/<[^>]*>/g, '');
+        expect(text).toContain('50%+3%500h+30h');
+        expect(text).toContain('Optativas100h +30h / 200h');
+        expect(markup).toContain('bg-forecast" style="width:65%');
+    });
 
     test('junta a integralização e as horas pendentes em um dl semântico', () => {
         const markup = renderProgress({ ...user, workload });

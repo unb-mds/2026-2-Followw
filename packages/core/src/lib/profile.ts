@@ -1,6 +1,9 @@
+import type { CompletedSubjects } from '../queries/completed-subjects.ts';
+import type { CourseCurriculum } from '../queries/curriculum.ts';
 import type { components } from '../queries/schema.gen.ts';
 
 import { ApiError } from '../queries/errors.ts';
+import { type CurrentSubject, optionalCredit, projectFreeSubjects } from './curriculum/progress.ts';
 
 type UserProfile = components['schemas']['UserProfile'];
 type Classroom = components['schemas']['ParticipantClassroom'];
@@ -48,56 +51,68 @@ export function curriculumProgress(workload: UserProfile['workload']) {
     return { total, pending, completed: total - pending };
 }
 
-// turmas do semestre atual ainda em curso, uma por disciplina e com carga válida
-function currentSubjects(classrooms: readonly Classroom[]) {
-    const subjects = new Map<string, Classroom['subject'] & { hours: number }>();
-    for (const classroom of classrooms) {
-        const { subject } = classroom;
-        const { hours } = subject;
-        if (
-            !classroom.current ||
-            (classroom.status != null && classroom.status !== 'cursando') ||
-            hours == null ||
-            !Number.isFinite(hours) ||
-            hours <= 0 ||
-            subjects.has(subject.code)
-        )
-            continue;
-        subjects.set(subject.code, { ...subject, hours });
-    }
-    return [...subjects.values()];
+function currentSubject({ current, status, subject }: Classroom) {
+    const { hours } = subject;
+    if (!current || (status != null && status !== 'cursando')) return null;
+    if (hours == null || !Number.isFinite(hours) || hours <= 0) return null;
+    return { ...subject, hours };
 }
 
-export function projectedIntegralization(
-    user: Pick<UserProfile, 'integralization' | 'workload'>,
-    { mandatory, optional }: ReturnType<typeof projectedCategoryHours>
+export function hasCurrentFreeSubject(classrooms: readonly Classroom[]) {
+    return classrooms.some((classroom) => currentSubject(classroom)?.kind === 'free');
+}
+
+function projectedIntegralization(
+    integralization: UserProfile['integralization'],
+    progress: ReturnType<typeof curriculumProgress>,
+    hours: number
 ) {
-    const { workload, integralization } = user;
-    const progress = curriculumProgress(workload);
     if (
-        !workload ||
+        hours === 0 ||
         !progress?.total ||
         integralization == null ||
         !Number.isFinite(integralization)
     )
         return null;
 
-    const hours =
-        Math.min(mandatory, workload.pending_mandatory) +
-        Math.min(optional, workload.pending_optional);
-    if (hours === 0) return null;
     const current = Math.max(0, Math.min(100, integralization));
     const projected = ((progress.completed + hours) / progress.total) * 100;
     return projected > current ? projected : null;
 }
 
-/** Horas das disciplinas atuais por tipo na matriz; módulo livre não entra. */
-export function projectedCategoryHours(classrooms: readonly Classroom[]) {
-    const hours = { mandatory: 0, optional: 0 };
-    for (const subject of currentSubjects(classrooms))
+export interface ProfileCurriculum {
+    matrix?: CourseCurriculum;
+    completed?: CompletedSubjects;
+}
+
+export function projectedCategoryHours(
+    classrooms: readonly Classroom[],
+    pendingOptional = 0,
+    { matrix, completed }: ProfileCurriculum = {}
+) {
+    const current = new Map<string, CurrentSubject>();
+    for (const classroom of classrooms) {
+        const subject = currentSubject(classroom);
+        if (subject && !current.has(subject.code)) current.set(subject.code, subject);
+    }
+    const projection = matrix && completed ? projectFreeSubjects(matrix, completed, current) : null;
+    const hours = { mandatory: 0, optional: 0, complementary: 0 };
+    for (const subject of current.values()) {
+        if (projection?.fulfilled.has(subject.code)) continue;
         if (subject.kind === 'mandatory' || subject.kind === 'optional')
             hours[subject.kind] += subject.hours;
-    return hours;
+    }
+    if (!projection) return hours;
+    return {
+        mandatory: hours.mandatory + projection.mandatory,
+        optional: optionalCredit(
+            hours.optional + projection.optional,
+            projection.free,
+            projection.limit,
+            pendingOptional
+        ),
+        complementary: projection.complementary
+    };
 }
 
 export const hoursLabel = (hours: number) => `${hours.toLocaleString('pt-BR')}h`;
@@ -127,12 +142,16 @@ export function categoryForecast({ pending, required, projected }: WorkloadCateg
 
 export function progressSummary(
     user: Pick<UserProfile, 'integralization' | 'workload'>,
-    classrooms: readonly Classroom[]
+    classrooms: readonly Classroom[],
+    curriculum?: ProfileCurriculum
 ) {
     const { integralization, workload } = user;
     const progress = curriculumProgress(workload);
-    const forecast = projectedCategoryHours(classrooms);
-    const projected = projectedIntegralization(user, forecast);
+    const forecast = projectedCategoryHours(
+        classrooms,
+        workload?.pending_optional,
+        progress ? curriculum : undefined
+    );
     const categories: WorkloadCategory[] | null = workload && [
         {
             label: 'Obrigatórias',
@@ -150,9 +169,13 @@ export function progressSummary(
             label: 'Complementares',
             pending: workload.pending_complementary,
             required: workload.complementary,
-            projected: 0
+            projected: forecast.complementary
         }
     ];
+    const hoursGain = categories
+        ? categories.reduce((sum, category) => sum + categoryGain(category), 0)
+        : 0;
+    const projected = projectedIntegralization(integralization, progress, hoursGain);
     const showForecast =
         projected != null || !!categories?.some((category) => categoryForecast(category) != null);
     // acréscimo com uma casa, que só chega a 100% quando conclui o curso
@@ -165,9 +188,6 @@ export function progressSummary(
                       Math.max(0.1, projected - integralization)
                   ) * 10
               ) / 10;
-    const hoursGain = categories
-        ? categories.reduce((sum, category) => sum + categoryGain(category), 0)
-        : 0;
     return {
         integralization,
         workload,

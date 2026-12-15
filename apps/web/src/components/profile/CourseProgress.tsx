@@ -6,6 +6,7 @@ import {
     hoursLabel,
     percentLabel,
     percentOf,
+    type ProfileCurriculum,
     progressSummary,
     type WorkloadCategory
 } from '@followw/core/lib/profile.ts';
@@ -110,10 +111,12 @@ function IntegralizationRing({
 
 export function CourseProgress({
     user,
-    classrooms = NO_CLASSROOMS
+    classrooms = NO_CLASSROOMS,
+    curriculum
 }: {
     user: UserProfile;
     classrooms?: readonly Classroom[];
+    curriculum?: ProfileCurriculum;
 }) {
     const {
         integralization,
@@ -124,7 +127,7 @@ export function CourseProgress({
         showForecast,
         percentGain,
         hoursGain
-    } = progressSummary(user, classrooms);
+    } = progressSummary(user, classrooms, curriculum);
 
     return (
         <Card size="sm" className="gap-0 divide-y divide-border px-4 py-3">

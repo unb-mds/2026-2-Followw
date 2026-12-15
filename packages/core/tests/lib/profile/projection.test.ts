@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { Classroom } from '../../../src/queries/classrooms.ts';
 import type { UserProfile } from '../../../src/queries/me.ts';
 
-import { projectedCategoryHours, projectedIntegralization } from '../../../src/lib/profile.ts';
+import { progressSummary } from '../../../src/lib/profile.ts';
 import { classroom } from './helpers.ts';
 
 const user = {
@@ -23,10 +23,10 @@ function project(
     profile: Pick<UserProfile, 'integralization' | 'workload'>,
     classrooms: Classroom[]
 ) {
-    return projectedIntegralization(profile, projectedCategoryHours(classrooms));
+    return progressSummary(profile, classrooms).projected;
 }
 
-describe('projectedIntegralization', () => {
+describe('projeção da integralização', () => {
     test('soma as horas concluídas e das disciplinas atuais e calcula a proporção do curso', () => {
         expect(
             project(user, [classroom('A', 60, 'mandatory'), classroom('B', 90, 'optional')])
