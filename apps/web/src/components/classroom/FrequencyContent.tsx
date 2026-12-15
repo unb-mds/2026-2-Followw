@@ -39,7 +39,7 @@ const FREQUENCY_TONE = {
     danger: 'text-destructive'
 } as const;
 
-// Aviso no fim da lista de aulas enquanto a frequência não está toda registrada.
+// Aviso abaixo da lista de aulas enquanto a frequência não está toda registrada.
 const FREQUENCY_NOTICE: Partial<Record<ClassroomFrequency['frequency_status'], string>> = {
     nao_registrada: 'A frequência ainda não foi lançada pelo professor.',
     parcialmente_registrada: 'Algumas aulas ainda não tiveram a frequência registrada.'
@@ -134,34 +134,31 @@ export function FrequencyContent({
                             </ToggleGroup>
                         </div>
                     )}
-                    {view === 'calendar' && lessons.length > 0 ? (
-                        <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-2">
+                        {view === 'calendar' && lessons.length > 0 ? (
                             <LessonCalendar lessons={lessons} onMark={onMark} pending={pending} />
-                            {notice && (
-                                <p className="px-1 text-center text-sm text-muted-foreground">
-                                    {notice}
-                                </p>
-                            )}
-                        </div>
-                    ) : (
-                        <ListCard className="max-h-96 overflow-y-auto overscroll-contain">
-                            {lessons.map((lesson) => (
-                                <LessonRow
-                                    key={lesson.id}
-                                    lesson={lesson}
-                                    onMark={onMark}
-                                    pending={pending}
-                                    selected={selectedIds.has(lesson.id)}
-                                    onSelect={(checked) => toggle(lesson, checked)}
-                                />
-                            ))}
-                            {notice && (
-                                <p className="py-2.5 text-center text-sm text-muted-foreground">
-                                    {notice}
-                                </p>
-                            )}
-                        </ListCard>
-                    )}
+                        ) : (
+                            lessons.length > 0 && (
+                                <ListCard className="max-h-96 overflow-y-auto overscroll-contain">
+                                    {lessons.map((lesson) => (
+                                        <LessonRow
+                                            key={lesson.id}
+                                            lesson={lesson}
+                                            onMark={onMark}
+                                            pending={pending}
+                                            selected={selectedIds.has(lesson.id)}
+                                            onSelect={(checked) => toggle(lesson, checked)}
+                                        />
+                                    ))}
+                                </ListCard>
+                            )
+                        )}
+                        {notice && (
+                            <p className="px-1 text-center text-sm text-muted-foreground">
+                                {notice}
+                            </p>
+                        )}
+                    </div>
                 </section>
             )}
             <SelectionBar
