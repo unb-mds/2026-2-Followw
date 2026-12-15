@@ -11,6 +11,23 @@ SESSION_COOKIE_NAME = "JSESSIONID"
 
 PROFILE_EDIT_PATH = "/sigaa/portais/discente/perfil.jsf"
 DASHBOARD_PATH = "/sigaa/portais/discente/discente.jsf"
+REPORT_IMAGES = {
+    "/shared/img/instituicao/ufrn.gif",
+    "/shared/img/instituicao/sinfo.gif",
+    "/sigaa/img/celular.jpg",
+    "/shared/javascript/ext-1.1/docs/resources/print.gif",
+}
+REPORT_STYLES = {
+    "/shared/css/ufrn.css",
+    "/shared/css/ufrn_relatorio.css",
+    "/shared/css/ufrn_print.css",
+    "/sigaa/css/atestado_matricula.css",
+}
+REPORT_JAWR_STYLES = {
+    "/bundles/css/sigaa_base.css": "/shared/cssBundles/gzip_1664710823/bundles/css/sigaa_base.css",
+    "/css/ufrn_relatorio.css": "/shared/css/ufrn_relatorio.css",
+    "/css/ufrn_print.css": "/shared/css/ufrn_print.css",
+}
 INSTITUTIONAL_EVALUATION_QUESTIONNAIRE_PATH = "/sigaa/avaliacao/discente.jsf"
 PORTAL_PATH = "/sigaa/verPortalDiscente.do"
 LOGIN_LANDING_PATH = "/sigaa/paginaInicial.do"

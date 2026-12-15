@@ -558,7 +558,7 @@ def _total(totals: Tag, label: str) -> int:
     raise SigaaParseError(f"`{label}` não encontrado no mapa de frequências.")
 
 
-def _parse_grades(soup: BeautifulSoup) -> list[ClassroomGrade]:
+def _parse_grades(soup: Tag) -> list[ClassroomGrade]:
     title = soup.find(
         lambda tag: tag.name == "h3" and clean_text(tag) == GRADES_REPORT_TITLE
     )
@@ -587,9 +587,9 @@ def _parse_grades(soup: BeautifulSoup) -> list[ClassroomGrade]:
                     f"Linha de notas incompleta no semestre `{semester}`."
                 )
             code = clean_text(cells[0])
-            if not code or (code, semester) in seen:
+            if not code or not clean_text(cells[1]) or (code, semester) in seen:
                 raise SigaaParseError(
-                    f"Código ausente ou duplicado nas notas de `{semester}`."
+                    f"Disciplina ausente ou código duplicado nas notas de `{semester}`."
                 )
             seen.add((code, semester))
             grades.append(

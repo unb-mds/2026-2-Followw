@@ -4,7 +4,7 @@ import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries
 import { apiClient } from '@followw/core/queries/client.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import { useLayoutEffect } from 'react';
 
 import { desktopBrowser } from '../../helpers/desktop';
@@ -106,7 +106,7 @@ test.each([1440, 390])(
         expect(dom.testing.within(progress).getByText('Complementares')).toBeDefined();
         expect(dom.testing.within(progress).getByText('1.140h')).toBeDefined();
         const documents = view.getByRole('region', { name: 'Documentos' });
-        expect(dom.testing.within(documents).getAllByRole('button')).toHaveLength(3);
+        expect(dom.testing.within(documents).getAllByRole('button')).toHaveLength(5);
         const account = view.getByRole('region', { name: 'Conta' });
         expect(dom.testing.within(account).queryByRole('button', { name: /Baixar/ })).toBeNull();
         expect(view.queryByText('Não exigidas')).toBeNull();
@@ -124,6 +124,41 @@ test.each([1440, 390])(
         dom.testing.fireEvent.click(view.getByRole('button', { name: 'Cancelar' }));
         dom.testing.fireEvent.click(view.getByRole('button', { name: 'Desconectar' }));
         expect(await view.findByRole('alertdialog', { name: 'Desconectar?' })).toBeDefined();
+    }
+);
+
+test.each(['minhas notas', 'atestado de matrícula'])(
+    'visualiza e baixa %s com uma única emissão',
+    async (label) => {
+        const view = await render('/perfil');
+        let requests = 0;
+        const middleware: Middleware = {
+            onRequest: () => {
+                requests++;
+                return new Response('%PDF-1.7\n%%EOF', {
+                    headers: { 'content-type': 'application/pdf' }
+                });
+            }
+        };
+        apiClient.use(middleware);
+        const downloads: string[] = [];
+        const anchor = Object.getPrototypeOf(document.createElement('a'));
+        const click = spyOn(anchor, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+            downloads.push(this.download);
+        });
+        try {
+            dom.testing.fireEvent.click(view.getByRole('button', { name: 'Visualizar ' + label }));
+            const dialog = await view.findByRole('dialog');
+            expect(dialog.querySelector('object')?.data).toStartWith('blob:');
+            dom.testing.fireEvent.click(view.getByRole('button', { name: 'Baixar PDF' }));
+            expect(downloads).toEqual([
+                label === 'minhas notas' ? 'minhas-notas.pdf' : 'atestado-de-matricula.pdf'
+            ]);
+            expect(requests).toBe(1);
+        } finally {
+            click.mockRestore();
+            apiClient.eject(middleware);
+        }
     }
 );
 

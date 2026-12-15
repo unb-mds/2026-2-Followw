@@ -1,4 +1,5 @@
 from bs4 import BeautifulSoup, Tag
+from httpx import Response
 
 from ..config import DASHBOARD_PATH
 from ..exceptions import (
@@ -10,10 +11,15 @@ from ..exceptions import (
 from ..models import Transcript
 from ..utils.jsf import build_menu_action, read_viewstate
 from ..utils.parsing import clean_text, lookup_key
+from .classrooms import GRADES_MENU_ACTION
+from .reports import prepare_enrollment, prepare_grades
 from .session import Session
 from .transcript import parse_transcript
 
 _MENU_FORM_ID = "menu:form_menu_discente"
+_ENROLLMENT_MENU_ACTION = (
+    "menu_form_menu_discente_discente_menu:A]#{ portalDiscente.atestadoMatricula }"
+)
 _STUDENT_CARD_MENU_ACTION = (
     "menu_form_menu_discente_discente_menu:A]"
     "#{ portalDiscente.emitiCarteiraEstudantilUnb }"
@@ -39,6 +45,14 @@ class Documents:
             self._session, _TRANSCRIPT_MENU_ACTION, "do histórico acadêmico"
         )
 
+    async def get_enrollment_certificate_html(self, registration: str) -> str:
+        page = await _request_document(self._session, _ENROLLMENT_MENU_ACTION)
+        return await prepare_enrollment(self._session, page.text, registration)
+
+    async def get_grades_html(self, registration: str) -> str:
+        page = await _request_document(self._session, GRADES_MENU_ACTION)
+        return await prepare_grades(self._session, page.text, registration)
+
     async def get_transcript(self, registration: str) -> Transcript:
         """Currículo e componentes do histórico; levanta `SigaaParseError` se for de outra matrícula."""
         return parse_transcript(await self.get_transcript_pdf(), registration)
@@ -51,12 +65,15 @@ async def download_student_card_pdf(session: Session) -> bytes:
     )
 
 
-async def _download_pdf(session: Session, menu_action: str, document: str) -> bytes:
-    """Baixa o PDF de um item do menu do discente, com uma retentativa pós-relogin."""
+async def _request_document(session: Session, menu_action: str) -> Response:
     try:
-        content = await _post_menu(session, menu_action, allow_renewal=True)
+        return await _post_menu(session, menu_action, allow_renewal=True)
     except SessionRenewed:
-        content = await _post_menu(session, menu_action, allow_renewal=False)
+        return await _post_menu(session, menu_action, allow_renewal=False)
+
+
+async def _download_pdf(session: Session, menu_action: str, document: str) -> bytes:
+    content = (await _request_document(session, menu_action)).content
 
     # O PDF pode vir com bytes antes do cabeçalho, o que a especificação tolera.
     if _PDF_HEADER not in content[:1024]:
@@ -73,7 +90,7 @@ async def _download_pdf(session: Session, menu_action: str, document: str) -> by
 
 async def _post_menu(
     session: Session, menu_action: str, *, allow_renewal: bool
-) -> bytes:
+) -> Response:
     page = await session.get(DASHBOARD_PATH, allow_renewal=allow_renewal)
     soup = BeautifulSoup(page.text, "lxml")
 
@@ -83,5 +100,4 @@ async def _post_menu(
 
     read_viewstate(form)
     action, payload = build_menu_action(form, menu_action)
-    response = await session.post(action, data=payload, allow_renewal=allow_renewal)
-    return response.content
+    return await session.post(action, data=payload, allow_renewal=allow_renewal)

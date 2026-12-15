@@ -17,7 +17,9 @@ describe('DocumentDownloads', () => {
                 <Downloads />
             </QueryClientProvider>
         );
-        expect(markup.match(/<button\b/g)).toHaveLength(3);
+        expect(markup.match(/<button\b/g)).toHaveLength(5);
+        expect(markup).toContain('aria-label="Visualizar atestado de matrícula"');
+        expect(markup).toContain('aria-label="Visualizar minhas notas"');
         expect(markup).toContain('aria-label="Baixar carteirinha estudantil"');
         expect(markup).toContain('aria-label="Baixar histórico acadêmico"');
         expect(markup).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Baixar diploma"/);

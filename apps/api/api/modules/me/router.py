@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal
 
 from fastapi import (
@@ -10,7 +11,7 @@ from fastapi import (
     Response,
     UploadFile,
 )
-from sigaa_client import RestaurantCredentials, RestaurantStatement
+from sigaa_client import RestaurantCredentials, RestaurantStatement, SigaaClient
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile as MultipartFile
 
@@ -18,6 +19,7 @@ from api.cache import CacheControl, NoStore
 from api.db.main import DatabaseDep
 from api.downloads import attachment
 from api.errors import SIGAA_ERRORS
+from api.logger import operation
 from api.modules.auth.session import WebSessionDep, end_web_session
 from api.modules.me.deletion import delete_account_data
 from api.modules.me.edit import edit_profile
@@ -39,7 +41,8 @@ from api.modules.me.subjects import SubjectsServiceDep
 from api.modules.me.subjects_repository import CompletedSubject, CompletedSubjects
 from api.modules.oauth.redaction import json_response
 from api.modules.oauth.scopes import Scope, oauth
-from api.rate_limit import limit_profile_edits, limit_registration
+from api.pdf import render_pdf
+from api.rate_limit import limit_profile_edits, limit_registration, limit_report_prints
 from api.sigaa import SigaaClientDep, SigaaConnection, SigaaConnectionDep
 
 router = APIRouter()
@@ -162,6 +165,68 @@ async def get_student_card(client: SigaaClientDep, response: Response) -> Respon
 async def get_transcript(client: SigaaClientDep, response: Response) -> Response:
     pdf = await client.documents.get_transcript_pdf()
     return attachment(pdf, "historico.pdf", "application/pdf", response)
+
+
+_REPORT_RESPONSES = {
+    **_PDF_RESPONSES,
+    429: {"description": "Limite de impressões por matrícula atingido."},
+    503: {"description": "Fila de impressão cheia ou navegador indisponível."},
+}
+
+
+async def _report(
+    connection: SigaaConnection,
+    response: Response,
+    filename: str,
+    load: Callable[[SigaaClient, str], Awaitable[str]],
+) -> Response:
+    await limit_report_prints(connection.registration)
+    with operation("report.sigaa"):
+        client = await connection.client()
+        try:
+            html = await load(client, connection.registration)
+        finally:
+            connection.release_navigation()
+    pdf = await render_pdf(html)
+    return attachment(pdf, filename, "application/pdf", response)
+
+
+@router.post(
+    "/enrollment-certificate",
+    response_class=Response,
+    summary="Baixar o atestado de matrícula em PDF",
+    responses=_REPORT_RESPONSES,
+    dependencies=[NoStore],
+)
+async def get_enrollment_certificate(
+    connection: SigaaConnectionDep, response: Response
+) -> Response:
+    return await _report(
+        connection,
+        response,
+        "atestado-de-matricula.pdf",
+        lambda client, registration: client.documents.get_enrollment_certificate_html(
+            registration
+        ),
+    )
+
+
+@router.post(
+    "/grades",
+    response_class=Response,
+    summary="Baixar o relatório Minhas Notas em PDF",
+    responses=_REPORT_RESPONSES,
+    dependencies=[NoStore],
+)
+async def get_grades_report(
+    connection: SigaaConnectionDep, response: Response
+) -> Response:
+    return await _report(
+        connection,
+        response,
+        "minhas-notas.pdf",
+        lambda client, registration: client.documents.get_grades_html(registration),
+    )
 
 
 @router.get(

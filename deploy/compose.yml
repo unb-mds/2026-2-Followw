@@ -16,6 +16,24 @@ x-api: &api
         REDIS_URL: ${REDIS_URL:?}
 
 services:
+    chromium:
+        build:
+            context: .
+            dockerfile: Chromium.Dockerfile
+        restart: unless-stopped
+        networks: [printing]
+        mem_limit: 512m
+        shm_size: 256mb
+        init: true
+        security_opt:
+            - no-new-privileges:true
+            - seccomp=./chromium-seccomp.json
+        healthcheck:
+            test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:9222/json/version']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+
     db-init:
         <<: *api
         restart: 'no'
@@ -25,10 +43,12 @@ services:
         <<: *api
         restart: unless-stopped
         networks:
+            printing: {}
             default:
                 aliases: ['followw-api-${COOLIFY_RESOURCE_UUID:-local}']
         environment:
             <<: *api-env
+            CHROMIUM_URL: http://chromium:9222
             SERVICE_URL_API_8000: /api
             # Só redes privadas do Docker (onde está o proxy) podem informar o IP via X-Forwarded-For.
             FORWARDED_ALLOW_IPS: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
@@ -79,3 +99,7 @@ services:
             retries: 6
             start_period: 10s
             start_interval: 2s
+
+networks:
+    printing:
+        internal: true

@@ -135,6 +135,11 @@ semestre, situação `TranscriptStatus` e menção opcional, preservando repeti�
 Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
 `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).
 
+`await client.documents.get_enrollment_certificate_html(registration)` e
+`await client.documents.get_grades_html(registration)` devolvem HTML para impressão com
+recursos incorporados. A matrícula deve vir da sessão autenticada. Uma identificação
+divergente ou um relatório incompleto causa `SigaaParseError`.
+
 ### Plano de ensino
 
 `await client.classrooms.get_classroom_teaching_plan(classroom_id)` retorna `ClassroomTeachingPlan`

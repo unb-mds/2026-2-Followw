@@ -73,6 +73,7 @@ dependencies = [
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "tzdata" },
     { name = "unb-browser" },
+    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -101,6 +102,7 @@ requires-dist = [
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.10" },
     { name = "tzdata", specifier = ">=2026.6" },
     { name = "unb-browser", editable = "packages/unb-browser" },
+    { name = "websockets", specifier = ">=17.4" },
 ]
 
 [package.metadata.requires-dev]

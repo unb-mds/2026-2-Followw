@@ -26,6 +26,7 @@ from api.cookies import clear_cookies
 from api.db.units import UnitNotFound
 from api.logger import error_fields, event
 from api.modules.oauth.auth import is_bearer_request
+from api.pdf import PrintUnavailable
 
 Handler = Callable[[Request, Exception], Awaitable[JSONResponse]]
 
@@ -84,6 +85,9 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
         "Não foi possível emitir a carteirinha pois você não possui foto de perfil.",
     ),
     DocumentUnavailable: _document_unavailable,
+    PrintUnavailable: _error(
+        503, "Impressão indisponível. Tente novamente em instantes."
+    ),
     SigaaError: _error(502, "SIGAA is unavailable"),
     httpx.HTTPError: _error(502, "SIGAA is unavailable"),
     UnbBrowserError: _error(502, "UnB website is unavailable"),
