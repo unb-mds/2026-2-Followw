@@ -1,7 +1,9 @@
-import pytest
-from sigaa_client import Grade
+from datetime import timedelta
 
-from api.db.enums import ClassroomRole, ClassroomStatus
+import pytest
+from sigaa_client import ClassroomGrade, Grade
+
+from api.db.enums import ClassroomRole, ClassroomStatus, CompletedSubjectStatus
 from api.db.models import Curriculum, UserCompletedSubject
 
 from ..recommendations.helpers import NOW, Scenario
@@ -56,6 +58,72 @@ def test_limita_eletivas_ao_saldo_da_matriz_vinculada(aluno, usadas, ganho):
     assert projecao(aluno) == {"mandatory": 0, "optional": ganho, "complementary": 0}
 
 
+def test_so_eletivas_concluidas_reduzem_o_teto_eletivo(aluno):
+    aluno.subject("OBR2", kind="required", period=2, hours=600)
+    aluno.subject("OPT2", hours=480)
+    aluno.subject("ANT", kind=None, hours=330)
+    for code in ("OBR2", "OPT2", "ANT"):
+        aluno.history(code, grade=Grade.MM)
+    aluno.history("ELET", enrolled=True)
+    assert projecao(aluno)["optional"] == 30
+
+
+@pytest.mark.parametrize(
+    ("sincronizada_em", "antes"), [(None, 0), (NOW - timedelta(days=2), 60)]
+)
+def test_perfil_revalida_mencoes_em_segundo_plano(
+    aluno, stub_sigaa, fila, sincronizada_em, antes
+):
+    aluno.user(grades_synced_at=sincronizada_em)
+    aluno.subject("ANT", kind=None, hours=330)
+    aluno.history("ANT")
+    aluno.history("ELET", enrolled=True)
+    stub_sigaa.classrooms.list_grades.return_value = [
+        ClassroomGrade(subject_code="ANT", semester="2026.1", grade=Grade.MM)
+    ]
+
+    assert projecao(aluno)["optional"] == antes
+    assert any(step.task == "sync_grades" for job in fila.jobs for step in job.steps)
+    assert projecao(aluno)["optional"] == 30
+    stub_sigaa.classrooms.list_grades.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("sincronizada_em", "com_turma_atual"),
+    [(NOW, True), (NOW - timedelta(days=2), False)],
+    ids=["mencoes-frescas", "sem-turmas-atuais"],
+)
+def test_perfil_nao_revalida_mencoes_sem_necessidade(
+    aluno, stub_sigaa, fila, sincronizada_em, com_turma_atual
+):
+    aluno.user(grades_synced_at=sincronizada_em)
+    if com_turma_atual:
+        aluno.history("ELET", enrolled=True)
+
+    projecao(aluno)
+
+    assert not any(
+        step.task == "sync_grades" for job in fila.jobs for step in job.steps
+    )
+    stub_sigaa.classrooms.list_grades.assert_not_awaited()
+
+
+def test_no_cache_que_remove_projecao_nao_agenda_revalidacao_de_mencoes(
+    aluno, stub_sigaa, fila
+):
+    aluno.user(grades_synced_at=NOW - timedelta(days=2))
+    aluno.history("ELET", enrolled=True)
+
+    response = aluno.client.get("/me", headers={"Cache-Control": "no-cache"})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["workload_projection"] is None
+    assert not any(
+        step.task == "sync_grades" for job in fila.jobs for step in job.steps
+    )
+    stub_sigaa.classrooms.list_grades.assert_not_awaited()
+
+
 def test_trocar_a_matriz_altera_o_teto_aplicado(aluno):
     aluno.history("ELET", enrolled=True)
     assert projecao(aluno)["optional"] == 60
@@ -71,7 +139,13 @@ def test_reserva_as_optativas_e_desconta_cump_e_aprovacao_uma_unica_vez(aluno):
     aluno.subject("ANT", kind=None, hours=300)
     aluno.history("ANT", grade=Grade.SS)
     with aluno.db.begin() as session:
-        session.add(UserCompletedSubject(user_id=aluno.user_id, subject_code="ANT"))
+        session.add(
+            UserCompletedSubject(
+                user_id=aluno.user_id,
+                subject_code="ANT",
+                status=CompletedSubjectStatus.CUMP,
+            )
+        )
     aluno.history("ELET", enrolled=True)
     aluno.history("OPT", enrolled=True)
     assert projecao(aluno)["optional"] == 100
@@ -83,7 +157,13 @@ def test_equivalencia_mista_so_projeta_a_parte_nova(aluno, usadas, opcionais):
     aluno.history("ANT", grade=Grade.MS)
     aluno.subject("B", kind=None, hours=30)
     with aluno.db.begin() as session:
-        session.add(UserCompletedSubject(user_id=aluno.user_id, subject_code="B"))
+        session.add(
+            UserCompletedSubject(
+                user_id=aluno.user_id,
+                subject_code="B",
+                status=CompletedSubjectStatus.CUMP,
+            )
+        )
     aluno.subject("A", kind=None, hours=30)
     aluno.history("A", enrolled=True)
     aluno.history("ELET", enrolled=True)
@@ -92,6 +172,30 @@ def test_equivalencia_mista_so_projeta_a_parte_nova(aluno, usadas, opcionais):
         "optional": opcionais,
         "complementary": 0,
     }
+
+
+def test_dispensa_nao_consome_teto_eletivo_nem_completa_equivalencia(aluno):
+    aluno.subject("ANT", kind=None, hours=360)
+    aluno.subject("B", kind=None, hours=30)
+    with aluno.db.begin() as session:
+        session.add_all(
+            [
+                UserCompletedSubject(
+                    user_id=aluno.user_id,
+                    subject_code="ANT",
+                    status=CompletedSubjectStatus.DISP,
+                ),
+                UserCompletedSubject(
+                    user_id=aluno.user_id,
+                    subject_code="B",
+                    status=CompletedSubjectStatus.DISP,
+                ),
+            ]
+        )
+    aluno.subject("A", kind=None, hours=30)
+    aluno.history("A", enrolled=True)
+    aluno.history("ELET", enrolled=True)
+    assert projecao(aluno) == {"mandatory": 0, "optional": 100, "complementary": 0}
 
 
 def test_equivalencia_optativa_independe_do_teto_eletivo(aluno):
@@ -138,6 +242,18 @@ def test_optativa_que_completa_grupo_obrigatorio_so_conta_na_categoria_de_destin
     assert projecao(aluno) == {"mandatory": 30, "optional": 0, "complementary": 0}
 
 
+@pytest.mark.parametrize("codigo", ["COMP", "C"])
+def test_complementar_direta_ou_equivalente_segue_a_categoria_da_matriz(aluno, codigo):
+    aluno.subject("C", kind=None, hours=30)
+    aluno.history(codigo, enrolled=True)
+    assert projecao(aluno) == {"mandatory": 0, "optional": 0, "complementary": 30}
+
+    outra = aluno.curriculum()
+    aluno.component("COMP", kind="optional", period=0, matrix=outra)
+    aluno.user(curriculum_id=outra)
+    assert projecao(aluno) == {"mandatory": 0, "optional": 30, "complementary": 0}
+
+
 def test_grupo_completo_tem_prioridade_e_nao_se_repete_em_outra_categoria(aluno):
     for code in ("A", "B", "C"):
         aluno.subject(code, kind=None, hours=30)
@@ -157,7 +273,9 @@ def test_equivalencia_concluida_nao_gasta_teto_nem_volta_a_ser_projetada(aluno):
 
 
 @pytest.mark.parametrize("ausente", ["historico", "mencoes", "teto", "carga"])
-def test_sem_saldo_confiavel_preserva_obrigatorias_e_optativas(aluno, ausente):
+def test_sem_saldo_confiavel_preserva_obrigatorias_e_optativas(
+    aluno, ausente, stub_sigaa
+):
     if ausente == "historico":
         aluno.user(transcript_synced_at=None)
     elif ausente == "mencoes":

@@ -98,5 +98,6 @@ describe('categoria do currículo', () => {
     test('formata horas e porcentagem em pt-BR', () => {
         expect(hoursLabel(1200)).toBe('1.200h');
         expect(percentLabel(12.6)).toBe('13%');
+        expect(percentLabel(0.4)).toBe('0,4%');
     });
 });

@@ -65,7 +65,7 @@ anterior ao alvo.
 ## Elegibilidade e score
 
 As candidatas são matérias da matriz do aluno com turma no semestre da oferta. Matérias fora da
-matriz (módulo livre) não são recomendadas; componentes optativos e complementares da matriz podem
+matriz (componentes eletivos) não são recomendadas; componentes optativos e complementares da matriz podem
 ser. Concluídas e em andamento saem da lista. Regras são OU de grupos E. Equivalências declaradas no
 catálogo excluem a candidata quando um grupo inteiro já foi concluído ou está em andamento. Esses
 mesmos grupos satisfazem pré/correquisitos. A avaliação é direcional e direta, sem inferir

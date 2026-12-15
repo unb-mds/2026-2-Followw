@@ -3,7 +3,6 @@ from sigaa_client import CurriculumWorkload
 
 from api.db.models import User
 from api.modules.me.subjects_repository import ProjectionCurriculum, SubjectsRepository
-from api.modules.recommendations.ranking import subject_kind
 
 
 class WorkloadProjection(BaseModel):
@@ -21,7 +20,8 @@ async def workload_projection(
     user: User,
     workload: CurriculumWorkload | None,
     curriculum: ProjectionCurriculum | None,
-) -> WorkloadProjection | None:
+) -> tuple[WorkloadProjection | None, bool]:
+    """Retorna os ganhos projetados e se há turmas atuais que dependem das menções."""
     if (
         not workload
         or not curriculum
@@ -29,14 +29,14 @@ async def workload_projection(
         or not user.curriculum
         or not user.classrooms_synced_at
     ):
-        return None
+        return None, False
     current, completed = await subjects.workload(user.id)
     if not current:
-        return WorkloadProjection(mandatory=0, optional=0, complementary=0)
+        return WorkloadProjection(mandatory=0, optional=0, complementary=0), False
     limit = user.curriculum.elective_max_workload
     if user.transcript_synced_at is None or user.grades_synced_at is None:
         limit = None
-    return project_hours(workload, curriculum, completed, current, limit)
+    return project_hours(workload, curriculum, completed, current, limit), True
 
 
 def _consume_curriculum(
@@ -87,10 +87,11 @@ def project_hours(
     available.update(current.keys() - fulfilled)
     forecast = _consume_curriculum(curriculum, available, fulfilled)
 
-    gains = {"mandatory": 0, "optional": 0, "complementary": 0}
+    gains = {"required": 0, "optional": 0, "complementary": 0}
     for code, match in forecast.items():
+        kind = curriculum.components[code].kind
         if match is None:
-            gains[subject_kind(curriculum.components, code)] += current[code]
+            gains[kind] += current[code]
             continue
         hours = curriculum.rules[code].hours
         # Uma equivalência mista não devolve ao teto as horas já cursadas.
@@ -98,14 +99,13 @@ def project_hours(
         if previous:
             added = sum(current[c] for c in match - previous)
             hours = min(added, _remaining_hours(hours, previous, completed))
-        kind = curriculum.components[code].kind
-        gains["mandatory" if kind == "required" else kind] += hours
+        gains[kind] += hours
 
     optional = min(gains["optional"], workload.pending_optional)
     elective = sum(current[c] for c in available - completed.keys())
     optional += min(elective, balance, workload.pending_optional - optional)
     return WorkloadProjection(
-        mandatory=min(gains["mandatory"], workload.pending_mandatory),
+        mandatory=min(gains["required"], workload.pending_mandatory),
         optional=optional,
         complementary=min(gains["complementary"], workload.pending_complementary),
     )
