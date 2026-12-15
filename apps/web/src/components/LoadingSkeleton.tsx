@@ -58,7 +58,7 @@ export function CardSkeleton({
     return (
         <div
             className={cn(
-                'flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/8',
+                'flex items-center gap-3 rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/8',
                 className
             )}
         >

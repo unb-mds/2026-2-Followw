@@ -22,7 +22,7 @@ const NO_CLASSROOMS: readonly Classroom[] = [];
 
 function ProgressLegend({ showForecast }: { showForecast: boolean }) {
     return (
-        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground lg:gap-x-4">
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-2">
                 <span aria-hidden="true" className="h-1 w-5 rounded-full bg-primary" />
                 Concluído
@@ -54,7 +54,7 @@ function IntegralizationRing({
         transition: { duration: 0.6, ease }
     });
     return (
-        <div className="relative flex size-20 shrink-0 items-center justify-center lg:size-28">
+        <div className="relative flex size-20 shrink-0 items-center justify-center">
             <svg viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-90">
                 <title>{`Integralização do curso: ${integralization.toLocaleString('pt-BR')}%${projected != null ? '. Em andamento: avanço com as disciplinas do semestre atual.' : ''}`}</title>
                 <circle cx="50" cy="50" r="44" fill="none" stroke="var(--muted)" strokeWidth="8" />
@@ -86,7 +86,7 @@ function IntegralizationRing({
                 )}
             </svg>
             <span aria-hidden="true" className="flex flex-col items-center leading-tight">
-                <span className="text-xl font-medium tabular-nums lg:text-2xl">
+                <span className="text-xl font-medium tabular-nums">
                     <AnimatedNumber
                         value={integralization}
                         format={(value) =>
@@ -99,7 +99,7 @@ function IntegralizationRing({
                     %
                 </span>
                 {percentGain != null && percentGain > 0 && (
-                    <span className="text-[0.625rem] font-medium text-forecast-foreground tabular-nums lg:text-xs">
+                    <span className="text-[0.625rem] font-medium text-forecast-foreground tabular-nums">
                         +{percentLabel(percentGain)}
                     </span>
                 )}
@@ -127,13 +127,13 @@ export function CourseProgress({
     } = progressSummary(user, classrooms);
 
     return (
-        <Card size="sm" className="gap-0 divide-y divide-border px-4 py-3 lg:px-5 lg:py-4">
+        <Card size="sm" className="gap-0 divide-y divide-border px-4 py-3">
             {(integralization != null || progress) && (
-                <div className="pb-3 last:pb-0 lg:pb-5">
+                <div className="pb-3 last:pb-0">
                     {(integralization != null || showForecast) && (
                         <ProgressLegend showForecast={showForecast} />
                     )}
-                    <div className="flex flex-wrap items-center gap-4 lg:gap-5">
+                    <div className="flex flex-wrap items-center gap-4">
                         {integralization != null && (
                             <IntegralizationRing
                                 integralization={integralization}
@@ -143,15 +143,15 @@ export function CourseProgress({
                         )}
                         {progress ? (
                             <div className="min-w-0">
-                                <p className="text-2xl font-medium tracking-tight tabular-nums lg:text-3xl">
+                                <p className="text-2xl font-medium tracking-tight tabular-nums">
                                     {hoursLabel(progress.completed)}
                                     {hoursGain > 0 && (
-                                        <span className="ml-2 text-base text-forecast-foreground lg:text-lg">
+                                        <span className="ml-2 text-base text-forecast-foreground">
                                             +{hoursLabel(hoursGain)}
                                         </span>
                                     )}
                                 </p>
-                                <p className="text-sm text-muted-foreground lg:mt-1">
+                                <p className="text-sm text-muted-foreground">
                                     de {hoursLabel(progress.total)} concluídas
                                 </p>
                             </div>
@@ -162,7 +162,7 @@ export function CourseProgress({
                 </div>
             )}
             {categories && (
-                <dl className="flex flex-col gap-3 py-3 last:pb-0 lg:gap-4 lg:py-4">
+                <dl className="flex flex-col gap-3 py-3 last:pb-0">
                     {categories.map((category) => (
                         <CategoryProgress key={category.label} {...category} />
                     ))}
@@ -190,7 +190,7 @@ function CategoryProgress(category: WorkloadCategory) {
     const completed = Math.max(0, required - pending);
     const forecast = categoryForecast(category);
     return (
-        <div className="flex flex-col gap-1 lg:gap-2">
+        <div className="flex flex-col gap-1">
             <CategoryRow
                 label={label}
                 value={

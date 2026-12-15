@@ -11,7 +11,7 @@ export const NotFoundPage: React.FC = () => (
             <Link
                 to="/"
                 aria-label="Followw — voltar ao início"
-                className="block rounded-lg opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                className="block rounded-lg opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:focus-ring"
             >
                 <FollowwLogo className="size-10" />
             </Link>
@@ -20,7 +20,7 @@ export const NotFoundPage: React.FC = () => (
         <section className="flex flex-1 flex-col items-center justify-center px-6 py-24 sm:px-10">
             <div
                 aria-hidden="true"
-                className="pointer-events-none relative isolate aspect-4/3 w-full max-w-6xl select-none sm:aspect-2/1"
+                className="pointer-events-none relative isolate aspect-4/3 w-full max-w-7xl select-none sm:aspect-2/1"
             >
                 <img
                     src="/images/not-found/icc-exterior.webp"

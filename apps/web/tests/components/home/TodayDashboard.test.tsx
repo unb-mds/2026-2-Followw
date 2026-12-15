@@ -99,3 +99,23 @@ test('avaliação respondida continua visível com sua situação', () => {
     expect(html).toContain('href="/avaliacao-institucional/7"');
     expect(html).toContain('Ver confirmação de');
 });
+
+test('mostra as aulas do dia durante o período de aulas', () => {
+    expect(dashboard(null)).toContain('Aulas do dia');
+});
+
+test('oculta as aulas do dia e colapsa para uma coluna fora do período de aulas com login', () => {
+    const html = dashboard(user, [], '2026-12-20');
+    expect(html).not.toContain('Aulas do dia');
+    expect(html).not.toContain('Sem aulas por hoje');
+    expect(html).not.toContain('home-columns');
+    expect(html).not.toContain('lg:col-start-2');
+});
+
+test('mantém o convite de login sem o título de aulas fora do período de aulas para visitante', () => {
+    const html = dashboard(null, [], '2026-12-20');
+    expect(html).not.toContain('Aulas do dia');
+    expect(html).toContain('Acesse com sua matrícula UnB');
+    expect(html).toContain('home-columns');
+    expect(html).toContain('lg:col-start-2');
+});

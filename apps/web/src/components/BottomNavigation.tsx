@@ -1,33 +1,18 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { House, Search, User, type LucideIcon, Utensils, UserRoundGroup } from 'lucide-react';
 import { m } from 'motion/react';
 
 import { useRestaurantShortcut } from '#/components/useRestaurantShortcut';
 import { snappy, spring } from '#/lib/motion';
+import { isNavActive, NAV_ITEMS } from '#/lib/navigation';
 import { cn } from '#/lib/shadcn';
 
-interface NavItem {
-    to: '/' | '/turmas' | '/ru' | '/buscar' | '/perfil';
-    label: string;
-    icon: LucideIcon;
-}
-
-const navItems: NavItem[] = [
-    { to: '/', label: 'Início', icon: House },
-    { to: '/turmas', label: 'Turmas', icon: UserRoundGroup },
-    { to: '/ru', label: 'RU', icon: Utensils },
-    { to: '/buscar', label: 'Buscar', icon: Search },
-    { to: '/perfil', label: 'Perfil', icon: User }
-];
-
-export const BottomNavigation: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
+export const BottomNavigation: React.FC<{ hidden?: boolean; className?: string }> = ({
+    hidden = false,
+    className
+}) => {
     const location = useLocation();
     const pathname = location.pathname.replace(/(.)\/$/, '$1');
-    const activeIndex = navItems.findIndex(
-        (item) =>
-            item.to === pathname ||
-            ((item.to === '/turmas' || item.to === '/perfil') && pathname.startsWith(item.to + '/'))
-    );
+    const activeIndex = NAV_ITEMS.findIndex((item) => isNavActive(item.to, pathname));
     const onRestaurantClick = useRestaurantShortcut(pathname);
 
     return (
@@ -36,7 +21,10 @@ export const BottomNavigation: React.FC<{ hidden?: boolean }> = ({ hidden = fals
             initial={false}
             animate={{ y: hidden ? 120 : 0 }}
             transition={spring}
-            className="fixed bottom-5 left-1/2 z-50 w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border bg-card/80 px-1 py-1.5 text-card-foreground shadow-lg backdrop-blur-xl"
+            className={cn(
+                'fixed bottom-5 left-1/2 z-50 w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border bg-card/80 px-1 py-1.5 text-card-foreground shadow-lg backdrop-blur-xl',
+                className
+            )}
             aria-label="Navegação principal do aplicativo"
         >
             <div className="relative grid h-11 grid-cols-5">
@@ -52,7 +40,7 @@ export const BottomNavigation: React.FC<{ hidden?: boolean }> = ({ hidden = fals
                 >
                     <div className="h-full rounded-full bg-primary/10 shadow-sm" />
                 </m.div>
-                {navItems.map((item, index) => {
+                {NAV_ITEMS.map((item, index) => {
                     const isActive = index === activeIndex;
                     return (
                         <Link
@@ -62,7 +50,7 @@ export const BottomNavigation: React.FC<{ hidden?: boolean }> = ({ hidden = fals
                             aria-current={isActive ? 'page' : undefined}
                             onClick={item.to === '/ru' ? onRestaurantClick : undefined}
                             className={cn(
-                                'group relative flex h-full w-full items-center justify-center rounded-full px-1 transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 motion-reduce:transition-none',
+                                'group relative flex h-full w-full items-center justify-center rounded-full px-1 transition-transform outline-none focus-visible:focus-ring active:scale-90 motion-reduce:transition-none',
                                 isActive ? 'text-primary' : 'text-muted-foreground'
                             )}
                         >

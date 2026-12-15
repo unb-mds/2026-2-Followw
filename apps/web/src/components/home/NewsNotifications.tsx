@@ -49,7 +49,7 @@ export function NewsNotifications() {
                     <Button
                         variant="ghost"
                         size="icon-lg"
-                        className="relative size-11 rounded-full"
+                        className="relative size-10 rounded-full"
                         aria-label={unread ? 'Notificações, há novidades' : 'Notificações'}
                     />
                 }
@@ -79,7 +79,7 @@ function NewsList() {
     if (feed.isPending)
         return (
             <LoadingSkeleton
-                label="Carregando notificações..."
+                label="Carregando notificações…"
                 className="gap-0 divide-y divide-border"
             >
                 {repeat(4, () => (
@@ -113,7 +113,7 @@ function NewsList() {
             ) : (
                 <NewsMessage>
                     {updating
-                        ? 'Buscando novidades das turmas...'
+                        ? 'Buscando novidades das turmas…'
                         : 'Nenhuma notificação por enquanto.'}
                 </NewsMessage>
             )}

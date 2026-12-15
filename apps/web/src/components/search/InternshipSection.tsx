@@ -118,7 +118,7 @@ export function InternshipResults({ text }: { text: string | null }) {
         <div aria-busy={query.isFetching} className="flex flex-col gap-5">
             <QueryState
                 query={query}
-                loading="Carregando ofertas de estágio..."
+                loading="Carregando ofertas de estágio…"
                 error="Não foi possível carregar as ofertas de estágio."
                 stale="Não foi possível atualizar as vagas. Exibindo os dados salvos."
                 skeleton={<InternshipSectionSkeleton count={5} />}

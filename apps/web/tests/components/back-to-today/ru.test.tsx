@@ -22,11 +22,13 @@ async function render(url: string, desktop = false) {
     return { ...page, view: dom.testing.render(page.element) };
 }
 
-const bar = () => dom.testing.screen.queryByRole('toolbar', { name: 'Dia selecionado' });
+// consulta pelo render: o `screen` fica preso ao document do primeiro arquivo da suíte
+const bar = (view: Awaited<ReturnType<typeof render>>['view']) =>
+    view.queryByRole('toolbar', { name: 'Dia selecionado' });
 
 test('cardápio do dia atual não mostra o atalho para hoje', async () => {
-    await render('/ru');
-    expect(bar()).toBeNull();
+    const { view } = await render('/ru');
+    expect(bar(view)).toBeNull();
 });
 
 test('ao escolher outro dia mostra o atalho e volta para hoje sem data na URL', async () => {
@@ -40,11 +42,11 @@ test('ao escolher outro dia mostra o atalho e volta para hoje sem data na URL', 
     await dom.testing.waitFor(() =>
         expect(router.state.location.search).not.toHaveProperty('date')
     );
-    await dom.testing.waitFor(() => expect(bar()).toBeNull());
+    await dom.testing.waitFor(() => expect(bar(view)).toBeNull());
 });
 
-test('no desktop o atalho para hoje fica oculto mesmo em outro dia', async () => {
+test('no desktop o atalho para hoje também aparece em outro dia', async () => {
     const tomorrow = addDays(restaurantDefaults('Darcy').date, 1);
-    await render(`/ru?date=${tomorrow}`, true);
-    expect(bar()).toBeNull();
+    const { view } = await render(`/ru?date=${tomorrow}`, true);
+    expect(await view.findByRole('toolbar', { name: 'Dia selecionado' })).toBeDefined();
 });

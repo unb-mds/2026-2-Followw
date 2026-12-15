@@ -121,7 +121,7 @@ function ClassCardBody({
             <div className="pointer-events-none relative flex items-center gap-2">
                 <h3
                     className={cn(
-                        'min-w-0 flex-1 text-sm leading-snug font-semibold lg:line-clamp-none lg:text-lg lg:font-medium',
+                        'min-w-0 flex-1 text-sm leading-snug font-semibold',
                         compact ? 'line-clamp-1' : 'line-clamp-2',
                         cancelled && 'text-muted-foreground line-through'
                     )}
@@ -226,17 +226,12 @@ export const ClassCard: React.FC<ClassCardProps> = (props) => {
         </>
     );
 
-    if (plain)
-        return (
-            <div className="relative flex flex-col gap-1 py-3 pr-3 pl-4 lg:gap-2 lg:px-6">
-                {content}
-            </div>
-        );
+    if (plain) return <div className="relative flex flex-col gap-1 py-3 pr-3 pl-4">{content}</div>;
     const card = (
         <Card
             size="sm"
             className={cn(
-                'relative gap-1 px-3 lg:gap-3 lg:px-6 lg:py-4',
+                'relative gap-1 px-3',
                 active && 'bg-primary/5 ring-primary/30',
                 compact && 'gap-0.5 py-2'
             )}
@@ -254,7 +249,7 @@ export const ClassCard: React.FC<ClassCardProps> = (props) => {
 
 export function ClassCardSkeleton() {
     return (
-        <Card size="sm" className="gap-2 px-3 lg:gap-3 lg:px-6 lg:py-4">
+        <Card size="sm" className="gap-2 px-3">
             <Skeleton className="h-5 w-3/4" />
             <Skeleton className="h-3 w-1/2" />
             <Skeleton className="h-3 w-1/3" />

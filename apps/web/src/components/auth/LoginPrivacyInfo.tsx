@@ -27,7 +27,7 @@ export function LoginPrivacyInfo() {
 
             <DialogContent className="max-w-110 gap-0 p-6 pb-8" showCloseButton={false}>
                 <div className="flex items-start justify-between gap-4">
-                    <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <div className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                         <ShieldCheck className="size-6" aria-hidden="true" />
                     </div>
                     <DialogClose

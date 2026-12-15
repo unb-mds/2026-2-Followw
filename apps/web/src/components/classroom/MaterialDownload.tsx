@@ -24,7 +24,7 @@ export function MaterialDownload({ classroomId, postId }: { classroomId: string;
                 ) : (
                     <Download aria-hidden="true" />
                 )}
-                {download.isPending ? 'Baixando...' : 'Baixar'}
+                {download.isPending ? 'Baixando…' : 'Baixar'}
             </Button>
             {download.isError && (
                 <p role="alert" className="text-sm text-destructive">

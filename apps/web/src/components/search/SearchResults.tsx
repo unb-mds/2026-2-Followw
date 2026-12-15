@@ -106,7 +106,7 @@ function InternshipPreview({
     return (
         <QueryState
             query={query}
-            loading="Carregando ofertas de estágio..."
+            loading="Carregando ofertas de estágio…"
             error="Não foi possível carregar as ofertas de estágio."
             stale="Não foi possível atualizar as vagas. Exibindo os dados salvos."
             skeleton={<InternshipSectionSkeleton title count={3} />}
@@ -171,7 +171,7 @@ export function SearchResults({
         <div aria-busy={busy} className="flex flex-col gap-5">
             <QueryState
                 query={result}
-                loading="Buscando..."
+                loading="Buscando…"
                 error="Não foi possível buscar."
                 stale="Não foi possível atualizar a busca. Exibindo os dados salvos."
                 className="justify-center"

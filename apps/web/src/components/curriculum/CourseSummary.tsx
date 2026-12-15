@@ -188,7 +188,7 @@ function ProgressSummary({
     if (!completed.data) {
         return completed.isError
             ? 'Histórico indisponível para estimar a integralização.'
-            : 'Calculando integralização...';
+            : 'Calculando integralização…';
     }
     if (!progress) return 'Carga horária da matriz indisponível para estimar a integralização.';
     const percent = progress.percentage.toLocaleString('pt-BR', { maximumFractionDigits: 1 });

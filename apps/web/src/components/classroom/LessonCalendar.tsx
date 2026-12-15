@@ -84,7 +84,7 @@ function LessonDay({ day, modifiers, children, className, ...props }: DayProps) 
                         disabled={pending}
                         className={cn(
                             cellClass,
-                            'cursor-pointer transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50'
+                            'cursor-pointer transition-colors hover:bg-muted focus-visible:focus-ring disabled:opacity-50'
                         )}
                     >
                         {content}

@@ -191,7 +191,7 @@ describe('popover de notificações', () => {
     test('informa a sincronização quando ainda não há notícias', async () => {
         const view = mount(clientWith([], true));
         await open(view);
-        expect(view.getByText('Buscando novidades das turmas...')).toBeTruthy();
+        expect(view.getByText('Buscando novidades das turmas…')).toBeTruthy();
     });
 
     test('revalidação com falha preserva notícias salvas', async () => {

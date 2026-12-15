@@ -39,7 +39,7 @@ export function CourseSection({
                                 params={{ id: course.id }}
                                 search={course.matrix ? { matrix: course.matrix } : undefined}
                                 aria-description="Abrir fluxograma do curso"
-                                className="flex items-center gap-4 rounded-2xl border bg-card p-5 text-card-foreground transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                className="flex items-center gap-4 rounded-2xl bg-card p-5 text-card-foreground shadow-card ring-1 ring-foreground/8 transition-colors hover:bg-primary/5 focus-visible:focus-ring"
                             >
                                 <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                                     <GraduationCap className="size-8" aria-hidden="true" />

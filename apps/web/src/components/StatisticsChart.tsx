@@ -19,16 +19,13 @@ const situations: Record<StatisticsSituation, { label: string; color: string }> 
     reprovado_por_faltas: withColor('reprovado_por_faltas', 'var(--color-warning)'),
     reprovado_por_media_e_por_faltas: withColor(
         'reprovado_por_media_e_por_faltas',
-        'var(--color-rose-500)'
+        'var(--color-flow-4)'
     ),
     aprovado_por_nota: withColor('aprovado_por_nota', 'var(--color-primary)'),
-    reprovado_por_nota: withColor('reprovado_por_nota', 'var(--color-red-700)'),
-    reprovado_por_nota_e_faltas: withColor(
-        'reprovado_por_nota_e_faltas',
-        'var(--color-purple-500)'
-    ),
+    reprovado_por_nota: withColor('reprovado_por_nota', 'var(--color-flow-7)'),
+    reprovado_por_nota_e_faltas: withColor('reprovado_por_nota_e_faltas', 'var(--color-flow-3)'),
     trancado: withColor('trancado', 'var(--color-muted-foreground)'),
-    matriculado: withColor('matriculado', 'var(--color-blue-500)')
+    matriculado: withColor('matriculado', 'var(--color-info)')
 };
 
 const isSituation = (value: unknown): value is StatisticsSituation =>

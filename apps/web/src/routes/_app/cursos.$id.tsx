@@ -69,13 +69,13 @@ export const Route = createFileRoute('/_app/cursos/$id')({
         ]
     }),
     pendingComponent: () => (
-        <div className="flex flex-col gap-4 px-4 lg:px-6">
+        <div className="flex flex-col gap-4 px-4 lg:px-8">
             <FlowHeader />
-            <LoadingText>Carregando fluxo...</LoadingText>
+            <LoadingText>Carregando fluxo…</LoadingText>
         </div>
     ),
     errorComponent: (props) => (
-        <div className="flex flex-col gap-4 px-4 lg:px-6">
+        <div className="flex flex-col gap-4 px-4 lg:px-8">
             <FlowHeader />
             <ErrorState {...props} />
         </div>
@@ -115,7 +115,7 @@ function FlowContent({
     renderSummary: (download?: React.ReactNode) => React.ReactNode;
 }) {
     if (!ownCourse && isPending)
-        return <LoadingText className="p-4">Carregando curso...</LoadingText>;
+        return <LoadingText className="p-4">Carregando curso…</LoadingText>;
     if (!ownCourse && isError) {
         return (
             <div className="p-4">
@@ -166,7 +166,7 @@ function FlowPage() {
     const course = ownCourse ? user?.course : listed.data;
     const renderSummary = (download?: React.ReactNode) =>
         course && (
-            <div className="shrink-0 px-4 pb-5 lg:px-6">
+            <div className="shrink-0 px-4 pb-5 lg:px-8">
                 <CourseSummary
                     course={course}
                     entrySemester={entrySemester}
@@ -181,7 +181,7 @@ function FlowPage() {
         );
     return (
         <div ref={ref} className="flex min-h-0 flex-1 flex-col">
-            <div className="shrink-0 px-4 lg:px-6">
+            <div className="shrink-0 px-4 lg:px-8">
                 <FlowHeader />
             </div>
             <FlowContent

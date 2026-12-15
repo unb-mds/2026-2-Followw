@@ -42,7 +42,7 @@ export function ClassroomStatistics({ id }: { id: string }) {
                             {shares.some((share) => share.percentage > 0) ? (
                                 <Suspense
                                     fallback={
-                                        <LoadingSkeleton label="Carregando gráfico...">
+                                        <LoadingSkeleton label="Carregando gráfico…">
                                             <StatisticsChartSkeleton />
                                         </LoadingSkeleton>
                                     }

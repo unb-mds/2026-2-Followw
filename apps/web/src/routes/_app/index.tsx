@@ -107,7 +107,7 @@ function HomeHeader() {
             <HeaderToggle
                 open={weekOpen}
                 onToggle={() => setWeekOpen(!weekOpen)}
-                title={weekOpen ? 'Ocultar seletor de dias' : 'Exibir dias da semana'}
+                title={weekOpen ? 'Ocultar dias da semana' : 'Mostrar dias da semana'}
             >
                 {label}
             </HeaderToggle>

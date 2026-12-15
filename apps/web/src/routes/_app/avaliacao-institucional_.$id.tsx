@@ -88,7 +88,7 @@ function QuestionnairePage() {
     if (questionnaire.isPending && !answered) return <PendingPage />;
     const backToHome = (
         <Link to="/" className={buttonVariants({ variant: 'outline' })}>
-            Voltar para o início
+            Voltar ao início
         </Link>
     );
     if (answered) {

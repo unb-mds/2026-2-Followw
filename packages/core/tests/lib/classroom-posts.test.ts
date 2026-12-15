@@ -119,8 +119,8 @@ describe('postPreview', () => {
     });
 
     test('sem conteúdo convida a ler mais', () => {
-        expect(postPreview('  ')).toBe('Toque para ler mais.');
-        expect(postPreview(null)).toBe('Toque para ler mais.');
+        expect(postPreview('  ')).toBe('Clique para ler mais.');
+        expect(postPreview(null)).toBe('Clique para ler mais.');
     });
 });
 

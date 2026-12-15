@@ -86,7 +86,7 @@ export const Route = createFileRoute('/_app/buscar')({
     head: () => ({ meta: [{ title: 'Buscar | Followw' }] }),
     staticData: {
         header: () => (
-            <HeaderBar hideOnDesktop actions={<SemesterSelect />}>
+            <HeaderBar actions={<SemesterSelect />}>
                 <HeaderTitle>Buscar</HeaderTitle>
             </HeaderBar>
         )
@@ -109,8 +109,8 @@ function BuscarPage() {
     const view = searchView(category, q, text, user, filters, semester);
     const searchLabel = searchPlaceholder(category, filters);
     return (
-        <div className="search-columns flex flex-col gap-5 lg:grid lg:items-start lg:gap-x-10">
-            <div className="desktop-search-field relative lg:fixed">
+        <div className="search-columns flex flex-col gap-5 lg:grid lg:items-start lg:gap-x-8">
+            <div className="relative lg:col-start-1 lg:row-start-1">
                 <Search
                     className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
@@ -128,13 +128,13 @@ function BuscarPage() {
                         void setSearch({ q: value.trim() ? value : null });
                     }}
                     maxLength={SEARCH_MAX_LENGTH}
-                    placeholder={`${searchLabel}...`}
+                    placeholder={`${searchLabel}…`}
                     aria-label={searchLabel}
-                    className="h-11 bg-card pr-12 pl-10 text-sm transition-none lg:h-14 lg:rounded-full lg:border-primary lg:bg-background lg:pl-12 lg:dark:bg-background"
+                    className="h-11 bg-card pr-12 pl-10 text-sm transition-none"
                 />
                 {subjects && <SubjectFilters />}
             </div>
-            <div className="-my-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 lg:col-start-1 lg:row-start-1 lg:my-0 lg:mb-4">
+            <div className="-my-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 lg:col-start-1 lg:row-start-2">
                 <TabFilter
                     label="Categoria da busca"
                     value={category}
@@ -142,12 +142,11 @@ function BuscarPage() {
                     labels={searchCategoryLabels}
                     onChange={(value) => void setSearch({ category: value })}
                 />
-                <SemesterSelect className="ml-auto max-lg:hidden" />
             </div>
             <SchedulePreview />
             <div
                 aria-live="polite"
-                className="search-results flex min-w-0 flex-col gap-5 pb-8 lg:col-start-1 lg:row-start-2"
+                className="flex min-w-0 flex-col gap-5 pb-8 lg:col-start-1 lg:row-start-3"
             >
                 {!view && (
                     <p className="py-8 text-center text-sm text-muted-foreground">
@@ -158,7 +157,10 @@ function BuscarPage() {
                 )}
                 {subjects && !user && text && view?.kind !== 'curriculum-login' && (
                     <p className="text-sm text-muted-foreground">
-                        <Link className="font-bold text-primary hover:underline" to="/login">
+                        <Link
+                            className="rounded-sm font-bold text-primary hover:underline focus-visible:focus-ring"
+                            to="/login"
+                        >
                             Entre na sua conta
                         </Link>{' '}
                         para visualizar seu fluxo.
@@ -185,7 +187,10 @@ function BuscarPage() {
                 )}
                 {view?.kind === 'curriculum-login' && (
                     <p>
-                        <Link className="font-bold text-primary" to="/login">
+                        <Link
+                            className="rounded-sm font-bold text-primary hover:underline focus-visible:focus-ring"
+                            to="/login"
+                        >
                             Entre na sua conta
                         </Link>{' '}
                         para filtrar as matérias pela matriz do seu curso.
@@ -195,13 +200,13 @@ function BuscarPage() {
                     (user ? (
                         <InternshipResults text={view.text} />
                     ) : (
-                        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-8 text-center text-card-foreground">
+                        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-card p-8 text-center text-card-foreground shadow-card ring-1 ring-foreground/8">
                             <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                                 <Briefcase className="size-6" aria-hidden="true" />
                             </div>
                             <div className="flex max-w-sm flex-col gap-1">
                                 <h3 className="text-base font-semibold">
-                                    Ofertas de Estágio do SIGAA
+                                    Ofertas de estágio do SIGAA
                                 </h3>
                                 <p className="text-sm text-muted-foreground">
                                     Entre na sua conta para consultar as vagas de estágio abertas

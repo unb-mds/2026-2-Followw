@@ -70,7 +70,7 @@ export function DocumentDownloads({
                                                     : 'text-muted-foreground'
                                             )}
                                         >
-                                            {isPending ? 'Processando documento...' : message}
+                                            {isPending ? 'Processando documento…' : message}
                                         </span>
                                     )}
                                 </span>

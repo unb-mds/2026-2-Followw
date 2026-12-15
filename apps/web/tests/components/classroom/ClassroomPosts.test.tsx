@@ -233,7 +233,7 @@ describe('postagens da turma com a API', () => {
             releaseDownload = undefined;
             testing.fireEvent.click(items[index]);
             testing.fireEvent.click(await page.findByRole('button', { name: 'Baixar' }));
-            const pending = await page.findByRole('button', { name: 'Baixando...' });
+            const pending = await page.findByRole('button', { name: 'Baixando…' });
             expect(pending.hasAttribute('disabled')).toBe(true);
             await testing.waitFor(() => expect(releaseDownload).toBeDefined());
             await testing.act(async () => {

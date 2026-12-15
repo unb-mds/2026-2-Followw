@@ -52,7 +52,7 @@ test('visitante acessa o perfil pelo ícone com o rótulo Entrar ao lado', async
     expect(profile.querySelector('svg')).not.toBeNull();
 });
 
-test('navegação do topo mostra o nome de cada rota ao lado do ícone', async () => {
+test('sidebar mostra o nome de cada rota ao lado do ícone', async () => {
     const view = await render('/', true);
     const nav = view.getByRole('navigation', { name: 'Navegação principal do aplicativo' });
     for (const label of ['Início', 'Turmas', 'RU', 'Buscar']) {
@@ -72,10 +72,13 @@ test('botão de perfil usa o ícone mesmo quando o discente tem foto', async () 
     expect(profile.textContent).toBe('Perfil');
 });
 
-test('busca com barra final mantém um único campo e recolhe o atalho da navegação', async () => {
+const current = (view: ReturnType<typeof dom.testing.render>, name: string) =>
+    view.getByRole('link', { name }).getAttribute('aria-current');
+
+test('busca com barra final mantém um único campo e marca Buscar como página atual', async () => {
     const view = await render('/buscar/', true);
     expect(view.getAllByRole('searchbox')).toHaveLength(1);
-    expect(view.queryByRole('link', { name: 'Buscar' })).toBeNull();
+    expect(current(view, 'Buscar')).toBe('page');
 });
 
 test('perfil com barra final mantém a indicação de página atual e o acesso às configurações', async () => {
@@ -198,11 +201,11 @@ describe('busca sem escolha de semestre', () => {
         expect(view.queryByRole('button', { name: 'Baixar imagem' })).toBeNull();
         const input = view.getByRole('searchbox');
         expect(input instanceof HTMLInputElement && input.value).toBe('MAT1000');
-        expect(view.queryByRole('link', { name: 'Buscar' })).toBeNull();
+        expect(current(view, 'Buscar')).toBe('page');
         await dom.testing.act(async () => {
             await page.router.navigate({ to: '/turmas' });
         });
-        expect(view.getByRole('link', { name: 'Buscar' })).toBeDefined();
+        expect(current(view, 'Buscar')).toBeNull();
         await dom.testing.act(async () => page.router.history.back());
         await dom.testing.waitFor(() => expect(view.getByRole('searchbox')).toBeDefined());
         const restored = view.getByRole('searchbox');
@@ -253,11 +256,11 @@ describe('busca sem escolha de semestre', () => {
             dom.testing.fireEvent.click(view.getByRole('link', { name: 'Buscar' }));
             const input = await view.findByRole('searchbox');
             expect(view.getAllByRole('searchbox')).toHaveLength(1);
-            expect(view.getByText('Buscando recomendações...')).toBeDefined();
+            expect(view.getByText('Buscando recomendações…')).toBeDefined();
             expect(page.client.getQueryState(allClassroomsQueryOptions.queryKey)?.status).toBe(
                 'pending'
             );
-            expect(view.queryByRole('link', { name: 'Buscar' })).toBeNull();
+            expect(current(view, 'Buscar')).toBe('page');
             await dom.testing.act(async () => {
                 release();
                 await Promise.all([history, recommendations]);
@@ -295,7 +298,7 @@ test('redimensionar a busca preserva o campo e a URL e troca uma única navegaç
     expect(view.getAllByRole('complementary', { name: 'Minha grade' })).toHaveLength(1);
 });
 
-test('navegação pendente mantém o campo até o link de busca voltar', async () => {
+test('navegação pendente mantém o campo até a próxima página carregar', async () => {
     const view = await render('/buscar?q=MAT1000&category=classrooms', true);
     let release: () => void;
     const gate = new Promise<void>((resolve) => {
@@ -308,16 +311,16 @@ test('navegação pendente mantém o campo até o link de busca voltar', async (
     target.options.loader = () => gate;
     let navigation: Promise<void>;
     const field = view.getByRole('searchbox');
-    expect(view.queryByRole('link', { name: 'Buscar' })).toBeNull();
+    expect(current(view, 'Buscar')).toBe('page');
     await dom.testing.act(async () => {
         navigation = page.router.navigate({ to: '/turmas' });
     });
     expect(view.getByRole('searchbox')).toBe(field);
-    expect(view.queryByRole('link', { name: 'Buscar' })).toBeNull();
     await dom.testing.act(async () => {
         release();
         await navigation;
     });
     expect(view.queryByRole('searchbox')).toBeNull();
-    expect(view.getByRole('link', { name: 'Buscar' })).toBeDefined();
+    expect(current(view, 'Turmas')).toBe('page');
+    expect(current(view, 'Buscar')).toBeNull();
 });

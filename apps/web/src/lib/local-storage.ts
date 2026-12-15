@@ -103,7 +103,11 @@ export const localStorageRepository: LocalStorageRepository = {
 const stores = new Map<string, { clear: () => void }>();
 
 /** Valor salvo no storage e observável pelo `useSyncExternalStore`. */
-export function storedValue<T>(key: string, empty: T) {
+export function storedValue<T>(
+    key: string,
+    empty: T,
+    isValid: (value: unknown) => value is T = (value): value is T => value != null
+) {
     const listeners = new Set<() => void>();
     let snapshot: T | undefined;
     const update = (value: T) => {
@@ -111,7 +115,13 @@ export function storedValue<T>(key: string, empty: T) {
         for (const listener of listeners) listener();
     };
     const store = {
-        getSnapshot: () => (snapshot ??= localStorageRepository.get<T>(key) ?? empty),
+        getSnapshot: () => {
+            if (snapshot === undefined) {
+                const stored = localStorageRepository.get(key);
+                snapshot = isValid(stored) ? stored : empty;
+            }
+            return snapshot;
+        },
         getServerSnapshot: () => empty,
         subscribe: (listener: () => void) => {
             listeners.add(listener);

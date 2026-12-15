@@ -183,7 +183,7 @@ test('matriz vazia usa o singular e o plural corretos', () => {
 
 test('exibe estado de carregamento e falha das matérias concluídas na integralização', async () => {
     const page = renderSummary({ course, entrySemester: '2026.2', estimate: true });
-    expect(page.getByText('Calculando integralização...')).toBeDefined();
+    expect(page.getByText('Calculando integralização…')).toBeDefined();
     await page.findByText('Histórico indisponível para estimar a integralização.');
     expect(requests).toEqual(['/api/me/subjects']);
 });

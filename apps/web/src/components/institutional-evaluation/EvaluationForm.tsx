@@ -99,7 +99,7 @@ export function EvaluationForm({
                     </div>
                 </div>
                 <Link to="/" className={buttonVariants({ variant: 'outline' })}>
-                    Voltar para o início
+                    Voltar ao início
                 </Link>
             </Card>
         );
@@ -129,7 +129,7 @@ export function EvaluationForm({
                         disabled={pending || !online}
                         onClick={() => void check()}
                     >
-                        {checking ? 'Consultando...' : 'Consultar situação no SIGAA'}
+                        {checking ? 'Consultando…' : 'Consultar situação no SIGAA'}
                     </Button>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -167,7 +167,7 @@ export function EvaluationForm({
                             }}
                         >
                             <Save aria-hidden="true" />
-                            {save.isPending ? 'Salvando...' : 'Salvar rascunho'}
+                            {save.isPending ? 'Salvando…' : 'Salvar rascunho'}
                         </Button>
                         <Button
                             type="button"
@@ -175,7 +175,7 @@ export function EvaluationForm({
                             onClick={() => setConfirming(true)}
                         >
                             <Send aria-hidden="true" />
-                            {submit.isPending ? 'Enviando...' : 'Enviar avaliação'}
+                            {submit.isPending ? 'Enviando…' : 'Enviar avaliação'}
                         </Button>
                     </div>
                 </div>

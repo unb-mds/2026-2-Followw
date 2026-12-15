@@ -61,7 +61,7 @@ async function renderConfirmation(answered: boolean) {
 
 test('abre a confirmação do cache sem carregar o formulário e oferece voltar ao início', async () => {
     const { page, requests } = await renderConfirmation(true);
-    expect(page.getByRole('link', { name: 'Voltar para o início' }).getAttribute('href')).toBe('/');
+    expect(page.getByRole('link', { name: 'Voltar ao início' }).getAttribute('href')).toBe('/');
     expect(requests.some((path) => path.includes('/institutional-evaluations/7'))).toBe(false);
     expect(page.queryByRole('button', { name: /enviar/i })).toBeNull();
 });
@@ -73,5 +73,5 @@ test('uma resposta 409 atualiza a lista e exibe a mesma confirmação de conclus
         client.getQueryData<InstitutionalEvaluation[]>(evaluationsQueryOptions.queryKey)?.[0]
             .answered
     ).toBe(true);
-    expect(page.getByRole('link', { name: 'Voltar para o início' })).toBeTruthy();
+    expect(page.getByRole('link', { name: 'Voltar ao início' })).toBeTruthy();
 });

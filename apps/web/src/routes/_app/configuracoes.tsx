@@ -20,7 +20,7 @@ export const Route = createFileRoute('/_app/configuracoes')({
 
 function SettingsPage() {
     return (
-        <div className="flex max-w-2xl flex-col gap-6 pb-6">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 pb-6">
             <AppearanceSection />
             <ConnectedApps />
             <DeleteAccountLink />

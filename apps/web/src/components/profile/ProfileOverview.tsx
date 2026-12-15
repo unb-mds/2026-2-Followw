@@ -29,17 +29,17 @@ export function ProfileIdentity({
     const period = coursePeriod(user.entry_semester, getCurrentSemester()?.semester);
     return (
         <header>
-            <div className="flex items-center gap-4 lg:gap-6">
-                <PersonPhoto src={user.photo} size="lg" className="lg:w-32 lg:rounded-2xl" />
+            <div className="flex items-center gap-4">
+                <PersonPhoto src={user.photo} size="lg" className="lg:w-28" />
                 <div className="flex min-w-0 flex-col gap-4">
                     <div className="flex flex-col gap-1">
-                        <h1 className="text-2xl leading-tight font-semibold tracking-tight text-balance lg:text-3xl">
+                        <h2 className="text-2xl leading-tight font-semibold tracking-tight text-balance">
                             {displayName || titleCase(user.name)}
-                        </h1>
+                        </h2>
                         <RegistrationCopy value={user.registration} />
                     </div>
                     <div className="flex flex-col gap-1">
-                        <p className="text-sm wrap-anywhere text-primary lg:text-lg lg:font-medium">
+                        <p className="text-sm wrap-anywhere text-primary lg:text-base">
                             {user.course && titleCase(user.course.name)}
                             {period != null && (
                                 <span className="whitespace-nowrap">
@@ -75,18 +75,18 @@ export function AcademicPerformance({
                 className="gap-0 overflow-visible bg-transparent py-0 shadow-none ring-0"
             >
                 {indexes.length > 0 && (
-                    <dl className={cn('grid gap-2 lg:gap-4', indexes.length > 1 && 'grid-cols-2')}>
+                    <dl className={cn('grid gap-2', indexes.length > 1 && 'grid-cols-2')}>
                         {indexes.map((index) => (
                             <div
                                 key={index.label}
-                                className="rounded-2xl border bg-card px-4 py-2 shadow-sm lg:p-5"
+                                className="rounded-2xl bg-card px-4 py-2 shadow-card ring-1 ring-foreground/8"
                             >
                                 <dt className="text-xs font-medium text-muted-foreground">
                                     <abbr title={index.description} className="no-underline">
                                         {index.label}
                                     </abbr>
                                 </dt>
-                                <dd className="mt-1 text-2xl font-medium tracking-tight text-primary tabular-nums lg:mt-2 lg:text-4xl">
+                                <dd className="mt-1 text-2xl font-medium tracking-tight text-primary tabular-nums">
                                     {index.value}
                                 </dd>
                             </div>
@@ -124,14 +124,7 @@ export function ProfileSection({
 }) {
     return (
         <section aria-label={title}>
-            <h2
-                className={cn(
-                    'px-1 text-lg font-medium lg:text-xl',
-                    compact ? 'mb-2 lg:mb-4' : 'mb-4'
-                )}
-            >
-                {title}
-            </h2>
+            <h2 className={cn('px-1 text-lg font-medium', compact ? 'mb-2' : 'mb-4')}>{title}</h2>
             {children}
         </section>
     );
@@ -154,11 +147,11 @@ function Bio({ text }: { text: string }) {
     }, [expanded]);
 
     return (
-        <div className="mt-4 flex flex-col items-start gap-1 lg:mt-6">
+        <div className="mt-4 flex flex-col items-start gap-1">
             <p
                 ref={ref}
                 className={cn(
-                    'text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground lg:text-base',
+                    'text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground',
                     !expanded && 'line-clamp-3'
                 )}
             >
@@ -169,7 +162,7 @@ function Bio({ text }: { text: string }) {
                     type="button"
                     onClick={() => setExpanded(!expanded)}
                     aria-expanded={expanded}
-                    className="text-sm font-medium text-primary"
+                    className="rounded-sm text-sm font-medium text-primary focus-visible:focus-ring"
                 >
                     {expanded ? 'Ler menos' : 'Ler mais'}
                 </button>
@@ -201,7 +194,7 @@ function RegistrationCopy({ value }: { value: string }) {
             aria-label={label}
             title={label}
             className={cn(
-                'inline-flex items-center gap-1 text-sm leading-none tabular-nums lg:gap-1.5 lg:text-base',
+                'inline-flex items-center gap-1 rounded-sm text-sm leading-none tabular-nums focus-visible:focus-ring',
                 copied ? 'text-primary' : 'text-muted-foreground'
             )}
         >

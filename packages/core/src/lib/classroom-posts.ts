@@ -69,5 +69,5 @@ export function postPreview(content: string | null | undefined) {
         .replaceAll(/[*_`>#~]+/g, '')
         .replaceAll(/\s+/g, ' ')
         .trim();
-    return text || 'Toque para ler mais.';
+    return text || 'Clique para ler mais.';
 }

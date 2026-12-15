@@ -16,3 +16,14 @@ function subscribe(listener: () => void) {
 export function useDesktopEligibility() {
     return useSyncExternalStore(subscribe, snapshot, () => false);
 }
+
+const noSubscription = () => () => {};
+
+/** false no SSR e durante a hidratação; true no cliente depois dela. */
+export function useHydrated() {
+    return useSyncExternalStore(
+        noSubscription,
+        () => true,
+        () => false
+    );
+}

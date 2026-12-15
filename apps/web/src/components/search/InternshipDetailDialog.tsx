@@ -8,7 +8,7 @@ import {
     internshipsQueryOptions
 } from '@followw/core/queries/internships.ts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Building2, Download, GraduationCap, Users, Wallet } from 'lucide-react';
+import { Building2, Bus, Download, GraduationCap, Users, Wallet } from 'lucide-react';
 
 import { LinesSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { Badge } from '#/components/ui/badge';
@@ -29,7 +29,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
             <DialogHeader className="gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                     {detail.is_my_course ? (
-                        <Badge variant="default">Seu Curso</Badge>
+                        <Badge variant="default">Seu curso</Badge>
                     ) : (
                         <Badge variant="secondary">Geral</Badge>
                     )}
@@ -78,8 +78,8 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                 </div>
                 <div className="flex flex-col gap-1 rounded-xl border p-3">
                     <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <Briefcase className="size-4 text-primary" aria-hidden="true" />
-                        Aux. Transporte
+                        <Bus className="size-4 text-primary" aria-hidden="true" />
+                        Auxílio-transporte
                     </span>
                     <span className="text-sm font-semibold text-foreground">
                         {detail.transport_allowance
@@ -98,13 +98,13 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                 </div>
             </div>
 
-            {/* Cursos Elegíveis */}
+            {/* Cursos elegíveis */}
             {detail.courses.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <h4 className="flex items-center gap-1.5 text-sm font-semibold tracking-wider text-muted-foreground uppercase">
+                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
                         <GraduationCap className="size-4 text-primary" aria-hidden="true" />
-                        Cursos Elegíveis ({detail.courses.length})
-                    </h4>
+                        Cursos elegíveis ({detail.courses.length})
+                    </h3>
                     <ul className="flex flex-col gap-1 text-sm">
                         {detail.courses.map((course) => (
                             <li key={`${course.name}-${course.degree}-${course.unit}`}>
@@ -119,9 +119,9 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
             {/* Descrição Detalhada */}
             {detail.description && (
                 <div className="flex flex-col gap-2">
-                    <h4 className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
-                        Descrição da Vaga
-                    </h4>
+                    <h3 className="text-sm font-semibold text-muted-foreground">
+                        Descrição da vaga
+                    </h3>
                     <div className="rounded-xl border bg-card p-4">
                         <Markdown>{detail.description}</Markdown>
                     </div>
@@ -131,14 +131,12 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
             {/* Anexo de Edital / Arquivo */}
             {detail.attachment && (
                 <div className="flex flex-col gap-2">
-                    <h4 className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
-                        Edital / Anexo
-                    </h4>
+                    <h3 className="text-sm font-semibold text-muted-foreground">Edital ou anexo</h3>
                     <a
                         href={detail.attachment.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-xl border bg-card p-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5"
+                        className="inline-flex items-center gap-2 rounded-xl border bg-card p-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:focus-ring"
                     >
                         <Download className="size-4 shrink-0" aria-hidden="true" />
                         <span className="truncate">{detail.attachment.name}</span>
@@ -181,7 +179,7 @@ export function InternshipDetailDialog({
                             {summary && formatInternshipDate(summary.published_until)}
                         </DialogDescription>
                         <LoadingSkeleton
-                            label="Carregando detalhes da vaga..."
+                            label="Carregando detalhes da vaga…"
                             className="mt-4 gap-6"
                         >
                             {repeat(3, () => (

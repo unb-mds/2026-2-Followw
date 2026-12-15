@@ -58,7 +58,7 @@ export function EditProfile({
                     <Pencil className="size-4" aria-hidden="true" />
                 </span>
                 <span className="flex-1 text-left">
-                    {saving ? 'Salvando perfil...' : 'Editar perfil'}
+                    {saving ? 'Salvando perfil…' : 'Editar perfil'}
                 </span>
                 <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
             </DialogTrigger>
@@ -280,7 +280,7 @@ export function ProfileForm({
                             Cancelar
                         </Button>
                         <Button type="submit" disabled={pending || !online}>
-                            {pending ? 'Salvando...' : 'Salvar alterações'}
+                            {pending ? 'Salvando…' : 'Salvar alterações'}
                         </Button>
                     </DialogFooter>
                 </form>

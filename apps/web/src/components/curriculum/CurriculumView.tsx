@@ -43,17 +43,17 @@ function CurriculumNotices({
             : 'Não foi possível carregar a matriz curricular.';
 
     return (
-        <div className="flex max-h-64 shrink-0 flex-col gap-2 overflow-y-auto px-4 pb-3 text-sm empty:hidden lg:px-6">
+        <div className="flex max-h-64 shrink-0 flex-col gap-2 overflow-y-auto px-4 pb-3 text-sm empty:hidden lg:px-8">
             <QueryState
                 query={matrix}
-                loading="Carregando matriz..."
+                loading="Carregando matriz…"
                 error={matrixError}
                 stale="Não foi possível atualizar a matriz. Exibindo os dados salvos."
             />
             {model && loggedIn && (
                 <QueryState
                     query={history}
-                    loading="Carregando histórico; estados acadêmicos ainda indisponíveis..."
+                    loading="Carregando histórico; estados acadêmicos ainda indisponíveis…"
                     error="Histórico indisponível. Os estados acadêmicos não puderam ser determinados."
                     stale="Não foi possível atualizar o histórico. Exibindo os estados salvos."
                 />
@@ -90,7 +90,7 @@ function CurriculumDiagram({
     initialPeriod: number;
     desktop: boolean | null;
 }) {
-    if (desktop === null) return <LoadingText className="p-4">Preparando fluxo...</LoadingText>;
+    if (desktop === null) return <LoadingText className="p-4">Preparando fluxo…</LoadingText>;
     if (desktop) return <DesktopDiagram model={model} selected={selected} state={state} />;
     return (
         <MobileDiagram
@@ -196,7 +196,7 @@ export function CurriculumView({
                 selected={selected}
             />
             {downloadError && (
-                <output className="px-4 pb-3 text-sm text-destructive lg:px-6">
+                <output className="px-4 pb-3 text-sm text-destructive lg:px-8">
                     Não foi possível baixar o fluxograma. Tente novamente.
                 </output>
             )}

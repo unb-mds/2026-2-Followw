@@ -202,7 +202,7 @@ export function PhotoCrop({
                                 )
                             }));
                         }}
-                        className="mx-auto aspect-4/5 w-64 max-w-full cursor-grab touch-none rounded-lg outline-none select-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+                        className="mx-auto aspect-4/5 w-64 max-w-full cursor-grab touch-none rounded-lg outline-none select-none focus-visible:focus-ring active:cursor-grabbing"
                     />
                 </>
             )}

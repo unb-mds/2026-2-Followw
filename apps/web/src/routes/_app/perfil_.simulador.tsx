@@ -51,7 +51,7 @@ function SimulatorData({ user }: { user: UserProfile }) {
     }
     if (classrooms.isPending)
         return (
-            <LoadingSkeleton label="Carregando disciplinas...">
+            <LoadingSkeleton label="Carregando disciplinas…">
                 <AcademicSimulatorSkeleton />
             </LoadingSkeleton>
         );

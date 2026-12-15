@@ -377,7 +377,7 @@ describe('TurmaSection', () => {
                 taken={new Set([subject.code])}
             />
         );
-        expect(markup.match(/text-blue-500/g)).toHaveLength(1);
+        expect(markup.match(/text-accent-blue/g)).toHaveLength(1);
     });
 
     test('seção vazia mantém o cabeçalho e o resumo sem listar matérias', () => {

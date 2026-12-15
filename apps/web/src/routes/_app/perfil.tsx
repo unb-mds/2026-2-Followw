@@ -6,7 +6,6 @@ import { ChevronRight, GitFork, LogOut } from 'lucide-react';
 import type { UserProfile } from '#/queries/me';
 
 import { LoginRedirect } from '#/components/auth/LoginRedirect';
-import { useDesktop } from '#/components/DesktopContext';
 import { ErrorState } from '#/components/ErrorState';
 import { HeaderBar, HeaderTitle } from '#/components/HeaderBar';
 import { ListCard } from '#/components/ListCard';
@@ -50,9 +49,8 @@ export const Route = createFileRoute('/_app/perfil')({
 });
 
 function ProfileHeader() {
-    const desktop = useDesktop();
     return (
-        <HeaderBar hideOnDesktop actions={!desktop && <SettingsLink />}>
+        <HeaderBar actions={<SettingsLink />}>
             <HeaderTitle>Perfil</HeaderTitle>
         </HeaderBar>
     );
@@ -67,15 +65,15 @@ function PerfilPage() {
     if (!user) return <LoginRedirect />;
 
     return (
-        <div className="profile-columns lg:grid lg:items-start lg:gap-x-10 lg:gap-y-8">
-            <div className="profile-identity lg:col-start-1 lg:row-start-1">
+        <div className="profile-columns lg:grid lg:items-start lg:gap-x-8 lg:gap-y-6">
+            <div className="lg:col-start-1 lg:row-start-1">
                 <ProfileIdentity user={user} displayName={settings.displayName} />
             </div>
             <div className="my-4 flex flex-col gap-4 lg:contents">
-                <div className="profile-install contents lg:hidden">
+                <div className="contents lg:hidden">
                     <InstallPromptCard />
                 </div>
-                <div className="profile-performance contents lg:col-start-2 lg:row-start-1 lg:block">
+                <div className="contents lg:col-start-2 lg:row-start-1 lg:block">
                     <AcademicPerformance
                         user={user}
                         action={
@@ -84,7 +82,7 @@ function PerfilPage() {
                                     to="/perfil/simulador"
                                     className={buttonVariants({
                                         variant: 'outline',
-                                        className: 'w-full lg:w-auto'
+                                        className: 'w-full'
                                     })}
                                 >
                                     Simular IRA e MP
@@ -93,7 +91,7 @@ function PerfilPage() {
                         }
                     />
                 </div>
-                <div className="profile-progress contents lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:block">
+                <div className="contents lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:block">
                     <ProgressSection user={user} />
                 </div>
                 <div className="lg:col-start-2 lg:row-start-2">
@@ -101,7 +99,7 @@ function PerfilPage() {
                         <DocumentDownloads download={download} />
                     </ProfileSection>
                 </div>
-                <div className="profile-account flex flex-col gap-6 lg:col-start-2 lg:row-start-3">
+                <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-3">
                     <AccountSection
                         user={user}
                         displayName={settings.displayName}
@@ -173,7 +171,7 @@ function LogoutButton() {
                 }
             >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/10">
-                    <LogOut className="size-4" />
+                    <LogOut className="size-4" aria-hidden="true" />
                 </span>
                 <span className="flex-1 text-left">Desconectar</span>
             </AlertDialogTrigger>
@@ -191,7 +189,7 @@ function LogoutButton() {
                         disabled={logout.isPending}
                         onClick={() => logout.mutate({})}
                     >
-                        {logout.isPending ? 'Saindo...' : 'Sair'}
+                        {logout.isPending ? 'Saindo…' : 'Sair'}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

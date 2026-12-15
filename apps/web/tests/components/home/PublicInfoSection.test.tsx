@@ -73,7 +73,7 @@ describe('PublicInfoSection', () => {
     test('carregando exibe o aviso de carregamento', async () => {
         const markup = await renderSection({ campus: 'Darcy', isLoading: true, day: 'Hoje' });
 
-        expect(markup).toContain('Carregando cardápio...');
+        expect(markup).toContain('Carregando cardápio…');
     });
 
     test('outro dia lista o prato principal de todas as refeições', async () => {

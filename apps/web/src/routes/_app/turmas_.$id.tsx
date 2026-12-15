@@ -19,6 +19,7 @@ import { loadQuery } from '@followw/core/queries/load.ts';
 import { type QueryClient, noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQueryStates } from 'nuqs';
+import { useEffect } from 'react';
 
 import { ClassroomPosts } from '#/components/classroom/ClassroomPosts';
 import { ClassroomStatistics } from '#/components/classroom/ClassroomStatistics';
@@ -48,6 +49,7 @@ import {
     validateClassroomSearch
 } from '#/lib/classroom-search';
 import { useSlideDirection } from '#/lib/motion';
+import { rememberClassroom } from '#/lib/recent-classrooms';
 import { repeat } from '#/lib/repeat';
 import { meQueryOptions } from '#/queries/me';
 
@@ -98,7 +100,7 @@ export const Route = createFileRoute('/_app/turmas_/$id')({
     }),
     staticData: {
         hideNavigation: true,
-        header: () => <BackHeader sticky to="/turmas" title="Minhas Turmas" />
+        header: () => <BackHeader to="/turmas" title="Minhas turmas" />
     },
     errorComponent: ErrorState,
     component: ClassroomPage
@@ -122,6 +124,11 @@ function ClassroomPage() {
     const classroom = classrooms.data?.find((item) => item.id === id);
     const active = classroomTab(tab, classroom?.current ?? false);
     const direction = useSlideDirection(CLASSROOM_TABS.indexOf(active));
+    const code = classroom?.subject.code;
+    const name = classroom?.subject.name;
+    useEffect(() => {
+        if (code && name) rememberClassroom({ id, code, name });
+    }, [id, code, name]);
 
     if (!user) return <LoginPromptCard />;
     if (classrooms.isLoadingError) {
@@ -133,15 +140,12 @@ function ClassroomPage() {
     const tabs = CLASSROOM_TABS.filter((item) => classroomTab(item, classroom.current) === item);
 
     return (
-        <div className="classroom-detail-columns lg:grid lg:items-start lg:gap-10">
-            {/* abaixo da topbar (7rem) e do cabeçalho fixo (3,5rem) */}
-            <div className="lg:sticky lg:top-44">
-                <ClassroomSummary classroom={classroom} />
-            </div>
+        <div className="mx-auto w-full max-w-2xl">
+            <ClassroomSummary classroom={classroom} />
             <Tabs
                 value={active}
                 onValueChange={(value: ClassroomTab) => void setSearch({ tab: value })}
-                className="mt-5 min-w-0 gap-4 lg:mt-0"
+                className="mt-5 min-w-0 gap-4"
             >
                 {/* Sem leitura do plano ainda, a página dele consulta o SIGAA. */}
                 {classroom.has_teaching_plan !== false && <TeachingPlanLink id={id} />}
@@ -172,10 +176,7 @@ function ClassroomPage() {
 
 function ClassroomSkeleton() {
     return (
-        <LoadingSkeleton
-            label="Carregando turma..."
-            className="classroom-detail-columns gap-0 lg:grid lg:items-start lg:gap-10"
-        >
+        <LoadingSkeleton label="Carregando turma…" className="mx-auto w-full max-w-2xl gap-0">
             <div className="flex flex-col gap-2">
                 <Skeleton className="h-3 w-48" />
                 <Skeleton className="h-7 w-3/4" />
@@ -185,7 +186,7 @@ function ClassroomSkeleton() {
                     ))}
                 </div>
             </div>
-            <div className="mt-5 flex flex-col gap-4 lg:mt-0">
+            <div className="mt-5 flex flex-col gap-4">
                 <Skeleton className="h-10 w-full" />
                 {repeat(4, () => (
                     <CardSkeleton lines={['h-3 w-1/3', 'w-3/4', 'w-1/2']} className="p-3" />
@@ -197,11 +198,11 @@ function ClassroomSkeleton() {
 
 function MembersSkeleton() {
     return (
-        <LoadingSkeleton label="Carregando participantes..." className="gap-4">
+        <LoadingSkeleton label="Carregando participantes…" className="gap-4">
             {repeat(2, () => (
                 <div className="flex flex-col gap-2">
                     <Skeleton className="h-5 w-32" />
-                    <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+                    <div className="grid gap-3 lg:grid-cols-2">
                         {repeat(4, () => (
                             <CardSkeleton
                                 media="aspect-3/4 w-14 rounded-lg"
@@ -236,7 +237,7 @@ function FrequencyTab({ id }: { id: string }) {
 
     if (frequency.isPending)
         return (
-            <LoadingSkeleton label="Carregando frequência..." className="gap-2">
+            <LoadingSkeleton label="Carregando frequência…" className="gap-2">
                 <FrequencyContentSkeleton />
             </LoadingSkeleton>
         );
@@ -312,7 +313,7 @@ function MemberGroup({
     return (
         <section>
             <GroupTitle title={title} count={count} />
-            <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">{children}</div>
+            <div className="grid gap-3 lg:grid-cols-2">{children}</div>
         </section>
     );
 }
@@ -329,7 +330,7 @@ function ProfessorRow({ professor }: { professor: Professor }) {
                     <Link
                         to="/professores/$siape"
                         params={{ siape: professor.siape }}
-                        className="hover:text-primary"
+                        className="rounded-sm hover:text-primary focus-visible:focus-ring"
                     >
                         {name}
                     </Link>
@@ -372,7 +373,10 @@ function PersonRow({
                     <p className="truncate text-base font-medium text-foreground">{name}</p>
                     {details && <p className="truncate">{details}</p>}
                     {email && (
-                        <a className="break-all text-primary" href={mailto(email)}>
+                        <a
+                            className="rounded-sm break-all text-primary focus-visible:focus-ring"
+                            href={mailto(email)}
+                        >
                             {email}
                         </a>
                     )}

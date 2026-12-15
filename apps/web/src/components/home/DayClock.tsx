@@ -7,7 +7,7 @@ export function DayClock({ time }: { time: string }) {
         <time
             dateTime={time}
             aria-label={`Horário de Brasília: ${time}`}
-            className="hidden text-2xl font-medium tabular-nums lg:flex"
+            className="hidden text-sm font-medium text-muted-foreground tabular-nums lg:flex"
         >
             {Array.from(time, (digit, index) => (
                 <span key={index} className="relative inline-flex overflow-hidden">

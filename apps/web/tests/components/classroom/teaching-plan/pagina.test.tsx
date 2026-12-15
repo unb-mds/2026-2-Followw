@@ -5,14 +5,14 @@ import { createPlanRouter, useTeachingPlan } from './helpers';
 describe('página e acesso ao plano de ensino', () => {
     const { dom, renderPage, renderLink } = useTeachingPlan();
 
-    test('matéria é o título da página, com código, turma e semestre', () => {
+    test('título da página é o plano de ensino, com matéria, código, turma e semestre', () => {
         const page = renderPage();
+        expect(page.getByRole('heading', { level: 1, name: 'Plano de ensino' })).toBeDefined();
         expect(
-            page.getByRole('heading', { level: 1, name: 'MATEMÁTICA DISCRETA 2' })
+            page.getByRole('heading', { level: 2, name: 'MATEMÁTICA DISCRETA 2' })
         ).toBeDefined();
         expect(page.getByText('FGA0108')).toBeDefined();
         expect(page.getByText(/Turma 02 · 2026\.2/)).toBeDefined();
-        expect(page.getByText('Plano de ensino', { selector: 'p' })).toBeDefined();
     });
 
     test('página segue a estrutura de artigo com retorno à turma', () => {

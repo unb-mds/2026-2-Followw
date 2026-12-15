@@ -92,8 +92,14 @@ let restoreLayoutEffect: () => Promise<void>;
 
 function BuscarTurmasPage() {
     const Page = Route.options.component;
-    if (!Page) throw new Error('Componente da busca ausente');
-    return <Page />;
+    const Header = Route.options.staticData?.header;
+    if (!Page || !Header) throw new Error('Componente da busca ausente');
+    return (
+        <>
+            <Header />
+            <Page />
+        </>
+    );
 }
 
 function ResetFilters() {

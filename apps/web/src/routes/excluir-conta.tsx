@@ -1,15 +1,13 @@
 import { loadQuery } from '@followw/core/queries/load.ts';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
 import { Suspense, useState } from 'react';
 
 import { ErrorState } from '#/components/ErrorState';
-import { HeaderTitle } from '#/components/HeaderBar';
 import { CardSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { DeleteAccountForm } from '#/components/settings/DeleteAccountForm';
+import { StandalonePage } from '#/components/StandalonePage';
 import { buttonVariants } from '#/components/ui/button';
-import { useGoBack } from '#/components/useGoBack';
 import { meQueryOptions } from '#/queries/me';
 
 export const Route = createFileRoute('/excluir-conta')({
@@ -26,13 +24,12 @@ function focusHeading(element: HTMLHeadingElement | null) {
 }
 
 function DeleteAccountPage() {
-    const goBack = useGoBack();
     const [deleted, setDeleted] = useState(false);
 
     if (deleted) {
         return (
             <main className="min-h-dvh bg-background px-6 py-10 text-foreground">
-                <section className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl border bg-card p-5">
+                <section className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl bg-card p-5 shadow-card ring-1 ring-foreground/8">
                     <h1 ref={focusHeading} tabIndex={-1} className="text-xl font-semibold">
                         Exclusão concluída
                     </h1>
@@ -52,65 +49,47 @@ function DeleteAccountPage() {
     }
 
     return (
-        <main className="min-h-dvh bg-background px-6 py-10 text-foreground">
-            <div className="mx-auto flex max-w-2xl flex-col gap-8">
-                <div className="flex flex-col gap-3">
-                    <Link
-                        to="/privacidade"
-                        onClick={goBack}
-                        className="flex min-h-10 w-fit items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"
-                    >
-                        <ArrowLeft className="size-4" aria-hidden="true" />
-                        Voltar
-                    </Link>
-                    <HeaderTitle>Excluir meus dados</HeaderTitle>
-                    <p className="text-muted-foreground">
-                        Apague seus dados acadêmicos e preferências do Followw. Isso não afeta sua
-                        conta do SIGAA.
-                    </p>
-                </div>
-                <section className="flex flex-col gap-3">
-                    <h2 className="text-lg font-semibold">O que será apagado</h2>
-                    <ul className="flex list-disc flex-col gap-2 pl-5 text-sm leading-6 text-muted-foreground">
-                        <li>
-                            IRA, MP, progresso, vínculo com a matriz e histórico de disciplinas.
-                        </li>
-                        <li>
-                            Menções, frequência, marcações de presença, biografia e preferências.
-                        </li>
-                        <li>Grade planejada, simulações e dados offline deste navegador.</li>
-                    </ul>
-                </section>
-                <section className="flex flex-col gap-3">
-                    <h2 className="text-lg font-semibold">O que será mantido</h2>
-                    <p className="text-sm leading-6 text-muted-foreground">
-                        Nome, matrícula, foto, e-mail, curso e participação nas turmas, mesmo que
-                        tenham sido obtidos pelo seu login ou por colegas. Aulas, postagens,
-                        materiais e estatísticas coletivas também permanecem.
-                    </p>
-                </section>
-                <section className="flex flex-col gap-3">
-                    <h2 className="text-lg font-semibold">O que acontece depois</h2>
-                    <p className="text-sm leading-6 text-muted-foreground">
-                        Você será desconectado deste dispositivo. Se entrar no Followw novamente,
-                        seus dados acadêmicos voltarão a ser salvos.
-                    </p>
-                    <p className="text-sm leading-6 text-muted-foreground">
-                        Cópias em outros dispositivos, arquivos baixados, registros técnicos,
-                        métricas e backups não são removidos.
-                    </p>
-                </section>
-                <Suspense
-                    fallback={
-                        <LoadingSkeleton label="Verificando sua sessão">
-                            <CardSkeleton />
-                        </LoadingSkeleton>
-                    }
-                >
-                    <DeletionPanel onDeleted={() => setDeleted(true)} />
-                </Suspense>
-            </div>
-        </main>
+        <StandalonePage to="/privacidade" title="Excluir meus dados">
+            <p className="article">
+                Se desejar, você pode apagar seus dados salvos do Followw. Isso não afeta sua conta
+                do SIGAA.
+            </p>
+            <section className="article flex flex-col gap-3">
+                <h2 className="text-lg font-semibold text-foreground">O que será apagado</h2>
+                <ul className="flex list-disc flex-col gap-2 pl-5">
+                    <li>IRA, MP, progresso, vínculo com a matriz e histórico de disciplinas.</li>
+                    <li>Menções, frequência, marcações de presença, biografia e preferências.</li>
+                    <li>Grade planejada, simulações e dados offline deste navegador.</li>
+                </ul>
+            </section>
+            <section className="article flex flex-col gap-3">
+                <h2 className="text-lg font-semibold text-foreground">O que será mantido</h2>
+                <p>
+                    Dados visíveis para outros usuários, como nome, matrícula, foto, e-mail, curso e
+                    participação nas turmas.
+                </p>
+            </section>
+            <section className="article flex flex-col gap-3">
+                <h2 className="text-lg font-semibold text-foreground">O que acontece depois</h2>
+                <p>
+                    Você será desconectado deste dispositivo. Se entrar no Followw novamente, seus
+                    dados acadêmicos voltarão a ser salvos.
+                </p>
+                <p>
+                    Se você fez login no Followw em outros dispositivos, os dados que ficaram salvos
+                    não são removidos automaticamente.
+                </p>
+            </section>
+            <Suspense
+                fallback={
+                    <LoadingSkeleton label="Verificando sua sessão">
+                        <CardSkeleton />
+                    </LoadingSkeleton>
+                }
+            >
+                <DeletionPanel onDeleted={() => setDeleted(true)} />
+            </Suspense>
+        </StandalonePage>
     );
 }
 
@@ -120,7 +99,7 @@ function DeletionPanel({ onDeleted }: { onDeleted: () => void }) {
     if (user) return <DeleteAccountForm user={user} onDeleted={onDeleted} />;
 
     return (
-        <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
+        <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-card ring-1 ring-foreground/8">
             <h2 className="font-semibold">Você não está conectado</h2>
             <p className="text-sm leading-6 text-muted-foreground">
                 Entre com o SIGAA para continuar. Se você nunca entrou no Followw, não há dados

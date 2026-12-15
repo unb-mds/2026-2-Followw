@@ -64,7 +64,7 @@ test('exibe estado vazio quando o desenvolvedor ainda não possui aplicações',
                 <RouterProvider router={router} />
             </QueryClientProvider>
         );
-        expect(browser.document.body.textContent).toContain('Portal de Desenvolvedores');
+        expect(browser.document.body.textContent).toContain('Portal de desenvolvedores');
         expect(browser.document.body.textContent).toContain('Nenhuma aplicação cadastrada');
     } finally {
         browser.close();

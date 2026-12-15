@@ -12,7 +12,7 @@ test('salva somente as edições e envia após confirmar', async () => {
     expect(writes).toEqual([{ method: 'PATCH', body: { answers: { p_Ana_0: '10' } } }]);
     await send(page);
     expect(await page.findByText('Avaliação enviada')).toBeTruthy();
-    expect(page.getByRole('link', { name: 'Voltar para o início' }).getAttribute('href')).toBe('/');
+    expect(page.getByRole('link', { name: 'Voltar ao início' }).getAttribute('href')).toBe('/');
     expect(writes[1]).toEqual({ method: 'POST', body: { answers: {} } });
 });
 

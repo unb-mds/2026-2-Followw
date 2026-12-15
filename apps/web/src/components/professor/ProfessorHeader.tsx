@@ -21,9 +21,9 @@ export function ProfessorHeader({ professor }: { professor: ProfessorDetails }) 
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-1">
                 <div className="flex flex-col gap-1">
-                    <h1 className="text-xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-2xl">
+                    <h2 className="text-xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-2xl">
                         {titleCase(professor.name)}
-                    </h1>
+                    </h2>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Building2 className="size-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{unitLabel(professor.unit)}</span>
@@ -33,7 +33,7 @@ export function ProfessorHeader({ professor }: { professor: ProfessorDetails }) 
                     {professor.email && (
                         <a
                             href={mailto(professor.email)}
-                            className="flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary ring-1 ring-primary/20 transition-colors hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            className="flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary ring-1 ring-primary/20 transition-colors hover:bg-primary/20 focus-visible:focus-ring"
                         >
                             <Mail className="size-3.5 shrink-0" aria-hidden="true" />
                             <span className="truncate">{professor.email}</span>
@@ -57,7 +57,7 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
             rel="noopener noreferrer"
             className={cn(
                 'group flex items-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors',
-                'hover:text-primary focus-visible:text-primary focus-visible:outline-none'
+                'rounded-sm hover:text-primary focus-visible:text-primary focus-visible:focus-ring'
             )}
         >
             {children}

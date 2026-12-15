@@ -46,7 +46,7 @@ export function SubjectCard({
                 onPointerCancel={() => onHover(null)}
                 style={{ left: node.x, top: node.y, width: node.width, height: node.height }}
                 className={cn(
-                    'absolute flex flex-col border text-left transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
+                    'absolute flex flex-col border text-left transition-shadow hover:shadow-md focus-visible:focus-ring',
                     compact ? 'gap-1 rounded-lg p-3' : 'gap-0.5 rounded-xl px-3 py-2',
                     stateStyles[state ?? 'pending'],
                     selected && 'ring-2 ring-primary ring-offset-2 ring-offset-background'

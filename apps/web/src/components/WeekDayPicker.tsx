@@ -14,6 +14,12 @@ const dayMonth = new Intl.DateTimeFormat('pt-BR', {
     month: 'short',
     timeZone: 'UTC'
 });
+const fullDay = new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC'
+});
 
 // Sem `onPrevious`/`onNext`, a seta correspondente fica desabilitada.
 interface WeekNavigation {
@@ -122,7 +128,7 @@ function DayButtons({
                         type="button"
                         variant={isActive ? style.activeButton : 'outline'}
                         onClick={() => onSelect(day)}
-                        aria-label={day.date}
+                        aria-label={fullDay.format(new Date(`${day.date}T00:00:00Z`))}
                         aria-pressed={isActive}
                         className={cn(
                             'relative isolate flex-col px-0',

@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 
-import { getHoliday, getNoClassEvents, getNoClassReason, listSemesters } from '../src/calendar.ts';
+import {
+    getHoliday,
+    getNoClassEvents,
+    getNoClassReason,
+    isOutsideClassPeriod,
+    listSemesters
+} from '../src/calendar.ts';
 
 describe('getNoClassEvents', () => {
     test('inclui todos os dias da Semana Universitária', () => {
@@ -121,5 +127,27 @@ describe('pontos facultativos de fim de ano', () => {
         ]);
         expect(getNoClassReason(`${year}-12-24`)).toBe('Véspera de Natal');
         expect(getNoClassReason(`${year}-12-31`)).toBe('Véspera de Ano Novo');
+    });
+});
+
+describe('isOutsideClassPeriod', () => {
+    test('é verdadeiro depois do fim das aulas e antes do início do semestre seguinte', () => {
+        expect(isOutsideClassPeriod('2026-12-15')).toBe(true);
+        expect(isOutsideClassPeriod('2026-12-21')).toBe(true);
+        expect(isOutsideClassPeriod('2026-08-09')).toBe(true);
+    });
+
+    test('é falso durante as aulas, inclusive em feriados e fins de semana', () => {
+        expect(isOutsideClassPeriod('2026-08-10')).toBe(false);
+        expect(isOutsideClassPeriod('2026-12-14')).toBe(false);
+        expect(isOutsideClassPeriod('2026-11-20')).toBe(false);
+    });
+
+    test('é falso quando a data não consta no calendário ou é inválida', () => {
+        expect(isOutsideClassPeriod('2030-03-01')).toBe(false);
+        expect(isOutsideClassPeriod('2020-03-01')).toBe(false);
+        expect(isOutsideClassPeriod('')).toBe(false);
+        expect(isOutsideClassPeriod('invalida')).toBe(false);
+        expect(isOutsideClassPeriod('2026-13-45')).toBe(false);
     });
 });

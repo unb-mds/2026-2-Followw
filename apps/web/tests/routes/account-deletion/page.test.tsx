@@ -9,7 +9,11 @@ test('explica o que apaga, o que mantém e que este dispositivo será desconecta
     expect(await page.findByRole('heading', { name: 'Confirmar exclusão' })).toBeTruthy();
     expect(page.getByRole('heading', { name: 'O que será apagado' })).toBeTruthy();
     expect(page.getByRole('heading', { name: 'O que será mantido' })).toBeTruthy();
-    expect(page.getByText(/Nome, matrícula, foto, e-mail, curso/)).toBeTruthy();
+    expect(
+        page.getByText(
+            /Dados visíveis para outros usuários, como nome, matrícula, foto, e-mail, curso/
+        )
+    ).toBeTruthy();
     expect(page.getByText(/desconectado deste dispositivo/)).toBeTruthy();
     expect(page.getByText(/não afeta sua conta do SIGAA/)).toBeTruthy();
     expect(page.getByText('Estudante · Matrícula 251000000')).toBeTruthy();

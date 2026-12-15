@@ -129,7 +129,7 @@ export function SchedulePreview() {
             {items.length > 0 && (
                 <Button variant="outline" disabled={exporting} onClick={() => void download()}>
                     <Download aria-hidden="true" />
-                    {exporting ? 'Gerando imagem...' : 'Baixar imagem'}
+                    {exporting ? 'Gerando imagem…' : 'Baixar imagem'}
                 </Button>
             )}
             {exportError && items.length > 0 && (
@@ -144,13 +144,13 @@ export function SchedulePreview() {
         return (
             <aside
                 aria-label="Minha grade"
-                className="schedule-panel flex min-w-0 flex-col gap-4 self-start lg:sticky lg:top-30"
+                className="schedule-panel sticky top-20 flex min-w-0 flex-col gap-3 self-start"
             >
-                <div className="flex min-h-10 items-center justify-between gap-3">
-                    <h2 className="text-xl font-medium">
+                <div className="flex min-h-8 items-center justify-between gap-3">
+                    <h2 className="text-xl font-bold tracking-tight">
                         Minha grade{' '}
                         {items.length > 0 && (
-                            <span className="ml-2 text-sm text-muted-foreground">
+                            <span className="ml-1 text-sm font-normal text-muted-foreground">
                                 {items.length}
                             </span>
                         )}
@@ -161,7 +161,7 @@ export function SchedulePreview() {
                         </Button>
                     )}
                 </div>
-                <div className="schedule-content flex flex-col gap-5 overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-sm">
+                <div className="schedule-content flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/8">
                     {content}
                 </div>
             </aside>

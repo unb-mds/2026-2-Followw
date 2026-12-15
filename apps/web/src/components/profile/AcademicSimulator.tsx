@@ -180,7 +180,7 @@ export function AcademicSimulator({
                             key={semester}
                             className="group overflow-hidden rounded-2xl bg-card text-sm shadow-card ring-1 ring-foreground/8"
                         >
-                            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 font-semibold focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
+                            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 font-semibold focus-visible:focus-ring-inset">
                                 {semester}
                                 <ChevronDown
                                     className="size-4 text-muted-foreground group-open:rotate-180"
@@ -204,7 +204,7 @@ export function AcademicSimulator({
                     ) : (
                         <Suspense
                             fallback={
-                                <LoadingSkeleton label="Carregando gráfico...">
+                                <LoadingSkeleton label="Carregando gráfico…">
                                     <Skeleton className="h-56 w-full" />
                                 </LoadingSkeleton>
                             }
