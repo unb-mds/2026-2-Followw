@@ -26,7 +26,7 @@ function turma(
     };
 }
 
-test('pondera o IRA pelo semestre até seis e exclui módulo livre somente da MP', () => {
+test('pondera o IRA pelo semestre até seis e exclui componente eletivo somente da MP', () => {
     const primeira = turma('A', '2023.1', 'SS', 30);
     const eletiva = turma('B', '2026.1', 'SR');
     const atual = turma('A', '2026.2', null);

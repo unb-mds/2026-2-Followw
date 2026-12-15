@@ -83,5 +83,5 @@ export function simulateIndexes(
     };
 }
 
-export const isFreeModule = (classroom: Classroom, curriculum: Set<string> | null) =>
+export const isElective = (classroom: Classroom, curriculum: Set<string> | null) =>
     curriculum !== null && !curriculum.has(subjectCode(classroom.subject.code));

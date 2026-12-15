@@ -23,7 +23,7 @@ const matrix = curriculum({
     complementary: [{ code: 'COMP', hours: 60 }]
 });
 
-test('limita complementares e preenche apenas o saldo optativo com módulo livre', () => {
+test('limita complementares e preenche apenas o saldo optativo com componente eletivo', () => {
     const result = estimatedProgress(
         matrix,
         completed('approved', ['LIVRE', 60], ['OPT', 90], ['COMP', 60])

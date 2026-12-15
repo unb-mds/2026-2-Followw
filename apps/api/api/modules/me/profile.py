@@ -8,11 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cache import CacheControlDep, Freshness, freshness
 from api.db.models import User
+from api.modules.me.projection import WorkloadProjection, workload_projection
 from api.modules.me.repository import UserRepository
+from api.modules.me.subjects_repository import SubjectsRepository
 from api.modules.me.transcript_sync import resolve_transcript
 from api.modules.oauth import redaction
 from api.modules.oauth.scopes import AccessPolicy, Scope, scoped
-from api.modules.recommendations.repository import RecommendationRepository
 from api.schemas import CourseRef, UnitRef, course_ref, unit_ref
 from api.sync import Cached, Context, Sync, SyncDep
 
@@ -44,6 +45,7 @@ class UserProfile(BaseModel):
     curriculum_subject_codes: list[str] | None = None
     integralization: int | None
     workload: Workload | None
+    workload_projection: WorkloadProjection | None = None
     # Carga horária máxima por período da matriz do aluno, em horas.
     period_max_workload: int | None
     ira: float | None = scoped(Scope.GRADES, "Índice de rendimento acadêmico.")
@@ -97,11 +99,13 @@ async def profile_view(
     assert user.registration and user.level
     if access.delegated:
         return redaction.profile(user, access)
-    codes = (
-        sorted(await RecommendationRepository(session).components(user.curriculum_id))
+    subjects = SubjectsRepository(session)
+    curriculum = (
+        await subjects.curriculum(user.curriculum_id)
         if user.curriculum_id is not None
         else None
     )
+    workload = _workload(user)
     return UserProfile(
         name=user.name,
         registration=user.registration,
@@ -113,9 +117,12 @@ async def profile_view(
         entry_semester=user.entry_semester,
         transcript_synced_at=user.transcript_synced_at,
         curriculum_sigaa_id=user.curriculum.sigaa_id if user.curriculum else None,
-        curriculum_subject_codes=codes,
+        curriculum_subject_codes=sorted(curriculum.components) if curriculum else None,
         integralization=user.integralization,
-        workload=_workload(user),
+        workload=workload,
+        workload_projection=await workload_projection(
+            subjects, user, workload, curriculum
+        ),
         period_max_workload=user.curriculum.period_max_workload
         if user.curriculum
         else None,

@@ -2267,6 +2267,7 @@ export interface components {
             /** Integralization */
             integralization: number | null;
             workload: components["schemas"]["Workload"] | null;
+            workload_projection?: components["schemas"]["WorkloadProjection"] | null;
             /** Period Max Workload */
             period_max_workload: number | null;
             /**
@@ -2363,6 +2364,18 @@ export interface components {
             complementary: number | null;
         };
         WorkloadFilter: number | "90+";
+        /**
+         * WorkloadProjection
+         * @description Ganhos estimados em horas, separados da carga oficial do SIGAA.
+         */
+        WorkloadProjection: {
+            /** Mandatory */
+            mandatory: number;
+            /** Optional */
+            optional: number;
+            /** Complementary */
+            complementary: number;
+        };
     };
     responses: never;
     parameters: never;

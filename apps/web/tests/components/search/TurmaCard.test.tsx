@@ -360,7 +360,7 @@ describe('TurmaSection', () => {
             />
         );
         expect(markup).toContain('Optativa');
-        expect(markup).toContain('Módulo livre');
+        expect(markup).toContain('Eletivo');
         expect(markup).not.toContain('Obrigatória');
         expect(markup.match(/group\/badge/g)).toHaveLength(2);
     });

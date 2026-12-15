@@ -8225,6 +8225,16 @@
               }
             ]
           },
+          "workload_projection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadProjection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "period_max_workload": {
             "anyOf": [
               {
@@ -8533,6 +8543,30 @@
             "const": "90+"
           }
         ]
+      },
+      "WorkloadProjection": {
+        "properties": {
+          "mandatory": {
+            "type": "integer",
+            "title": "Mandatory"
+          },
+          "optional": {
+            "type": "integer",
+            "title": "Optional"
+          },
+          "complementary": {
+            "type": "integer",
+            "title": "Complementary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mandatory",
+          "optional",
+          "complementary"
+        ],
+        "title": "WorkloadProjection",
+        "description": "Ganhos estimados em horas, separados da carga oficial do SIGAA."
       }
     },
     "securitySchemes": {

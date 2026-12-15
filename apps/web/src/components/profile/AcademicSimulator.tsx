@@ -2,7 +2,7 @@ import type { Classroom } from '@followw/core/queries/classrooms.ts';
 
 import {
     gradeWeights,
-    isFreeModule,
+    isElective,
     isGrade,
     simulateIndexes,
     simulationClassrooms,
@@ -81,9 +81,9 @@ export function AcademicSimulator({
                             <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
                                 <span className="flex min-w-0 flex-col gap-0.5">
                                     <span className="font-medium wrap-anywhere">{name}</span>
-                                    {isFreeModule(classroom, curriculum) && (
+                                    {isElective(classroom, curriculum) && (
                                         <span className="text-xs text-muted-foreground">
-                                            Módulo livre
+                                            Eletivo
                                         </span>
                                     )}
                                 </span>

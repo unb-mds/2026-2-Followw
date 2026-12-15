@@ -1,12 +1,8 @@
-import type { CompletedSubjects } from '../queries/completed-subjects.ts';
-import type { CourseCurriculum } from '../queries/curriculum.ts';
 import type { components } from '../queries/schema.gen.ts';
 
 import { ApiError } from '../queries/errors.ts';
-import { type CurrentSubject, optionalCredit, projectFreeSubjects } from './curriculum/progress.ts';
 
 type UserProfile = components['schemas']['UserProfile'];
-type Classroom = components['schemas']['ParticipantClassroom'];
 
 export const MAX_PROFILE_BIO_LENGTH = 1024;
 
@@ -51,17 +47,6 @@ export function curriculumProgress(workload: UserProfile['workload']) {
     return { total, pending, completed: total - pending };
 }
 
-function currentSubject({ current, status, subject }: Classroom) {
-    const { hours } = subject;
-    if (!current || (status != null && status !== 'cursando')) return null;
-    if (hours == null || !Number.isFinite(hours) || hours <= 0) return null;
-    return { ...subject, hours };
-}
-
-export function hasCurrentFreeSubject(classrooms: readonly Classroom[]) {
-    return classrooms.some((classroom) => currentSubject(classroom)?.kind === 'free');
-}
-
 function projectedIntegralization(
     integralization: UserProfile['integralization'],
     progress: ReturnType<typeof curriculumProgress>,
@@ -80,44 +65,9 @@ function projectedIntegralization(
     return projected > current ? projected : null;
 }
 
-export interface ProfileCurriculum {
-    matrix?: CourseCurriculum;
-    completed?: CompletedSubjects;
-}
-
-export function projectedCategoryHours(
-    classrooms: readonly Classroom[],
-    pendingOptional = 0,
-    { matrix, completed }: ProfileCurriculum = {}
-) {
-    const current = new Map<string, CurrentSubject>();
-    for (const classroom of classrooms) {
-        const subject = currentSubject(classroom);
-        if (subject && !current.has(subject.code)) current.set(subject.code, subject);
-    }
-    const projection = matrix && completed ? projectFreeSubjects(matrix, completed, current) : null;
-    const hours = { mandatory: 0, optional: 0, complementary: 0 };
-    for (const subject of current.values()) {
-        if (projection?.fulfilled.has(subject.code)) continue;
-        if (subject.kind === 'mandatory' || subject.kind === 'optional')
-            hours[subject.kind] += subject.hours;
-    }
-    if (!projection) return hours;
-    return {
-        mandatory: hours.mandatory + projection.mandatory,
-        optional: optionalCredit(
-            hours.optional + projection.optional,
-            projection.free,
-            projection.limit,
-            pendingOptional
-        ),
-        complementary: projection.complementary
-    };
-}
-
 export const hoursLabel = (hours: number) => `${hours.toLocaleString('pt-BR')}h`;
 export const percentLabel = (value: number) =>
-    `${value.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%`;
+    `${value.toLocaleString('pt-BR', { maximumFractionDigits: value < 1 ? 1 : 0 })}%`;
 
 export interface WorkloadCategory {
     label: string;
@@ -141,35 +91,28 @@ export function categoryForecast({ pending, required, projected }: WorkloadCateg
 }
 
 export function progressSummary(
-    user: Pick<UserProfile, 'integralization' | 'workload'>,
-    classrooms: readonly Classroom[],
-    curriculum?: ProfileCurriculum
+    user: Pick<UserProfile, 'integralization' | 'workload' | 'workload_projection'>
 ) {
-    const { integralization, workload } = user;
+    const { integralization, workload, workload_projection: forecast } = user;
     const progress = curriculumProgress(workload);
-    const forecast = projectedCategoryHours(
-        classrooms,
-        workload?.pending_optional,
-        progress ? curriculum : undefined
-    );
     const categories: WorkloadCategory[] | null = workload && [
         {
             label: 'Obrigatórias',
             pending: workload.pending_mandatory,
             required: workload.mandatory,
-            projected: forecast.mandatory
+            projected: forecast?.mandatory ?? 0
         },
         {
             label: 'Optativas',
             pending: workload.pending_optional,
             required: workload.optional,
-            projected: forecast.optional
+            projected: forecast?.optional ?? 0
         },
         {
             label: 'Complementares',
             pending: workload.pending_complementary,
             required: workload.complementary,
-            projected: forecast.complementary
+            projected: forecast?.complementary ?? 0
         }
     ];
     const hoursGain = categories

@@ -10,7 +10,7 @@ export type Workload = number | '90+';
 export const kindLabels: Record<SubjectKind, string> = {
     mandatory: 'Obrigatórias',
     optional: 'Optativas',
-    free: 'Livres'
+    free: 'Eletivas'
 };
 
 export interface SubjectFilterParams {
@@ -51,7 +51,7 @@ export const hasSubjectFilters = (filters: SubjectFilterParams) =>
         return Array.isArray(value) ? value.length > 0 : Boolean(value);
     });
 
-/** Títulos na ordem da matriz: obrigatórias, optativas e livres. */
+/** Títulos na ordem da matriz: obrigatórias, optativas e eletivas. */
 export const kindsTitle = (kind: readonly SubjectKind[]) =>
     SUBJECT_KINDS.filter((value) => kind.includes(value))
         .map((value) => kindLabels[value])

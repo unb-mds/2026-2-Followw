@@ -48,6 +48,7 @@ def test_login_seguido_de_me_responde_do_cache(historico_valido, client, sigaa):
         "curriculum_sigaa_id": None,
         "transcript_synced_at": ANY,
         "integralization": 35,
+        "workload_projection": None,
         "workload": {
             "total": 3525,
             "pending_mandatory": 2175,
@@ -109,6 +110,7 @@ def test_me_sem_campos_opcionais_retorna_null(client, sigaa, cookies):
         "bio",
         "entry_semester",
         "curriculum_subject_codes",
+        "workload_projection",
         "integralization",
         "workload",
         "period_max_workload",
@@ -366,6 +368,7 @@ def test_me_documenta_campos_e_erros(api):
         "entry_semester",
         "integralization",
         "workload",
+        "workload_projection",
         "period_max_workload",
         "ira",
         "mp",
