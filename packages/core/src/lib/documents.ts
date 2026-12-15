@@ -2,7 +2,13 @@ import { ApiError } from '../queries/errors.ts';
 
 export const studentDocuments = {
     'student-card': { label: 'Carteirinha estudantil', filename: 'carteirinha.pdf' },
-    transcript: { label: 'Histórico acadêmico', filename: 'historico.pdf' }
+    transcript: { label: 'Histórico acadêmico', filename: 'historico.pdf' },
+    'enrollment-certificate': {
+        label: 'Atestado de matrícula',
+        filename: 'atestado-de-matricula.pdf',
+        preview: true
+    },
+    grades: { label: 'Minhas Notas', filename: 'minhas-notas.pdf', preview: true }
 } as const;
 
 export type StudentDocument = keyof typeof studentDocuments;

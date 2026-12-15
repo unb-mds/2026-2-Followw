@@ -38,6 +38,42 @@ Base principal: `https://sigaa.unb.br`.
 | Turma virtual (tópicos, posts, avaliações, plano de ensino, frequência, estatísticas e materiais) | `https://sigaa.unb.br/sigaa/ava/index.jsf` | Telas internas abertas via postback JSF no `formMenu`; downloads de anexos aceitos nos hosts `sigaa.unb.br` e `arquivos.unb.br` |
 | Participantes da turma | `https://sigaa.unb.br/sigaa/ava/participantes.jsf` | Consultada após abrir a turma correspondente |
 
+### Relatórios em PDF
+
+No perfil, **Atestado de matrícula** e **Minhas Notas** usam, respectivamente,
+`POST /me/enrollment-certificate` e `POST /me/grades`. Cada emissão consulta o menu
+do discente e confere a matrícula da sessão. O cliente incorpora os recursos permitidos
+e preenche os horários sem executar scripts. A prévia e o download usam o mesmo PDF em
+memória. Histórico e carteirinha vêm prontos do SIGAA e dispensam o Chromium.
+
+A API libera a navegação antes de esperar até 5 s por uma das duas vagas por processo.
+A impressão tem limite de 12 s. Falha do navegador ou falta de vaga devolve 503.
+Ao replicar a API, reavalie o limite total. Os eventos `report.sigaa`, `report.queue`
+e `report.print` registram separadamente as durações em milissegundos.
+
+#### Operação e validação
+
+Em produção, só a API compartilha a rede interna do Chromium. O host deve permitir
+o sandbox por namespaces de usuário. Confira a saúde do serviço com
+`docker compose -f deploy/compose.yml ps chromium`. Para desenvolvimento, configure
+`CHROMIUM_URL` com um CDP privado (padrão local `http://127.0.0.1:9222`).
+
+- Com o CDP disponível, defina `TEST_CHROMIUM=1` e rode
+  `uv run pytest apps/api/tests/integration/me/test_chromium.py` para conferir dois
+  PDFs fictícios simultâneos, paginação A4, texto, isolamento e marcações de tabela.
+- Confira as fontes regular e negrito com `fc-match Verdana` e `fc-match Verdana:bold`.
+  A imagem inclui Liberation Sans. Para usar Verdana, monte os arquivos licenciados
+  em `/usr/local/share/fonts` e confirme as fontes incorporadas no PDF.
+- Compare a impressão manual em A4 retrato com amostras curtas e longas. Confira
+  logotipos, notas, horários, rodapé, paginação, seleção e ordem de leitura das tabelas.
+  Use 10 mm nas notas e 12 mm no atestado. Confira o código do PDF no verificador
+  oficial do SIGAA sem registrar os dados de autenticação.
+- Em ARM64, repita lotes de 20 impressões com as mesmas entradas locais. Registre
+  a mediana e o pico de memória do contêiner (`/sys/fs/cgroup/memory.peak`, cgroup v2)
+  em cada execução com contêiner novo. Mantenha a configuração padrão até testar
+  separadamente o fechamento da aba inicial identificada e a desativação do rasterizador
+  por software, com sandbox ativo e a mesma comparação visual e de acessibilidade.
+
 ### Páginas públicas (sem login)
 
 Para consultas abertas e [coletas em lote](coletas-sigaa) que alimentam o catálogo local:

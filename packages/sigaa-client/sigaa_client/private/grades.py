@@ -1,6 +1,6 @@
 import re
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from ..config import DASHBOARD_PATH
 from ..exceptions import SigaaParseError
@@ -31,7 +31,7 @@ async def _open_grades(session: Session, allow_renewal: bool) -> str:
     return html_page(response)
 
 
-def _parse_grades(soup: BeautifulSoup) -> list[ClassroomGrade]:
+def _parse_grades(soup: Tag) -> list[ClassroomGrade]:
     title = soup.find(
         lambda tag: tag.name == "h3" and clean_text(tag) == GRADES_REPORT_TITLE
     )

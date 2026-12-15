@@ -166,6 +166,12 @@ def _client_host(request: Request) -> str:
     return host
 
 
+async def limit_report_prints(registration: str) -> None:
+    result = await _limit("report-print-account", registration, 10, 60)
+    if result is not None and not result.allowed:
+        raise HTTPException(429, "Too many requests", headers=_retry_headers(result))
+
+
 async def limit_profile_edits(registration: str) -> None:
     result = await _limit("profile-edit-account", registration, 5, 60)
     if result is not None and not result.allowed:

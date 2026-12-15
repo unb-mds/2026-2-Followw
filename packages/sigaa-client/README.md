@@ -189,6 +189,11 @@ O trecho é registrado sem mascaramento e pode conter dados acadêmicos, inclusi
 Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
 `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).
 
+`await client.documents.get_enrollment_certificate_html(registration)` e
+`await client.documents.get_grades_html(registration)` devolvem o atestado de matrícula e o
+relatório de notas em HTML autocontido, para imprimir no navegador. Um relatório de outra matrícula
+levanta `SigaaParseError`.
+
 ### Matrícula de férias
 
 Observações no SIGAA da UnB em 22/12/2026, período 2026.4. Cada operação altera uma turma.

@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     docs_url: str = "https://docs.followw.app"
+    chromium_url: str = "http://127.0.0.1:9222"
 
     cors_origins: list[str] = ["https://followw.app"]
 

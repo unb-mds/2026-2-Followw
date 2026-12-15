@@ -106,7 +106,7 @@ test.each([42, null])(
             expect(documents?.textContent).toContain('Carteirinha');
             expect(documents?.textContent).toContain('Histórico');
             expect(documents?.textContent).toContain('Diploma');
-            expect(documents?.querySelectorAll('button')).toHaveLength(3);
+            expect(documents?.querySelectorAll('button')).toHaveLength(5);
             expect(account?.querySelector('button[aria-label^="Baixar"]')).toBeNull();
         } finally {
             client.clear();

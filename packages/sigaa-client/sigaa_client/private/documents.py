@@ -8,10 +8,15 @@ from ..exceptions import (
 from ..models import Transcript
 from ..utils.parse_context import attach_parse_context
 from ..utils.parsing import clean_text, lookup_key
+from .grades import GRADES_MENU_ACTION
 from .menu import open_menu
+from .reports import prepare_enrollment, prepare_grades
 from .session import Session
 from .transcript import parse_transcript
 
+_ENROLLMENT_MENU_ACTION = (
+    "menu_form_menu_discente_discente_menu:A]#{ portalDiscente.atestadoMatricula }"
+)
 _STUDENT_CARD_MENU_ACTION = (
     "menu_form_menu_discente_discente_menu:A]"
     "#{ portalDiscente.emitiCarteiraEstudantilUnb }"
@@ -36,6 +41,14 @@ class Documents:
         return await _download_pdf(
             self._session, _TRANSCRIPT_MENU_ACTION, "do histórico acadêmico"
         )
+
+    async def get_enrollment_certificate_html(self, registration: str) -> str:
+        page = await open_menu(self._session, _ENROLLMENT_MENU_ACTION)
+        return await prepare_enrollment(self._session, page.text, registration)
+
+    async def get_grades_html(self, registration: str) -> str:
+        page = await open_menu(self._session, GRADES_MENU_ACTION)
+        return await prepare_grades(self._session, page.text, registration)
 
     async def get_transcript(self, registration: str) -> Transcript:
         """Currículo e componentes do histórico; levanta `SigaaParseError` se for de outra matrícula."""
