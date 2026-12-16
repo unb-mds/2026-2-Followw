@@ -1,4 +1,4 @@
-@page { size: A4 portrait; margin: 12mm; }
+@page { size: A4 portrait; margin: 10mm; }
 #relatorio-container { width: 640px; margin: 0 auto; text-align: left; }
 h4 { font-size: 1.1em; }
 h3 { font-variant: small-caps; text-align: center; border-bottom: 1px solid #BBB; margin-bottom: 1px; }

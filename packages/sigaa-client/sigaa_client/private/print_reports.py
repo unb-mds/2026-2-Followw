@@ -12,6 +12,11 @@ from .classrooms import GRADES_REPORT_TITLE, _parse_grades
 
 Report = Literal["enrollment-certificate", "grades"]
 _ASSETS = Path(__file__).with_name("print_assets")
+_LOGIN_SELECTOR = (
+    'input[type="password"], input[name="user.login"], input[name="j_username"], '
+    'form#fm1, form[action*="verTelaLogin" i], form[action*="/cas/login" i], '
+    'form[action*="autenticacao.unb.br" i]'
+)
 _ERROR_SELECTOR = "ul.erros li, .mensagemErro, #painel-erros li"
 _DROP_SELECTOR = (
     ".voltar, .naoImprimir, script, style, link, form, iframe, object, embed, "
@@ -65,11 +70,34 @@ _DATE_RE = re.compile(r"\b\d{2}/\d{2}/\d{4}\b")
 _REGISTRATION_RE = re.compile(r"matricula:\s*(\d+)\b")
 _STUDENT_RE = re.compile(r"aluno\(a\):\s*.+?\s+-\s+(\d+)\b")
 _JS_COMMENT_RE = re.compile(r"//[^\r\n]*|/\*.*?\*/", re.DOTALL)
-_ASSIGNMENT_RE = re.compile(
-    r"var\s+elem\s*=\s*document\.getElementById\(\s*"
-    r"""(?P<cq>['"])(?P<cell>[1-7]_\d+)(?P=cq)\s*\)\s*;\s*"""
-    r"if\s*\(\s*elem\s*\)\s*(?P<brace>\{)?\s*elem\.innerHTML\s*=\s*"
-    r"""(?P<vq>['"])(?P<value>[^'"\\\r\n]*)(?P=vq)\s*;?(?(brace)\s*\})"""
+_VAR_ASSIGNMENT_RE = re.compile(
+    r"""
+    (?:(?:var|let|const)\s+)?elem\s*=\s*document\.getElementById\(\s*
+    (?P<cq>['"])(?P<cell>[1-7]_\d+)(?P=cq)\s*\)\s*;\s*
+    if\s*\(\s*elem\s*\)\s*(?P<brace>\{)?\s*
+    elem\.innerHTML\s*
+    (?:
+        (?P<op>\+?=)\s*(?P<vq>['"])(?P<value>[^'"\\\r\n]*)(?P=vq)
+        |=\s*\(?\s*elem\.innerHTML\s*===?\s*(?P<dq>['"])---(?P=dq)\s*\)?\s*\?\s*
+        (?P<tvq>['"])(?P<tvalue>[^'"\\\r\n]*)(?P=tvq)\s*:\s*
+        elem\.innerHTML\s*\+\s*
+        (?:
+            (?P<sq>['"])(?:,\s*|\s+|(?i:<br\s*/?>))(?P=sq)\s*\+\s*
+            (?P<tvq2>['"])(?P=tvalue)(?P=tvq2)
+            |(?P<cq2>['"])(?:,\s*|\s+|(?i:<br\s*/?>))(?P=tvalue)(?P=cq2)
+        )
+    )
+    \s*;?(?(brace)\s*\})
+    """,
+    re.VERBOSE,
+)
+_DIRECT_ASSIGNMENT_RE = re.compile(
+    r"""
+    document\.getElementById\(\s*
+    (?P<cq>['"])(?P<cell>[1-7]_\d+)(?P=cq)\s*\)\.innerHTML\s*
+    (?P<op>\+?=)\s*(?P<vq>['"])(?P<value>[^'"\\\r\n]*)(?P=vq)\s*;?
+    """,
+    re.VERBOSE,
 )
 _CODES_RE = re.compile(r"[A-Za-z0-9][\w.-]*(?:\s+[A-Za-z0-9][\w.-]*)*")
 _TIME_RE = re.compile(r"\b[1-7]+[MTN]\d+\b")
@@ -124,13 +152,31 @@ def _enrolled_codes(courses: Tag) -> tuple[set[str], set[str]]:
     return all_codes, scheduled
 
 
-def _merge_cell(cell: Tag, incoming: str) -> None:
+def _merge_cell(soup: BeautifulSoup, cell: Tag, incoming: str) -> None:
     current = [token for token in clean_text(cell).split() if token != "---"]
     merged = list(dict.fromkeys([*current, *incoming.split()]))
-    cell.string = " ".join(merged)
+    cell.clear()
+    for index, code in enumerate(merged):
+        if index:
+            cell.append(soup.new_tag("br"))
+        cell.append(code)
 
 
-def _fill_schedule(report: Tag) -> None:
+def _read_assignments(source: str) -> list[tuple[str, str, str | None]]:
+    remainder = source
+    found: list[tuple[int, str, str, str | None]] = []
+    for pattern in (_VAR_ASSIGNMENT_RE, _DIRECT_ASSIGNMENT_RE):
+        for match in pattern.finditer(remainder):
+            raw = match["value"] if match["value"] is not None else match["tvalue"]
+            found.append((match.start(), match["cell"], raw, match["op"]))
+        remainder = pattern.sub(lambda m: " " * (m.end() - m.start()), remainder)
+    if remainder.strip():
+        raise SigaaParseError("Formato de horários desconhecido no atestado.")
+    found.sort(key=lambda item: item[0])
+    return [(cell, raw, op) for _, cell, raw, op in found]
+
+
+def _fill_schedule(soup: BeautifulSoup, report: Tag) -> None:
     courses = _require(report, "#matriculas")
     all_codes, expected = _enrolled_codes(courses)
     grids = report.select("#horario")
@@ -146,15 +192,14 @@ def _fill_schedule(report: Tag) -> None:
         # O SIGAA envia os horários como atribuições JS. Ler apenas os códigos literais.
         for script in report.find_all("script"):
             source = _JS_COMMENT_RE.sub(" ", script.get_text())
-            if _ASSIGNMENT_RE.sub("", source).strip():
-                raise SigaaParseError("Formato de horários desconhecido no atestado.")
-            for match in _ASSIGNMENT_RE.finditer(source):
-                slot = match["cell"]
+            for slot, raw, op in _read_assignments(source):
                 cell = _require(grid, f'td[id="{slot}"], span[id="{slot}"]')
-                codes = clean_text(BeautifulSoup(match["value"], "lxml"))
+                codes = clean_text(BeautifulSoup(raw, "lxml"))
+                if op == "+=":
+                    codes = codes.lstrip(" ,")
                 if not _CODES_RE.fullmatch(codes):
                     raise SigaaParseError("Horário inválido no atestado.")
-                _merge_cell(cell, codes)
+                _merge_cell(soup, cell, codes)
         filled = {
             token
             for cell in grid.find_all(id=_SLOT_RE)
@@ -202,8 +247,16 @@ def _sanitize(root: Tag) -> None:
 
 def printable_html(html: str, report: Report, registration: str) -> str:
     soup = BeautifulSoup(html, "lxml")
-    if soup.select_one('input[type="password"], form#fm1'):
-        raise SigaaParseError("Tela de login recebida em lugar do relatório.")
+    has_container = (
+        soup.select_one("#relatorio-container, #relatorio-paisagem-container")
+        is not None
+    )
+    if soup.select_one(_LOGIN_SELECTOR) or (
+        not has_container and "sessao expirada" in lookup_key(clean_text(soup))
+    ):
+        raise SigaaParseError(
+            "Tela de login ou sessão expirada recebida em lugar do relatório."
+        )
     if messages := list(
         dict.fromkeys(
             text for item in soup.select(_ERROR_SELECTOR) if (text := clean_text(item))
@@ -233,7 +286,7 @@ def printable_html(html: str, report: Report, registration: str) -> str:
         ):
             raise SigaaParseError("Relatório de notas sem disciplinas.")
     else:
-        _fill_schedule(report_body)
+        _fill_schedule(soup, report_body)
     _sanitize(root)
     if not _DATE_RE.search(clean_text(header)) or not clean_text(footer):
         raise SigaaParseError("Data de emissão ou rodapé ausente no relatório.")

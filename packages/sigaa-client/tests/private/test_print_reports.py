@@ -80,6 +80,7 @@ def test_preenche_grade_remove_conteudo_ativo_e_mantem_quirks_mode():
     assert "default-src 'none'" in html
     assert "color-scheme: light" in html
     assert "print-color-adjust: exact" in html
+    assert "margin: 10mm" in html
 
 
 def test_preserva_doctype_apenas_quando_declarado_no_sigaa():
@@ -123,7 +124,56 @@ def test_mescla_choque_de_horario_e_aceita_comentario_e_chaves_no_script():
     doc = BeautifulSoup(
         printable_html(html, "enrollment-certificate", "123456"), "lxml"
     )
-    assert doc.select_one("#horario span").text == "MAT1234 CIC0004"
+    assert doc.select_one("#horario span").decode_contents() == "MAT1234<br/>CIC0004"
+
+
+def test_aceita_atribuicao_direta_append_e_ternario_na_grade():
+    extra_rows = """
+    <tr>
+      <td class="codigo">CIC0004</td>
+      <td>Algoritmos</td>
+      <td class="turma">01</td>
+      <td class="status">Matriculado</td>
+      <td class="horario">2M1</td>
+    </tr>
+    <tr>
+      <td class="codigo">ENE0067</td>
+      <td>Sinais</td>
+      <td class="turma">02</td>
+      <td class="status">Matriculado</td>
+      <td class="horario">2M2</td>
+    </tr>"""
+    script = """<script>
+    document.getElementById('2_1').innerHTML = 'MAT1234';
+    var elem = document.getElementById('2_1');
+    if (elem) elem.innerHTML += ', CIC0004';
+    let elem = document.getElementById('2_2');
+    if (elem) elem.innerHTML = (elem.innerHTML == '---') ? 'ENE0067' : elem.innerHTML + '<br/>ENE0067';
+    </script>"""
+    html = (
+        REPORT.replace("</table>", extra_rows + "</table>", 1)
+        .replace(
+            '<span id="2_1">---</span>',
+            '<span id="2_1">---</span></td><td><span id="2_2">---</span>',
+        )
+        .replace(
+            "<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>",
+            script,
+        )
+    )
+    doc = BeautifulSoup(
+        printable_html(html, "enrollment-certificate", "123456"), "lxml"
+    )
+    assert doc.find(id="2_1").decode_contents() == "MAT1234<br/>CIC0004"
+    assert doc.find(id="2_2").decode_contents() == "ENE0067"
+
+    two_part = html.replace(
+        "elem.innerHTML + '<br/>ENE0067'", "elem.innerHTML + ', ' + 'ENE0067'"
+    ).replace("Cálculo 1", "Tópicos de Sessão Expirada")
+    doc_two = BeautifulSoup(
+        printable_html(two_part, "enrollment-certificate", "123456"), "lxml"
+    )
+    assert doc_two.find(id="2_2").decode_contents() == "ENE0067"
 
 
 def test_permite_atestado_sem_grade_quando_disciplina_nao_tem_horario():
@@ -169,6 +219,10 @@ def test_rejeita_matricula_divergente_ou_em_outro_campo(value):
     [
         '<input type="password">',
         '<form id="fm1"></form>',
+        '<input name="user.login">',
+        '<input name="j_username">',
+        '<form action="/sigaa/verTelaLogin.do"></form>',
+        '<ul class="erros"><li>Sessão expirada. Faça login novamente.</li></ul>',
         REPORT.replace("a123456789", ""),
         REPORT.replace("if (elem)", ""),
         REPORT.replace('id="2_1"', ""),
@@ -189,6 +243,14 @@ def test_rejeita_matricula_divergente_ou_em_outro_campo(value):
             "<td></td>",
         ),
         REPORT.replace("'MAT1234'", "'---'"),
+        REPORT.replace(
+            "elem.innerHTML = 'MAT1234';",
+            "elem.innerHTML = elem.innerHTML == '---' ? 'MAT1234' : elem.innerHTML + ', OUTRO';",
+        ),
+        REPORT.replace(
+            "elem.innerHTML = 'MAT1234';",
+            "elem.innerHTML += elem.innerHTML == '---' ? 'MAT1234' : elem.innerHTML + ', MAT1234';",
+        ),
     ],
 )
 def test_recusa_atestado_invalido_ou_incompleto(html):
