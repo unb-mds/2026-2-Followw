@@ -3,8 +3,8 @@ import type { Wrapped, WrappedPerson, WrappedSubject } from '@followw/core/lib/w
 import { plural } from '@followw/core/lib/plural.ts';
 import { Link } from '@tanstack/react-router';
 import { Download, Heart, Info, Loader2, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
-import { m } from 'motion/react';
-import { useState } from 'react';
+import { AnimatePresence, m } from 'motion/react';
+import { useEffect, useState } from 'react';
 
 import type { Story } from '#/components/wrapped/WrappedPlayer';
 
@@ -339,7 +339,7 @@ function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendanc
                 </div>
                 <div className="flex items-center gap-5">
                     <Ring value={attendance.percentage} />
-                    <Rise delay={1.6} className="flex flex-col gap-1 text-lg">
+                    <Rise delay={2.4} className="flex flex-col gap-1 text-lg">
                         <span>de frequência no ano.</span>
                         {attendance.hours > 0 && (
                             <span className="text-white/80">
@@ -359,7 +359,7 @@ function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendanc
 
 function Ring({ value }: { value: number }) {
     return (
-        <Pop delay={1.2} className="relative size-32 shrink-0">
+        <Pop delay={2} className="relative size-32 shrink-0">
             <svg viewBox="0 0 100 100" className="size-full -rotate-90">
                 <circle
                     cx="50"
@@ -379,11 +379,11 @@ function Ring({ value }: { value: number }) {
                     className="stroke-wrapped-ipe"
                     initial={{ pathLength: 0 }}
                     animate={{ pathLength: value / 100 }}
-                    transition={{ duration: 1.6, delay: 1.4, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 1.6, delay: 2.2, ease: [0.16, 1, 0.3, 1] }}
                 />
             </svg>
             <span className="absolute inset-0 flex items-center justify-center text-3xl font-black">
-                <CountUp value={value} delay={1.4} duration={1.6} />%
+                <CountUp value={value} delay={2.2} duration={1.6} />%
             </span>
         </Pop>
     );
@@ -775,6 +775,16 @@ function Professors({ professors }: { professors: WrappedPerson[] }) {
     );
 }
 
+// a primeira cena (o total) dura isso antes de dar lugar ao top 5
+const CLASSMATES_INTRO_MS = 4200;
+const CLASSMATES_TOP = 5;
+
+const fullName = (name: string) => {
+    const words = name.split(' ');
+    return words.length > 1 ? `${words[0]} ${words.at(-1)}` : name;
+};
+
+/** Duas cenas no mesmo story, como um vídeo: o total de colegas e depois o top 5. */
 function Classmates({
     classmates,
     name,
@@ -784,53 +794,103 @@ function Classmates({
     name: string;
     photo: string | null;
 }) {
+    const [scene, setScene] = useState<'total' | 'top'>('total');
+    useEffect(() => {
+        const timer = setTimeout(() => setScene('top'), CLASSMATES_INTRO_MS);
+        return () => clearTimeout(timer);
+    }, []);
+
     return (
         <>
-            <Page className="gap-5">
-                <div className="flex items-center gap-4">
-                    <Pop delay={0.1} rotate={-12}>
-                        <Portrait
-                            name={name}
-                            photo={photo}
-                            className="size-16 rounded-full text-lg ring-4 ring-white"
-                        />
-                    </Pop>
-                    <Title text="Você dividiu sala com" className="text-3xl" />
-                </div>
-                <p className="flex items-baseline gap-3">
-                    <span className="text-8xl leading-none font-black tracking-tighter text-wrapped-ipe">
-                        <CountUp value={classmates.total} delay={0.4} duration={1.8} />
-                    </span>
-                    <Rise delay={0.7} className="text-2xl leading-none font-black">
-                        pessoas
-                    </Rise>
-                </p>
-                <Rise delay={1.2} className="text-lg font-bold">
-                    E estes foram seus parceiros de turma:
-                </Rise>
-                <ul className="grid grid-cols-3 gap-3">
-                    {classmates.top.map((person, index) => (
-                        <Pop
-                            key={person.key}
-                            delay={1.6 + index * 0.18}
-                            rotate={index % 2 ? 20 : -20}
-                            className="flex flex-col items-center gap-1 text-center"
-                        >
-                            <Portrait
-                                name={person.name}
-                                photo={person.photo}
-                                className="size-20 rounded-full text-xl ring-4 ring-wrapped-ipe"
-                            />
-                            <span className="line-clamp-1 text-sm font-black">
-                                {person.name.split(' ')[0]}
-                            </span>
-                            <span className="text-xs opacity-80">
-                                {plural(person.classrooms, 'turma', 'turmas')}
-                            </span>
-                        </Pop>
-                    ))}
-                </ul>
-            </Page>
+            <div aria-hidden className="absolute inset-0 wrapped-grain opacity-50" />
+            <div
+                aria-hidden
+                className="absolute -top-24 -right-32 size-80 rounded-full bg-wrapped-lilac/70 blur-3xl"
+            />
+            <div
+                aria-hidden
+                className="absolute -bottom-32 -left-24 h-72 w-96 rotate-12 rounded-full bg-wrapped-red/50 blur-3xl"
+            />
+            <AnimatePresence mode="wait">
+                {scene === 'total' ? (
+                    <m.div
+                        key="total"
+                        className="absolute inset-0"
+                        exit={{ opacity: 0, y: -60 }}
+                        transition={{ duration: 0.4, ease: 'easeIn' }}
+                    >
+                        <Page className="gap-6">
+                            <Pop delay={0.1} rotate={-12} className="w-fit">
+                                <Portrait
+                                    name={name}
+                                    photo={photo}
+                                    className="size-20 rounded-full bg-white/15 text-xl ring-4 ring-white"
+                                />
+                            </Pop>
+                            <Title text="Você dividiu sala com" className="text-4xl" />
+                            <p className="flex items-baseline gap-3">
+                                <span className="text-9xl leading-none font-black tracking-tighter text-wrapped-ipe">
+                                    <CountUp value={classmates.total} delay={0.5} duration={1.8} />
+                                </span>
+                                <Rise delay={0.8} className="text-3xl leading-none font-black">
+                                    pessoas
+                                </Rise>
+                            </p>
+                            <Rise delay={2.2} className="max-w-xs text-2xl leading-tight font-bold">
+                                Mas teve gente que virou parceira de turma de verdade…
+                            </Rise>
+                        </Page>
+                    </m.div>
+                ) : (
+                    <m.div
+                        key="top"
+                        className="absolute inset-0"
+                        initial={{ opacity: 0, y: 60 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: 'spring', bounce: 0.25, visualDuration: 0.5 }}
+                    >
+                        <Page className="gap-5">
+                            <Title text="Seus parceiros de turma" className="text-4xl" />
+                            <ol className="flex flex-col gap-2">
+                                {classmates.top.slice(0, CLASSMATES_TOP).map((person, index) => (
+                                    <m.li
+                                        key={person.key}
+                                        className="flex items-center gap-3"
+                                        initial={{ opacity: 0, x: 80 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={{
+                                            type: 'spring',
+                                            bounce: 0.3,
+                                            visualDuration: 0.5,
+                                            delay: 0.5 + index * 0.15
+                                        }}
+                                    >
+                                        <span className="w-7 shrink-0 text-center text-3xl font-black tracking-tighter text-wrapped-ipe tabular-nums">
+                                            {index + 1}
+                                        </span>
+                                        <span className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden rounded-2xl bg-white/8 pr-4 ring-1 ring-white/15 backdrop-blur-sm">
+                                            <Portrait
+                                                name={person.name}
+                                                photo={person.photo}
+                                                className="aspect-3/4 w-18 rounded-2xl bg-white/15 text-xl"
+                                            />
+                                            <span className="flex min-w-0 flex-col">
+                                                <span className="truncate text-lg leading-tight font-black">
+                                                    {fullName(person.name)}
+                                                </span>
+                                                <span className="text-base text-white/70">
+                                                    {plural(person.classrooms, 'turma', 'turmas')}{' '}
+                                                    em comum
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </m.li>
+                                ))}
+                            </ol>
+                        </Page>
+                    </m.div>
+                )}
+            </AnimatePresence>
         </>
     );
 }
@@ -1216,7 +1276,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
         attendance && {
             id: 'attendance',
             file: file('presenca'),
-            shareAfter: 3,
+            shareAfter: 3.8,
             label: 'Presença',
             className: 'bg-wrapped-teal text-white',
             render: () => <Attendance attendance={attendance} />
@@ -1280,9 +1340,10 @@ export function buildStories(wrapped: Wrapped): Story[] {
         wrapped.classmates && {
             id: 'classmates',
             file: file('colegas'),
-            shareAfter: 2.8,
+            // o botão espera o top 5 terminar de entrar
+            shareAfter: 6.2,
             label: 'Colegas de turma',
-            className: 'bg-wrapped-teal text-white',
+            className: 'bg-wrapped-black text-white',
             render: () => (
                 <Classmates
                     classmates={wrapped.classmates!}

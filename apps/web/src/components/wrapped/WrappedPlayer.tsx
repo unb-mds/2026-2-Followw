@@ -264,7 +264,7 @@ function ScrollHint({ light }: { light: boolean }) {
         <div
             aria-hidden
             className={cn(
-                'pointer-events-none absolute inset-x-0 bottom-24 z-20 flex animate-hint flex-col items-center text-sm font-bold transition-opacity delay-2500 duration-500 starting:opacity-0',
+                'pointer-events-none absolute inset-x-0 bottom-8 z-20 flex animate-hint flex-col items-center text-sm font-bold transition-opacity delay-2500 duration-500 starting:opacity-0',
                 light ? 'text-wrapped-ink' : 'text-white'
             )}
         >

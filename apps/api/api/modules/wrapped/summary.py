@@ -22,7 +22,7 @@ MORNING_BEFORE = time(8, 30)
 NIGHT_FROM = time(18)
 LEAST_LOVED_LIMIT = 3
 PROFESSORS_LIMIT = 3
-CLASSMATES_LIMIT = 6
+CLASSMATES_LIMIT = 5
 # Módulo livre não integraliza, como na previsão do perfil.
 INTEGRALIZING_KINDS = ("mandatory", "optional")
 

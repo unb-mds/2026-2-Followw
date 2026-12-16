@@ -65,14 +65,14 @@ def test_colegas_dos_dois_semestres_do_ano_somam_as_turmas_em_comum():
     assert result.classmates.top[0].classrooms == 2
 
 
-def test_parceiros_de_turma_sao_no_maximo_seis():
+def test_parceiros_de_turma_sao_no_maximo_cinco():
     result = wrapped(
         classroom("a", students=tuple(student(str(index)) for index in range(8)))
     )
 
     assert result.classmates is not None
     assert result.classmates.total == 8
-    assert len(result.classmates.top) == 6
+    assert len(result.classmates.top) == 5
 
 
 def test_membros_de_turma_fora_do_ano_nao_entram():
