@@ -14,7 +14,6 @@ import {
     Confetti,
     CountUp,
     ICC_CORRIDOR,
-    ICC_EXTERIOR,
     Marquee,
     Minhocao,
     Paper,
@@ -27,6 +26,7 @@ import {
     Words
 } from '#/components/wrapped/effects';
 import { Landmark } from '#/components/wrapped/landmarks';
+import { RansomYear } from '#/components/wrapped/RansomYear';
 import { saveFile } from '#/lib/download';
 import { cn } from '#/lib/shadcn';
 import { createWrappedPng, shareImage, wrappedColumns, wrappedStats } from '#/lib/wrapped-image';
@@ -70,68 +70,29 @@ const Title = ({
     </h2>
 );
 
-const DIGIT_TILT = [-6, 4, -3, 7];
-
 function Intro({ wrapped }: { wrapped: Wrapped }) {
     return (
         <>
-            <CampusPhoto
-                src={ICC_EXTERIOR}
-                className="-top-6 -left-20 h-56 w-4/5 -rotate-6 opacity-40"
+            <div aria-hidden className="absolute inset-0 wrapped-grain opacity-40" />
+            <div
+                aria-hidden
+                className="absolute -top-40 left-1/2 h-80 w-full -translate-x-1/2 rounded-full bg-wrapped-blue/80 blur-3xl"
             />
-            <CampusPhoto
-                src={ICC_CORRIDOR}
-                className="-right-16 bottom-8 h-72 w-3/5 rotate-6 opacity-30"
-                delay={0.3}
+            <div
+                aria-hidden
+                className="absolute -bottom-40 left-1/2 h-80 w-full -translate-x-1/2 rounded-full bg-wrapped-tape/60 blur-3xl"
             />
             <Page className="items-center text-center">
-                <Pop
-                    delay={0.2}
-                    className="flex items-center gap-2 rounded-full bg-wrapped-paper px-4 py-2 text-wrapped-ink shadow-lg"
-                >
-                    <FollowwLogo className="size-6" />
-                    <span className="text-sm font-bold tracking-widest uppercase">Wrapped</span>
-                </Pop>
-                <p aria-label={String(wrapped.year)} className="flex gap-2 py-2">
-                    {String(wrapped.year)
-                        .split('')
-                        .map((digit, index, digits) => (
-                            <m.span
-                                key={digits.slice(0, index + 1).join('')}
-                                aria-hidden
-                                className="relative drop-shadow-xl"
-                                initial={{
-                                    opacity: 0,
-                                    scale: 1.8,
-                                    rotate: DIGIT_TILT[index % 4] * 4
-                                }}
-                                animate={{ opacity: 1, scale: 1, rotate: DIGIT_TILT[index % 4] }}
-                                transition={{
-                                    type: 'spring',
-                                    bounce: 0.35,
-                                    visualDuration: 0.45,
-                                    delay: 0.4 + index * 0.15
-                                }}
-                            >
-                                <span className="block bg-wrapped-paper px-2 pt-2 pb-1 text-7xl leading-none font-black tracking-tighter text-wrapped-ink wrapped-torn sm:text-8xl">
-                                    {digit}
-                                </span>
-                                {index % 2 === 0 ? (
-                                    <Tape
-                                        className="-top-3 -left-3 w-12 -rotate-12"
-                                        delay={0.7 + index * 0.15}
-                                    />
-                                ) : (
-                                    <Tape
-                                        className="-right-4 -bottom-2 w-12 rotate-12"
-                                        delay={0.7 + index * 0.15}
-                                    />
-                                )}
-                            </m.span>
-                        ))}
-                </p>
-                <Title text={`Oi, ${wrapped.firstName}.`} delay={1.3} className="text-5xl" />
-                <Rise delay={1.9} className="max-w-xs text-lg text-wrapped-paper/80">
+                <div className="@container w-full">
+                    <RansomYear
+                        year={wrapped.year}
+                        size="story"
+                        delay={0.3}
+                        className="justify-center py-2"
+                    />
+                </div>
+                <Title text={`Oi, ${wrapped.firstName}.`} delay={1.1} className="text-5xl" />
+                <Rise delay={1.7} className="max-w-xs text-lg text-white/80">
                     Seu ano na UnB foi intenso. Bora relembrar como ele foi?
                 </Rise>
             </Page>
@@ -156,28 +117,38 @@ const CAMPUS_YEARS: [from: number, badge: string, message: string][] = [
     [
         1,
         'Ano de calourada',
-        'Primeiro ano na UnB: trote, mapa do campus e muita descoberta. Que comece a jornada!'
+        'Boas-vindas à sua nova vida universitária! Sua história está só começando.'
     ]
+];
+
+// o ano repetido de cima para baixo, sumindo como um degradê
+const YEAR_ECHOES = [
+    'text-wrapped-ink/20',
+    'text-wrapped-ink/12',
+    'text-wrapped-ink/6',
+    'text-wrapped-ink/3'
 ];
 
 function CampusYear({ year, campusYear }: { year: number; campusYear: number }) {
     const [, badge, message] = CAMPUS_YEARS.find(([from]) => campusYear >= from)!;
     return (
         <>
-            <p
-                aria-hidden
-                className="absolute -right-6 bottom-24 text-9xl font-black tracking-tighter text-wrapped-ink/10"
-            >
-                {year}
-            </p>
-            <Landmark
-                name="planoPiloto"
-                className="bottom-4 -left-6 h-48 w-72 text-wrapped-ink opacity-30"
-                delay={0.4}
-            />
+            <div aria-hidden className="absolute top-12 -right-2 flex flex-col items-end">
+                {YEAR_ECHOES.map((tone, index) => (
+                    <m.span
+                        key={tone}
+                        className={cn('text-9xl leading-none font-black tracking-tighter', tone)}
+                        initial={{ opacity: 0, y: -24 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, ease: 'easeOut', delay: 0.1 + index * 0.12 }}
+                    >
+                        {year}
+                    </m.span>
+                ))}
+            </div>
             <Page>
                 <Stamp delay={0.3}>{badge}</Stamp>
-                <Title text={`${year} foi o seu`} delay={0.5} className="text-4xl" />
+                <Title text="Este ano foi o seu" delay={0.5} className="text-4xl" />
                 <Pop delay={1.1} rotate={8} className="w-fit">
                     <span className="block text-9xl leading-none font-black tracking-tighter">
                         <CountUp
@@ -192,7 +163,7 @@ function CampusYear({ year, campusYear }: { year: number; campusYear: number }) 
                     ano na UnB.
                     <Scribble
                         shape="underline"
-                        className="inset-x-0 -bottom-3 h-4 w-full text-wrapped-earth"
+                        className="inset-x-0 -bottom-3 h-4 w-full text-wrapped-ink"
                         delay={2}
                     />
                 </Rise>
@@ -214,7 +185,7 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
             <Scribble shape="arrow" className="top-32 right-8 h-12 w-24 rotate-12" delay={1.6} />
             <Landmark
                 name="reitoria"
-                className="inset-x-0 bottom-0 h-28 w-full text-wrapped-ink opacity-25"
+                className="-right-2 bottom-0 h-28 w-48 text-wrapped-ink opacity-25"
                 delay={0.3}
             />
             <Page>
@@ -259,10 +230,7 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
                     </Rise>
                 </div>
                 <Rise delay={2.6} className="max-w-xs text-lg font-medium">
-                    São {course.hours.toLocaleString('pt-BR')}h a menos até o diploma
-                    {course.projected
-                        ? ', contando as matérias que você ainda está cursando.'
-                        : '.'}
+                    São {course.hours.toLocaleString('pt-BR')}h a menos até o diploma.
                 </Rise>
             </Page>
         </>
@@ -284,7 +252,7 @@ function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
                         <CountUp value={subjects.count} delay={0.6} />
                         <Scribble
                             shape="circle"
-                            className="-inset-x-6 -inset-y-3 h-auto w-auto text-wrapped-paper"
+                            className="-inset-x-6 -inset-y-3 text-wrapped-paper"
                             delay={1.3}
                         />
                     </span>
@@ -522,36 +490,48 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                     rotate={-3}
                     tapes="corner"
                     className="w-fit"
-                    paperClassName="bg-wrapped-earth px-4 py-2 text-4xl font-black tracking-tighter text-white"
+                    paperClassName="bg-wrapped-blue px-4 py-2 text-4xl font-black tracking-tighter text-white"
                 >
                     {WEEKDAYS[toughest]}
                 </Paper>
-                <div className="flex h-48 items-end gap-2" aria-hidden>
+                <div className="flex h-56 items-end gap-2 pt-6" aria-hidden>
                     {attendance.weekdays.map((day, index) => (
                         <div
                             key={day.weekday}
                             className="flex h-full flex-1 flex-col items-center justify-end gap-2"
                         >
-                            <Rise delay={1.4 + index * 0.08} className="text-sm font-black">
-                                {day.absences}
-                            </Rise>
-                            <m.div
-                                className={cn(
-                                    'w-full origin-bottom wrapped-torn',
-                                    day.weekday === toughest
-                                        ? 'bg-wrapped-earth'
-                                        : 'bg-wrapped-ink/15'
-                                )}
-                                style={{ height: `${Math.max(4, (day.absences / max) * 100)}%` }}
-                                initial={{ scaleY: 0 }}
-                                animate={{ scaleY: 1 }}
-                                transition={{
-                                    type: 'spring',
-                                    bounce: 0.35,
-                                    visualDuration: 0.7,
-                                    delay: 1.1 + index * 0.08
-                                }}
-                            />
+                            {/* a barra mede só a área própria, sem contar o número e o rótulo */}
+                            <div className="flex w-full flex-1 flex-col justify-end">
+                                <div
+                                    className="relative w-full"
+                                    style={{
+                                        height: `${Math.max(4, (day.absences / max) * 100)}%`
+                                    }}
+                                >
+                                    <Rise
+                                        delay={1.4 + index * 0.08}
+                                        className="absolute inset-x-0 -top-6 text-center text-sm font-black"
+                                    >
+                                        {day.absences}
+                                    </Rise>
+                                    <m.div
+                                        className={cn(
+                                            'h-full w-full origin-bottom wrapped-torn',
+                                            day.weekday === toughest
+                                                ? 'bg-wrapped-blue'
+                                                : 'bg-wrapped-ink/15'
+                                        )}
+                                        initial={{ scaleY: 0 }}
+                                        animate={{ scaleY: 1 }}
+                                        transition={{
+                                            type: 'spring',
+                                            bounce: 0.35,
+                                            visualDuration: 0.7,
+                                            delay: 1.1 + index * 0.08
+                                        }}
+                                    />
+                                </div>
+                            </div>
                             <span className="text-xs font-bold uppercase">
                                 {WEEKDAYS_SHORT[day.weekday]}
                             </span>
@@ -625,8 +605,8 @@ function LeastLoved({ subjects }: { subjects: WrappedSubject[] }) {
     return (
         <>
             <Landmark
-                name="pequi"
-                className="-right-4 bottom-6 size-40 rotate-12 text-white opacity-40"
+                name="carteira"
+                className="-right-4 bottom-6 size-44 -rotate-6 text-white opacity-40"
                 delay={0.3}
             />
             <Page>
@@ -675,7 +655,7 @@ function Perfect({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                     0
                     <Scribble
                         shape="circle"
-                        className="-inset-x-10 -inset-y-4 h-auto w-auto text-wrapped-earth"
+                        className="-inset-x-10 -inset-y-4 text-wrapped-earth"
                         delay={0.9}
                     />
                 </Pop>
@@ -805,11 +785,6 @@ function Classmates({
 }) {
     return (
         <>
-            <Landmark
-                name="capivaras"
-                className="inset-x-0 bottom-2 h-24 w-full text-white opacity-40"
-                delay={0.3}
-            />
             <Page className="gap-5">
                 <div className="flex items-center gap-4">
                     <Pop delay={0.1} rotate={-12}>
@@ -1196,7 +1171,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
             label: `Seu ${wrapped.campusYear}º ano na UnB`,
             duration: 6500,
             light: true,
-            className: 'bg-wrapped-ipe text-wrapped-ink',
+            className: 'bg-wrapped-yellow text-wrapped-ink',
             render: () => <CampusYear year={wrapped.year} campusYear={wrapped.campusYear!} />
         }
     ];
@@ -1281,7 +1256,7 @@ export function buildStories(wrapped: Wrapped): Story[] {
                   shareAfter: 3.2,
                   label: 'Matérias que você menos gostou de ir',
                   duration: 9000,
-                  className: 'bg-wrapped-earth text-white',
+                  className: 'bg-wrapped-red text-white',
                   render: () => <LeastLoved subjects={wrapped.leastLoved} />
               }
             : attendance && {

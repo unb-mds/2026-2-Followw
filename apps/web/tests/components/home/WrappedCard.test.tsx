@@ -11,3 +11,9 @@ test('leva ao Wrapped do ano com o ano em destaque', () => {
     expect(html).toContain('aria-label="Ver meu Wrapped 2026"');
     expect(html).toContain('Relembre os números que marcaram seu ano');
 });
+
+test('desenha cada dígito do ano em SVG, sem depender de fontes', () => {
+    const html = renderWithRouter(<WrappedCard year={2026} />);
+
+    expect(html.match(/<svg viewBox=/g)).toHaveLength(4);
+});

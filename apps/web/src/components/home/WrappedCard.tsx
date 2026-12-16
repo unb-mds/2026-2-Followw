@@ -3,15 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 
 import { ICC_EXTERIOR, Tape } from '#/components/wrapped/effects';
-import { cn } from '#/lib/shadcn';
-
-// cada dígito num pedaço de papel verde, torto como na abertura do Wrapped
-const DIGITS = [
-    { tilt: '-rotate-6', paper: 'bg-wrapped-lime' },
-    { tilt: 'rotate-3', paper: 'bg-wrapped-tape' },
-    { tilt: '-rotate-2', paper: 'bg-wrapped-mint' },
-    { tilt: 'rotate-6', paper: 'bg-wrapped-lime' }
-];
+import { RansomYear } from '#/components/wrapped/RansomYear';
 
 export function WrappedCard({ year = wrappedYear() }: { year?: number }) {
     return (
@@ -37,31 +29,7 @@ export function WrappedCard({ year = wrappedYear() }: { year?: number }) {
             <div aria-hidden className="absolute inset-0 -z-10 wrapped-grain opacity-30" />
 
             <div className="flex flex-col gap-3">
-                <span aria-hidden className="flex gap-1.5">
-                    {String(year)
-                        .split('')
-                        .map((digit, index, digits) => {
-                            const { tilt, paper } = DIGITS[index % DIGITS.length];
-                            return (
-                                <span
-                                    key={digits.slice(0, index + 1).join('')}
-                                    className={cn(
-                                        'drop-shadow-lg transition-transform group-hover:rotate-0',
-                                        tilt
-                                    )}
-                                >
-                                    <span
-                                        className={cn(
-                                            'block px-1.5 pt-1.5 pb-0.5 text-4xl leading-none font-black tracking-tighter text-wrapped-ink wrapped-torn sm:text-5xl',
-                                            paper
-                                        )}
-                                    >
-                                        {digit}
-                                    </span>
-                                </span>
-                            );
-                        })}
-                </span>
+                <RansomYear year={year} size="card" />
                 <div className="flex flex-col gap-1">
                     <h2 className="text-2xl leading-tight font-black tracking-tighter text-balance">
                         Seu ano na UnB virou história

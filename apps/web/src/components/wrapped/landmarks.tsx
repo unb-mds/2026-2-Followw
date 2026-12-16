@@ -156,6 +156,18 @@ export const LANDMARKS = {
             { d: SPINES }
         ]
     },
+    /** Uma carteira universitária vazia, de braço para escrever, esperando quem faltou. */
+    carteira: {
+        viewBox: '0 0 120 120',
+        strokes: [
+            { d: 'M8 110L112 110' },
+            { d: 'M24 18L40 16L46 62L30 64Z', fill: 'fill-wrapped-ipe' },
+            { d: rect(28, 66, 50, 7) },
+            { d: 'M34 73L28 110M72 73L78 110M34 92L72 92' },
+            { d: 'M74 66L88 46' },
+            { d: 'M68 42L108 36L110 45L70 51Z', fill: 'fill-wrapped-ipe' }
+        ]
+    },
     /** Um ipê-roxo florido, das secas de Brasília. */
     ipe: {
         viewBox: '0 0 200 160',

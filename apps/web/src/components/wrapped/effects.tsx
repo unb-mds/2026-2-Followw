@@ -214,26 +214,28 @@ export function Scribble({
     delay?: number;
 }) {
     const { viewBox, d } = SCRIBBLES[shape];
+    // o span recebe os insets: um svg absoluto ignora o bottom e segue a proporção do viewBox
     return (
-        <svg
-            aria-hidden
-            viewBox={viewBox}
-            preserveAspectRatio="none"
-            className={cn('pointer-events-none absolute overflow-visible', className)}
-        >
-            <m.path
-                d={d}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.7, ease: 'easeInOut', delay }}
-            />
-        </svg>
+        <span aria-hidden className={cn('pointer-events-none absolute', className)}>
+            <svg
+                viewBox={viewBox}
+                preserveAspectRatio="none"
+                className="size-full overflow-visible"
+            >
+                <m.path
+                    d={d}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.7, ease: 'easeInOut', delay }}
+                />
+            </svg>
+        </span>
     );
 }
 
