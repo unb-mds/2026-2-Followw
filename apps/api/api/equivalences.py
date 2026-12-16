@@ -26,9 +26,9 @@ def merge_equivalences(
     if not general:
         return [list(group) for group in specific]
     merged: list[list[str]] = []
-    seen: set[tuple[str, ...]] = set()
+    seen: set[frozenset[str]] = set()
     for group in (*general, *specific):
-        key = tuple(normalize(code) for code in group)
+        key = frozenset(normalize(code) for code in group)
         if key not in seen:
             seen.add(key)
             merged.append(list(group))

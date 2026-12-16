@@ -4,68 +4,102 @@ from api.modules.recommendations.ranking import CatalogSubject, Component, rank
 from api.schemas import displayed_requirements, requirement_codes
 
 
-def test_combina_equivalencias_gerais_e_especificas_sem_duplicar_grupos():
+def test_combina_equivalencias_gerais_e_especificas_com_e_ou_sem_duplicar():
     assert merge_equivalences(None, None) is None
     assert merge_equivalences([["CIC0088"]], None) == [["CIC0088"]]
-    assert merge_equivalences(None, [["CIC0151"]]) == [["CIC0151"]]
+    assert merge_equivalences(None, [["MAT0038"]]) == [["MAT0038"]]
     assert merge_equivalences(
-        [["CIC0151"], ["MAT0024", "MAT0025"]],
-        [["cic0151"], ["CIC0197"]],
-    ) == [["CIC0151"], ["MAT0024", "MAT0025"], ["CIC0197"]]
+        [["MAT0035"], ["MAT0036", "MAT0037"]],
+        [["mat0035"], ["MAT0037", "MAT0036"], ["MAT0038"]],
+    ) == [["MAT0035"], ["MAT0036", "MAT0037"], ["MAT0038"]]
 
 
-def test_equivalencias_efetivas_e_requisitos_exibidos_incluem_especificas():
-    subject = Subject(
-        code="FGA0158",
-        name="ORIENTAÇÃO A OBJETOS",
-        equivalences=None,
+def test_md2_varia_entre_curriculos_ausencia_de_curriculo_e_equivalencia_geral():
+    md2 = Subject(
+        code="FGA0108",
+        name="MATEMÁTICA DISCRETA 2",
+        equivalences=[["CIC0999"]],
     )
-    specific = {"FGA0158": [["CIC0151"], ["CIC0197"]]}
-    resolved = effective_equivalences(subject, specific)
-    assert resolved == [["CIC0151"], ["CIC0197"]]
+    software_2017 = {
+        "FGA0108": [["MAT0035"], ["MAT0036"], ["MAT0037"], ["MAT0038"]],
+    }
+    software_2024 = {"FGA0108": [["MAT0038"]]}
+    outro_curriculo: dict[str, list[list[str]]] = {}
 
-    codes = requirement_codes([subject], specific.values())
-    assert codes == {"CIC0151", "CIC0197"}
+    assert effective_equivalences(md2, software_2017) == [
+        ["CIC0999"],
+        ["MAT0035"],
+        ["MAT0036"],
+        ["MAT0037"],
+        ["MAT0038"],
+    ]
+    assert effective_equivalences(md2, software_2024) == [["CIC0999"], ["MAT0038"]]
+    assert effective_equivalences(md2, outro_curriculo) == [["CIC0999"]]
 
-    names = {"CIC0151": "POO ANTIGA", "CIC0197": "TEC PROG"}
+    codes = requirement_codes([md2], software_2024.values())
+    assert codes == {"CIC0999", "MAT0038"}
+
+    names = {"CIC0999": "GERAL", "MAT0038": "TEORIA DOS NÚMEROS"}
     displayed = displayed_requirements(
-        subject, names, {"CIC0197"}, equivalences=resolved
+        md2, names, {"MAT0038"}, equivalences=effective_equivalences(md2, software_2024)
     )
     assert displayed["offered_equivalences"] is not None
     assert [[r.code for r in g] for g in displayed["offered_equivalences"]] == [
-        ["CIC0197"]
+        ["MAT0038"]
     ]
 
 
-def test_ranking_considera_equivalencia_especifica_como_cumprida_e_desbloqueia_dependente():
-    catalog = {
-        "FGA0158": CatalogSubject(
-            code="FGA0158",
+def test_ranking_md2_respeita_equivalencia_especifica_e_direcao_da_regra():
+    catalog_com_especifica = {
+        "FGA0108": CatalogSubject(
+            code="FGA0108",
             hours=60,
             unit_id=None,
             prerequisites=None,
             corequisites=None,
-            equivalences=[["CIC0151"]],
+            equivalences=[["MAT0038"]],
         ),
-        "FGA0208": CatalogSubject(
-            code="FGA0208",
+        "FGA0124": CatalogSubject(
+            code="FGA0124",
             hours=60,
             unit_id=None,
-            prerequisites=[["FGA0158"]],
+            prerequisites=[["FGA0108"]],
+            corequisites=None,
+            equivalences=None,
+        ),
+        "MAT0038": CatalogSubject(
+            code="MAT0038",
+            hours=60,
+            unit_id=None,
+            prerequisites=None,
             corequisites=None,
             equivalences=None,
         ),
     }
     curriculum = {
-        "FGA0158": Component(subject_code="FGA0158", period=3, kind="required"),
-        "FGA0208": Component(subject_code="FGA0208", period=4, kind="required"),
+        "FGA0108": Component(subject_code="FGA0108", period=2, kind="required"),
+        "FGA0124": Component(subject_code="FGA0124", period=3, kind="required"),
+        "MAT0038": Component(subject_code="MAT0038", period=0, kind="optional"),
     }
+
+    # Cumprir MAT0038 cobre MD2 (FGA0108) e desbloqueia FGA0124.
     ranked = rank(
-        catalog=catalog,
-        offered={"FGA0158", "FGA0208"},
+        catalog=catalog_com_especifica,
+        offered={"FGA0108", "FGA0124"},
         curriculum=curriculum,
-        completed={"CIC0151"},
+        completed={"MAT0038"},
         enrolled=set(),
         unit_id=None,
     )
-    assert [item.code for item in ranked] == ["FGA0208"]
+    assert [item.code for item in ranked] == ["FGA0124"]
+
+    # Direção preservada: cumprir FGA0108 não cobre MAT0038.
+    ranked_reverso = rank(
+        catalog=catalog_com_especifica,
+        offered={"MAT0038"},
+        curriculum=curriculum,
+        completed={"FGA0108"},
+        enrolled=set(),
+        unit_id=None,
+    )
+    assert [item.code for item in ranked_reverso] == ["MAT0038"]
