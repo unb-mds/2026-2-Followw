@@ -11,6 +11,7 @@ import { ErrorState } from '#/components/ErrorState';
 import { HeaderBar, HeaderToggle } from '#/components/HeaderBar';
 import { DayClock } from '#/components/home/DayClock';
 import { TodayDashboard } from '#/components/home/TodayDashboard';
+import { WrappedCard } from '#/components/home/WrappedCard';
 import { usePageState } from '#/components/PageState';
 import { WeekDayPicker } from '#/components/WeekDayPicker';
 import { useBrasiliaClock } from '#/lib/clock';
@@ -121,7 +122,8 @@ function HomePage() {
     const [weekOpen] = useWeekOpen();
 
     return (
-        <>
+        <div className="flex flex-col gap-6">
+            {user && <WrappedCard />}
             <TodayDashboard
                 user={user}
                 day={selectedDay}
@@ -139,6 +141,6 @@ function HomePage() {
                 }
             />
             <BackToTodayBar open={!isToday} onBack={() => setPicked(null)} />
-        </>
+        </div>
     );
 }
