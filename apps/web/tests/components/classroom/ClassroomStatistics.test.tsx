@@ -6,13 +6,16 @@ import {
     classroomStatisticsQueryOptions
 } from '@followw/core/queries/classrooms.ts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeAll, expect, test } from 'bun:test';
 
 import { ClassroomStatistics } from '#/components/classroom/ClassroomStatistics';
 
 import { useDom } from '../../helpers/dom';
 
 const dom = useDom();
+beforeAll(async () => {
+    await import('#/components/StatisticsChart');
+});
 afterEach(() => dom.testing.cleanup());
 
 const frequency: ClassroomFrequency = {
