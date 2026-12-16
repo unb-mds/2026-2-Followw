@@ -3345,6 +3345,9 @@
           },
           "422": {
             "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
+          },
+          "429": {
+            "description": "Limite de emissões por matrícula atingido."
           }
         }
       }

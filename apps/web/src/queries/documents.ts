@@ -1,26 +1,25 @@
-import {
-    EMPTY_DOCUMENT_MESSAGE,
-    studentDocuments,
-    type StudentDocument
-} from '@followw/core/lib/documents.ts';
+import type { PrintableReport, StudentDocument } from '@followw/core/lib/documents.ts';
+
+import { EMPTY_DOCUMENT_MESSAGE, studentDocuments } from '@followw/core/lib/documents.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { useMutation } from '@tanstack/react-query';
 
 import { saveFile } from '#/lib/download';
 
-export type PrintReport = 'enrollment-certificate' | 'grades';
+export async function getPrintableReport(report: PrintableReport) {
+    const { data } = await apiClient.POST('/me/print/{report}', {
+        params: { path: { report } }
+    });
+    if (!data?.trim()) throw new Error(EMPTY_DOCUMENT_MESSAGE);
+    return new Blob([data], { type: 'text/html;charset=utf-8' });
+}
 
 export function usePrintReport() {
     return useMutation({
+        mutationKey: ['print-report'],
         gcTime: 0,
         retry: false,
-        mutationFn: async (report: PrintReport) => {
-            const { data } = await apiClient.POST('/me/print/{report}', {
-                params: { path: { report } }
-            });
-            if (!data?.trim()) throw new Error(EMPTY_DOCUMENT_MESSAGE);
-            return new Blob([data], { type: 'text/html;charset=utf-8' });
-        }
+        mutationFn: getPrintableReport
     });
 }
 

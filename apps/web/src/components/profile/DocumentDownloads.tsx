@@ -1,7 +1,9 @@
+import type { PrintableReport, StudentDocument } from '@followw/core/lib/documents.ts';
+
 import {
-    documentRefusal,
-    studentDocuments,
-    type StudentDocument
+    documentErrorMessage,
+    printableReports,
+    studentDocuments
 } from '@followw/core/lib/documents.ts';
 import { useOnline } from '@followw/core/lib/online.ts';
 import {
@@ -14,17 +16,18 @@ import {
     Printer
 } from 'lucide-react';
 
+import type { useDownloadDocument } from '#/queries/documents';
+
 import { ListCard } from '#/components/ListCard';
 import { PrintPreview } from '#/components/profile/PrintPreview';
 import { Button } from '#/components/ui/button';
 import { Spinner } from '#/components/ui/spinner';
 import { cn } from '#/lib/shadcn';
-import { usePrintReport, type PrintReport, type useDownloadDocument } from '#/queries/documents';
+import { usePrintReport } from '#/queries/documents';
 
-const reports = { 'enrollment-certificate': 'Atestado de matrícula', grades: 'Minhas notas' };
 type Entry = { icon: typeof IdCard; shortLabel: string } & (
     | { document: StudentDocument; report?: never }
-    | { report: PrintReport; document?: never }
+    | { report: PrintableReport; document?: never }
     | { document?: never; report?: never }
 );
 const documents: Entry[] = [
@@ -33,9 +36,9 @@ const documents: Entry[] = [
     {
         report: 'enrollment-certificate',
         icon: CalendarDays,
-        shortLabel: reports['enrollment-certificate']
+        shortLabel: printableReports['enrollment-certificate'].label
     },
-    { report: 'grades', icon: ListChecks, shortLabel: reports.grades },
+    { report: 'grades', icon: ListChecks, shortLabel: printableReports.grades.label },
     { icon: GraduationCap, shortLabel: 'Diploma' }
 ];
 
@@ -56,10 +59,7 @@ export function DocumentDownloads({
                     const current = (report ?? document) === action.variables;
                     const isPending = current && action.isPending;
                     const message =
-                        current && action.isError
-                            ? (documentRefusal(action.error) ??
-                              'Não foi possível obter o documento. Tente novamente.')
-                            : null;
+                        current && action.isError ? documentErrorMessage(action.error) : null;
                     const ActionIcon = report ? Printer : Download;
                     return (
                         <div key={shortLabel} className="-mx-3">
@@ -75,11 +75,15 @@ export function DocumentDownloads({
                                 }
                                 aria-label={`${report ? 'Visualizar' : 'Baixar'} ${label.toLowerCase()}`}
                                 aria-busy={isPending}
-                                onClick={() =>
-                                    report
-                                        ? preview.mutate(report)
-                                        : document && download.mutate(document)
-                                }
+                                onClick={() => {
+                                    if (report) {
+                                        download.reset();
+                                        preview.mutate(report);
+                                    } else if (document) {
+                                        preview.reset();
+                                        download.mutate(document);
+                                    }
+                                }}
                             >
                                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                     <Icon className="size-4" aria-hidden="true" />
@@ -115,7 +119,8 @@ export function DocumentDownloads({
             </ListCard>
             {preview.isSuccess && (
                 <PrintPreview
-                    title={reports[preview.variables]}
+                    key={preview.submittedAt}
+                    title={printableReports[preview.variables].label}
                     file={preview.data}
                     onClose={preview.reset}
                 />

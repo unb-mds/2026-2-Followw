@@ -4597,6 +4597,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Limite de emissões por matrícula atingido. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description SIGAA indisponível. */
             502: {
                 headers: {

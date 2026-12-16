@@ -9,7 +9,8 @@
 #relatorio-rodape { background: #FFFFFF; border: 1px; border-style: solid; }
 #relatorio-rodape p { clear: both; color: #000000; padding: 2px; text-align: center; border: 0; }
 #relatorio-rodape table tr td { font-size: 0.65em; }
-body { margin: 0; font-size: 70%; font-family: Verdana, sans-serif; text-decoration: none; text-align: center; }
+body { margin: 0; font-size: 70%; font-family: Verdana, sans-serif; text-decoration: none; text-align: center; background-color: #FFFFFF; color: #000000; color-scheme: light; }
+a { color: inherit; text-decoration: none; pointer-events: none; cursor: default; }
 h3, h4, p { margin: 0; padding: 0; }
 h3 { font-size: 1.2em; }
 img { border: 0; }
@@ -20,5 +21,6 @@ table thead tr th { text-align: center; font-weight: bold; }
 table thead th { font-weight: bold }
 .clear { clear: both; height: 1px; margin:0; padding: 0; }
 .linhaPar { background-color: #F9FBFD; }
+table thead, .linhaPar, .linhaImpar, #horario .titulo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 @media screen { body { padding: 20px 0; } }
 @media print { tr, #autenticacao { break-inside: avoid; } }

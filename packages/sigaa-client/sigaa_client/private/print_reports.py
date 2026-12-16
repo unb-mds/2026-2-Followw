@@ -1,18 +1,25 @@
 import re
 from base64 import b64encode
+from functools import cache
 from pathlib import Path
 from typing import Literal
 
-from bs4 import BeautifulSoup, Comment, Tag
+from bs4 import BeautifulSoup, Comment, Doctype, Tag
 
 from ..exceptions import DocumentUnavailable, SigaaParseError
-from ..utils.parsing import clean_text
-from .classrooms import GRADES_REPORT_TITLE
+from ..utils.parsing import clean_text, lookup_key
+from .classrooms import GRADES_REPORT_TITLE, _parse_grades
 
 Report = Literal["enrollment-certificate", "grades"]
 _ASSETS = Path(__file__).with_name("print_assets")
+_ERROR_SELECTOR = "ul.erros li, .mensagemErro, #painel-erros li"
+_DROP_SELECTOR = (
+    ".voltar, .naoImprimir, script, style, link, form, iframe, object, embed, "
+    "noscript, svg, math, template, textarea, button, select"
+)
 _TAGS = frozenset(
     [
+        "a",
         "div",
         "table",
         "thead",
@@ -44,58 +51,127 @@ _ATTRS = frozenset(
         "cellspacing",
     ]
 )
-_STYLES = {
-    "font-size: 0.1em;",
-    "background-color: #333366; color: white; font-weight: bold",
-    "font-variant: small-caps;",
-    "border-right: 1px solid #888;",
-    "border-right: 1px solid #888; text-align: right",
-    "clear: both;",
-}
-_ASSIGNMENT = re.compile(
-    r"var\s+elem\s*=\s*document\.getElementById\(\s*"
-    r"""(['"])(?P<cell>[1-7]_\d+)\1\s*\)\s*;\s*"""
-    r"if\s*\(\s*elem\s*\)\s*elem\.innerHTML\s*=\s*"
-    r"""(['"])(?P<value>[^'"\\\r\n]*)\3\s*;"""
+_STYLES = frozenset(
+    {
+        "font-size: 0.1em;",
+        "background-color: #333366; color: white; font-weight: bold",
+        "font-variant: small-caps;",
+        "border-right: 1px solid #888;",
+        "border-right: 1px solid #888; text-align: right",
+        "clear: both;",
+    }
 )
-_CODES = re.compile(r"[A-Z]+\d+(?:\s+[A-Z]+\d+)*")
-_TIME = re.compile(r"\b[1-7]+[MTN]\d+\b")
-_AUTH_CODE = re.compile(r"\b[a-fA-F0-9]{10}\b")
+_DATE_RE = re.compile(r"\b\d{2}/\d{2}/\d{4}\b")
+_REGISTRATION_RE = re.compile(r"matricula:\s*(\d+)\b")
+_STUDENT_RE = re.compile(r"aluno\(a\):\s*.+?\s+-\s+(\d+)\b")
+_JS_COMMENT_RE = re.compile(r"//[^\r\n]*|/\*.*?\*/", re.DOTALL)
+_ASSIGNMENT_RE = re.compile(
+    r"var\s+elem\s*=\s*document\.getElementById\(\s*"
+    r"""(?P<cq>['"])(?P<cell>[1-7]_\d+)(?P=cq)\s*\)\s*;\s*"""
+    r"if\s*\(\s*elem\s*\)\s*(?P<brace>\{)?\s*elem\.innerHTML\s*=\s*"
+    r"""(?P<vq>['"])(?P<value>[^'"\\\r\n]*)(?P=vq)\s*;?(?(brace)\s*\})"""
+)
+_CODES_RE = re.compile(r"[A-Za-z0-9][\w.-]*(?:\s+[A-Za-z0-9][\w.-]*)*")
+_TIME_RE = re.compile(r"\b[1-7]+[MTN]\d+\b")
+_SLOT_RE = re.compile(r"^[1-7]_\d+$")
+_AUTH_CODE_RE = re.compile(r"codigo de verificacao\s*:?\s*([a-z0-9]{6,})\b")
+_CSP = (
+    "default-src 'none'; img-src data:; style-src 'unsafe-inline'; "
+    "base-uri 'none'; form-action 'none'"
+)
+
+
+@cache
+def _asset_data_uri(name: str) -> str:
+    mime = "image/jpeg" if name.endswith(".jpg") else "image/gif"
+    encoded = b64encode((_ASSETS / name).read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{encoded}"
+
+
+@cache
+def _load_styles(grades: bool) -> str:
+    names = ("base.css", "notas.css" if grades else "atestado.css")
+    return "".join((_ASSETS / name).read_text(encoding="utf8") for name in names)
 
 
 def _require(root: Tag, selector: str) -> Tag:
-    node = root.select_one(selector)
-    if node is None:
-        raise SigaaParseError(f"Elemento ausente no relatório do SIGAA: {selector}.")
-    return node
+    matches = root.select(selector)
+    if len(matches) != 1:
+        raise SigaaParseError(
+            f"Elemento único ausente ou duplicado no relatório do SIGAA: {selector}."
+        )
+    return matches[0]
+
+
+def _enrolled_codes(courses: Tag) -> tuple[set[str], set[str]]:
+    """Retorna `(todos_os_codigos, codigos_com_horario_matriculados)` da tabela."""
+    all_codes: set[str] = set()
+    scheduled: set[str] = set()
+    for row in courses.select("tr:has(td)"):
+        cells = row.find_all("td", recursive=False)
+        if any(cell.has_attr("colspan") for cell in cells):
+            continue
+        if len(cells) < 5 or not clean_text(cells[1]):
+            raise SigaaParseError("Linha incompleta na tabela de matrículas.")
+        code = clean_text(_require(row, "td.codigo"))
+        status = lookup_key(clean_text(_require(row, "td.status")))
+        schedule = clean_text(_require(row, "td.horario"))
+        if not code or not status or not clean_text(_require(row, "td.turma")):
+            raise SigaaParseError("Código, situação ou turma ausente no atestado.")
+        all_codes.add(code)
+        if status.startswith("matriculad") and _TIME_RE.search(schedule):
+            scheduled.add(code)
+    return all_codes, scheduled
+
+
+def _merge_cell(cell: Tag, incoming: str) -> None:
+    current = [token for token in clean_text(cell).split() if token != "---"]
+    merged = list(dict.fromkeys([*current, *incoming.split()]))
+    cell.string = " ".join(merged)
 
 
 def _fill_schedule(report: Tag) -> None:
-    grid = _require(report, "#horario")
     courses = _require(report, "#matriculas")
-    # O SIGAA envia os horários como atribuições JS. Ler apenas os códigos literais.
-    for script in report.find_all("script"):
-        text = script.get_text()
-        if _ASSIGNMENT.sub("", text).strip():
-            raise SigaaParseError("Formato de horários desconhecido no atestado.")
-        for match in _ASSIGNMENT.finditer(text):
-            cell = grid.find(["td", "span"], id=match["cell"])
-            codes = clean_text(BeautifulSoup(match["value"], "lxml"))
-            if not isinstance(cell, Tag) or not _CODES.fullmatch(codes):
-                raise SigaaParseError("Horário inválido no atestado.")
-            cell.string = codes
-    if _TIME.search(clean_text(courses)) and not any(
-        _CODES.fullmatch(clean_text(td)) for td in grid.select("td")
-    ):
-        raise SigaaParseError("Grade de horários vazia no atestado.")
-    if not _AUTH_CODE.search(clean_text(_require(report, "#autenticacao p"))):
+    all_codes, expected = _enrolled_codes(courses)
+    grids = report.select("#horario")
+    if len(grids) > 1:
+        raise SigaaParseError(
+            "Elemento único duplicado no relatório do SIGAA: #horario."
+        )
+    grid = grids[0] if grids else None
+    if grid is None:
+        if expected:
+            raise SigaaParseError("Grade horária ausente no atestado.")
+    else:
+        # O SIGAA envia os horários como atribuições JS. Ler apenas os códigos literais.
+        for script in report.find_all("script"):
+            source = _JS_COMMENT_RE.sub(" ", script.get_text())
+            if _ASSIGNMENT_RE.sub("", source).strip():
+                raise SigaaParseError("Formato de horários desconhecido no atestado.")
+            for match in _ASSIGNMENT_RE.finditer(source):
+                slot = match["cell"]
+                cell = _require(grid, f'td[id="{slot}"], span[id="{slot}"]')
+                codes = clean_text(BeautifulSoup(match["value"], "lxml"))
+                if not _CODES_RE.fullmatch(codes):
+                    raise SigaaParseError("Horário inválido no atestado.")
+                _merge_cell(cell, codes)
+        filled = {
+            token
+            for cell in grid.find_all(id=_SLOT_RE)
+            for token in clean_text(cell).split()
+            if token != "---"
+        }
+        if not expected.issubset(filled):
+            raise SigaaParseError("Grade horária incompleta no atestado.")
+        if not filled.issubset(all_codes):
+            raise SigaaParseError("Disciplina da grade ausente nas matrículas.")
+    verification = lookup_key(clean_text(_require(report, "#autenticacao")))
+    if not _AUTH_CODE_RE.search(verification):
         raise SigaaParseError("Código de verificação ausente no atestado.")
 
 
 def _sanitize(root: Tag) -> None:
-    for node in root.select(
-        ".voltar, .naoImprimir, script, style, link, form, iframe, object, svg, template"
-    ):
+    for node in root.select(_DROP_SELECTOR):
         node.decompose()
     for comment in root.find_all(string=lambda value: isinstance(value, Comment)):
         comment.extract()
@@ -106,6 +182,10 @@ def _sanitize(root: Tag) -> None:
         for key in list(tag.attrs):
             if key not in _ATTRS and not (key == "style" and tag.get(key) in _STYLES):
                 del tag[key]
+        if tag.name == "a":
+            tag["href"] = "#"
+            tag["tabindex"] = "-1"
+            tag["aria-disabled"] = "true"
     for image in root.select("img"):
         if image.find_parent(id="ufrn"):
             name, alt = "ufrn.gif", "UnB"
@@ -116,44 +196,53 @@ def _sanitize(root: Tag) -> None:
         else:
             image.decompose()
             continue
-        mime = "image/jpeg" if name.endswith(".jpg") else "image/gif"
-        image["src"] = (
-            f"data:{mime};base64," + b64encode((_ASSETS / name).read_bytes()).decode()
-        )
+        image["src"] = _asset_data_uri(name)
         image["alt"] = alt
 
 
 def printable_html(html: str, report: Report, registration: str) -> str:
     soup = BeautifulSoup(html, "lxml")
-    if message := soup.select_one("ul.erros li"):
-        raise DocumentUnavailable(clean_text(message))
+    if soup.select_one('input[type="password"], form#fm1'):
+        raise SigaaParseError("Tela de login recebida em lugar do relatório.")
+    if messages := list(
+        dict.fromkeys(
+            text for item in soup.select(_ERROR_SELECTOR) if (text := clean_text(item))
+        )
+    ):
+        raise DocumentUnavailable(" ".join(messages))
     grades = report == "grades"
     root = _require(
         soup, "#relatorio-paisagem-container" if grades else "#relatorio-container"
     )
+    report_body = _require(root, "#relatorio")
     title = GRADES_REPORT_TITLE if grades else "Atestado de Matrícula"
-    if clean_text(_require(root, "#relatorio h3")) != title:
+    if lookup_key(clean_text(_require(report_body, "h3"))) != lookup_key(title):
         raise SigaaParseError("Relatório inesperado do SIGAA.")
-    if registration not in re.findall(
-        r"\d+", clean_text(_require(root, "#identificacao"))
-    ):
-        raise SigaaParseError("Matrícula divergente no relatório.")
-    _require(root, "#relatorio-cabecalho")
-    _require(root, "#relatorio-rodape")
+    identity = _STUDENT_RE if grades else _REGISTRATION_RE
+    info = lookup_key(clean_text(_require(report_body, "#identificacao")))
+    if identity.findall(info) != [registration]:
+        raise SigaaParseError("Matrícula ausente ou divergente no relatório.")
+    header = _require(root, "#relatorio-cabecalho")
+    footer = _require(root, "#relatorio-rodape")
+    _require(header, "#ufrn img")
+    _require(header, "#sinfo img")
     if grades:
-        _require(root, "table.tabelaRelatorio tr td")
+        if not _parse_grades(report_body) or any(
+            not table.select_one("tbody tr")
+            for table in report_body.select("table.tabelaRelatorio")
+        ):
+            raise SigaaParseError("Relatório de notas sem disciplinas.")
     else:
-        _fill_schedule(_require(root, "#relatorio"))
+        _fill_schedule(report_body)
     _sanitize(root)
-    styles = "".join(
-        (_ASSETS / name).read_text(encoding="utf8")
-        for name in ("base.css", "notas.css" if grades else "atestado.css")
-    )
-    # O relatório de notas usa o modo de compatibilidade para dimensionar as tabelas.
-    doctype = "" if grades else "<!doctype html>"
+    if not _DATE_RE.search(clean_text(header)) or not clean_text(footer):
+        raise SigaaParseError("Data de emissão ou rodapé ausente no relatório.")
+    # lxml pode inventar um doctype; preserva apenas o declarado pelo SIGAA (inclui Quirks Mode).
+    doctype = next((node for node in soup.contents if isinstance(node, Doctype)), None)
+    prefix = doctype.output_ready() if doctype else ""
+    styles = _load_styles(grades)
     return (
-        f'{doctype}<html lang="pt-BR"><head><meta charset="utf-8">'
-        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
-        "img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"
+        f'{prefix}<html lang="pt-BR"><head><meta charset="utf-8">'
+        f'<meta http-equiv="Content-Security-Policy" content="{_CSP}">'
         f"<title>{title}</title><style>{styles}</style></head><body>{root}</body></html>"
     )

@@ -3,7 +3,7 @@ import type { Middleware } from 'openapi-fetch';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { getDocumentDownload } from '#/queries/documents';
+import { getDocumentDownload, getPrintableReport } from '#/queries/documents';
 
 describe('download de documentos', () => {
     let middleware: Middleware;
@@ -52,5 +52,30 @@ describe('download de documentos', () => {
         await getDocumentDownload('student-card');
         await getDocumentDownload('student-card');
         expect(requests).toHaveLength(2);
+    });
+
+    test.each(['enrollment-certificate', 'grades'] as const)(
+        'prepara %s como blob HTML via POST sem armazenar',
+        async (report) => {
+            response = () =>
+                new Response(JSON.stringify('<html>Relatório</html>'), {
+                    headers: { 'content-type': 'application/json' }
+                });
+            const blob = await getPrintableReport(report);
+            expect(blob.type).toContain('text/html');
+            expect(await blob.text()).toBe('<html>Relatório</html>');
+            expect(new URL(requests[0].url).pathname).toBe(`/api/me/print/${report}`);
+            expect(requests[0].method).toBe('POST');
+            expect(requests[0].credentials).toBe('include');
+        }
+    );
+
+    test('não aceita relatório HTML vazio', async () => {
+        response = () =>
+            new Response(JSON.stringify('   '), {
+                headers: { 'content-type': 'application/json' }
+            });
+        const error = await getPrintableReport('grades').catch((cause: unknown) => cause);
+        expect(error).toMatchObject({ message: 'O documento recebido está vazio.' });
     });
 });

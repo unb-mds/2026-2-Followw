@@ -18,6 +18,7 @@ from api.cache import CacheControl, NoStore
 from api.db.main import DatabaseDep
 from api.downloads import attachment
 from api.errors import SIGAA_ERRORS
+from api.logger import operation
 from api.modules.auth.session import WebSessionDep, end_web_session
 from api.modules.me.deletion import delete_account_data
 from api.modules.me.edit import edit_profile
@@ -39,7 +40,7 @@ from api.modules.me.subjects import SubjectsServiceDep
 from api.modules.me.subjects_repository import CompletedSubject, CompletedSubjects
 from api.modules.oauth.redaction import json_response
 from api.modules.oauth.scopes import Scope, oauth
-from api.rate_limit import limit_profile_edits, limit_registration
+from api.rate_limit import limit_profile_edits, limit_registration, limit_report_prints
 from api.sigaa import SigaaClientDep, SigaaConnection, SigaaConnectionDep
 
 router = APIRouter()
@@ -164,20 +165,33 @@ async def get_transcript(client: SigaaClientDep, response: Response) -> Response
     return attachment(pdf, "historico.pdf", "application/pdf", response)
 
 
+_PRINT_RESPONSES = {
+    **_DOCUMENT_ERRORS,
+    429: {"description": "Limite de emissões por matrícula atingido."},
+}
+
+
 @router.post(
     "/print/{report}",
     summary="Preparar relatório para impressão no navegador",
-    responses=_DOCUMENT_ERRORS,
+    responses=_PRINT_RESPONSES,
     dependencies=[NoStore],
 )
 async def print_report(
     report: Literal["enrollment-certificate", "grades"],
-    session: WebSessionDep,
-    client: SigaaClientDep,
+    connection: SigaaConnectionDep,
+    response: Response,
 ) -> str:
-    return await client.documents.get_printable_report(
-        report, session.credentials.registration
-    )
+    await limit_report_prints(connection.registration)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    with operation("report.sigaa"):
+        client = await connection.client()
+        try:
+            return await client.documents.get_printable_report(
+                report, connection.registration
+            )
+        finally:
+            connection.release_navigation()
 
 
 @router.get(

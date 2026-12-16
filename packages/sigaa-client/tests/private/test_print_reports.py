@@ -1,62 +1,256 @@
+from unittest.mock import AsyncMock
+
+import httpx
 import pytest
 from bs4 import BeautifulSoup
 
-from sigaa_client import DocumentUnavailable, SigaaParseError
+from sigaa_client import DocumentUnavailable, SessionRenewed, SigaaParseError
+from sigaa_client.private.documents import _CERTIFICATE_ACTION, Documents
 from sigaa_client.private.print_reports import printable_html
+
+MENU = """
+<form id="menu:form_menu_discente" action="/sigaa/portais/discente/discente.jsf">
+  <input type="hidden" name="menu:form_menu_discente" value="menu:form_menu_discente">
+  <input type="hidden" name="jscook_action">
+  <input type="hidden" name="javax.faces.ViewState" value="VS1">
+</form>
+"""
 
 REPORT = """
 <div id="relatorio-container" onload="alert(1)">
-<div id="relatorio-cabecalho"><div id="ufrn"><img src="https://example.org/a" onerror="alert(2)"></div></div>
+<div id="relatorio-cabecalho">
+  <div id="ufrn"><img src="https://example.org/a" onerror="alert(2)"></div>
+  <div id="texto">Universidade de Brasília - 15/12/2026</div>
+  <div id="sinfo"><img src="https://example.org/b"></div>
+  <a class="naoImprimir" href="javascript:print()">Imprimir</a>
+</div>
 <div id="relatorio">
 <h3>Atestado de Matrícula</h3>
-<div id="identificacao">Matrícula: 123456</div>
-<div id="matriculas">MAT1234 24M12</div>
+<div id="identificacao">Matrícula: 123456 | CPF: 99988877766</div>
+<table id="matriculas">
+  <tr>
+    <td class="codigo">MAT1234</td>
+    <td>Cálculo 1</td>
+    <td class="turma">01</td>
+    <td class="status">MATRICULADO(A)</td>
+    <td class="horario">24M12 (10/08/2026 - 14/12/2026)</td>
+  </tr>
+</table>
 <table id="horario"><tr><td><span id="2_1">---</span></td></tr></table>
 <script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>
 <div id="autenticacao"><p>Código de verificação: a123456789</p></div>
 </div>
 <div id="relatorio-rodape"><a href="javascript:alert(3)">SIGAA</a>
 <style>body {color: red}</style><p style="background:url(https://example.org)">Texto</p>
-<iframe src="https://example.org"></iframe></div></div>"""
+<iframe src="https://example.org"></iframe>
+<embed src="https://example.org/x"><button>X</button></div></div>"""
+
+GRADES = """
+<div id="relatorio-paisagem-container">
+<div id="relatorio-cabecalho">
+  <div id="ufrn"><img src="https://example.org/a"></div>
+  <div id="texto">15/12/2026</div>
+  <div id="sinfo"><img src="https://example.org/b"></div>
+</div>
+<div id="relatorio">
+<h3>Relatório de Notas do(a) Aluno(a)</h3>
+<div id="identificacao">Aluno(a): Ana Silva - 123456<img src="https://example.org/c"></div>
+<table class="tabelaRelatorio">
+  <caption>2026.2</caption>
+  <thead><tr><th>Código</th><th>Disciplina</th><th>Resultado</th></tr></thead>
+  <tbody><tr><td>MAT1234</td><td>Cálculo 1</td><td>MS</td></tr></tbody>
+</table>
+</div>
+<div id="relatorio-rodape">SIGAA | UnB</div></div>"""
 
 
-def test_preenche_grade_e_remove_conteudo_ativo():
+def test_preenche_grade_remove_conteudo_ativo_e_mantem_quirks_mode():
     html = printable_html(REPORT, "enrollment-certificate", "123456")
+    assert html.startswith('<html lang="pt-BR">')
     doc = BeautifulSoup(html, "lxml")
     assert doc.select_one("#horario span").text == "MAT1234"
     assert "a123456789" in doc.get_text()
-    assert not doc.select("script, iframe, a, [onload], [onerror]")
+    assert not doc.select(
+        "script, iframe, embed, button, .naoImprimir, [onload], [onerror]"
+    )
     assert "example.org" not in html and "alert(" not in html
-    assert doc.img["src"].startswith("data:image/gif;base64,")
+    assert doc.select_one("#relatorio-rodape a")["href"] == "#"
+    assert doc.select_one("#relatorio-rodape a")["tabindex"] == "-1"
+    assert len(doc.select('img[src^="data:image/gif;base64,"]')) == 2
     assert "default-src 'none'" in html
+    assert "color-scheme: light" in html
+    assert "print-color-adjust: exact" in html
 
 
-@pytest.mark.parametrize("value", ["123", "111111"])
-def test_rejeita_matricula_divergente(value):
-    with pytest.raises(SigaaParseError):
+def test_preserva_doctype_apenas_quando_declarado_no_sigaa():
+    html = printable_html(
+        "<!DOCTYPE html>" + REPORT, "enrollment-certificate", "123456"
+    )
+    assert html.startswith("<!DOCTYPE html>")
+
+
+def test_normaliza_titulo_e_aceita_codigos_com_letra_ponto_e_hifen():
+    html = (
+        REPORT.replace("Atestado de Matrícula", "  ATESTADO DE MATRICULA ")
+        .replace("MAT1234", "FGA-0001A.2")
+        .replace("a123456789", "Z9K8M7")
+    )
+    doc = BeautifulSoup(
+        printable_html(html, "enrollment-certificate", "123456"), "lxml"
+    )
+    assert doc.select_one("#horario span").text == "FGA-0001A.2"
+
+
+def test_mescla_choque_de_horario_e_aceita_comentario_e_chaves_no_script():
+    extra_row = """
+    <tr>
+      <td class="codigo">CIC0004</td>
+      <td>Algoritmos</td>
+      <td class="turma">01</td>
+      <td class="status">Matriculado</td>
+      <td class="horario">2M1</td>
+    </tr>"""
+    script = """<script>
+    /* preenchimento */
+    var elem = document.getElementById('2_1'); if (elem) { elem.innerHTML = 'MAT1234<br/>'; }
+    var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'CIC0004';
+    var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';
+    </script>"""
+    html = REPORT.replace("</table>", extra_row + "</table>", 1).replace(
+        "<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>",
+        script,
+    )
+    doc = BeautifulSoup(
+        printable_html(html, "enrollment-certificate", "123456"), "lxml"
+    )
+    assert doc.select_one("#horario span").text == "MAT1234 CIC0004"
+
+
+def test_permite_atestado_sem_grade_quando_disciplina_nao_tem_horario():
+    html = (
+        REPORT.replace("24M12 (10/08/2026 - 14/12/2026)", "A definir")
+        .replace(
+            '<table id="horario"><tr><td><span id="2_1">---</span></td></tr></table>',
+            "",
+        )
+        .replace(
+            "<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>",
+            "",
+        )
+    )
+    assert "A definir" in printable_html(html, "enrollment-certificate", "123456")
+
+
+def test_permite_linha_vazia_com_colspan_e_rejeita_disciplina_estranha_na_grade():
+    empty_rows = REPORT.replace(
+        REPORT[REPORT.index("<tr>") : REPORT.index("</table>") + 8],
+        '<tr><td colspan="5">Nenhuma turma</td></tr></table>',
+    ).replace(
+        "<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>",
+        "",
+    )
+    assert "Nenhuma turma" in printable_html(
+        empty_rows, "enrollment-certificate", "123456"
+    )
+    with pytest.raises(SigaaParseError, match="ausente nas matrículas"):
+        printable_html(
+            empty_rows.replace("---", "OUTRA99"), "enrollment-certificate", "123456"
+        )
+
+
+@pytest.mark.parametrize("value", ["123", "111111", "99988877766"])
+def test_rejeita_matricula_divergente_ou_em_outro_campo(value):
+    with pytest.raises(SigaaParseError, match="Matrícula"):
         printable_html(REPORT, "enrollment-certificate", value)
 
 
-@pytest.mark.parametrize("field", ["a123456789", "if (elem)", 'id="2_1"'])
-def test_recusa_atestado_incompleto(field):
+@pytest.mark.parametrize(
+    "html",
+    [
+        '<input type="password">',
+        '<form id="fm1"></form>',
+        REPORT.replace("a123456789", ""),
+        REPORT.replace("if (elem)", ""),
+        REPORT.replace('id="2_1"', ""),
+        REPORT.replace("15/12/2026", ""),
+        REPORT.replace("SIGAA</a>", "</a>").replace("Texto", ""),
+        REPORT.replace('<div id="sinfo"><img src="https://example.org/b"></div>', ""),
+        REPORT + '<div id="relatorio-container"></div>',
+        REPORT.replace(
+            '<table id="horario"><tr><td><span id="2_1">---</span></td></tr></table>',
+            "",
+        ),
+        REPORT.replace(
+            "<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>",
+            "",
+        ),
+        REPORT.replace(
+            "<td>Cálculo 1</td>",
+            "<td></td>",
+        ),
+        REPORT.replace("'MAT1234'", "'---'"),
+    ],
+)
+def test_recusa_atestado_invalido_ou_incompleto(html):
     with pytest.raises(SigaaParseError):
-        printable_html(REPORT.replace(field, ""), "enrollment-certificate", "123456")
+        printable_html(html, "enrollment-certificate", "123456")
 
 
-def test_preserva_modo_de_compatibilidade_das_notas():
-    html = (
-        REPORT.replace("relatorio-container", "relatorio-paisagem-container")
-        .replace("Atestado de Matrícula", "Relatório de Notas do(a) Aluno(a)")
-        .replace('id="horario"', 'class="tabelaRelatorio"')
-    )
-    result = printable_html(html, "grades", "123456")
-    assert result.startswith("<html")
+def test_preserva_notas_em_quirks_mode_e_valida_estrutura():
+    result = printable_html(GRADES, "grades", "123456")
+    assert result.startswith('<html lang="pt-BR">')
     assert "A4 portrait" in result
-    assert "<script" not in result
+    assert "data:image/jpeg;base64," in result
+    with pytest.raises(SigaaParseError):
+        printable_html(GRADES.replace("<td>MS</td>", ""), "grades", "123456")
+    with pytest.raises(SigaaParseError):
+        printable_html(GRADES, "grades", "999999")
 
 
-def test_exibe_recusa_do_sigaa():
-    with pytest.raises(DocumentUnavailable, match="Indisponível"):
-        printable_html(
-            '<ul class="erros"><li>Indisponível</li></ul>', "grades", "123456"
-        )
+@pytest.mark.parametrize(
+    "panel,expected",
+    [
+        ('<ul class="erros"><li>Indisponível</li></ul>', "Indisponível"),
+        ('<div class="mensagemErro">Sem vínculo ativo</div>', "Sem vínculo ativo"),
+        (
+            '<div id="painel-erros"><ul class="erros"><li>Repetida</li></ul></div>',
+            "Repetida",
+        ),
+    ],
+)
+def test_exibe_recusa_do_sigaa_sem_duplicar(panel, expected):
+    with pytest.raises(DocumentUnavailable) as error:
+        printable_html(panel, "grades", "123456")
+    assert str(error.value) == expected
+
+
+async def test_get_printable_report_respeita_charset_e_renova_sessao():
+    session = AsyncMock()
+    session.get.return_value = httpx.Response(200, text=MENU)
+    encoded = REPORT.encode("utf-8")
+    session.post.side_effect = [
+        SessionRenewed(),
+        httpx.Response(
+            200,
+            content=encoded,
+            headers={"Content-Type": "text/html; charset=utf-8"},
+        ),
+    ]
+    result = await Documents(session).get_printable_report(
+        "enrollment-certificate", "123456"
+    )
+    assert "Atestado de Matrícula" in result
+    assert session.post.call_args_list[-1].kwargs["data"]["jscook_action"] == (
+        _CERTIFICATE_ACTION
+    )
+    session.get.return_value = httpx.Response(200, text=MENU)
+    session.post.side_effect = None
+    session.post.return_value = httpx.Response(
+        200,
+        content=REPORT.encode("iso-8859-1"),
+        headers={"Content-Type": "text/html"},
+    )
+    fallback = await Documents(session).get_printable_report(
+        "enrollment-certificate", "123456"
+    )
+    assert "Cálculo 1" in fallback
