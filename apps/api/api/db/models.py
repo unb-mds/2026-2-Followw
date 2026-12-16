@@ -179,7 +179,11 @@ class CurriculumComponent(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 class CurriculumEquivalence(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "curriculum_equivalences"
     __table_args__ = (
-        Index("ix_curriculum_equivalence_lookup", "curriculum_id", "subject_code"),
+        UniqueConstraint(
+            "curriculum_id",
+            "subject_code",
+            name="uq_curriculum_equivalence",
+        ),
     )
 
     curriculum_id: Mapped[uuid.UUID] = mapped_column(
@@ -190,8 +194,6 @@ class CurriculumEquivalence(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     # Expressão em OU de Es, no mesmo formato de `Subject.equivalences`.
     equivalences: Mapped[Requirements] = mapped_column(JSONB)
-    start_semester: Mapped[str | None] = mapped_column()
-    end_semester: Mapped[str | None] = mapped_column()
 
 
 class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
