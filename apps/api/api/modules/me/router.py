@@ -97,7 +97,7 @@ async def get_me(
     openapi_extra=oauth(Scope.TRANSCRIPT),
     response_model=dict[str, CompletedSubject],
     summary="Consultar matérias concluídas",
-    description="Aprovadas nas turmas ou cumpridas no histórico, pelo código da matéria.",
+    description="Aprovadas nas turmas, cumpridas ou dispensadas no histórico, pelo código da matéria.",
     responses=SIGAA_ERRORS,
 )
 async def get_subjects(service: SubjectsServiceDep) -> CompletedSubjects:

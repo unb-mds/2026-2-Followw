@@ -5,7 +5,7 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cache import Freshness
-from api.db.models import User
+from api.db.models import OwnLink, User
 from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.classrooms.service import (
     ClassroomService,
@@ -30,14 +30,17 @@ class SubjectsService:
     async def get_subjects(self) -> CompletedSubjects:
         user = await resolve_profile(self._sync)
         await resolve_transcript(self._sync, user)
-        return await completed_subjects(self._sync, user.id)
+        links = await resolve_grades(self._sync, user.id)
+        return await self._sync.db.read(
+            lambda session: SubjectsRepository(session).completed(user.id, links)
+        )
 
 
-async def completed_subjects(sync: Sync, user_id: UUID) -> CompletedSubjects:
-    """Sincroniza turmas e menções e lê as matérias concluídas."""
+async def resolve_grades(sync: Sync, user_id: UUID) -> list[OwnLink]:
+    """Sincroniza turmas e menções até a oferta mais recente."""
     await ClassroomService(sync).sync_links()
 
-    async def load(session: AsyncSession) -> Cached[CompletedSubjects] | None:
+    async def load(session: AsyncSession) -> Cached[list[OwnLink]] | None:
         user = await session.get(User, user_id)
         if user is None or user.classrooms_synced_at is None:
             return None
@@ -49,8 +52,7 @@ async def completed_subjects(sync: Sync, user_id: UUID) -> CompletedSubjects:
         if synced_at is None:
             return None
         freshness = grades_freshness(synced_at) if links else past_grades_freshness()
-        subjects = await SubjectsRepository(session).completed(user_id, links)
-        return Cached(subjects, synced_at, freshness)
+        return Cached(links, synced_at, freshness)
 
     return await sync.resolve(sync_grades, None, load)
 

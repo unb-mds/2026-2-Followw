@@ -471,6 +471,13 @@ def _get(client, entry="2026.1", **params):
     return client.get(URL, params={"entry_semester": entry, **params})
 
 
+def test_lista_matrizes_sem_inferir_uma_pelo_ingresso(catalog):
+    result = catalog.get("/public/courses/77/curricula")
+    assert result.status_code == 200
+    assert result.json() == _get(catalog).json()["alternatives"]
+    assert catalog.get("/public/courses/99/curricula").status_code == 404
+
+
 def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
     response = _get(catalog)
     assert response.status_code == 200, response.text

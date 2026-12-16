@@ -1,11 +1,12 @@
 from datetime import datetime
 from uuid import UUID
 
-from sigaa_client import Transcript, TranscriptStatus
+from sigaa_client import Transcript
 from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.models import Curriculum, Subject, User, UserCompletedSubject
+from api.logger import event
 from api.schemas import normalize
 
 
@@ -63,14 +64,9 @@ class TranscriptRepository:
             }
             for code in known
         ]
+        if len(rows) < len(components):
+            event(
+                "transcript.unknown_subjects", skipped_count=len(components) - len(rows)
+            )
         if rows:
             await self._session.execute(insert(UserCompletedSubject), rows)
-
-    async def completed(self, user_id: UUID) -> set[str]:
-        codes = await self._session.scalars(
-            select(UserCompletedSubject.subject_code).where(
-                UserCompletedSubject.user_id == user_id,
-                UserCompletedSubject.status == TranscriptStatus.CUMP,
-            )
-        )
-        return set(codes)

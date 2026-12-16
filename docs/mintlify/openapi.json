@@ -1969,6 +1969,59 @@
         }
       }
     },
+    "/public/courses/{course_id}/curricula": {
+      "get": {
+        "tags": [
+          "Public Courses"
+        ],
+        "summary": "Listar matrizes do curso para seleção manual",
+        "operationId": "list_curricula_public_courses__course_id__curricula_get",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 32767,
+              "exclusiveMinimum": 0,
+              "description": "ID do curso no Followw.",
+              "title": "Course Id"
+            },
+            "description": "ID do curso no Followw."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CurriculumOption"
+                  },
+                  "title": "Response List Curricula Public Courses  Course Id  Curricula Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Curso inexistente ou sem matrizes."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/public/courses/{course_id}/curriculum": {
       "get": {
         "tags": [
@@ -3038,7 +3091,7 @@
           "Me"
         ],
         "summary": "Consultar matérias concluídas",
-        "description": "Aprovadas nas turmas ou cumpridas no histórico, pelo código da matéria.",
+        "description": "Aprovadas nas turmas, cumpridas ou dispensadas no histórico, pelo código da matéria.",
         "operationId": "get_subjects_me_subjects_get",
         "parameters": [
           {
@@ -7829,7 +7882,8 @@
         "type": "string",
         "enum": [
           "approved",
-          "fulfilled"
+          "fulfilled",
+          "dispensed"
         ],
         "title": "SubjectStatus"
       },
@@ -8112,6 +8166,29 @@
               }
             ],
             "title": "Entry Semester"
+          },
+          "transcript_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcript Synced At"
+          },
+          "curriculum_sigaa_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum Sigaa Id"
           },
           "curriculum_subject_codes": {
             "anyOf": [

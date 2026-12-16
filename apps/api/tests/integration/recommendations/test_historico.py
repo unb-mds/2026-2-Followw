@@ -25,7 +25,7 @@ def _history(*codes):
 
 
 def _me(scene):
-    """Sincroniza o perfil, que lê o histórico, e devolve as matérias concluídas."""
+    """Revalida perfil e histórico e devolve as matérias concluídas."""
     assert scene.client.get("/me", headers=REFRESH).status_code == 200
     response = scene.client.get("/me/subjects")
     assert response.status_code == 200, response.text
@@ -134,7 +134,7 @@ def test_expiracao_e_falha_preservam_ultimo_historico(scene, stub_sigaa):
     read.side_effect = SigaaParseError("PDF inválido")
     with scene.db() as session:
         stamp = session.get(User, scene.user_id).transcript_synced_at
-    assert _me(scene) == _fulfilled("A")
+    assert _me(scene) == _fulfilled("A") | {"B": {"status": "dispensed", "hours": 60}}
     with scene.db() as session:
         user = session.get(User, scene.user_id)
         assert user.transcript_synced_at == stamp
@@ -160,7 +160,9 @@ def test_aproveitamentos_e_dispensas_nao_entram_nas_turmas_do_simulador(
             TranscriptComponent(code="C", status="DISP"),
         ),
     )
-    assert _me(scene) == _fulfilled("A", "B")
+    assert _me(scene) == _fulfilled("A", "B") | {
+        "C": {"status": "dispensed", "hours": 60}
+    }
     response = scene.client.get("/classrooms", params={"semester": "all"})
     assert response.status_code == 200
     assert response.json() == []
@@ -201,10 +203,10 @@ def test_ranking_le_matriz_e_concluidas_depois_de_atualizar_mencoes(
     with scene.db() as session:
         previous = session.get(User, scene.user_id)
 
-    completed_subjects = service.completed_subjects
+    resolve_grades = service.resolve_grades
 
     async def atualiza_historico_durante_as_mencoes(*args):
-        result = await completed_subjects(*args)
+        result = await resolve_grades(*args)
         transcript = Transcript(
             curriculum_code="200/1",
             valid_from="2025.1",
@@ -217,6 +219,89 @@ def test_ranking_le_matriz_e_concluidas_depois_de_atualizar_mencoes(
         return result
 
     monkeypatch.setattr(
-        service, "completed_subjects", atualiza_historico_durante_as_mencoes
+        service, "resolve_grades", atualiza_historico_durante_as_mencoes
     )
     assert codes(scene.get()) == ["NOVA"]
+
+
+def test_dispensa_libera_posterior_sem_conceder_anterior(scene, stub_sigaa):
+    scene.subject("ANTERIOR")
+    scene.subject("MEIO", prerequisites=[["ANTERIOR"]])
+    scene.subject("POSTERIOR", prerequisites=[["MEIO"]])
+    scene.user(transcript_synced_at=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="100/1",
+        valid_from="2020.1",
+        components=(TranscriptComponent(code="MEIO", status="DISP"),),
+    )
+    assert set(codes(scene.get())) == {"ANTERIOR", "POSTERIOR"}
+    assert scene.client.get("/me/subjects").json() == {
+        "MEIO": {"status": "dispensed", "hours": 60}
+    }
+
+
+def test_mudanca_apenas_de_nivel_limpa_historico(scene, stub_sigaa):
+    from sigaa_client import UserLevel
+
+    scene.subject("A")
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = _history("A")
+    assert _me(scene) == _fulfilled("A")
+    profile = stub_sigaa.profile.get_profile
+    profile.return_value = profile.return_value.model_copy(
+        update={"level": UserLevel.MESTRADO}
+    )
+    assert _me(scene) == {}
+    with scene.db() as session:
+        user = session.get(User, scene.user_id)
+        assert user.course_id == scene.course_id
+        assert user.transcript_synced_at is None
+        assert user.curriculum_id is None
+    read.assert_awaited_once()
+
+
+def test_historico_ausente_no_perfil_agenda_e_atualiza_matriz(scene, fila, stub_sigaa):
+    scene.user(transcript_synced_at=None, curriculum_id=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = _history()
+    assert scene.client.get("/me").json()["transcript_synced_at"] is None
+    assert [step.task for job in fila.jobs for step in job.steps] == ["sync_transcript"]
+    profile = scene.client.get("/me").json()
+    assert profile["transcript_synced_at"]
+    assert profile["curriculum_sigaa_id"]
+    read.assert_awaited_once()
+
+
+def test_max_age_resolve_historico_ausente_mesmo_com_perfil_recente(scene, stub_sigaa):
+    scene.user(transcript_synced_at=None, curriculum_id=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = _history()
+    assert (
+        scene.client.get(
+            "/me/subjects", headers={"Cache-Control": "only-if-cached"}
+        ).status_code
+        == 504
+    )
+    read.assert_not_awaited()
+    profile = scene.client.get("/me", headers={"Cache-Control": "max-age=3600"}).json()
+    assert profile["curriculum_sigaa_id"]
+    read.assert_awaited_once()
+
+
+def test_idade_e_falha_de_autenticacao_na_revalidacao_do_historico(scene, stub_sigaa):
+    from sigaa_client import AuthenticationFailed
+
+    scene.user(transcript_synced_at=NOW - timedelta(days=2))
+    assert int(scene.client.get("/me").headers["age"]) >= 172800
+    stub_sigaa.documents.get_transcript.side_effect = AuthenticationFailed(
+        "Credenciais inválidas"
+    )
+    assert (
+        scene.client.get("/me", headers={"Cache-Control": "max-age=3600"}).status_code
+        == 401
+    )

@@ -9,7 +9,7 @@ from api.db.enums import UserLevel
 from api.db.models import User
 from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.me.profile import resolve_profile
-from api.modules.me.subjects import completed_subjects
+from api.modules.me.subjects import resolve_grades
 from api.modules.me.subjects_repository import SubjectsRepository
 from api.modules.me.transcript_sync import resolve_transcript
 from api.modules.recommendations.ranking import (
@@ -49,7 +49,7 @@ class RecommendationService:
                 422, "Recomendações disponíveis somente para graduação."
             )
         await resolve_transcript(self._sync, user)
-        await completed_subjects(self._sync, user.id)
+        await resolve_grades(self._sync, user.id)
         return await self._sync.db.read(
             lambda session: _ranking(session, user.id, semester)
         )

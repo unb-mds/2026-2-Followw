@@ -119,6 +119,10 @@ class PublicCourseService:
     async def get_course(self, course_id: int) -> PublicCourse:
         return await self._db.read(lambda session: _get_course(session, course_id))
 
+    async def list_curricula(self, course_id: int) -> list[CurriculumOption]:
+        curricula = await self._db.read(lambda session: _curricula(session, course_id))
+        return [_curriculum_option(item) for item in curricula]
+
     async def get_curriculum(
         self,
         course_id: int,
@@ -179,6 +183,13 @@ def _course(course: Course) -> PublicCourse:
     )
 
 
+async def _curricula(session: AsyncSession, course_id: int) -> list[Curriculum]:
+    curricula = await PublicCourseRepository(session).list_curricula(course_id)
+    if not curricula:
+        raise HTTPException(404, "Curso sem currículos cadastrados.")
+    return curricula
+
+
 async def _load(
     session: AsyncSession,
     course_id: int,
@@ -189,9 +200,7 @@ async def _load(
     course = await repository.get_course(course_id)
     if course is None:
         raise HTTPException(404, "Curso não encontrado.")
-    curricula = await repository.list_curricula(course_id)
-    if not curricula:
-        raise HTTPException(404, "Curso sem currículos cadastrados.")
+    curricula = await _curricula(session, course_id)
     selected = (
         _select(curricula, curriculum_sigaa_id)
         if curriculum_sigaa_id is not None

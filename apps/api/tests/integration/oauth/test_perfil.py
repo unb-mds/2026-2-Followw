@@ -53,3 +53,16 @@ def test_perfil_de_desempenho_consulta_indices(client, emitir, stub_sigaa):
     data = response.json()
     assert set(data) == {"name", "registration", "photo", "course", "ira", "mp"}
     assert (data["ira"], data["mp"]) == (3.5, 4.0)
+
+
+def test_perfil_delegado_nao_baixa_pdf_ao_revalidar(client, emitir, stub_sigaa):
+    response = client.get(
+        "/me",
+        headers={
+            "Authorization": f"Bearer {emitir().access_token}",
+            "Cache-Control": "no-cache",
+        },
+    )
+    assert response.status_code == 200
+    assert "transcript_synced_at" not in response.json()
+    stub_sigaa.documents.get_transcript.assert_not_awaited()

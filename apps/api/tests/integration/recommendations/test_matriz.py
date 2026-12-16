@@ -48,20 +48,32 @@ def test_matriz_sem_correspondencia_unica(scene, stub_sigaa, matches):
     read.assert_awaited_once()
 
 
-@pytest.mark.parametrize("mode", ["opposite_shift", "other_course", "no_entry"])
-async def test_sem_matriz_recomendacoes_sao_rejeitadas(scene, assign, mode):
-    scene.subject("A", kind="required", period=None)
-    scene.user(curriculum_id=None)
-    entry, course = "2025.1", "ENGENHARIA DE SOFTWARE"
-    if mode == "opposite_shift":
-        with scene.db.begin() as session:
-            session.get(Curriculum, scene.matrix).shift = "N"
-    elif mode == "other_course":
-        course = "OUTRO CURSO"
-    else:
-        entry = None
-    await assign(entry=entry, course=course)
+async def test_historico_identifica_matriz_sem_ingresso(scene, assign, stub_sigaa):
+    from sigaa_client import Transcript
+
+    await assign(entry=None)
+    scene.user(curriculum_id=None, transcript_synced_at=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="100/1", valid_from="2020.1", components=()
+    )
+    assert scene.request().status_code == 200
+    with scene.db() as session:
+        assert session.get(User, scene.user_id).curriculum_id == scene.matrix
+
+
+async def test_matriz_de_outro_curso_nao_serve(scene, assign, stub_sigaa):
+    from sigaa_client import Transcript
+
+    await assign(course="OUTRO CURSO")
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="100/1", valid_from="2020.1", components=()
+    )
     assert scene.request().status_code == 422
+    read.assert_awaited_once()
 
 
 def test_sem_matriz_a_busca_comum_continua_funcionando(scene, stub_sigaa):
@@ -82,7 +94,7 @@ async def test_sync_do_perfil_nao_reavalia_matriz_ja_gravada(scene, assign):
         assert session.get(User, scene.user_id).curriculum_id == future
 
 
-async def test_sync_do_perfil_zera_a_matriz_so_quando_o_curso_muda(scene, assign):
+async def test_sync_do_perfil_zera_a_matriz_quando_o_curso_muda(scene, assign):
     def curriculum_id():
         with scene.db.begin() as session:
             return session.get(User, scene.user_id).curriculum_id

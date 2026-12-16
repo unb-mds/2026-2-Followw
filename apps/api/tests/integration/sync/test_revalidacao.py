@@ -60,14 +60,14 @@ def test_cache_vencido_responde_na_hora_e_revalida_em_background(
     assert stub_sigaa.profile.get_profile.await_count == 2
 
 
-def test_cache_em_dia_nao_revalida(logado, stub_sigaa, database, fila):
+def test_cache_em_dia_nao_revalida(logado, conta, database, fila):
     logado.get("/me")
     _envelhecer(database, User.profile_synced_at, hours=11)
     fila.jobs.clear()
 
     assert logado.get("/me").status_code == 200
 
-    assert stub_sigaa.profile.get_profile.await_count == 1
+    assert conta.profile.get_profile.await_count == 1
     assert fila.jobs == []
 
 
@@ -216,38 +216,41 @@ def test_gravacao_concorrente_sem_cache_pede_nova_tentativa(
 
 
 def test_cache_com_access_token_valido_nao_renova_os_cookies(
-    client, stub_sigaa, cookies, ler_cookies
+    client, conta, cookies, ler_cookies
 ):
     client.cookies.update(cookies(access="app14~VIVO", refresh=CREDENCIAIS))
     primeira = client.get("/me")
+    conta.reset()
 
     segunda = client.get("/me")
 
     assert ler_cookies(primeira).keys() == {ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME}
     assert segunda.status_code == 200
     assert "set-cookie" not in segunda.headers
-    assert stub_sigaa.created.call_count == 1
-    stub_sigaa.authenticate.assert_not_awaited()
+    conta.created.assert_not_called()
+    conta.authenticate.assert_not_awaited()
 
 
-def test_cache_sem_access_token_sai_sem_login(logado, stub_sigaa):
+def test_cache_sem_access_token_sai_sem_login(logado, conta):
     logado.get("/me")
     logado.cookies.delete(ACCESS_COOKIE_NAME)
+    conta.reset()
 
     response = logado.get("/me")
 
     assert response.status_code == 200
     assert "set-cookie" not in response.headers
-    stub_sigaa.authenticate.assert_awaited_once()
+    conta.authenticate.assert_not_awaited()
 
 
 def test_cache_vencido_sem_access_token_revalida_sem_logar_na_requisicao(
-    logado, stub_sigaa, database, fila
+    logado, conta, database, fila
 ):
     logado.get("/me")
     _envelhecer(database, User.profile_synced_at, hours=13)
     logado.cookies.delete(ACCESS_COOKIE_NAME)
-    stub_sigaa.reset()
+    fila.jobs.clear()
+    conta.reset()
 
     response = logado.get("/me")
 
@@ -255,10 +258,10 @@ def test_cache_vencido_sem_access_token_revalida_sem_logar_na_requisicao(
     assert "set-cookie" not in response.headers
     assert [job.steps for job in fila.jobs] == [(Step.of(sync_profile),)]
     # Quem logou foi o job, numa sessão própria que ele mesmo encerrou.
-    assert stub_sigaa.created.call_count == 1
-    assert stub_sigaa.created.call_args.kwargs["session_token"] is None
-    stub_sigaa.authenticate.assert_awaited_once()
-    stub_sigaa.logout.assert_awaited_once()
+    assert conta.created.call_count == 1
+    assert conta.created.call_args.kwargs["session_token"] is None
+    conta.authenticate.assert_awaited_once()
+    conta.logout.assert_awaited_once()
 
 
 def test_requisicao_usa_um_so_client_do_sigaa(logado, conta):

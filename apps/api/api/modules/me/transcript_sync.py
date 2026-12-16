@@ -4,7 +4,7 @@ from functools import partial
 from sigaa_client import AuthenticationFailed, SigaaError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.cache import Freshness, freshness
+from api.cache import CacheControl, Freshness, freshness
 from api.db.enums import UserLevel
 from api.db.models import User
 from api.modules.me.repository import UserRepository
@@ -38,24 +38,34 @@ async def sync_transcript(ctx: Context[None]) -> None:
     )
 
 
-async def resolve_transcript(sync: Sync, user: User) -> None:
+async def resolve_transcript(
+    sync: Sync, user: User, *, profile_cache: CacheControl | None = None
+) -> User:
     if user.level != UserLevel.GRADUACAO:
-        return
+        return user
+    # O primeiro perfil pode sair antes do PDF, salvo revalidação explícita.
+    if profile_cache and not user.transcript_synced_at:
+        if profile_cache.only_if_cached:
+            return user
+        if not profile_cache.no_cache and profile_cache.max_age is None:
+            sync.schedule(sync_transcript, None)
+            return user
 
-    async def load(session: AsyncSession) -> Cached[None] | None:
+    async def load(session: AsyncSession) -> Cached[User] | None:
         current = await _user(sync.registration, session)
         if current is None or not current.transcript_synced_at:
             return None
         timestamp = current.transcript_synced_at
-        return Cached(None, timestamp, freshness(timestamp, TRANSCRIPT_TTL))
+        return Cached(current, timestamp, freshness(timestamp, TRANSCRIPT_TTL))
 
     try:
-        await sync.resolve(sync_transcript, None, load)
+        return await sync.resolve(sync_transcript, None, load)
     except AuthenticationFailed:
         raise
     except ORIGIN_ERRORS:
-        # A última gravação válida ainda pode ser consultada.
-        pass
+        if profile_cache and user.transcript_synced_at:
+            profile_cache.served(user.transcript_synced_at)
+        return user
 
 
 async def _user(registration: str, session: AsyncSession) -> User | None:

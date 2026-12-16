@@ -26,6 +26,7 @@ TTL (`None`), o dado **nunca vence** sozinho.
 | Dado                            | TTL                                       | Quem tem o `synced_at`  | Observação                                         |
 | :--- | :--- | :--- | :--- |
 | Perfil (`/me`)                  | 12 h                                      | usuário                 |                                                    |
+| Histórico acadêmico            | 7 dias                                    | vínculo acadêmico       | Matriz oficial, aproveitamentos e dispensas         |
 | Lista de turmas (`/classrooms`) | 72 h                                      | usuário                 | Vale para todos os semestres                       |
 | Participantes da turma          | 48 h (12h durante o período de matrícula) | turma                   | semestre passado: sem TTL                          |
 | Estatísticas da turma           | sem TTL                                   | turma                   | Revalidada com `no-cache`                          |
@@ -59,6 +60,14 @@ valendo.
 Respostas com cache saem com `Cache-Control: private, no-cache` e `Age`. Rotas sem cache saem com
 `no-store`.
 
+## Histórico acadêmico
+
+O login agenda `sync_transcript` após a sincronização da conta de graduação. O perfil pode
+responder antes do PDF, com `transcript_synced_at` nulo. A consulta a `/me/subjects` aguarda a
+primeira leitura. Com `only-if-cached`, ela retorna 504 se faltar histórico e o perfil pode
+ser servido sem ele. A revalidação manual do perfil web também atualiza o histórico.
+Falhas de leitura preservam a matriz, os componentes e a data da última gravação válida.
+
 ## Quando a API sincroniza
 
 ### Na requisição (antes de responder)
@@ -78,17 +87,17 @@ Se a busca falhar e houver cache aceito pelo `stale-if-error`, ele é servido. S
 - O dado foi servido **vencido** (idade > TTL): agenda a tarefa daquela turma, ou da conta.
 - A lista de turmas está vencida ao abrir qualquer turma: agenda o sync da conta.
 - **Login** (`POST /auth/sigaa`) e **refresh** (`POST /auth/sigaa/refresh`, chamado ao abrir o app):
-  se perfil, lista de turmas, menções ou detalhes elegíveis estão vencidos, agenda o sync da conta.
+  se perfil, histórico, lista de turmas, menções ou detalhes elegíveis estão vencidos, agenda o sync da conta.
   O job atualiza perfil, lista de turmas e menções vencidos e agenda **um job por turma** com as
   tarefas pendentes: participantes, estatísticas de turmas passadas e plano de ensino de turmas
   atuais. A renovação OAuth (`POST /oauth/token`) também agenda esse sync.
 
-O login pré-aquece perfil, turmas, menções, participantes, estatísticas históricas e planos de
+O login pré-aquece perfil, histórico, turmas, menções, participantes, estatísticas históricas e planos de
 ensino atuais. Frequência e posts são sincronizados nas consultas que os utilizam, inclusive a
 agenda semanal e a verificação de novidades da home.
 
 Um job por turma leva todas as tarefas vencidas dela; tarefas repetidas na mesma requisição entram
-uma vez. O job roda as tarefas **sem rechecar o TTL**.
+uma vez. A tarefa de histórico confere novamente o TTL antes de baixar o PDF.
 
 ## Quando a API **não** sincroniza
 

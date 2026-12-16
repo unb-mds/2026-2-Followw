@@ -9,16 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cache import CacheControlDep, Freshness, freshness
 from api.db.models import User
 from api.modules.me.repository import UserRepository
-from api.modules.me.transcript_sync import (
-    stale_transcript,
-    sync_transcript,
-)
+from api.modules.me.transcript_sync import resolve_transcript
 from api.modules.oauth import redaction
 from api.modules.oauth.scopes import AccessPolicy, Scope, scoped
 from api.modules.recommendations.repository import RecommendationRepository
 from api.schemas import CourseRef, UnitRef, course_ref, unit_ref
 from api.sync import Cached, Context, Sync, SyncDep
-from api.sync.engine import ORIGIN_ERRORS
 
 PROFILE_TTL = timedelta(hours=12)
 
@@ -43,6 +39,7 @@ class UserProfile(BaseModel):
     unit: UnitRef | None
     course: CourseRef | None
     entry_semester: str | None
+    transcript_synced_at: datetime | None = None
     curriculum_sigaa_id: int | None = None
     curriculum_subject_codes: list[str] | None = None
     integralization: int | None
@@ -87,24 +84,8 @@ class ProfileService:
 
     async def get_profile(self) -> UserProfile | dict[str, Any]:
         user = await resolve_profile(self._sync)
-        timestamp = user.transcript_synced_at or user.profile_synced_at
-        if user.level == UserLevel.GRADUACAO and not self._cache.only_if_cached:
-            if timestamp and self._cache.revalidate(timestamp):
-                try:
-                    await self._sync.perform(sync_transcript, None, refresh=True)
-                except ORIGIN_ERRORS:
-                    # O perfil já está disponível.
-                    pass
-                else:
-                    current = await self._sync.db.read(
-                        lambda session: UserRepository(session).get_by_registration(
-                            self._sync.registration
-                        )
-                    )
-                    if current and current.profile_synced_at:
-                        user = current
-            elif user.transcript_synced_at and stale_transcript(user):
-                self._sync.schedule(sync_transcript, None)
+        if not self._sync.access.delegated:
+            user = await resolve_transcript(self._sync, user, profile_cache=self._cache)
         return await self._sync.db.read(
             lambda session: profile_view(session, user, self._sync.access)
         )
@@ -130,6 +111,7 @@ async def profile_view(
         unit=unit_ref(user.course.unit) if user.course else None,
         course=course_ref(user.course),
         entry_semester=user.entry_semester,
+        transcript_synced_at=user.transcript_synced_at,
         curriculum_sigaa_id=user.curriculum.sigaa_id if user.curriculum else None,
         curriculum_subject_codes=codes,
         integralization=user.integralization,
