@@ -49,25 +49,32 @@ async def seed_subjects(session: AsyncSession, path: Path = SUBJECTS_CSV) -> Non
 def read_curriculum_equivalences(
     path: Path = CURRICULUM_EQUIVALENCES_CSV,
 ) -> list[dict[str, object]]:
-    """Equivalências específicas (`curriculum_sigaa_id,subject_code,equivalences,...`)."""
-    rows: list[dict[str, object]] = []
+    """Equivalências específicas ativas, agrupadas por `(curriculum_sigaa_id, subject_code)`."""
+    merged: dict[tuple[int, str], list[tuple[str, ...]]] = {}
     with path.open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file):
+            if (row.get("end_semester") or "").strip():
+                continue
             equivalences = parse_requirements(required(row, "equivalences", path))
             if equivalences is None:
                 continue
-            rows.append(
-                {
-                    "curriculum_sigaa_id": int(
-                        required(row, "curriculum_sigaa_id", path)
-                    ),
-                    "subject_code": required(row, "subject_code", path).upper(),
-                    "equivalences": equivalences,
-                    "start_semester": row["start_semester"].strip() or None,
-                    "end_semester": row["end_semester"].strip() or None,
-                }
+            key = (
+                int(required(row, "curriculum_sigaa_id", path)),
+                required(row, "subject_code", path).upper(),
             )
-    return rows
+            terms = merged.setdefault(key, [])
+            for term in equivalences:
+                pair = tuple(term)
+                if pair not in terms:
+                    terms.append(pair)
+    return [
+        {
+            "curriculum_sigaa_id": curriculum_sigaa_id,
+            "subject_code": subject_code,
+            "equivalences": [list(term) for term in terms],
+        }
+        for (curriculum_sigaa_id, subject_code), terms in merged.items()
+    ]
 
 
 async def seed_curriculum_equivalences(
@@ -84,8 +91,6 @@ async def seed_curriculum_equivalences(
             "curriculum_id": curricula[int(str(item["curriculum_sigaa_id"]))],
             "subject_code": item["subject_code"],
             "equivalences": item["equivalences"],
-            "start_semester": item["start_semester"],
-            "end_semester": item["end_semester"],
         }
         for item in raw
         if int(str(item["curriculum_sigaa_id"])) in curricula
