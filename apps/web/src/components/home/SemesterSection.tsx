@@ -1,5 +1,5 @@
 import { getActiveSemester } from '@followw/core/calendar.ts';
-import { semesterProgress } from '@followw/core/lib/semester-dates.ts';
+import { semesterCountdown } from '@followw/core/lib/semester-dates.ts';
 import { Link } from '@tanstack/react-router';
 import { CalendarDays } from 'lucide-react';
 
@@ -11,11 +11,13 @@ import { cn } from '#/lib/shadcn';
 
 export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: boolean }) {
     const semester = getActiveSemester(today);
-    const progress = semester && semesterProgress(semester, today);
+    const countdown = semesterCountdown(today);
     const countdownLabel =
-        semester && today > semester.classes.end
-            ? 'Período de aulas encerrado'
-            : progress?.remaining === 0
+        countdown?.kind === 'upcoming'
+            ? countdown.semester.semester.endsWith('.4')
+                ? 'até o início das aulas de verão'
+                : 'até o início das aulas'
+            : countdown?.remaining === 0
               ? 'Último dia de aulas'
               : 'até o fim das aulas';
 
@@ -31,14 +33,20 @@ export function SemesterSection({ today, loggedIn }: { today: string; loggedIn: 
             </div>
             {loggedIn && <InstitutionalEvaluationSection today={today} />}
             <div className="grid grid-cols-3 gap-3">
-                {progress && <SemesterProgress {...progress} countdownLabel={countdownLabel} />}
+                {countdown && (
+                    <SemesterProgress
+                        remaining={countdown.remaining}
+                        percent={countdown.kind === 'in_classes' ? countdown.percent : undefined}
+                        countdownLabel={countdownLabel}
+                    />
+                )}
                 <Link
                     to="/calendario"
                     className={buttonVariants({
                         variant: 'ghost',
                         className: cn(
                             'group/calendar relative flex h-auto min-h-24 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-card px-2 py-3 text-foreground shadow-card ring-1 ring-foreground/8 hover:bg-card dark:hover:bg-card',
-                            !progress && 'col-span-full'
+                            !countdown && 'col-span-full'
                         )
                     })}
                 >

@@ -65,7 +65,7 @@ test('abre o semestre atual e recolhe as disciplinas anteriores preenchidas pelo
     expect(container.querySelector('details')?.open).toBe(false);
     dom.testing.fireEvent.click(getByText('2026.1'));
     expect(grade(container, 'Menção de Música, 2026.1')).toBe('MS');
-    expect(getByText('Módulo livre')).toBeDefined();
+    expect(getByText('Eletivo')).toBeDefined();
 });
 
 test('cada semestre anterior tem seu próprio accordion', () => {

@@ -16,6 +16,36 @@ export function semesterProgress({ classes: { start, end } }: SemesterCalendar, 
     return { remaining, percent };
 }
 
+export type SemesterCountdown =
+    | { kind: 'in_classes'; semester: SemesterCalendar; remaining: number; percent: number }
+    | { kind: 'upcoming'; semester: SemesterCalendar; remaining: number };
+
+/** Contagem das aulas em andamento ou até o próximo início de aulas (regular ou verão). */
+export function semesterCountdown(
+    today: string,
+    semesters: readonly SemesterCalendar[] = listSemesters()
+): SemesterCountdown | undefined {
+    const active = semesters.find(({ classes }) => classes.start <= today && today <= classes.end);
+    if (active) {
+        return { kind: 'in_classes', semester: active, ...semesterProgress(active, today) };
+    }
+
+    const next = semesters
+        .filter(({ classes }) => classes.start > today)
+        .reduce<SemesterCalendar | undefined>(
+            (earliest, semester) =>
+                !earliest || semester.classes.start < earliest.classes.start ? semester : earliest,
+            undefined
+        );
+    if (!next) return undefined;
+
+    return {
+        kind: 'upcoming',
+        semester: next,
+        remaining: daysFrom(today, next.classes.start)
+    };
+}
+
 function semesterEnd(semester: SemesterCalendar): string {
     const consolidation = semester.events.find(({ id }) => id === 'grades_consolidation')?.end_date;
     return consolidation && consolidation > semester.period.end

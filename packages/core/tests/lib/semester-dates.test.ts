@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { SemesterCalendar } from '../../src/calendar.ts';
 import type { Classroom } from '../../src/queries/classrooms.ts';
 
-import { semesterProgress } from '../../src/lib/semester-dates.ts';
+import { semesterCountdown, semesterProgress } from '../../src/lib/semester-dates.ts';
 import { countsInSemester, isEnrolled } from '../../src/queries/classrooms.ts';
 
 const semester: SemesterCalendar = {
@@ -62,3 +62,64 @@ test.each([
         expect(semesterProgress(singleDay, today)).toEqual({ percent, remaining });
     }
 );
+
+test.each([
+    ['2026-12-01', 'in_classes', '2026.2', 13, 90],
+    ['2026-12-14', 'in_classes', '2026.2', 0, 100],
+    ['2027-01-11', 'in_classes', '2026.4', 37, 0],
+    ['2027-02-17', 'in_classes', '2026.4', 0, 100]
+] as const)(
+    'retorna o progresso das aulas em andamento em %s',
+    (today, kind, expectedSemester, remaining, percent) => {
+        expect(semesterCountdown(today)).toMatchObject({
+            kind,
+            semester: { semester: expectedSemester },
+            remaining,
+            percent
+        });
+    }
+);
+
+test.each([
+    ['2026-07-19', '2026.2', 22],
+    ['2026-07-22', '2026.2', 19],
+    ['2026-12-15', '2026.4', 27],
+    ['2026-12-16', '2026.4', 26],
+    ['2026-12-20', '2026.4', 22],
+    ['2027-01-02', '2026.4', 9],
+    ['2027-01-10', '2026.4', 1],
+    ['2027-02-18', '2027.1', 25],
+    ['2027-02-23', '2027.1', 20]
+] as const)(
+    'aponta para o próximo início de aulas fora do período letivo em %s',
+    (today, expectedSemester, remaining) => {
+        expect(semesterCountdown(today)).toMatchObject({
+            kind: 'upcoming',
+            semester: { semester: expectedSemester },
+            remaining
+        });
+    }
+);
+
+test('escolhe o início de aulas mais próximo mesmo com semestres fora de ordem', () => {
+    const later: SemesterCalendar = {
+        ...semester,
+        semester: '2027.1',
+        classes: { start: '2027-03-15', end: '2027-07-16', instructional_days: 100 }
+    };
+    const summer: SemesterCalendar = {
+        ...semester,
+        semester: '2026.4',
+        classes: { start: '2027-01-11', end: '2027-02-17', instructional_days: 30 }
+    };
+    expect(semesterCountdown('2026-12-16', [later, summer])).toMatchObject({
+        kind: 'upcoming',
+        semester: { semester: '2026.4' },
+        remaining: 26
+    });
+});
+
+test('retorna indefinido quando não há aulas em andamento nem próximo período no calendário', () => {
+    expect(semesterCountdown('2028-02-16')).toBeUndefined();
+    expect(semesterCountdown('2028-02-23')).toBeUndefined();
+});

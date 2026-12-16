@@ -48,7 +48,7 @@ horária do catálogo. A aprovação em turma (`approved`) prevalece sobre aprov
 (`fulfilled`, CUMP) e dispensa (`dispensed`, DISP). Ambos satisfazem requisitos posteriores e saem
 das recomendações sem conceder os pré-requisitos anteriores. Na matriz oficial, o fluxograma
 mostra a integralização informada pelo SIGAA. Nas demais, a estimativa exclui dispensas, inclusive
-em equivalências e módulo livre. O simulador de IRA e MP usa as turmas.
+em equivalências e componentes eletivos. O simulador de IRA e MP usa as turmas.
 
 O histórico identifica a matriz pelo curso, código e vigência, inclusive entre as inativas.
 Sem correspondência única, a recomendação responde 422 e o fluxograma permite escolha manual.
@@ -65,7 +65,7 @@ anterior ao alvo.
 ## Elegibilidade e score
 
 As candidatas são matérias da matriz do aluno com turma no semestre da oferta. Matérias fora da
-matriz (módulo livre) não são recomendadas; componentes optativos e complementares da matriz podem
+matriz (componentes eletivos) não são recomendadas; componentes optativos e complementares da matriz podem
 ser. Concluídas e em andamento saem da lista. Regras são OU de grupos E. Equivalências declaradas no
 catálogo excluem a candidata quando um grupo inteiro já foi concluído ou está em andamento. Esses
 mesmos grupos satisfazem pré/correquisitos. A avaliação é direcional e direta, sem inferir

@@ -13,7 +13,7 @@ import {
 } from '../../helpers/search-page';
 
 describeSearchPage('Montagem da grade pela busca', (fixture) => {
-    test('permite avançar quando a grade oculta toda a primeira página de livres', async () => {
+    test('permite avançar quando a grade oculta toda a primeira página de eletivas', async () => {
         fixture.client.setQueryData(meQueryOptions.queryKey, electiveStudent);
         fixture.scheduleResults.set('base', [
             { code: 'MAT0001', name: 'Base', classrooms: [turma('01', '2M12')] }
@@ -192,7 +192,7 @@ describeSearchPage('Montagem da grade pela busca', (fixture) => {
         expect(page.getByRole('button', { name: /MAT3000/ })).toBeDefined();
     });
 
-    test('adiciona um módulo livre ofertado à grade pelo filtro de módulos livres', async () => {
+    test('adiciona um componente eletivo ofertado à grade pelo filtro de eletivas', async () => {
         fixture.client.setQueryData(meQueryOptions.queryKey, electiveStudent);
         fixture.electiveOffer = [
             {
@@ -207,7 +207,7 @@ describeSearchPage('Montagem da grade pela busca', (fixture) => {
         const page = fixture.renderPage('?category=classrooms');
         expect(page.queryByRole('button', { name: 'Optativas' })).toBeNull();
         fixture.testing.fireEvent.click(page.getByRole('button', { name: 'Filtros de matérias' }));
-        const toggle = await page.findByRole('button', { name: 'Livres' });
+        const toggle = await page.findByRole('button', { name: 'Eletivas' });
         expect(toggle.getAttribute('aria-pressed')).toBe('false');
         expect(page.queryByRole('button', { name: 'Dom' })).toBeNull();
         const optional = page.getByRole('button', { name: 'Optativas' });
@@ -232,7 +232,7 @@ describeSearchPage('Montagem da grade pela busca', (fixture) => {
             page.getByRole('button', { name: 'Filtros de matérias ativos' })
         );
         const physics = await page.findByRole('button', { name: /Física Aplicada/ });
-        expect(physics.textContent).toContain('Módulo livre');
+        expect(physics.textContent).toContain('Eletivo');
         expect(
             fixture.requests.some((url) => url.searchParams.getAll('kind').join() === 'free')
         ).toBe(true);

@@ -331,7 +331,7 @@ async def test_referencia_normalizada_da_matriz_conta_sem_oferta(scene, ranked):
     assert x["chain_length"] == 10 and x["chain_width"] == 5
 
 
-def test_modulo_livre_fica_de_fora_mesmo_da_unidade_ou_destravando(scene):
+def test_componente_eletivo_fica_de_fora_mesmo_da_unidade_ou_destravando(scene):
     scene.subject("FREE", kind=None)
     scene.subject(
         "UNLOCK", offer=False, kind="required", period=2, prerequisites=[["FREE"]]

@@ -106,7 +106,7 @@ async def _rank(
         for link in links
         if in_progress(link)
     }
-    # Fora da matriz é módulo livre: só os componentes dela importam.
+    # Fora da matriz é componente eletivo: só os componentes dela importam.
     offered = curriculum.keys() & {
         normalize(code) for code in await classrooms.offered_subject_codes(reference)
     }

@@ -197,7 +197,7 @@ def _text_and_schedules(
 def _kind_scope(
     curriculum: dict[str, Component] | None, kinds: list[SubjectKind] | None
 ) -> tuple[set[str] | None, set[str]]:
-    """Os códigos a incluir e a excluir; livres são as matérias fora da matriz."""
+    """Os códigos a incluir e a excluir; eletivas são as matérias fora da matriz."""
     if not kinds:
         return None, set()
     if curriculum is None:

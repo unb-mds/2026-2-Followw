@@ -9,14 +9,14 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
         required_workload: required,
         optional_min_workload: optional,
         complementary_min_workload: complementary,
-        elective_max_workload: freeLimit
+        elective_max_workload: electiveLimit
     } = matrix;
     if (
         !total ||
         required == null ||
         optional == null ||
         complementary == null ||
-        freeLimit == null
+        electiveLimit == null
     )
         return null;
 
@@ -51,15 +51,15 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
         matrix.periods.filter((p) => p.period === 0).flatMap((p) => p.subjects)
     );
     const complementaryHours = credit(matrix.complementary);
-    let freeHours = 0;
-    for (const code of available) freeHours += completed[code].hours ?? 0;
+    let electiveHours = 0;
+    for (const code of available) electiveHours += completed[code].hours ?? 0;
 
     // Quando os mínimos não somam a carga total, optativas extras preenchem o saldo.
     const optionalCap = Math.max(optional, total - required - complementary);
     const credited = Math.min(
         total,
         Math.min(required, mandatoryHours) +
-            Math.min(optionalCap, optionalHours + Math.min(freeLimit, freeHours)) +
+            Math.min(optionalCap, optionalHours + Math.min(electiveLimit, electiveHours)) +
             Math.min(complementary, complementaryHours)
     );
     return { completed: credited, total, percentage: (credited / total) * 100 };

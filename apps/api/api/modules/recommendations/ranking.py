@@ -187,7 +187,7 @@ def rank(
     """As ofertadas que o aluno pode cursar, da mais à menos prioritária.
 
     Para o próximo semestre, as em andamento contam como concluídas.
-    Fora da matriz é módulo livre, então sem matriz nada é recomendado.
+    Fora da matriz é componente eletivo, então sem matriz nada é recomendado.
     """
     assumed = completed | enrolled
     done = assumed | {

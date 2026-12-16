@@ -1,5 +1,3 @@
-import type { Classroom } from '@followw/core/queries/classrooms.ts';
-
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -33,15 +31,6 @@ const user: UserProfile = {
 
 const text = (html: string) => html.replace(/<title>.*?<\/title>/g, '').replace(/<[^>]*>/g, '');
 
-const current = (code: string, hours: number, kind: Classroom['subject']['kind']): Classroom => ({
-    id: code,
-    number: '01',
-    semester: '2026.2',
-    current: true,
-    subject: { code, name: code, hours, kind },
-    professors: []
-});
-
 describe('CourseProgress', () => {
     test('zero por cento mantém o anel vazio sem ponto de progresso concluído', () => {
         const markup = renderToStaticMarkup(
@@ -51,47 +40,39 @@ describe('CourseProgress', () => {
         expect(markup).not.toContain('stroke="var(--primary)"');
     });
     test('legenda sem total e acréscimos azuis no percentual e nas horas', () => {
-        const classrooms: Classroom[] = [
-            {
-                id: 'atual',
-                number: '01',
-                semester: '2026.2',
-                current: true,
-                subject: {
-                    code: 'MAT1000',
-                    name: 'Disciplina atual',
-                    hours: 60,
-                    kind: 'mandatory'
-                },
-                professors: []
-            }
-        ];
-        const markup = renderToStaticMarkup(<CourseProgress user={user} classrooms={classrooms} />);
+        const markup = renderToStaticMarkup(
+            <CourseProgress
+                user={{
+                    ...user,
+                    workload_projection: { mandatory: 60, optional: 0, complementary: 0 }
+                }}
+            />
+        );
         expect(markup).toContain('stroke="var(--forecast)"');
         expect(text(markup)).toContain('Em andamento31%+2%1.110h+60h');
     });
 
     test.each([
-        [40.1, 1000, 600, 4, '+0%'],
-        [40.14, 100000, 59900, 45, '+0%'],
-        [99.8, 10000, 10, 6, '+0%'],
-        [99.8, 10000, 10, 10, '+0%']
+        [40.1, 1000, 600, 4, '+0,3%'],
+        [40.14, 100000, 59900, 45, '+0,1%'],
+        [99.8, 10000, 10, 6, '+0,1%'],
+        [99.8, 10000, 10, 10, '+0,2%']
     ])(
-        'formata o acréscimo a partir de %s%% concluídos',
+        'mostra acréscimos menores que 1%% a partir de %s%% concluídos',
         (integralization, total, pending, hours, label) => {
             const markup = renderToStaticMarkup(
                 <CourseProgress
                     user={{
                         ...user,
                         integralization,
+                        workload_projection: { mandatory: 0, optional: hours, complementary: 0 },
                         workload: {
                             ...user.workload!,
                             total,
-                            pending_mandatory: pending,
-                            pending_optional: 0
+                            pending_mandatory: 0,
+                            pending_optional: pending
                         }
                     }}
-                    classrooms={[current('OBR', hours, 'mandatory')]}
                 />
             );
             expect(text(markup)).toContain(`${integralization.toLocaleString('pt-BR')}%${label}`);
@@ -137,12 +118,10 @@ describe('CourseProgress', () => {
         const without = renderToStaticMarkup(<CourseProgress user={matrix} />);
         const markup = renderToStaticMarkup(
             <CourseProgress
-                user={matrix}
-                classrooms={[
-                    current('OBR', 60, 'mandatory'),
-                    current('OPT', 60, 'optional'),
-                    current('LIVRE', 60, 'free')
-                ]}
+                user={{
+                    ...matrix,
+                    workload_projection: { mandatory: 60, optional: 60, complementary: 0 }
+                }}
             />
         );
         const forecasts = [...markup.matchAll(/bg-forecast" style="width:([\d.]+)%/g)];
@@ -156,7 +135,7 @@ describe('CourseProgress', () => {
         expect(text(markup)).toContain('180h +60h / 660h');
     });
 
-    test('sem tipo na matriz não desenha previsão nas categorias', () => {
+    test('sem projeção da API não desenha previsão nas categorias', () => {
         const markup = renderToStaticMarkup(
             <CourseProgress
                 user={{
@@ -164,7 +143,6 @@ describe('CourseProgress', () => {
                     integralization: null,
                     workload: { ...user.workload!, mandatory: 2865, optional: 660 }
                 }}
-                classrooms={[current('LIVRE', 60, 'free')]}
             />
         );
         expect(markup).not.toContain('bg-forecast');

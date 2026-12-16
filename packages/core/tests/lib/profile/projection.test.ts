@@ -1,97 +1,46 @@
-import { describe, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
-import type { Classroom } from '../../../src/queries/classrooms.ts';
-import type { UserProfile } from '../../../src/queries/me.ts';
-
-import { projectedCategoryHours, projectedIntegralization } from '../../../src/lib/profile.ts';
-import { classroom } from './helpers.ts';
+import { progressSummary } from '../../../src/lib/profile.ts';
 
 const user = {
     integralization: 30,
     workload: {
         total: 1000,
-        pending_mandatory: 500,
+        pending_mandatory: 400,
         pending_optional: 200,
-        pending_complementary: 0,
-        mandatory: null,
-        optional: null,
-        complementary: null
-    }
-} satisfies Pick<UserProfile, 'integralization' | 'workload'>;
+        pending_complementary: 100,
+        mandatory: 600,
+        optional: 300,
+        complementary: 100
+    },
+    workload_projection: { mandatory: 60, optional: 90, complementary: 30 }
+};
 
-function project(
-    profile: Pick<UserProfile, 'integralization' | 'workload'>,
-    classrooms: Classroom[]
-) {
-    return projectedIntegralization(profile, projectedCategoryHours(classrooms));
-}
+test('soma os ganhos das três categorias sem alterar o progresso do SIGAA', () => {
+    const summary = progressSummary(user);
+    expect(summary.hoursGain).toBe(180);
+    expect(summary.projected).toBe(48);
+    expect(summary.percentGain).toBe(18);
+    expect(summary.integralization).toBe(30);
+    expect(summary.progress?.completed).toBe(300);
+    expect(summary.categories?.map((category) => category.projected)).toEqual([60, 90, 30]);
+});
 
-describe('projectedIntegralization', () => {
-    test('soma as horas concluídas e das disciplinas atuais e calcula a proporção do curso', () => {
-        expect(
-            project(user, [classroom('A', 60, 'mandatory'), classroom('B', 90, 'optional')])
-        ).toBeCloseTo(45);
-    });
+test('sem integralização exibe as horas da API sem estimar percentual', () => {
+    const summary = progressSummary({ ...user, integralization: null });
+    expect(summary.projected).toBeNull();
+    expect(summary.hoursGain).toBe(180);
+});
 
-    test('conta a mesma disciplina uma vez mesmo com mais de uma turma', () => {
-        expect(
-            project(user, [
-                classroom('A', 60, 'mandatory'),
-                { ...classroom('A', 60, 'mandatory'), id: 'outra' }
-            ])
-        ).toBeCloseTo(36);
-    });
-
-    test('ignora semestres anteriores e matrículas não confirmadas ou encerradas', () => {
-        const ignored: Classroom[] = [
-            { ...classroom('ANTERIOR', 60, 'mandatory'), current: false },
-            ...(['pending_enrollment', 'denied', 'trancado', 'concluido'] as const).map((status) =>
-                Object.assign(classroom(status, 60, 'mandatory'), { status })
-            )
-        ];
-        expect(project(user, [...ignored, classroom('ATUAL', 60, 'mandatory')])).toBeCloseTo(36);
-    });
-
-    test('usa turmas atuais sem status e ignora cargas horárias ausentes ou inválidas', () => {
-        const unknown = [null, 0, -1, NaN, Infinity].map((hours, index) =>
-            classroom(String(index), hours, 'mandatory')
-        );
-        expect(project(user, unknown)).toBeNull();
-        expect(
-            project(user, [...unknown, { ...classroom('ATUAL', 60, 'mandatory'), status: null }])
-        ).toBeCloseTo(36);
-    });
-
-    test('limita optativas à pendência sem transferir excedente para obrigatórias', () => {
-        expect(
-            project(user, [classroom('OBR', 60, 'mandatory'), classroom('OPT', 900, 'optional')])
-        ).toBeCloseTo(56);
-    });
-
-    test('limita obrigatórias à pendência e mantém as optativas separadas', () => {
-        expect(project(user, [classroom('OBR', 900, 'mandatory')])).toBeCloseTo(80);
-    });
-
-    test('ignora optativa com carga cumprida, módulo livre e disciplina sem classificação', () => {
-        expect(
-            project({ ...user, workload: { ...user.workload, pending_optional: 0 } }, [
-                classroom('OPT', 60, 'optional'),
-                classroom('LIVRE', 60, 'free'),
-                classroom('SEM', 60, null)
-            ])
-        ).toBeNull();
-    });
-
-    test('não projeta sem turmas, integralização ou carga total válida', () => {
-        expect(project(user, [])).toBeNull();
-        expect(
-            project({ ...user, integralization: null }, [classroom('A', 60, 'mandatory')])
-        ).toBeNull();
-        expect(project({ ...user, workload: null }, [classroom('A', 60, 'mandatory')])).toBeNull();
-        expect(
-            project({ ...user, workload: { ...user.workload, total: 0 } }, [
-                classroom('A', 60, 'mandatory')
-            ])
-        ).toBeNull();
-    });
+test('não projeta percentual sem carga horária válida ou sem ganho', () => {
+    expect(progressSummary({ ...user, workload: null }).projected).toBeNull();
+    expect(
+        progressSummary({ ...user, workload: { ...user.workload, total: 0 } }).projected
+    ).toBeNull();
+    expect(
+        progressSummary({
+            ...user,
+            workload_projection: { mandatory: 0, optional: 0, complementary: 0 }
+        }).projected
+    ).toBeNull();
 });

@@ -8,11 +8,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cache import CacheControlDep, Freshness, freshness
 from api.db.models import User
+from api.modules.me.projection import (
+    WorkloadProjection,
+    can_project_workload,
+    workload_projection,
+)
 from api.modules.me.repository import UserRepository
+from api.modules.me.subjects_repository import SubjectsRepository
 from api.modules.me.transcript_sync import resolve_transcript
 from api.modules.oauth import redaction
 from api.modules.oauth.scopes import AccessPolicy, Scope, scoped
-from api.modules.recommendations.repository import RecommendationRepository
 from api.schemas import CourseRef, UnitRef, course_ref, unit_ref
 from api.sync import Cached, Context, Sync, SyncDep
 
@@ -44,6 +49,7 @@ class UserProfile(BaseModel):
     curriculum_subject_codes: list[str] | None = None
     integralization: int | None
     workload: Workload | None
+    workload_projection: WorkloadProjection | None = None
     # Carga horária máxima por período da matriz do aluno, em horas.
     period_max_workload: int | None
     ira: float | None = scoped(Scope.GRADES, "Índice de rendimento acadêmico.")
@@ -83,45 +89,81 @@ class ProfileService:
         self._cache = cache
 
     async def get_profile(self) -> UserProfile | dict[str, Any]:
+        # O serviço de turmas também usa sync_profile quando ainda não há perfil.
+        from api.modules.classrooms.service import (
+            classrooms_freshness,
+            grades_freshness,
+            sync_classrooms,
+            sync_grades,
+        )
+
         user = await resolve_profile(self._sync)
         if not self._sync.access.delegated:
             user = await resolve_transcript(self._sync, user, profile_cache=self._cache)
-        return await self._sync.db.read(
-            lambda session: profile_view(session, user, self._sync.access)
+        profile, can_project, has_current = await self._sync.db.read(
+            lambda session: _build_profile(session, user, self._sync.access)
         )
+        if (
+            can_project
+            and classrooms_freshness(user.classrooms_synced_at) is Freshness.STALE
+        ):
+            self._sync.schedule(sync_classrooms, None)
+        if has_current and grades_freshness(user.grades_synced_at) is Freshness.STALE:
+            self._sync.schedule(sync_grades, None)
+        return profile
 
 
 async def profile_view(
     session: AsyncSession, user: User, access: AccessPolicy
 ) -> UserProfile | dict[str, Any]:
+    profile, _, _ = await _build_profile(session, user, access)
+    return profile
+
+
+async def _build_profile(
+    session: AsyncSession, user: User, access: AccessPolicy
+) -> tuple[UserProfile | dict[str, Any], bool, bool]:
     assert user.registration and user.level
     if access.delegated:
-        return redaction.profile(user, access)
-    codes = (
-        sorted(await RecommendationRepository(session).components(user.curriculum_id))
+        return redaction.profile(user, access), False, False
+    subjects = SubjectsRepository(session)
+    curriculum = (
+        await subjects.curriculum(user.curriculum_id)
         if user.curriculum_id is not None
         else None
     )
-    return UserProfile(
-        name=user.name,
-        registration=user.registration,
-        photo=user.photo,
-        email=user.email,
-        bio=user.bio,
-        unit=unit_ref(user.course.unit) if user.course else None,
-        course=course_ref(user.course),
-        entry_semester=user.entry_semester,
-        transcript_synced_at=user.transcript_synced_at,
-        curriculum_sigaa_id=user.curriculum.sigaa_id if user.curriculum else None,
-        curriculum_subject_codes=codes,
-        integralization=user.integralization,
-        workload=_workload(user),
-        period_max_workload=user.curriculum.period_max_workload
-        if user.curriculum
-        else None,
-        ira=user.ira,
-        mp=user.mp,
-        level=UserLevel(user.level.value),
+    workload = _workload(user)
+    can_project = can_project_workload(user, workload, curriculum)
+    projection, has_current = await workload_projection(
+        subjects, user, workload, curriculum
+    )
+    return (
+        UserProfile(
+            name=user.name,
+            registration=user.registration,
+            photo=user.photo,
+            email=user.email,
+            bio=user.bio,
+            unit=unit_ref(user.course.unit) if user.course else None,
+            course=course_ref(user.course),
+            entry_semester=user.entry_semester,
+            transcript_synced_at=user.transcript_synced_at,
+            curriculum_sigaa_id=user.curriculum.sigaa_id if user.curriculum else None,
+            curriculum_subject_codes=sorted(curriculum.components)
+            if curriculum
+            else None,
+            integralization=user.integralization,
+            workload=workload,
+            workload_projection=projection,
+            period_max_workload=user.curriculum.period_max_workload
+            if user.curriculum
+            else None,
+            ira=user.ira,
+            mp=user.mp,
+            level=UserLevel(user.level.value),
+        ),
+        can_project,
+        has_current,
     )
 
 

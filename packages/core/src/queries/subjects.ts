@@ -24,7 +24,7 @@ type RequirementFields = Pick<
 export const subjectKindLabels: Record<SubjectKind, string> = {
     mandatory: 'Obrigatória',
     optional: 'Optativa',
-    free: 'Módulo livre'
+    free: 'Eletivo'
 };
 export type SubjectsQuery = NonNullable<
     operations['search_subjects_public_subjects_get']['parameters']['query']

@@ -3,7 +3,6 @@ import type { components } from '../queries/schema.gen.ts';
 import { ApiError } from '../queries/errors.ts';
 
 type UserProfile = components['schemas']['UserProfile'];
-type Classroom = components['schemas']['ParticipantClassroom'];
 
 export const MAX_PROFILE_BIO_LENGTH = 1024;
 
@@ -48,61 +47,27 @@ export function curriculumProgress(workload: UserProfile['workload']) {
     return { total, pending, completed: total - pending };
 }
 
-// turmas do semestre atual ainda em curso, uma por disciplina e com carga válida
-function currentSubjects(classrooms: readonly Classroom[]) {
-    const subjects = new Map<string, Classroom['subject'] & { hours: number }>();
-    for (const classroom of classrooms) {
-        const { subject } = classroom;
-        const { hours } = subject;
-        if (
-            !classroom.current ||
-            (classroom.status != null && classroom.status !== 'cursando') ||
-            hours == null ||
-            !Number.isFinite(hours) ||
-            hours <= 0 ||
-            subjects.has(subject.code)
-        )
-            continue;
-        subjects.set(subject.code, { ...subject, hours });
-    }
-    return [...subjects.values()];
-}
-
-export function projectedIntegralization(
-    user: Pick<UserProfile, 'integralization' | 'workload'>,
-    { mandatory, optional }: ReturnType<typeof projectedCategoryHours>
+function projectedIntegralization(
+    integralization: UserProfile['integralization'],
+    progress: ReturnType<typeof curriculumProgress>,
+    hours: number
 ) {
-    const { workload, integralization } = user;
-    const progress = curriculumProgress(workload);
     if (
-        !workload ||
+        hours === 0 ||
         !progress?.total ||
         integralization == null ||
         !Number.isFinite(integralization)
     )
         return null;
 
-    const hours =
-        Math.min(mandatory, workload.pending_mandatory) +
-        Math.min(optional, workload.pending_optional);
-    if (hours === 0) return null;
     const current = Math.max(0, Math.min(100, integralization));
     const projected = ((progress.completed + hours) / progress.total) * 100;
     return projected > current ? projected : null;
 }
 
-/** Horas das disciplinas atuais por tipo na matriz; módulo livre não entra. */
-export function projectedCategoryHours(classrooms: readonly Classroom[]) {
-    const hours = { mandatory: 0, optional: 0 };
-    for (const subject of currentSubjects(classrooms))
-        if (subject.kind === 'mandatory' || subject.kind === 'optional')
-            hours[subject.kind] += subject.hours;
-    return hours;
-}
-
 export const hoursLabel = (hours: number) => `${hours.toLocaleString('pt-BR')}h`;
 export const percentLabel = (value: number) =>
-    `${value.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%`;
+    `${value.toLocaleString('pt-BR', { maximumFractionDigits: value < 1 ? 1 : 0 })}%`;
 
 export interface WorkloadCategory {
     label: string;
@@ -126,33 +91,34 @@ export function categoryForecast({ pending, required, projected }: WorkloadCateg
 }
 
 export function progressSummary(
-    user: Pick<UserProfile, 'integralization' | 'workload'>,
-    classrooms: readonly Classroom[]
+    user: Pick<UserProfile, 'integralization' | 'workload' | 'workload_projection'>
 ) {
-    const { integralization, workload } = user;
+    const { integralization, workload, workload_projection: forecast } = user;
     const progress = curriculumProgress(workload);
-    const forecast = projectedCategoryHours(classrooms);
-    const projected = projectedIntegralization(user, forecast);
     const categories: WorkloadCategory[] | null = workload && [
         {
             label: 'Obrigatórias',
             pending: workload.pending_mandatory,
             required: workload.mandatory,
-            projected: forecast.mandatory
+            projected: forecast?.mandatory ?? 0
         },
         {
             label: 'Optativas',
             pending: workload.pending_optional,
             required: workload.optional,
-            projected: forecast.optional
+            projected: forecast?.optional ?? 0
         },
         {
             label: 'Complementares',
             pending: workload.pending_complementary,
             required: workload.complementary,
-            projected: 0
+            projected: forecast?.complementary ?? 0
         }
     ];
+    const hoursGain = categories
+        ? categories.reduce((sum, category) => sum + categoryGain(category), 0)
+        : 0;
+    const projected = projectedIntegralization(integralization, progress, hoursGain);
     const showForecast =
         projected != null || !!categories?.some((category) => categoryForecast(category) != null);
     // acréscimo com uma casa, que só chega a 100% quando conclui o curso
@@ -165,9 +131,6 @@ export function progressSummary(
                       Math.max(0.1, projected - integralization)
                   ) * 10
               ) / 10;
-    const hoursGain = categories
-        ? categories.reduce((sum, category) => sum + categoryGain(category), 0)
-        : 0;
     return {
         integralization,
         workload,

@@ -7,8 +7,6 @@ import {
     truncateProfileBio,
     coursePeriod
 } from '@followw/core/lib/profile.ts';
-import { classroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
-import { useQuery } from '@tanstack/react-query';
 import { Check, IdCard } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -103,14 +101,9 @@ export function ProgressSection({ user }: { user: UserProfile }) {
     if (user.integralization == null && !user.workload) return null;
     return (
         <ProfileSection title="Progresso do curso" compact>
-            <CurrentCourseProgress user={user} />
+            <CourseProgress user={user} />
         </ProfileSection>
     );
-}
-
-function CurrentCourseProgress({ user }: { user: UserProfile }) {
-    const { data } = useQuery(classroomsQueryOptions);
-    return <CourseProgress user={user} classrooms={data ?? []} />;
 }
 
 export function ProfileSection({

@@ -36,7 +36,7 @@ describe('consulta de matérias pelos filtros', () => {
     });
 
     test('título segue a ordem da matriz', () => {
-        expect(kindsTitle(['free', 'mandatory'])).toBe('Obrigatórias e Livres');
+        expect(kindsTitle(['free', 'mandatory'])).toBe('Obrigatórias e Eletivas');
         expect(kindsTitle([])).toBe('Matérias');
     });
 

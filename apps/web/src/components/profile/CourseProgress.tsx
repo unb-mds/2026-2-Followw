@@ -1,5 +1,3 @@
-import type { Classroom } from '@followw/core/queries/classrooms.ts';
-
 import {
     categoryForecast,
     categoryGain,
@@ -17,8 +15,6 @@ import { AnimatedNumber } from '#/components/AnimatedNumber';
 import { Card } from '#/components/ui/card';
 import { ease, useEntrance } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
-
-const NO_CLASSROOMS: readonly Classroom[] = [];
 
 function ProgressLegend({ showForecast }: { showForecast: boolean }) {
     return (
@@ -108,13 +104,7 @@ function IntegralizationRing({
     );
 }
 
-export function CourseProgress({
-    user,
-    classrooms = NO_CLASSROOMS
-}: {
-    user: UserProfile;
-    classrooms?: readonly Classroom[];
-}) {
+export function CourseProgress({ user }: { user: UserProfile }) {
     const {
         integralization,
         workload,
@@ -124,7 +114,7 @@ export function CourseProgress({
         showForecast,
         percentGain,
         hoursGain
-    } = progressSummary(user, classrooms);
+    } = progressSummary(user);
 
     return (
         <Card size="sm" className="gap-0 divide-y divide-border px-4 py-3">

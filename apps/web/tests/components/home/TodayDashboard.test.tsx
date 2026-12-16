@@ -80,10 +80,12 @@ test('atalho para avaliação institucional não aparece sem login', () => {
 });
 
 test.each([
-    ['2026-12-20', true],
-    ['2027-01-02', false]
+    ['2026-12-20', false],
+    ['2027-01-02', false],
+    ['2028-02-23', true]
 ] as const)('mantém a avaliação aberta e o calendário nas férias em %s', (date, fullWidth) => {
-    const html = dashboard(user, [evaluation], date);
+    const openEvaluation = { ...evaluation, response_ends_on: '2028-03-01' };
+    const html = dashboard(user, [openEvaluation], date);
     expect(html).toContain('aria-label="Semestre"');
     expect(html).toContain('href="/avaliacao-institucional/7"');
     expect(html).toContain('href="/calendario"');

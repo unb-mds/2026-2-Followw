@@ -23,7 +23,7 @@ const matrix = curriculum({
     complementary: [{ code: 'COMP', hours: 60 }]
 });
 
-test('limita complementares e preenche apenas o saldo optativo com módulo livre', () => {
+test('limita complementares e preenche apenas o saldo optativo com componente eletivo', () => {
     const result = estimatedProgress(
         matrix,
         completed('approved', ['LIVRE', 60], ['OPT', 90], ['COMP', 60])
@@ -74,7 +74,7 @@ test('distingue histórico vazio de matriz sem carga publicada', () => {
     expect(estimatedProgress({ ...matrix, total_workload: null }, {})).toBeNull();
 });
 
-test('dispensa não soma horas diretas, equivalentes ou de módulo livre', () => {
+test('dispensa não soma horas diretas, equivalentes ou de componentes eletivos', () => {
     const subjects = completed('dispensed', 'OBR', 'A', 'B', 'LIVRE', 'COMP', 'OPT');
     expect(estimatedProgress(matrix, subjects)?.completed).toBe(0);
     delete subjects.OBR;

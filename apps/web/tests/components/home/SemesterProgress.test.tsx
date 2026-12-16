@@ -53,3 +53,13 @@ test('omite o botão de repetir animação com progresso zero ou movimento reduz
         window.matchMedia = original;
     }
 });
+
+test('renderiza apenas a contagem sem barra ou botão de porcentagem quando fora das aulas', () => {
+    const view = dom.testing.render(
+        <SemesterProgress remaining={26} countdownLabel="até o início das aulas de verão" />
+    );
+    expect(view.getByRole('heading', { name: '26 dias' })).toBeTruthy();
+    expect(view.getByText('até o início das aulas de verão')).toBeTruthy();
+    expect(view.queryByRole('progressbar')).toBeNull();
+    expect(view.queryByRole('button')).toBeNull();
+});

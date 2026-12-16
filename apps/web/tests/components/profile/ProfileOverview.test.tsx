@@ -2,7 +2,6 @@ import type { components } from '@followw/core/queries/schema.gen.ts';
 
 import { getCurrentSemester } from '@followw/core/calendar.ts';
 import { coursePeriod } from '@followw/core/lib/profile.ts';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -124,16 +123,7 @@ describe('Bio', () => {
 });
 
 function renderProgress(profile: typeof user) {
-    const client = new QueryClient();
-    try {
-        return renderToStaticMarkup(
-            <QueryClientProvider client={client}>
-                <ProgressSection user={profile} />
-            </QueryClientProvider>
-        );
-    } finally {
-        client.clear();
-    }
+    return renderToStaticMarkup(<ProgressSection user={profile} />);
 }
 
 describe('ProgressSection', () => {
@@ -146,6 +136,25 @@ describe('ProgressSection', () => {
         optional: null,
         complementary: null
     };
+
+    test('exibe a projeção de /me sem consultar turmas, matriz ou histórico', () => {
+        const markup = renderProgress({
+            ...user,
+            integralization: 50,
+            workload: {
+                ...workload,
+                total: 1000,
+                pending_mandatory: 400,
+                pending_optional: 100,
+                optional: 200
+            },
+            workload_projection: { mandatory: 0, optional: 30, complementary: 0 }
+        });
+        const text = markup.replace(/<[^>]*>/g, '');
+        expect(text).toContain('50%+3%500h+30h');
+        expect(text).toContain('Optativas100h +30h / 200h');
+        expect(markup).toContain('bg-forecast" style="width:65%');
+    });
 
     test('junta a integralização e as horas pendentes em um dl semântico', () => {
         const markup = renderProgress({ ...user, workload });

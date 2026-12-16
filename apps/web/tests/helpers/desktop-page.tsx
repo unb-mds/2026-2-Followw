@@ -32,6 +32,7 @@ export const desktopUser: UserProfile = {
     unit: null,
     entry_semester: '2026.1',
     integralization: 37,
+    workload_projection: { mandatory: 60, optional: 60, complementary: 0 },
     ira: 3.72,
     mp: 3.55,
     period_max_workload: 360,

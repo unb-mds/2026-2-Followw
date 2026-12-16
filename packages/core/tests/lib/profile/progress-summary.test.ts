@@ -9,7 +9,6 @@ import {
     percentLabel,
     progressSummary
 } from '../../../src/lib/profile.ts';
-import { classroom } from './helpers.ts';
 
 const user = {
     integralization: 50,
@@ -26,10 +25,10 @@ const user = {
 
 describe('progressSummary', () => {
     test('monta as três categorias com o previsto das disciplinas atuais', () => {
-        const { categories } = progressSummary(user, [
-            classroom('OBR', 60, 'mandatory'),
-            classroom('OPT', 30, 'optional')
-        ]);
+        const { categories } = progressSummary({
+            ...user,
+            workload_projection: { mandatory: 60, optional: 30, complementary: 0 }
+        });
         expect(categories).toEqual([
             { label: 'Obrigatórias', pending: 300, required: 600, projected: 60 },
             { label: 'Optativas', pending: 200, required: 300, projected: 30 },
@@ -38,7 +37,10 @@ describe('progressSummary', () => {
     });
 
     test('soma o ganho de horas e arredonda o ganho percentual com uma casa', () => {
-        const summary = progressSummary(user, [classroom('OBR', 60, 'mandatory')]);
+        const summary = progressSummary({
+            ...user,
+            workload_projection: { mandatory: 60, optional: 0, complementary: 0 }
+        });
         expect(summary.hoursGain).toBe(60);
         expect(summary.percentGain).toBe(6);
         expect(summary.showForecast).toBe(true);
@@ -55,22 +57,23 @@ describe('progressSummary', () => {
                 mandatory: 6000
             }
         };
-        const { projected, percentGain } = progressSummary(almost, [
-            classroom('OBR', 999, 'mandatory')
-        ]);
+        const { projected, percentGain } = progressSummary({
+            ...almost,
+            workload_projection: { mandatory: 999, optional: 0, complementary: 0 }
+        });
         expect(projected).toBeCloseTo(99.99);
         expect(percentGain).toBe(9.9);
     });
 
-    test('sem disciplinas em curso não há previsão', () => {
-        const summary = progressSummary(user, []);
+    test('sem projeção da API não há previsão', () => {
+        const summary = progressSummary(user);
         expect(summary.percentGain).toBeNull();
         expect(summary.hoursGain).toBe(0);
         expect(summary.showForecast).toBe(false);
     });
 
     test('sem a carga do currículo não há categorias', () => {
-        const summary = progressSummary({ integralization: 10, workload: null }, []);
+        const summary = progressSummary({ integralization: 10, workload: null });
         expect(summary.categories).toBeNull();
         expect(summary.progress).toBeNull();
     });
@@ -95,5 +98,6 @@ describe('categoria do currículo', () => {
     test('formata horas e porcentagem em pt-BR', () => {
         expect(hoursLabel(1200)).toBe('1.200h');
         expect(percentLabel(12.6)).toBe('13%');
+        expect(percentLabel(0.4)).toBe('0,4%');
     });
 });

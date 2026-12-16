@@ -32,7 +32,7 @@ test.each([null, undefined, 0])(
         const markup = renderToStaticMarkup(
             <SubjectSummary subject={{ ...subject, kind: 'free', curriculum_period }} />
         );
-        expect(markup).toContain('Módulo livre');
+        expect(markup).toContain('Eletivo');
         expect(markup).not.toContain('semestre');
     }
 );
