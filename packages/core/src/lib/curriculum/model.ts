@@ -3,12 +3,13 @@ import type { CompletedSubjects } from '../../queries/completed-subjects.ts';
 import type { CourseCurriculum } from '../../queries/curriculum.ts';
 import type { AcademicState, CurriculumModel, FlowEdge, FlowSubject } from './types.ts';
 
-import { completedCodes } from '../../queries/completed-subjects.ts';
+import { completedCodes, creditedCodes } from '../../queries/completed-subjects.ts';
 import { covered, takenCodes } from '../../queries/subjects.ts';
 import { curriculumEdges, unlockedSubjects } from './relations.ts';
 
 export const stateLabels: Record<AcademicState, string> = {
     completed: 'Concluída',
+    dispensed: 'Dispensada',
     enrolled: 'Em curso',
     overdue: 'Atrasada',
     pending: 'Pendente',
@@ -49,11 +50,13 @@ export function academicState(
     currentPeriod: number | null,
     completed: CompletedSubjects | undefined
 ): (subject: FlowSubject) => AcademicState {
-    const approved = completed && completedCodes(completed);
-    const taken = history && approved && takenCodes(history, approved);
+    if (!completed) return () => 'unknown';
+    const credited = creditedCodes(completed);
+    const resolved = completedCodes(completed);
+    const taken = history && takenCodes(history, resolved);
     return (subject) => {
-        if (!approved) return 'unknown';
-        if (covered(approved, subject)) return 'completed';
+        if (covered(credited, subject)) return 'completed';
+        if (covered(resolved, subject)) return 'dispensed';
         if (!history) return 'unknown';
         if (covered(taken, subject)) return 'enrolled';
         if (currentPeriod !== null && subject.period <= currentPeriod) return 'overdue';

@@ -72,7 +72,7 @@ function makeRouter(url: string) {
     });
 }
 
-test('estima a integralização do próprio curso para a matriz que está aberta', async () => {
+test('usa os dados do SIGAA na matriz oficial e estima somente nas demais', async () => {
     const client = new QueryClient({
         defaultOptions: { queries: { staleTime: Infinity, retry: false } }
     });
@@ -91,7 +91,20 @@ test('estima a integralização do próprio curso para a matriz que está aberta
         elective_max_workload: 0,
         periods: [{ period: 1, subjects: [{ code: 'A', name: 'Base', hours: 60 }] }]
     });
-    client.setQueryData(meQueryOptions.queryKey, { ...user, curriculum_sigaa_id: 1 });
+    client.setQueryData(meQueryOptions.queryKey, {
+        ...user,
+        curriculum_sigaa_id: 1,
+        integralization: 33,
+        workload: {
+            total: 90,
+            pending_mandatory: 60,
+            pending_optional: 0,
+            pending_complementary: 0,
+            mandatory: 90,
+            optional: 0,
+            complementary: 0
+        }
+    });
     client.setQueryData(courseQueryOptions(course.id).queryKey, course);
     client.setQueryData(allClassroomsQueryOptions.queryKey, []);
     client.setQueryData(completedSubjectsQueryOptions.queryKey, {
@@ -113,12 +126,16 @@ test('estima a integralização do próprio curso para a matriz que está aberta
                 <RouterProvider router={router} />
             </QueryClientProvider>
         );
-        expect(page.getByText('Integralização estimada: 60h de 90h (66,7%)')).toBeTruthy();
+        expect(page.getByText('Integralização no SIGAA: 30h de 90h · 33%')).toBeTruthy();
         await dom.testing.act(() =>
             router.navigate({ to: '/cursos/$id', params: { id: course.id }, search: { matrix: 2 } })
         );
         expect(page.getByText('Integralização estimada: 60h de 120h (50%)')).toBeTruthy();
-        expect(page.queryByText('Integralização estimada: 60h de 90h (66,7%)')).toBeNull();
+        expect(page.queryByText('Integralização no SIGAA: 30h de 90h · 33%')).toBeNull();
+        await dom.testing.act(() =>
+            router.navigate({ to: '/cursos/$id', params: { id: course.id }, search: { matrix: 1 } })
+        );
+        expect(page.getByText('Integralização no SIGAA: 30h de 90h · 33%')).toBeTruthy();
     } finally {
         dom.testing.cleanup();
         client.clear();

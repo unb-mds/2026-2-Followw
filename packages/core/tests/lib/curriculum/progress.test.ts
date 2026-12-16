@@ -73,3 +73,10 @@ test('distingue histórico vazio de matriz sem carga publicada', () => {
     expect(estimatedProgress(matrix, {})?.completed).toBe(0);
     expect(estimatedProgress({ ...matrix, total_workload: null }, {})).toBeNull();
 });
+
+test('dispensa não soma horas diretas, equivalentes ou de módulo livre', () => {
+    const subjects = completed('dispensed', 'OBR', 'A', 'B', 'LIVRE', 'COMP', 'OPT');
+    expect(estimatedProgress(matrix, subjects)?.completed).toBe(0);
+    delete subjects.OBR;
+    expect(estimatedProgress(matrix, subjects)?.completed).toBe(0);
+});

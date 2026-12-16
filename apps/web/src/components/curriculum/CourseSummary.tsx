@@ -1,16 +1,25 @@
 import type { PublicCourse } from '@followw/core/queries/courses.ts';
-import type { CurriculumOption } from '@followw/core/queries/curriculum.ts';
+import type { CourseCurriculum, CurriculumOption } from '@followw/core/queries/curriculum.ts';
 
 import { normalizeCurriculum } from '@followw/core/lib/curriculum/model.ts';
 import { estimatedProgress } from '@followw/core/lib/curriculum/progress.ts';
 import { plural } from '@followw/core/lib/plural.ts';
-import { hoursLabel, titleCase } from '@followw/core/lib/profile.ts';
+import { curriculumProgress, hoursLabel, titleCase } from '@followw/core/lib/profile.ts';
 import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
-import { curriculumQueryOptions, shiftLabels } from '@followw/core/queries/curriculum.ts';
+import {
+    curriculumOptionsQuery,
+    curriculumQueryOptions,
+    shiftLabels
+} from '@followw/core/queries/curriculum.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChartPie, Clock3, GraduationCap, Layers } from 'lucide-react';
 import { useMemo } from 'react';
 
+import type { UserProfile } from '#/queries/me';
+
+import { ErrorCard } from '#/components/ErrorState';
+import { LoadingText } from '#/components/LoadingText';
 import {
     Select,
     SelectContent,
@@ -26,40 +35,27 @@ export interface CourseSummaryProps {
     entrySemester?: string | null;
     matrixId?: number;
     onMatrixChange?: (matrixId: number) => void;
-    // estima a integralização com as matérias concluídas do aluno
-    selectOnly?: boolean;
-    estimate?: boolean;
+    progress?: 'estimate' | Pick<UserProfile, 'integralization' | 'workload'>;
     download?: React.ReactNode;
 }
 
-/** Erros e carregamento ficam com a página; aqui só o que já estiver em cache. */
 export function CourseSummary({
     course,
     entrySemester,
     matrixId,
     onMatrixChange,
-    selectOnly,
-    estimate,
+    progress,
     download
 }: CourseSummaryProps) {
     const matrix = useQuery({
         ...curriculumQueryOptions(course.id, entrySemester, matrixId),
         placeholderData: keepPreviousData
     });
-    const curriculum = selectOnly ? undefined : matrix.data;
-    const completed = useQuery({
-        ...completedSubjectsQueryOptions,
-        enabled: Boolean(estimate && curriculum)
-    });
-    const progress = useMemo(
-        () => (curriculum && completed.data ? estimatedProgress(curriculum, completed.data) : null),
-        [curriculum, completed.data]
-    );
+    const curriculum = matrix.data;
     const shift = (curriculum?.shift && shiftLabels[curriculum.shift]) || course.shift;
     const flow = useMemo(() => (curriculum ? normalizeCurriculum(curriculum) : null), [curriculum]);
     const meta = curriculum && `Matriz ${curriculum.valid_from}`;
-    const options = matrix.data?.alternatives ?? [];
-
+    const options = curriculum?.alternatives ?? [];
     return (
         <section aria-label="Informações do curso">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-muted-foreground">
@@ -68,7 +64,7 @@ export function CourseSummary({
                     {curriculum?.track && ` · ${titleCase(curriculum.track)}`}
                 </h2>
                 <div className="flex items-center gap-2">
-                    {onMatrixChange && options.length > (selectOnly ? 0 : 1) ? (
+                    {onMatrixChange && options.length > 1 ? (
                         <MatrixSelect
                             courseName={course.name}
                             options={options}
@@ -104,9 +100,13 @@ export function CourseSummary({
                         ].join(' · ')}
                     </SummaryItem>
                 )}
-                {estimate && curriculum && !matrix.isPlaceholderData && (
+                {progress && curriculum && !matrix.isPlaceholderData && (
                     <SummaryItem icon={ChartPie}>
-                        <ProgressSummary completed={completed} progress={progress} />
+                        {progress === 'estimate' ? (
+                            <EstimatedProgress curriculum={curriculum} />
+                        ) : (
+                            <OfficialProgress {...progress} />
+                        )}
                     </SummaryItem>
                 )}
             </ul>
@@ -116,6 +116,42 @@ export function CourseSummary({
 
 function matrixName(option: CurriculumOption, fallback: string) {
     return option.matrix.match(/^(.+?)\/\S+ - /)?.[1] ?? fallback;
+}
+
+export function MatrixChoice({
+    course,
+    pending,
+    onChange
+}: {
+    course: Pick<PublicCourse, 'id' | 'name'>;
+    pending: boolean;
+    onChange: (id: number) => void;
+}) {
+    const options = useQuery(curriculumOptionsQuery(course.id));
+    if (options.isPending) return <LoadingText>Carregando matrizes…</LoadingText>;
+    if (options.isLoadingError && !(options.error instanceof ApiError && options.error.isNotFound))
+        return (
+            <ErrorCard
+                message="Não foi possível carregar as matrizes."
+                onRetry={() => void options.refetch()}
+            />
+        );
+    if (!options.data?.length) return <p>Não há matrizes disponíveis para este curso.</p>;
+    return (
+        <section className="flex flex-col items-start gap-4" aria-label="Seleção de matriz">
+            <h2 className="text-xl font-semibold">{course.name}</h2>
+            <p>
+                {pending ? 'Histórico ainda indisponível.' : 'Matriz oficial não identificada.'}{' '}
+                Escolha uma matriz para consultar o fluxo.
+            </p>
+            <MatrixSelect
+                courseName={course.name}
+                options={options.data}
+                value={null}
+                onChange={onChange}
+            />
+        </section>
+    );
 }
 
 function MatrixSelect({
@@ -180,13 +216,23 @@ function MatrixSelect({
     );
 }
 
-function ProgressSummary({
-    completed,
-    progress
-}: {
-    completed: { data?: unknown; isError: boolean };
-    progress: ReturnType<typeof estimatedProgress>;
-}) {
+function OfficialProgress({
+    workload,
+    integralization
+}: Pick<UserProfile, 'workload' | 'integralization'>) {
+    const hours = curriculumProgress(workload);
+    const percent = integralization == null ? null : `${integralization.toLocaleString('pt-BR')}%`;
+    if (!hours && !percent) return 'Integralização indisponível no SIGAA.';
+    const value = hours ? `${hoursLabel(hours.completed)} de ${hoursLabel(hours.total)}` : null;
+    return `Integralização no SIGAA: ${[value, percent].filter(Boolean).join(' · ')}`;
+}
+
+function EstimatedProgress({ curriculum }: { curriculum: CourseCurriculum }) {
+    const completed = useQuery(completedSubjectsQueryOptions);
+    const progress = useMemo(
+        () => completed.data && estimatedProgress(curriculum, completed.data),
+        [curriculum, completed.data]
+    );
     if (!completed.data) {
         return completed.isError
             ? 'Histórico indisponível para estimar a integralização.'

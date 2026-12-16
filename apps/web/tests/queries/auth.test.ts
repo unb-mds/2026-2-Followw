@@ -35,6 +35,7 @@ const user: components['schemas']['UserProfile'] = {
     unit: { id: 673, code: 'FCTE', name: 'CAMPUS UNB GAMA' },
     course: { id: 1, name: 'Engenharia de Software', shift: 'DIURNO' },
     entry_semester: null,
+    transcript_synced_at: '2026-10-06T00:00:00Z',
     integralization: null,
     workload: null,
     period_max_workload: null,
@@ -249,9 +250,9 @@ describe('hooks de sessão', () => {
         onlineManager.setOnline(true);
     });
 
-    function renderHook<T>(hook: () => T, registration = user.registration) {
+    function renderHook<T>(hook: () => T, registration = user.registration, profile = user) {
         const { queryClient } = getContext();
-        const account: typeof user = { ...user, registration };
+        const account: typeof user = { ...profile, registration };
         queryClient.setQueryData(meQueryOptions.queryKey, account);
         const wrapper = ({ children }: { children: ReactNode }) =>
             createElement(QueryClientProvider, { client: queryClient }, children);
@@ -315,6 +316,23 @@ describe('hooks de sessão', () => {
     });
 
     // a renovação é lembrada por matrícula no módulo: cada teste usa uma
+    test('renovação recupera a matriz após o primeiro histórico', async () => {
+        const registration = '251000020';
+        response = () =>
+            Response.json(
+                requests.length === 2 ? { ...user, registration, curriculum_sigaa_id: 7 } : {}
+            );
+        const { queryClient } = renderHook(() => useSessionRefresh(), registration, {
+            ...user,
+            transcript_synced_at: null
+        });
+        await dom.testing.waitFor(() =>
+            expect(queryClient.getQueryData(meQueryOptions.queryKey)?.curriculum_sigaa_id).toBe(7)
+        );
+        expect(paths()).toEqual(['POST /api/auth/sigaa/refresh', 'GET /api/me']);
+        expect(requests[1].headers.get('Cache-Control')).toBe('max-age=604800');
+    });
+
     test('renova a sessão uma vez por matrícula', async () => {
         const { rerender, unmount } = renderHook(() => useSessionRefresh(), '251000001');
         rerender();

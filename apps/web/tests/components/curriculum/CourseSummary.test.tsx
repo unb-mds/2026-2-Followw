@@ -182,7 +182,7 @@ test('matriz vazia usa o singular e o plural corretos', () => {
 });
 
 test('exibe estado de carregamento e falha das matérias concluídas na integralização', async () => {
-    const page = renderSummary({ course, entrySemester: '2026.2', estimate: true });
+    const page = renderSummary({ course, entrySemester: '2026.2', progress: 'estimate' });
     expect(page.getByText('Calculando integralização…')).toBeDefined();
     await page.findByText('Histórico indisponível para estimar a integralização.');
     expect(requests).toEqual(['/api/me/subjects']);
@@ -192,7 +192,7 @@ test('avisa quando a matriz não possui carga horária publicada', () => {
     client.setQueryData(completedSubjectsQueryOptions.queryKey, {
         A: { status: 'approved', hours: 60 }
     });
-    const page = renderSummary({ course, entrySemester: '2026.2', estimate: true });
+    const page = renderSummary({ course, entrySemester: '2026.2', progress: 'estimate' });
     expect(
         page.getByText('Carga horária da matriz indisponível para estimar a integralização.')
     ).toBeDefined();
