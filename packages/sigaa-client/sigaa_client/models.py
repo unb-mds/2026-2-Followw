@@ -331,8 +331,17 @@ class Grade(str, enum.Enum):
 
 
 class TranscriptStatus(str, enum.Enum):
+    """Situações da legenda de "Componentes Curriculares Cursados/Cursando"."""
+
+    APR = "APR"
+    CANC = "CANC"
     CUMP = "CUMP"
     DISP = "DISP"
+    MATR = "MATR"
+    REP = "REP"
+    REPF = "REPF"
+    REPMF = "REPMF"
+    TRANC = "TRANC"
 
 
 class TranscriptComponent(BaseModel):
@@ -340,6 +349,7 @@ class TranscriptComponent(BaseModel):
     code: str
     status: TranscriptStatus
     grade: Grade | None = None
+    semester: str | None = None
 
 
 class Transcript(BaseModel):

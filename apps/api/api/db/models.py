@@ -8,7 +8,6 @@ from sigaa_client import (
     Grade,
     MaterialKind,
     PostType,
-    TranscriptStatus,
 )
 from sqlalchemy import (
     ColumnElement,
@@ -28,7 +27,13 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from api.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
-from api.db.enums import ClassroomRole, ClassroomStatus, LessonStatus, UserLevel
+from api.db.enums import (
+    ClassroomRole,
+    ClassroomStatus,
+    CompletedSubjectStatus,
+    LessonStatus,
+    UserLevel,
+)
 
 type Requirements = list[list[str]]
 
@@ -281,8 +286,8 @@ class UserCompletedSubject(Base, TimestampMixin):
 
     __tablename__ = "user_completed_subjects"
 
-    status: Mapped[TranscriptStatus] = mapped_column(
-        _enum(TranscriptStatus, "transcript_status")
+    status: Mapped[CompletedSubjectStatus] = mapped_column(
+        _enum(CompletedSubjectStatus, "transcript_status")
     )
     grade: Mapped[Grade | None] = mapped_column(_enum(Grade, "classroom_grade"))
 

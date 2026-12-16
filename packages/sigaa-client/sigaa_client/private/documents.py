@@ -40,7 +40,7 @@ class Documents:
         )
 
     async def get_transcript(self, registration: str) -> Transcript:
-        """Currículo, aproveitamentos e dispensas do histórico; levanta `SigaaParseError` se for de outra matrícula."""
+        """Currículo e componentes do histórico; levanta `SigaaParseError` se for de outra matrícula."""
         return parse_transcript(await self.get_transcript_pdf(), registration)
 
 

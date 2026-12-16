@@ -43,24 +43,40 @@ def _pdf(*pages):
     return output.getvalue()
 
 
-async def test_le_componentes_cump_em_multiplas_paginas(monkeypatch):
+async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
     pdf = _pdf(
         [
             "Matrícula: 251000000",
             "Currículo: 6360/2 - 2024.2",
             "Componentes Curriculares Cursados/Cursando",
-            "CH   Turma   Freq %   Nota   Situação",
-            "2024.1 * MAT0001 Álgebra 60 01 80,0 MM APR",
+            "Ano/Período Componente Curricular CH   Turma   Freq %   Nota   Situação",
+            "Letivo",
+            "2024.1 ENADE > INGRESSANTE REGULAR NO ENADE 0 -- -- --- --",
+            "2024.1 * MAT0001 Álgebra 60 01 40,0 MI REP",
+            "Dr. FULANO DE TAL (60h)",
+            "2024.2 * MAT0001 Álgebra 60 01 80,0 MM APR",
             "-- # MAT0002 Geometria 60 -- -- -- CUMP",
-            "2024.2 MAT0003 Cálculo 60 01 80,0 -- MATR",
+            "2024.2 MAT0003 Cálculo 60 01 80,0 - MATR",
+            "Para verificar a autenticidade deste documento Página 1 de 2",
+            "e o código de verificação: abc123",
+            "Histórico Escolar - Emitido em: 16/12/2026 às 03:19",
         ],
         [
             "Componentes Curriculares Cursados/Cursando",
             "CH      Turma      Freq %       Nota      Situação",
+            "Letivo",
             "2025.1 ENADE > INGRESSANTE REGULAR NO ENADE 0 -- -- --- DISP",
             "-- ENADE CONCLUINTE 0 -- -- --- CUMP",
             "§ MAT0004 Estatística 60 -- -- -- DISP",
             "2025.2 e MAT0005 Lógica 60 -- -- MS CUMP",
+            "MÓD 2 - TRANS",
+            "COMPLEXIDADE: REC",
+            "TCC1",
+            "2025.2 MAT0007 Dr. PRIMEIRO (30h), Dr. SEGUNDO 60 02 75,0 SR REPF",
+            "SOBRENOME (30h)",
+            "2025.2 MAT0008 60 01 50,0 II REPMF",
+            "2025.2 MAT0009 Redes 60 01 -- - TRANC",
+            "2025.2 MAT0010 Compiladores 60 01 -- - CANC",
             "Legenda",
             "MAT0006 Fora da tabela 60 -- -- -- CUMP",
         ],
@@ -70,10 +86,20 @@ async def test_le_componentes_cump_em_multiplas_paginas(monkeypatch):
     result = await Documents(AsyncMock()).get_transcript("251000000")
 
     assert (result.curriculum_code, result.valid_from) == ("6360/2", "2024.2")
-    assert [(item.code, item.status, item.grade) for item in result.components] == [
-        ("MAT0002", "CUMP", None),
-        ("MAT0004", "DISP", None),
-        ("MAT0005", "CUMP", "MS"),
+    assert [
+        (item.semester, item.code, item.status, item.grade)
+        for item in result.components
+    ] == [
+        ("2024.1", "MAT0001", "REP", "MI"),
+        ("2024.2", "MAT0001", "APR", "MM"),
+        (None, "MAT0002", "CUMP", None),
+        ("2024.2", "MAT0003", "MATR", None),
+        (None, "MAT0004", "DISP", None),
+        ("2025.2", "MAT0005", "CUMP", "MS"),
+        ("2025.2", "MAT0007", "REPF", "SR"),
+        ("2025.2", "MAT0008", "REPMF", "II"),
+        ("2025.2", "MAT0009", "TRANC", None),
+        ("2025.2", "MAT0010", "CANC", None),
     ]
 
 
@@ -102,14 +128,14 @@ async def test_rejeita_pdf_sem_estrutura_do_historico(monkeypatch):
         await Documents(AsyncMock()).get_transcript("251000000")
 
 
-async def test_historico_sem_aproveitamentos_ou_dispensas(monkeypatch):
+async def test_historico_sem_componentes_retorna_tupla_vazia(monkeypatch):
     pdf = _pdf(
         [
             "Matrícula: 251000000",
             "Currículo: 6271/-2 - 2010.2",
             "Componentes Curriculares Cursados/Cursando",
             "CH   Turma   Freq %   Nota   Situação",
-            "MAT0001 Álgebra 60 01 80,0 MM APR",
+            "2025.1 ENADE > INGRESSANTE REGULAR NO ENADE 0 -- -- --- --",
             "Legenda",
         ]
     )
@@ -154,16 +180,11 @@ async def test_le_apenas_a_coluna_de_mencao_do_historico(monkeypatch, coluna):
         (["MAT0001 Cálculo 60 -- -- - CUMP"], "incompleta"),
         (["MAT0001 Cálculo 60 -- -- -", "DISP", "Legenda"], "Componente inválido"),
         (["CUMP", "Legenda"], "Componente inválido"),
+        (["APR", "Legenda"], "Componente inválido"),
         (["MAT0001 Cálculo CUMP", "Legenda"], "Componente inválido"),
+        (["MAT0001 Cálculo 60 01 100,0 SS", "Legenda"], "Situação `SS` inválida"),
+        (["MAT0001 Cálculo 60 -- -- - FOO", "Legenda"], "Situação `FOO` inválida"),
         (["MAT0001 Cálculo 60 -- -- XX DISP", "Legenda"], "Menção inválida"),
-        (
-            [
-                "MAT0001 Cálculo 60 -- -- - DISP",
-                "MAT0001 Cálculo 60 -- -- - CUMP",
-                "Legenda",
-            ],
-            "ambíguo",
-        ),
     ],
 )
 async def test_rejeita_tabela_incompleta_ou_inconsistente(monkeypatch, linhas, erro):
@@ -200,3 +221,23 @@ Legenda"""
     monkeypatch.setattr(transcript, "extract_text", lambda *args, **kwargs: text)
     result = transcript.parse_transcript(b"", "251000000")
     assert [item.code for item in result.components] == ["MAT0001"]
+
+
+async def test_preserva_linhas_repetidas_do_mesmo_componente(monkeypatch):
+    pdf = _pdf(
+        [
+            "Matrícula: 251000000",
+            "Currículo: 6360/2 - 2024.2",
+            "Componentes Curriculares Cursados/Cursando",
+            "CH Turma Freq % Nota Situação",
+            "MAT0001 Cálculo 60 -- -- - DISP",
+            "MAT0001 Cálculo 60 -- -- - CUMP",
+            "Legenda",
+        ]
+    )
+    monkeypatch.setattr(Documents, "get_transcript_pdf", AsyncMock(return_value=pdf))
+    result = await Documents(AsyncMock()).get_transcript("251000000")
+    assert [(item.code, item.status) for item in result.components] == [
+        ("MAT0001", "DISP"),
+        ("MAT0001", "CUMP"),
+    ]

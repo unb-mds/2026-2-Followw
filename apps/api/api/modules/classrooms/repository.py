@@ -4,7 +4,17 @@ from uuid import UUID, uuid4
 
 import sigaa_client
 from sigaa_client import AttendanceStatus
-from sqlalchemy import ColumnElement, delete, exists, select, true, tuple_
+from sqlalchemy import (
+    ColumnElement,
+    case,
+    cast,
+    delete,
+    exists,
+    select,
+    true,
+    tuple_,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager, joinedload, undefer
 
@@ -35,6 +45,7 @@ from api.modules.classrooms.lessons import (
     lesson_order,
     positioned,
 )
+from api.schemas import normalize
 
 # Vínculo com turma e componente, no mesmo join que os filtros usam.
 _OWN = (
@@ -156,6 +167,49 @@ class ClassroomRepository:
                 link.row.grade = by_subject[key]
         user.grades_synced_at = synced_at
         await self._session.flush()
+
+    async def fill_missing_grades(
+        self, user_id: UUID, grades: Sequence[sigaa_client.ClassroomGrade]
+    ) -> None:
+        """Preenche só menções ausentes em vínculos de aluno, sem tocar `grades_synced_at`."""
+        by_subject = {
+            (normalize(item.subject_code), item.semester): item.grade
+            for item in grades
+            if item.grade is not None
+        }
+        if not by_subject:
+            return
+        updates: dict[UUID, str] = {}
+        matched: list[ClassroomParticipant] = []
+        for link in await self.list_by_user_id(user_id):
+            if link.row.role != ClassroomRole.ALUNO or link.row.grade is not None:
+                continue
+            classroom = link.row.classroom
+            grade = by_subject.get(
+                (normalize(classroom.subject_code), classroom.semester)
+            )
+            if grade is not None:
+                updates[link.row.id] = grade.value
+                matched.append(link.row)
+        if not updates:
+            return
+        await self._session.execute(
+            update(ClassroomParticipant)
+            .where(
+                ClassroomParticipant.id.in_(updates),
+                ClassroomParticipant.role == ClassroomRole.ALUNO,
+                ClassroomParticipant.grade.is_(None),
+            )
+            .values(
+                grade=cast(
+                    case(updates, value=ClassroomParticipant.id),
+                    ClassroomParticipant.grade.type,
+                )
+            )
+            .execution_options(synchronize_session=False)
+        )
+        for row in matched:
+            self._session.expire(row, ["grade"])
 
     async def save_classroom_participants(
         self,

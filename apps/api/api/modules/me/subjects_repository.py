@@ -2,10 +2,10 @@ import enum
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
-from sigaa_client import TranscriptStatus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.db.enums import CompletedSubjectStatus
 from api.db.models import OwnLink, Subject, UserCompletedSubject
 from api.schemas import normalize
 
@@ -41,7 +41,7 @@ class SubjectsRepository:
         )
         statuses = {
             normalize(code): SubjectStatus.DISPENSED
-            if status == TranscriptStatus.DISP
+            if status == CompletedSubjectStatus.DISP
             else SubjectStatus.FULFILLED
             for code, status in transcript
         } | {

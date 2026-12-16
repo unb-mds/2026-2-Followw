@@ -305,3 +305,43 @@ def test_idade_e_falha_de_autenticacao_na_revalidacao_do_historico(scene, stub_s
         scene.client.get("/me", headers={"Cache-Control": "max-age=3600"}).status_code
         == 401
     )
+
+
+def test_salva_apenas_cump_e_disp_e_preserva_historico_se_ambiguo(scene, stub_sigaa):
+    for code in ("A", "B", "C", "D", "E"):
+        scene.subject(code)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="100/1",
+        valid_from="2020.1",
+        components=(
+            TranscriptComponent(code="A", status="REP", grade="MI", semester="2024.1"),
+            TranscriptComponent(code="A", status="CUMP", grade="SS"),
+            TranscriptComponent(code="B", status="DISP"),
+            TranscriptComponent(code="C", status="APR", grade="MS", semester="2024.2"),
+            TranscriptComponent(code="D", status="MATR", semester="2025.1"),
+            TranscriptComponent(code="E", status="TRANC", semester="2024.2"),
+        ),
+    )
+    assert _me(scene) == _fulfilled("A") | {"B": {"status": "dispensed", "hours": 60}}
+    with scene.db() as session:
+        user = session.get(User, scene.user_id)
+        stamp = user.transcript_synced_at
+        assert session.get(UserCompletedSubject, (user.id, "C")) is None
+        assert session.get(UserCompletedSubject, (user.id, "D")) is None
+        assert session.get(UserCompletedSubject, (user.id, "E")) is None
+
+    read.return_value = Transcript(
+        curriculum_code="100/1",
+        valid_from="2020.1",
+        components=(
+            TranscriptComponent(code="A", status="DISP"),
+            TranscriptComponent(code="A", status="CUMP"),
+        ),
+    )
+    assert _me(scene) == _fulfilled("A") | {"B": {"status": "dispensed", "hours": 60}}
+    with scene.db() as session:
+        user = session.get(User, scene.user_id)
+        assert user.transcript_synced_at == stamp
+        assert user.curriculum_id == scene.matrix

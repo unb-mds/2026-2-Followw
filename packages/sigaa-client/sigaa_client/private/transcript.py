@@ -15,9 +15,13 @@ _END_OF_COURSEWORK_RE = re.compile(
 _CURRICULUM_RE = re.compile(r"Currículo\s*:\s*(\S+)\s+-\s+(\d{4}\.\d)", re.IGNORECASE)
 _HEADER_RE = re.compile(r"\b(?:Nota|Menção)\s+Situação\b", re.IGNORECASE)
 _ENADE_RE = re.compile(r"^(?:(?:\d{4}\.\d|-+)\s+)?ENADE\b")
+_STATUSES = frozenset(status.value for status in TranscriptStatus)
+_ROW_START_RE = re.compile(
+    r"^(?:(?:\d{4}\.\d|-+)\s+)?(?:[*#@&%+e§]+\s*)?[A-Z]{2,}[0-9]{2,}(?:\s|$)"
+)
 _ROW_RE = re.compile(
-    r"^(?:\d{4}\.\d\s+|-+\s+)?(?:[*#@&%+e§]+\s*)?(?P<code>[A-Z]{2,}[0-9]+)\s+.+"
-    r"\s+\d+\s+\S+\s+(?:-+|\d+(?:[.,]\d+)?%?)\s+(?:(?P<grade>\S+)\s+)?(?P<status>CUMP|DISP)$"
+    r"^(?:(?P<semester>\d{4}\.\d)\s+|-+\s+)?(?:[*#@&%+e§]+\s*)?(?P<code>[A-Z]{2,}[0-9]+)"
+    r"(?:\s+.+)?\s+\d+\s+\S+\s+(?:-+|\d+(?:[.,]\d+)?%?)\s+(?:(?P<grade>\S+)\s+)?(?P<status>[A-Z]{2,})$"
 )
 
 
@@ -34,10 +38,12 @@ def parse_transcript(pdf: bytes, registration: str) -> Transcript:
     curriculum = _CURRICULUM_RE.search(text)
     if not curriculum:
         raise SigaaParseError("Currículo ausente no histórico acadêmico.")
-    completed: dict[str, TranscriptComponent] = {}
+    components: list[TranscriptComponent] = []
     for line in _coursework(text):
         tokens = line.split()
-        if not tokens or tokens[-1] not in ("CUMP", "DISP") or _ENADE_RE.match(line):
+        if not tokens or _ENADE_RE.match(line):
+            continue
+        if tokens[-1] not in _STATUSES and not _ROW_START_RE.match(line):
             continue
         row = _ROW_RE.fullmatch(line)
         if not row:
@@ -47,15 +53,24 @@ def parse_transcript(pdf: bytes, registration: str) -> Transcript:
             grade = Grade(value) if value.strip("-") else None
         except ValueError as error:
             raise SigaaParseError("Menção inválida no histórico acadêmico.") from error
-        item = TranscriptComponent(
-            code=row["code"], status=TranscriptStatus(row["status"]), grade=grade
+        try:
+            status = TranscriptStatus(row["status"])
+        except ValueError as error:
+            raise SigaaParseError(
+                f"Situação `{row['status']}` inválida no histórico acadêmico."
+            ) from error
+        components.append(
+            TranscriptComponent(
+                code=row["code"],
+                status=status,
+                grade=grade,
+                semester=row["semester"],
+            )
         )
-        if completed.setdefault(item.code, item) != item:
-            raise SigaaParseError("Componente ambíguo no histórico acadêmico.")
     return Transcript(
         curriculum_code=curriculum[1],
         valid_from=curriculum[2],
-        components=tuple(completed.values()),
+        components=tuple(components),
     )
 
 
