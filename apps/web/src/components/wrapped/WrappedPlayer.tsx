@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ChevronDown, ChevronUp, Loader2, Share2, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronUp, Loader2, Share2 } from 'lucide-react';
 import { m } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -146,18 +146,20 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
 
                 <header
                     className={cn(
-                        'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-4 transition-colors duration-500',
+                        'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center px-4 pt-4 transition-colors duration-500',
                         tone
                     )}
                 >
-                    <span className="text-sm font-bold tracking-wide">Followw Wrapped</span>
                     <Link
                         to="/"
-                        aria-label="Fechar"
+                        aria-label="Voltar"
                         className="pointer-events-auto flex size-10 items-center justify-center rounded-full hover:bg-current/10 focus-visible:focus-ring"
                     >
-                        <X className="size-6" />
+                        <ChevronLeft className="size-6" />
                     </Link>
+                    <span className="absolute left-1/2 -translate-x-1/2 text-sm font-bold tracking-wide whitespace-nowrap">
+                        followw.app/wrapped
+                    </span>
                 </header>
                 <Dots count={stories.length} active={active} tone={tone} />
             </div>

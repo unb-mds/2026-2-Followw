@@ -84,10 +84,10 @@ test('o primeiro story convida a rolar', async () => {
     expect(page.getByText('Deslize para cima')).toBeTruthy();
 });
 
-test('fechar leva de volta ao início', async () => {
+test('voltar leva ao início', async () => {
     const page = await renderPlayer();
 
-    expect(page.getByRole('link', { name: 'Fechar' }).getAttribute('href')).toBe('/');
+    expect(page.getByRole('link', { name: 'Voltar' }).getAttribute('href')).toBe('/');
 });
 
 test('só os stories com tempo de animação oferecem compartilhar', async () => {

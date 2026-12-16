@@ -108,9 +108,9 @@ export const LANDMARKS = {
     },
     /** O 110, o ônibus que liga a Rodoviária ao campus. */
     onibus: {
+        // sem chão: quem usa desenha o chão fixo enquanto o ônibus anda
         viewBox: '0 0 200 110',
         strokes: [
-            { d: 'M0 102L200 102' },
             { d: 'M12 86L12 26Q12 14 24 14L176 14Q190 14 190 28L190 86Z' },
             { d: 'M12 30L190 30M12 70L146 70' },
             { d: [22, 54, 86, 118].map((x) => rect(x, 36, 26, 22)).join('') },

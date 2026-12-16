@@ -319,14 +319,33 @@ function Units({ wrapped: { subjects } }: { wrapped: Wrapped }) {
     );
 }
 
+// depois de desenhado; sai da tela antes do botão de compartilhar (3,8 s + 1 s)
+const BUS_DEPARTURE = 2.6;
+
 function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendance']> }) {
     return (
         <>
-            <Landmark
-                name="onibus"
-                className="bottom-2 -left-4 h-28 w-60 text-white opacity-30"
-                delay={0.3}
+            <m.div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 bottom-4 h-0.5 origin-left rounded-full bg-white opacity-30"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.8, ease: 'easeInOut', delay: 0.3 }}
             />
+            {/* o ônibus treme, arranca e some antes do botão de compartilhar */}
+            <m.div
+                aria-hidden
+                className="pointer-events-none absolute bottom-2 -left-4 h-28 w-60 text-white opacity-30"
+                animate={{ x: [0, -3, 2, -2, 0, '240%'], rotate: [0, 0, 0, 0, -2, 0] }}
+                transition={{
+                    delay: BUS_DEPARTURE,
+                    duration: 1.6,
+                    times: [0, 0.1, 0.2, 0.3, 0.42, 1],
+                    ease: ['linear', 'linear', 'linear', 'linear', 'easeIn']
+                }}
+            >
+                <Landmark name="onibus" className="inset-0 size-full" delay={0.3} />
+            </m.div>
             <Page>
                 <Title text="Você marcou" />
                 <div className="flex flex-col">
