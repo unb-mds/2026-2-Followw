@@ -34,6 +34,7 @@ class Ranking(NamedTuple):
 class Student(NamedTuple):
     user_id: UUID
     unit_id: int | None
+    curriculum_id: UUID
     curriculum: dict[str, Component]
 
 
@@ -82,6 +83,7 @@ async def _student(session: AsyncSession, user: User) -> Student | None:
     return Student(
         user.id,
         user.course.unit_id if user.course else None,
+        user.curriculum_id,
         await RecommendationRepository(session).components(user.curriculum_id),
     )
 
@@ -111,7 +113,7 @@ async def _rank(
         normalize(code) for code in await classrooms.offered_subject_codes(reference)
     }
     subjects = RecommendationRepository(session)
-    catalog = await subjects.catalog(set(curriculum))
+    catalog = await subjects.catalog(set(curriculum), student.curriculum_id)
     requirements = {
         normalize(code)
         for subject in catalog.values()
@@ -119,7 +121,9 @@ async def _rank(
         for group in rules or []
         for code in group
     }
-    catalog.update(await subjects.catalog(requirements - catalog.keys()))
+    catalog.update(
+        await subjects.catalog(requirements - catalog.keys(), student.curriculum_id)
+    )
     return reference, rank(
         catalog=catalog,
         offered=offered & catalog.keys(),

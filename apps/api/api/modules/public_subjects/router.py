@@ -63,4 +63,5 @@ async def search_subjects(
 ) -> SubjectPage:
     subjects = await service.search(filters, sync)
     no_store(response)
+    response.headers["Vary"] = "Cookie, Authorization"
     return subjects

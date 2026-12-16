@@ -23,6 +23,7 @@ from api.academic_calendar import parse_semester
 from api.db.models import Classroom, Professor, Subject, Unit
 from api.db.pagination import paginate
 from api.db.search import all_terms, contains_term
+from api.equivalences import curriculum_covered_codes, matches_curriculum_equivalence
 from api.modules.public_subjects.filters import WorkloadFilter
 from api.modules.public_subjects.schedule_search import ScheduleSearch
 
@@ -48,6 +49,7 @@ class SubjectCriteria:
     available: bool = False
     done: Collection[str] | None = None
     priority: Mapping[str, int] | None = None
+    curriculum_id: UUID | None = None
 
 
 def offer_semesters(semester: str | None) -> list[str]:
@@ -58,10 +60,10 @@ def offer_semesters(semester: str | None) -> list[str]:
     return [semester, f"{parsed[0]}.2"] if parsed and parsed[1] == 4 else [semester]
 
 
-def _subject_term(term: str) -> ColumnElement[bool]:
+def _subject_term(term: str, curriculum_id: UUID | None = None) -> ColumnElement[bool]:
     source = aliased(Subject)
     code = term.upper()
-    return or_(
+    conditions: list[ColumnElement[bool]] = [
         Subject.code.contains(code, autoescape=True),
         contains_term(Subject.name, term),
         Subject.unit.has(
@@ -73,12 +75,17 @@ def _subject_term(term: str) -> ColumnElement[bool]:
                 source.code == code
             )
         ),
-    )
+    ]
+    if curriculum_id is not None:
+        conditions.extend(matches_curriculum_equivalence(code, curriculum_id))
+    return or_(*conditions)
 
 
-def _classroom_term(term: str) -> ColumnElement[bool]:
+def _classroom_term(
+    term: str, curriculum_id: UUID | None = None
+) -> ColumnElement[bool]:
     return or_(
-        Classroom.subject.has(_subject_term(term)),
+        Classroom.subject.has(_subject_term(term, curriculum_id)),
         Classroom.professors.any(contains_term(Professor.name, term)),
     )
 
@@ -210,21 +217,29 @@ class SubjectCatalogRepository:
                 )
             )
         if criteria.q is not None:
-            offer.append(all_terms(criteria.q, _classroom_term))
+            offer.append(
+                all_terms(
+                    criteria.q,
+                    lambda term: _classroom_term(term, criteria.curriculum_id),
+                )
+            )
         if criteria.available:
             offer.append(_has_seats())
         matches = and_(*offer)
 
         query = select(Subject).where(*_subject_conditions(criteria))
         if criteria.available and criteria.done is not None:
-            covered = await self._covered(criteria.done)
+            covered = await self._covered(criteria.done, criteria.curriculum_id)
             query = query.where(_prerequisites_within(covered))
         if criteria.offered or criteria.available or criteria.schedules:
             query = query.where(Subject.classrooms.any(matches))
         elif criteria.q is not None:
             query = query.where(
                 or_(
-                    all_terms(criteria.q, _subject_term),
+                    all_terms(
+                        criteria.q,
+                        lambda term: _subject_term(term, criteria.curriculum_id),
+                    ),
                     Subject.classrooms.any(matches),
                 )
             )
@@ -255,7 +270,9 @@ class SubjectCatalogRepository:
             if value and all(search.matches(value) for search in searches)
         ]
 
-    async def _covered(self, done: Collection[str]) -> set[str]:
+    async def _covered(
+        self, done: Collection[str], curriculum_id: UUID | None = None
+    ) -> set[str]:
         """As cumpridas e as cobertas por um grupo inteiro de equivalências."""
         if not done:
             return set()
@@ -273,7 +290,8 @@ class SubjectCatalogRepository:
             )
             .distinct()
         )
-        return {*done, *equivalent}
+        specific = await curriculum_covered_codes(self._session, curriculum_id, done)
+        return {*done, *equivalent, *specific}
 
 
 def _subject_conditions(criteria: SubjectCriteria) -> list[ColumnElement[bool]]:
