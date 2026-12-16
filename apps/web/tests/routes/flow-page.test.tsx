@@ -589,6 +589,42 @@ describe('fluxograma integrado', () => {
         await page.findByRole('button', { name: /A, Base/ });
         expect(page.queryByText(/Escolha uma matriz/)).toBeNull();
     });
+    test('com perfil pendente vencido aguarda a revalidação em voo antes de pedir max-age', async () => {
+        const pendingUser = { ...user, curriculum_sigaa_id: null, transcript_synced_at: null };
+        client.setQueryDefaults(meQueryOptions.queryKey, { staleTime: 60_000 });
+        client.setQueryData(meQueryOptions.queryKey, pendingUser, {
+            updatedAt: Date.now() - 61_000
+        });
+        const headers: (string | null)[] = [];
+        const first = Promise.withResolvers<Response>();
+        middleware.onRequest = ({ request }) => {
+            const cacheControl = request.headers.get('Cache-Control');
+            headers.push(cacheControl);
+            return cacheControl ? Response.json(user) : first.promise;
+        };
+        const loading = runLoader(Route, { params: { id: 42 }, context: { queryClient: client } });
+        await Promise.resolve();
+        first.resolve(Response.json(pendingUser));
+        await loading;
+        expect(headers).toEqual([null, 'max-age=604800']);
+        const page = await renderPage('/cursos/42');
+        await page.findByRole('button', { name: /A, Base/ });
+    });
+    test('com perfil pendente vencido reaproveita a matriz se a revalidação em voo já a trouxer', async () => {
+        const pendingUser = { ...user, curriculum_sigaa_id: null, transcript_synced_at: null };
+        client.setQueryDefaults(meQueryOptions.queryKey, { staleTime: 60_000 });
+        client.setQueryData(meQueryOptions.queryKey, pendingUser, {
+            updatedAt: Date.now() - 61_000
+        });
+        const headers: (string | null)[] = [];
+        middleware.onRequest = ({ request }) => {
+            headers.push(request.headers.get('Cache-Control'));
+            return Response.json(user);
+        };
+        await runLoader(Route, { params: { id: 42 }, context: { queryClient: client } });
+        expect(headers).toEqual([null]);
+        expect(client.getQueryData(meQueryOptions.queryKey)?.curriculum_sigaa_id).toBe(1);
+    });
     test('matriz na URL dispensa revalidação do perfil pendente', async () => {
         client.setQueryData(meQueryOptions.queryKey, {
             ...user,

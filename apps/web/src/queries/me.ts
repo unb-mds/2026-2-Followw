@@ -2,7 +2,7 @@ import type { components } from '@followw/core/queries/schema.gen.ts';
 import type { QueryClient } from '@tanstack/react-query';
 
 import { meQueryOptions as profileQueryOptions } from '@followw/core/queries/me.ts';
-import { queryOptions } from '@tanstack/react-query';
+import { noop, queryOptions } from '@tanstack/react-query';
 
 import { refreshQuery } from '#/queries/refresh.ts';
 import { ssrRequest } from '#/queries/ssr.ts';
@@ -41,10 +41,13 @@ export function needsTranscript(user: UserProfile) {
     return user.level === 'Graduação' && !user.transcript_synced_at && !user.curriculum_sigaa_id;
 }
 
-export function resolvePendingProfile(client: QueryClient, user: UserProfile) {
-    const current = client.getQueryData(meQueryOptions.queryKey);
+export async function resolvePendingProfile(client: QueryClient, user: UserProfile) {
+    // Aguarda uma revalidação comum em voo (ex.: loadQuery vencido) para não descartar o max-age.
+    if (client.isFetching({ queryKey, exact: true }))
+        await client.query({ ...meQueryOptions, staleTime: 0 }).catch(noop);
+    const current = client.getQueryData(queryKey);
     if (current?.registration !== user.registration || !needsTranscript(current))
-        return Promise.resolve(current ?? null);
+        return current ?? null;
     // O max-age de sete dias resolve o histórico ausente sem forçar um perfil recente.
     return refreshQuery(client, meQueryOptions, {
         init: { headers: { 'Cache-Control': 'max-age=604800' } }

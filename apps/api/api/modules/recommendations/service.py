@@ -48,7 +48,9 @@ class RecommendationService:
             raise HTTPException(
                 422, "Recomendações disponíveis somente para graduação."
             )
-        await resolve_transcript(self._sync, user)
+        user = await resolve_transcript(self._sync, user)
+        if user.curriculum_id is None:
+            raise HTTPException(422, "Matriz curricular do aluno não identificada.")
         await resolve_grades(self._sync, user.id)
         return await self._sync.db.read(
             lambda session: _ranking(session, user.id, semester)

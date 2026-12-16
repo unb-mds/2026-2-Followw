@@ -48,6 +48,27 @@ def test_matriz_sem_correspondencia_unica(scene, stub_sigaa, matches):
     read.assert_awaited_once()
 
 
+def test_sem_matriz_nao_sincroniza_turmas_nem_mencoes(scene, stub_sigaa):
+    from sigaa_client import SigaaError, Transcript
+
+    scene.user(
+        transcript_synced_at=None,
+        classrooms_synced_at=None,
+        grades_synced_at=None,
+    )
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="999/1", valid_from="2024.2", components=()
+    )
+    stub_sigaa.classrooms.list_classrooms.side_effect = SigaaError("SIGAA fora do ar")
+    stub_sigaa.classrooms.list_grades.side_effect = SigaaError("SIGAA fora do ar")
+
+    assert scene.request().status_code == 422
+    stub_sigaa.classrooms.list_classrooms.assert_not_awaited()
+    stub_sigaa.classrooms.list_grades.assert_not_awaited()
+
+
 async def test_historico_identifica_matriz_sem_ingresso(scene, assign, stub_sigaa):
     from sigaa_client import Transcript
 
