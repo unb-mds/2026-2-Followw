@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -7,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.db.main import DatabaseDep
 from api.db.models import Subject
 from api.db.units import find_unit_id
+from api.equivalences import effective_equivalences, load_curriculum_equivalences
 from api.modules.me.repository import UserRepository
 from api.modules.public_subjects.filters import SubjectFilters
 from api.modules.public_subjects.repository import (
@@ -160,9 +162,16 @@ async def _search(
         if filters.available and user and order is None
         else None,
         priority=order if order is not None else _curriculum_priority(curriculum),
+        curriculum_id=user.curriculum_id if user else None,
     )
     subjects, total = await repository.page_subjects(criteria, filters.page)
-    items = await catalog_subjects(session, curriculum, subjects, semester)
+    items = await catalog_subjects(
+        session,
+        curriculum,
+        subjects,
+        semester,
+        curriculum_id=user.curriculum_id if user else None,
+    )
     if ranking and order is not None:
         items = [
             item.model_copy(
@@ -227,12 +236,17 @@ async def catalog_subjects(
     curriculum: dict[str, Component] | None,
     subjects: list[Subject],
     semester: str | None,
+    *,
+    curriculum_id: UUID | None = None,
 ) -> list[CatalogSubject]:
     repository = SubjectCatalogRepository(session)
     unlocks = await repository.unlocked_subjects(
         {subject.code for subject in subjects}, semester
     )
-    codes = requirement_codes(subjects)
+    specific = await load_curriculum_equivalences(
+        session, curriculum_id, {subject.code for subject in subjects}
+    )
+    codes = requirement_codes(subjects, specific.values())
     names = await repository.subject_names(codes)
     offered = {
         normalize(code)
@@ -246,8 +260,10 @@ async def catalog_subjects(
             unit=unit_ref(subject.unit),
             prerequisites=named_requirements(subject.prerequisites, names),
             corequisites=named_requirements(subject.corequisites, names),
-            equivalences=named_requirements(subject.equivalences, names),
-            **displayed_requirements(subject, names, offered),
+            equivalences=named_requirements(
+                (resolved := effective_equivalences(subject, specific)), names
+            ),
+            **displayed_requirements(subject, names, offered, equivalences=resolved),
             classrooms=[
                 SubjectClassroom.model_validate(classroom)
                 for classroom in sorted(subject.classrooms, key=lambda c: c.number)

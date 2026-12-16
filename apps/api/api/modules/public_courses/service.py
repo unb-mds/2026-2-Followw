@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.academic_calendar import parse_semester
 from api.db.main import DatabaseDep
-from api.db.models import Course, Curriculum, Subject
+from api.db.models import Course, Curriculum, Requirements, Subject
 from api.db.units import find_unit_id
+from api.equivalences import effective_equivalences, load_curriculum_equivalences
 from api.modules.me.subjects_repository import Equivalence, mandatory_splits
 from api.modules.public_courses.repository import (
     PublicCourseRepository,
@@ -214,7 +215,12 @@ async def _load(
         raise HTTPException(404, "Curso sem currículos cadastrados.")
     components = await repository.list_components(selected.id)
     catalog = SubjectCatalogRepository(session)
-    codes = requirement_codes(subject for _, subject in components if subject)
+    specific = await load_curriculum_equivalences(
+        session, selected.id, {component.subject_code for component, _ in components}
+    )
+    codes = requirement_codes(
+        (subject for _, subject in components if subject), specific.values()
+    )
     names = await catalog.subject_names(codes)
     offered = {
         normalize(code) for code in await catalog.offered_subject_codes(codes, None)
@@ -222,7 +228,7 @@ async def _load(
     periods: dict[int, list[CurriculumSubject]] = {0: []}
     complementary = []
     for component, subject in components:
-        item = _subject(component.subject_code, subject, names, offered)
+        item = _subject(component.subject_code, subject, names, offered, specific)
         if component.kind == "complementary":
             complementary.append(item)
         else:
@@ -319,9 +325,11 @@ def _subject(
     subject: Subject | None,
     names: dict[str, str],
     offered: set[str],
+    specific: dict[str, Requirements],
 ) -> CurriculumSubject:
     if subject is None:
         return CurriculumSubject(code=code)
+    resolved = effective_equivalences(subject, specific)
     return CurriculumSubject(
         code=code,
         name=subject.name,
@@ -329,8 +337,8 @@ def _subject(
         unit=unit_ref(subject.unit),
         prerequisites=named_requirements(subject.prerequisites, names),
         corequisites=named_requirements(subject.corequisites, names),
-        equivalences=named_requirements(subject.equivalences, names),
-        **displayed_requirements(subject, names, offered),
+        equivalences=named_requirements(resolved, names),
+        **displayed_requirements(subject, names, offered, equivalences=resolved),
     )
 
 
