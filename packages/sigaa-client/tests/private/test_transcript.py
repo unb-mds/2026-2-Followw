@@ -1,4 +1,5 @@
 from io import BytesIO
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
@@ -7,6 +8,10 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from sigaa_client import SigaaParseError
 from sigaa_client.private.documents import Documents
+from sigaa_client.private.transcript import parse_transcript
+
+# PDF sintético com as colunas do SIGAA; as linhas DISP seguem o formato das CUMP.
+HISTORICO = Path(__file__).resolve().parents[1] / "fixtures" / "historico.pdf"
 
 
 def _pdf(*pages):
@@ -250,3 +255,33 @@ async def test_preserva_linhas_repetidas_do_mesmo_componente(monkeypatch):
         ("MAT0001", "DISP"),
         ("MAT0001", "CUMP"),
     ]
+
+
+def test_le_o_pdf_de_exemplo_do_historico():
+    result = parse_transcript(HISTORICO.read_bytes(), "251000000")
+
+    assert (result.curriculum_code, result.valid_from) == ("6360/2", "2024.2")
+    assert [
+        (item.semester, item.code, item.status, item.grade)
+        for item in result.components
+    ] == [
+        ("2024.1", "MAT0001", "REP", "MI"),
+        ("2024.2", "MAT0001", "APR", "MM"),
+        ("2024.2", "MAT0003", "APR", "SS"),
+        ("2024.2", "ABCD0015", "APR", None),
+        ("2025.1", "MAT0005", "APR", "MS"),
+        ("2025.1", "MAT0007", "REPF", "SR"),
+        ("2025.1", "MAT0008", "REPMF", "II"),
+        ("2025.2", "MAT0009", "TRANC", None),
+        ("2025.2", "MAT0010", "CANC", None),
+        ("2025.2", "MAT0004", "CUMP", "MS"),
+        (None, "MAT0011", "CUMP", None),
+        (None, "MAT0002", "CUMP", None),
+        (None, "MAT0013", "DISP", None),
+        ("2026.1", "MAT0012", "MATR", None),
+    ]
+
+
+def test_pdf_de_exemplo_rejeita_outra_matricula():
+    with pytest.raises(SigaaParseError, match="não confere"):
+        parse_transcript(HISTORICO.read_bytes(), "999999999")
