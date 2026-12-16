@@ -16,6 +16,7 @@ from api.cookies import (
 )
 from api.db.models import User
 from api.modules.auth.account import sync_account
+from api.modules.me.transcript_sync import sync_transcript
 from api.sync.engine import Step
 
 CREDENCIAIS = Credentials(registration="251000000", password=SecretStr("senha123"))
@@ -251,7 +252,7 @@ def test_logout_com_sigaa_lento_expira_os_dois_cookies(
 
 
 def test_refresh_com_access_token_valido_nao_loga_na_requisicao(
-    client, sigaa, cookies, fila
+    historico_valido, client, sigaa, cookies, fila
 ):
     client.cookies.update(cookies(access="app14~VIVO", refresh=CREDENCIAIS))
 
@@ -260,11 +261,13 @@ def test_refresh_com_access_token_valido_nao_loga_na_requisicao(
     assert response.status_code == 204
     assert "set-cookie" not in response.headers
     # Sem nada no cache, o sync da conta sai num job, que loga sozinho e sai.
-    assert [job.steps for job in fila.jobs] == [(Step.of(sync_account),)]
+    assert [job.steps for job in fila.jobs] == [
+        (Step.of(sync_account), Step.of(sync_transcript))
+    ]
     assert (sigaa.logins, sigaa.logouts) == (1, 1)
 
 
-def test_refresh_com_tudo_em_dia_nao_agenda_nada(client, sigaa, fila):
+def test_refresh_com_tudo_em_dia_nao_agenda_nada(historico_valido, client, sigaa, fila):
     client.post("/auth/sigaa", json=LOGIN)
     fila.jobs.clear()
 
@@ -274,7 +277,9 @@ def test_refresh_com_tudo_em_dia_nao_agenda_nada(client, sigaa, fila):
     assert fila.jobs == []
 
 
-def test_refresh_sem_access_token_loga_e_agenda_o_sync(client, sigaa, cookies, fila):
+def test_refresh_sem_access_token_loga_e_agenda_o_sync(
+    historico_valido, client, sigaa, cookies, fila
+):
     client.cookies.update(cookies(refresh=CREDENCIAIS))
 
     response = client.post("/auth/sigaa/refresh")
@@ -282,7 +287,10 @@ def test_refresh_sem_access_token_loga_e_agenda_o_sync(client, sigaa, cookies, f
     assert response.status_code == 204
     assert _payload(response, ACCESS_COOKIE_NAME)["session_token"] == "app14~TOKEN1"
     [job] = fila.jobs
-    assert (job.credentials, job.steps) == (CREDENCIAIS, (Step.of(sync_account),))
+    assert (job.credentials, job.steps) == (
+        CREDENCIAIS,
+        (Step.of(sync_account), Step.of(sync_transcript)),
+    )
     assert sigaa.valid_tokens == {"app14~TOKEN1"}
 
 
@@ -353,3 +361,16 @@ def test_login_nao_devolve_nenhum_segredo_legivel(client, sigaa):
     assert session.credentials.registration == "251000000"
     assert session.credentials.password == SecretStr(senha)
     assert session.session_id
+
+
+def test_login_atualiza_historico_ausente_mesmo_com_perfil_em_dia(
+    client, sigaa, historico_valido, database
+):
+    assert client.post("/auth/sigaa", json=LOGIN).is_success
+    historico_valido.assert_awaited_once()
+    with database.begin() as session:
+        session.scalars(select(User)).one().transcript_synced_at = None
+    assert client.post("/auth/sigaa", json=LOGIN).is_success
+    assert historico_valido.await_count == 2
+    assert client.post("/auth/sigaa", json=LOGIN).is_success
+    assert historico_valido.await_count == 2

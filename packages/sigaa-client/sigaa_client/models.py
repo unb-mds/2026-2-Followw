@@ -330,6 +330,25 @@ class Grade(str, enum.Enum):
         return self in (Grade.SS, Grade.MS, Grade.MM)
 
 
+class TranscriptStatus(str, enum.Enum):
+    CUMP = "CUMP"
+    DISP = "DISP"
+
+
+class TranscriptComponent(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    code: str
+    status: TranscriptStatus
+    grade: Grade | None = None
+
+
+class Transcript(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    curriculum_code: str
+    valid_from: str
+    components: tuple[TranscriptComponent, ...]
+
+
 class TeachingPlanScheduleEntry(BaseModel):
     model_config = ConfigDict(frozen=True)
 

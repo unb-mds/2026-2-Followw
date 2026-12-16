@@ -27,6 +27,7 @@ export interface CourseSummaryProps {
     matrixId?: number;
     onMatrixChange?: (matrixId: number) => void;
     // estima a integralização com as matérias concluídas do aluno
+    selectOnly?: boolean;
     estimate?: boolean;
     download?: React.ReactNode;
 }
@@ -37,6 +38,7 @@ export function CourseSummary({
     entrySemester,
     matrixId,
     onMatrixChange,
+    selectOnly,
     estimate,
     download
 }: CourseSummaryProps) {
@@ -44,7 +46,7 @@ export function CourseSummary({
         ...curriculumQueryOptions(course.id, entrySemester, matrixId),
         placeholderData: keepPreviousData
     });
-    const curriculum = matrix.data;
+    const curriculum = selectOnly ? undefined : matrix.data;
     const completed = useQuery({
         ...completedSubjectsQueryOptions,
         enabled: Boolean(estimate && curriculum)
@@ -56,7 +58,7 @@ export function CourseSummary({
     const shift = (curriculum?.shift && shiftLabels[curriculum.shift]) || course.shift;
     const flow = useMemo(() => (curriculum ? normalizeCurriculum(curriculum) : null), [curriculum]);
     const meta = curriculum && `Matriz ${curriculum.valid_from}`;
-    const options = curriculum?.alternatives ?? [];
+    const options = matrix.data?.alternatives ?? [];
 
     return (
         <section aria-label="Informações do curso">
@@ -66,11 +68,11 @@ export function CourseSummary({
                     {curriculum?.track && ` · ${titleCase(curriculum.track)}`}
                 </h2>
                 <div className="flex items-center gap-2">
-                    {curriculum && onMatrixChange && options.length > 1 ? (
+                    {onMatrixChange && options.length > (selectOnly ? 0 : 1) ? (
                         <MatrixSelect
                             courseName={course.name}
                             options={options}
-                            value={matrixId ?? curriculum.sigaa_id}
+                            value={matrixId ?? curriculum?.sigaa_id ?? null}
                             onChange={onMatrixChange}
                         />
                     ) : (
@@ -124,7 +126,7 @@ function MatrixSelect({
 }: {
     courseName: string;
     options: CurriculumOption[];
-    value: number;
+    value: number | null;
     onChange: (value: number) => void;
 }) {
     const groups = new Map<string, CurriculumOption[]>();

@@ -8,7 +8,11 @@ SUBJECTS_URL = "/me/subjects"
 def _fulfill(scene, *codes):
     with scene.db.begin() as session:
         for code in codes:
-            session.add(UserCompletedSubject(user_id=scene.user_id, subject_code=code))
+            session.add(
+                UserCompletedSubject(
+                    status="CUMP", user_id=scene.user_id, subject_code=code
+                )
+            )
 
 
 def test_aprovadas_nas_turmas_e_cumpridas_no_historico_com_carga_horaria(scene):

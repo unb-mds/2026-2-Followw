@@ -3,7 +3,13 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sigaa_client import FrequencyStatus, Grade, MaterialKind, PostType
+from sigaa_client import (
+    FrequencyStatus,
+    Grade,
+    MaterialKind,
+    PostType,
+    TranscriptStatus,
+)
 from sqlalchemy import (
     ColumnElement,
     DateTime,
@@ -271,9 +277,14 @@ class Subject(Base, TimestampMixin):
 
 
 class UserCompletedSubject(Base, TimestampMixin):
-    """Componente com situação CUMP no histórico acadêmico."""
+    """Componente com situação CUMP ou DISP no histórico acadêmico."""
 
     __tablename__ = "user_completed_subjects"
+
+    status: Mapped[TranscriptStatus] = mapped_column(
+        _enum(TranscriptStatus, "transcript_status")
+    )
+    grade: Mapped[Grade | None] = mapped_column(_enum(Grade, "classroom_grade"))
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True

@@ -6,10 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.courses import course_ids
 from api.db.enums import UserLevel
-from api.db.models import ClassroomParticipant, Course, OAuthClient, OAuthGrant, User
+from api.db.models import ClassroomParticipant, OAuthClient, OAuthGrant, User
 from api.modules.me.transcript import TranscriptRepository
-from api.modules.public_courses.repository import PublicCourseRepository
-from api.modules.public_courses.service import select_curriculum
 
 MAX_PROFILE_BIO_LENGTH = 1024
 
@@ -91,7 +89,11 @@ class UserRepository:
         course_id = (
             await course_ids(self._session, [pair], shift, profile.degree)
         ).get(pair)
-        changed_enrollment = changed_registration or course_id != user.course_id
+        changed_enrollment = (
+            changed_registration
+            or course_id != user.course_id
+            or user.level != UserLevel(profile.level.value)
+        )
         if changed_enrollment:
             user.curriculum_id = None
             user.transcript_synced_at = None
@@ -103,7 +105,6 @@ class UserRepository:
         user.mp = profile.mp
         user.level = UserLevel(profile.level.value)
         user.profile_synced_at = synced_at
-        await self._infer_curriculum(user)
         await self._session.flush()
         if changed_enrollment:
             await TranscriptRepository(self._session).clear(user.id)
@@ -189,19 +190,3 @@ class UserRepository:
         await self._session.flush()
         account.email = account.email or email
         account.photo = account.photo or photo
-
-    async def _infer_curriculum(self, user: User) -> None:
-        """Define a matriz pelo semestre de entrada, só enquanto ela ainda não existe."""
-        if (
-            user.curriculum_id is not None
-            or user.course_id is None
-            or user.entry_semester is None
-        ):
-            return
-        course = await self._session.get(Course, user.course_id)
-        assert course is not None
-        options = await PublicCourseRepository(self._session).list_curricula(
-            user.course_id
-        )
-        selected = select_curriculum(options, user.entry_semester, course.shift)
-        user.curriculum_id = selected.id if selected else None

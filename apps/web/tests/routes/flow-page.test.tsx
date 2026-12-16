@@ -121,6 +121,7 @@ const user: components['schemas']['UserProfile'] = {
     unit: null,
     course: { id: 42, name: 'CURSO TESTE', shift: null },
     entry_semester: '2026.2',
+    curriculum_sigaa_id: 1,
     integralization: null,
     workload: null,
     period_max_workload: null,
@@ -234,7 +235,11 @@ describe('fluxograma integrado', () => {
         client.setQueryData(meQueryOptions.queryKey, user);
         for (const course of courses)
             client.setQueryData(courseQueryOptions(course.id).queryKey, course);
-        client.setQueryData(curriculumQueryOptions(42, '2026.2').queryKey, matrix);
+        client.setQueryData(curriculumQueryOptions(42, '2026.2', 1).queryKey, matrix);
+        client.setQueryData(
+            curriculumQueryOptions(42, getCurrentSemester()?.semester).queryKey,
+            matrix
+        );
         client.setQueryData(allClassroomsQueryOptions.queryKey, [
             {
                 id: 'A',
@@ -368,7 +373,7 @@ describe('fluxograma integrado', () => {
     });
     test('cliques rápidos no seletor avançam um semestre por clique', async () => {
         client.setQueryData(
-            curriculumQueryOptions(42, '2026.2').queryKey,
+            curriculumQueryOptions(42, '2026.2', 1).queryKey,
             curriculum({
                 ...rawMatrix,
                 periods: [
@@ -394,7 +399,7 @@ describe('fluxograma integrado', () => {
     });
     test('animação após cliques rápidos não volta o seletor ao semestre intermediário', async () => {
         client.setQueryData(
-            curriculumQueryOptions(42, '2026.2').queryKey,
+            curriculumQueryOptions(42, '2026.2', 1).queryKey,
             curriculum({
                 ...rawMatrix,
                 periods: [
@@ -426,7 +431,7 @@ describe('fluxograma integrado', () => {
     test('mobile abre o curso do aluno no semestre atual sem depender da matéria selecionada', async () => {
         const student: components['schemas']['UserProfile'] = { ...user, entry_semester: '2026.1' };
         client.setQueryData(meQueryOptions.queryKey, student);
-        client.setQueryData(curriculumQueryOptions(42, '2026.1').queryKey, matrix);
+        client.setQueryData(curriculumQueryOptions(42, '2026.1', 1).queryKey, matrix);
         const page = await renderPage('/cursos/42');
         await page.findByRole('heading', { name: '2º semestre' });
         testing.fireEvent.click(page.getByRole('button', { name: 'Semestre anterior' }));
@@ -436,7 +441,7 @@ describe('fluxograma integrado', () => {
     test('desktop mostra todas as linhas e isola temporariamente as relações durante hover', async () => {
         width = 1440;
         client.setQueryData(
-            curriculumQueryOptions(42, '2026.2').queryKey,
+            curriculumQueryOptions(42, '2026.2', 1).queryKey,
             curriculum({
                 ...rawMatrix,
                 periods: [
@@ -513,7 +518,7 @@ describe('fluxograma integrado', () => {
         expect(page.queryByRole('list', { name: 'Legenda dos estados acadêmicos' })).toBeNull();
     });
     test('falha de atualização mantém matriz salva e avisa', async () => {
-        const options = curriculumQueryOptions(42, '2026.2');
+        const options = curriculumQueryOptions(42, '2026.2', 1);
         client.setQueryData(options.queryKey, matrix, { updatedAt: 1 });
         client.setQueryDefaults(options.queryKey, { staleTime: 0 });
         const page = await renderPage();
@@ -521,7 +526,7 @@ describe('fluxograma integrado', () => {
         expect(page.getByRole('button', { name: /A, Base/ })).toBeDefined();
     });
     test('falha inicial de matriz oferece tentativa e mantém o botão de voltar', async () => {
-        client.removeQueries({ queryKey: curriculumQueryOptions(42, '2026.2').queryKey });
+        client.removeQueries({ queryKey: curriculumQueryOptions(42, '2026.2', 1).queryKey });
         const page = await renderPage();
         await page.findByText('Não foi possível carregar a matriz curricular.');
         expect(page.getByRole('link', { name: 'Voltar' })).toBeDefined();
@@ -541,6 +546,17 @@ describe('fluxograma integrado', () => {
         expect(page.router.state.location.search).not.toHaveProperty('curso');
         expect(page.queryByRole('list', { name: 'Legenda dos estados acadêmicos' })).toBeNull();
         expect(page.queryByText(/Período atual indisponível/)).toBeNull();
+    });
+    test('sem matriz oficial permite escolha manual e não exibe fluxo estimado', async () => {
+        client.setQueryData(meQueryOptions.queryKey, { ...user, curriculum_sigaa_id: null });
+        client.setQueryData(curriculumQueryOptions(42, '2026.2').queryKey, {
+            ...matrix,
+            alternatives: [matrix]
+        });
+        const page = await renderPage('/cursos/42');
+        await page.findByText(/Matriz oficial não identificada/);
+        expect(page.getByLabelText('Escolher matriz curricular')).toBeTruthy();
+        expect(page.queryByRole('button', { name: /A, Base/ })).toBeNull();
     });
     test('matéria cumprida no histórico aparece como concluída sem turma', async () => {
         width = 1200;

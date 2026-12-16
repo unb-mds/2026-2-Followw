@@ -1,30 +1,26 @@
-import logging
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import Depends
-from httpx import HTTPError
 from pydantic import BaseModel, ConfigDict
-from sigaa_client import (
-    CurriculumWorkload,
-    DocumentUnavailable,
-    SigaaParseError,
-    UserLevel,
-)
+from sigaa_client import CurriculumWorkload, UserLevel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.cache import Freshness, freshness
+from api.cache import CacheControlDep, Freshness, freshness
 from api.db.models import User
 from api.modules.me.repository import UserRepository
-from api.modules.me.transcript import TranscriptRepository
+from api.modules.me.transcript_sync import (
+    stale_transcript,
+    sync_transcript,
+)
 from api.modules.oauth import redaction
 from api.modules.oauth.scopes import AccessPolicy, Scope, scoped
 from api.modules.recommendations.repository import RecommendationRepository
 from api.schemas import CourseRef, UnitRef, course_ref, unit_ref
-from api.sync import Cached, Context, SyncDep
+from api.sync import Cached, Context, Sync, SyncDep
+from api.sync.engine import ORIGIN_ERRORS
 
 PROFILE_TTL = timedelta(hours=12)
-logger = logging.getLogger(__name__)
 
 
 class Workload(CurriculumWorkload):
@@ -47,6 +43,7 @@ class UserProfile(BaseModel):
     unit: UnitRef | None
     course: CourseRef | None
     entry_semester: str | None
+    curriculum_sigaa_id: int | None = None
     curriculum_subject_codes: list[str] | None = None
     integralization: int | None
     workload: Workload | None
@@ -64,44 +61,53 @@ def profile_freshness(synced_at: datetime | None) -> Freshness:
 async def sync_profile(ctx: Context[None]) -> None:
     started_at = datetime.now(UTC)
     profile = await ctx.client.profile.get_profile()
-    user = await ctx.sync.db.write(
+    await ctx.sync.db.write(
         lambda session: UserRepository(session).save_profile(
             profile, started_at, login=ctx.sync.registration
         )
     )
-    if profile.level != UserLevel.GRADUACAO or user.transcript_synced_at is not None:
-        return
-    try:
-        codes = await ctx.client.documents.get_completed_subjects(profile.registration)
-    except DocumentUnavailable:
-        return
-    except (HTTPError, SigaaParseError) as error:
-        logger.warning("Histórico acadêmico indisponível (%s).", type(error).__name__)
-        return
-    await ctx.sync.db.write(
-        lambda session: TranscriptRepository(session).save(user.id, codes, started_at)
-    )
+
+
+async def resolve_profile(sync: Sync) -> User:
+    async def profile(session: AsyncSession) -> Cached[User] | None:
+        user = await UserRepository(session).get_by_registration(sync.registration)
+        if not user or not user.profile_synced_at:
+            return None
+        return Cached(
+            user, user.profile_synced_at, profile_freshness(user.profile_synced_at)
+        )
+
+    return await sync.resolve(sync_profile, None, profile)
 
 
 class ProfileService:
-    def __init__(self, sync: SyncDep) -> None:
+    def __init__(self, sync: SyncDep, cache: CacheControlDep) -> None:
         self._sync = sync
+        self._cache = cache
 
     async def get_profile(self) -> UserProfile | dict[str, Any]:
-        async def load(
-            session: AsyncSession,
-        ) -> Cached[UserProfile | dict[str, Any]] | None:
-            users = UserRepository(session)
-            user = await users.get_by_registration(self._sync.registration)
-            if user is None or user.profile_synced_at is None:
-                return None
-            return Cached(
-                await profile_view(session, user, self._sync.access),
-                user.profile_synced_at,
-                profile_freshness(user.profile_synced_at),
-            )
-
-        return await self._sync.resolve(sync_profile, None, load)
+        user = await resolve_profile(self._sync)
+        timestamp = user.transcript_synced_at or user.profile_synced_at
+        if user.level == UserLevel.GRADUACAO and not self._cache.only_if_cached:
+            if timestamp and self._cache.revalidate(timestamp):
+                try:
+                    await self._sync.perform(sync_transcript, None, refresh=True)
+                except ORIGIN_ERRORS:
+                    # O perfil já está disponível.
+                    pass
+                else:
+                    current = await self._sync.db.read(
+                        lambda session: UserRepository(session).get_by_registration(
+                            self._sync.registration
+                        )
+                    )
+                    if current and current.profile_synced_at:
+                        user = current
+            elif user.transcript_synced_at and stale_transcript(user):
+                self._sync.schedule(sync_transcript, None)
+        return await self._sync.db.read(
+            lambda session: profile_view(session, user, self._sync.access)
+        )
 
 
 async def profile_view(
@@ -124,6 +130,7 @@ async def profile_view(
         unit=unit_ref(user.course.unit) if user.course else None,
         course=course_ref(user.course),
         entry_semester=user.entry_semester,
+        curriculum_sigaa_id=user.curriculum.sigaa_id if user.curriculum else None,
         curriculum_subject_codes=codes,
         integralization=user.integralization,
         workload=_workload(user),

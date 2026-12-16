@@ -11,31 +11,41 @@ from .helpers import (
 )
 
 
-async def test_selecao_de_matriz_por_turno_revisao_e_entrada(scene, assign):
+@pytest.mark.parametrize("active", [True, False])
+def test_matriz_oficial_independe_do_ingresso(scene, stub_sigaa, active):
+    from sigaa_client import Transcript
+
     scene.subject("A", kind=None)
-    scene.curriculum(code="100/2", valid_from="2024.1", sigaa_id=12)
-    selected = scene.curriculum(code="100/3", valid_from="2024.1", sigaa_id=13)
-    scene.curriculum(code="100/3", valid_from="2024.1", sigaa_id=11)
-    scene.curriculum(code="100/99", valid_from="2024.1", shift="N")
-    scene.curriculum(code="100/99", valid_from="2024.1", active=False)
-    scene.curriculum(code="100/99", valid_from="2027.1")
-    scene.curriculum(code="100/4", valid_from="2026.1")
-    scene.user(curriculum_id=None)
-    await assign()
-    assert scene.get() == []
+    selected = scene.curriculum(
+        code="100/2", valid_from="2026.1", active=active, sigaa_id=12
+    )
     scene.component("A", kind="optional", matrix=selected)
+    scene.user(transcript_synced_at=None, curriculum_id=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="100/2", valid_from="2026.1", components=()
+    )
     assert codes(scene.get()) == ["A"]
+    assert scene.client.get("/me").json()["curriculum_sigaa_id"] == 12
+    read.assert_awaited_once()
 
 
-async def test_entrada_antiga_e_turno_desconhecido_tem_alternativa(scene, assign):
-    scene.subject("A", kind=None)
-    scene.user(curriculum_id=None)
-    with scene.db.begin() as session:
-        session.get(Curriculum, scene.matrix).shift = "N"
-    fallback = scene.curriculum(shift=None, valid_from="2024.1")
-    scene.component("A", kind="optional", matrix=fallback)
-    await assign(entry="2010.1")
-    assert codes(scene.get()) == ["A"]
+@pytest.mark.parametrize("matches", [0, 2])
+def test_matriz_sem_correspondencia_unica(scene, stub_sigaa, matches):
+    from sigaa_client import Transcript
+
+    for _ in range(matches):
+        scene.curriculum(code="100/2", valid_from="2024.2")
+    scene.user(transcript_synced_at=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="100/2", valid_from="2024.2", components=()
+    )
+    assert scene.request().status_code == 422
+    assert scene.client.get("/me").json()["curriculum_sigaa_id"] is None
+    read.assert_awaited_once()
 
 
 @pytest.mark.parametrize("mode", ["opposite_shift", "other_course", "no_entry"])

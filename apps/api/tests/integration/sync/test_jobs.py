@@ -23,6 +23,7 @@ from api.modules.classrooms.service import (
     sync_statistics,
     sync_teaching_plan,
 )
+from api.modules.me.transcript_sync import sync_transcript
 from api.sync.engine import Step
 
 from .helpers import (
@@ -129,7 +130,10 @@ def test_login_sincroniza_cada_turma_em_um_job(client, conta, fila, id_da_turma)
     conta_job, *turmas = fila.jobs
     atual = (Step.of(sync_members), Step.of(sync_teaching_plan))
     antiga = (Step.of(sync_members), Step.of(sync_statistics))
-    assert (conta_job.classroom_id, conta_job.steps) == (None, (Step.of(sync_account),))
+    assert (conta_job.classroom_id, conta_job.steps) == (
+        None,
+        (Step.of(sync_account), Step.of(sync_transcript)),
+    )
     assert {job.classroom_id: job.steps for job in turmas} == {
         id_da_turma("AAA"): atual,
         id_da_turma("BBB"): antiga,
@@ -152,7 +156,10 @@ def test_login_agenda_o_sync_da_conta(client, stub_sigaa, fila):
     client.post("/auth/sigaa", json=LOGIN)
 
     job, *_ = fila.jobs
-    assert (job.classroom_id, job.steps) == (None, (Step(task="sync_account"),))
+    assert (job.classroom_id, job.steps) == (
+        None,
+        (Step.of(sync_account), Step.of(sync_transcript)),
+    )
     assert job.credentials == CREDENCIAIS
 
 
@@ -210,7 +217,7 @@ def test_job_loga_numa_sessao_propria_e_sai_no_fim(client, stub_sigaa, fila, dat
         assert session.scalar(select(User.profile_synced_at)) is not None
 
 
-def test_job_nao_usa_a_sessao_do_usuario(client, sigaa, fila):
+def test_job_nao_usa_a_sessao_do_usuario(client, sigaa, fila, historico_valido):
     """O usuário segue logado com a sessão dele; a do job morre no fim do job."""
     response = client.post("/auth/sigaa", json=LOGIN)
 

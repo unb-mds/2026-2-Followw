@@ -2241,6 +2241,8 @@ export interface components {
             course: components["schemas"]["CourseRef"] | null;
             /** Entry Semester */
             entry_semester: string | null;
+            /** Curriculum Sigaa Id */
+            curriculum_sigaa_id?: number | null;
             /** Curriculum Subject Codes */
             curriculum_subject_codes?: string[] | null;
             /** Integralization */

@@ -91,13 +91,13 @@ test('estima a integralização do próprio curso para a matriz que está aberta
         elective_max_workload: 0,
         periods: [{ period: 1, subjects: [{ code: 'A', name: 'Base', hours: 60 }] }]
     });
-    client.setQueryData(meQueryOptions.queryKey, user);
+    client.setQueryData(meQueryOptions.queryKey, { ...user, curriculum_sigaa_id: 1 });
     client.setQueryData(courseQueryOptions(course.id).queryKey, course);
     client.setQueryData(allClassroomsQueryOptions.queryKey, []);
     client.setQueryData(completedSubjectsQueryOptions.queryKey, {
-        A: { status: 'approved', hours: 60 }
+        A: { status: 'fulfilled', hours: 60 }
     });
-    client.setQueryData(curriculumQueryOptions(course.id, entrySemester).queryKey, matrix);
+    client.setQueryData(curriculumQueryOptions(course.id, entrySemester, 1).queryKey, matrix);
     client.setQueryData(curriculumQueryOptions(course.id, entrySemester, 2).queryKey, {
         ...matrix,
         sigaa_id: 2,

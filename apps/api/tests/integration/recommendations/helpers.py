@@ -42,6 +42,7 @@ class Scenario:
                 level=UserLevel.GRADUACAO,
                 course_id=course.id,
                 entry_semester="2025.1",
+                transcript_synced_at=NOW,
                 profile_synced_at=NOW,
                 classrooms_synced_at=NOW,
                 grades_synced_at=NOW,

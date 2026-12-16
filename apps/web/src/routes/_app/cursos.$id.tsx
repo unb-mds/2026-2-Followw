@@ -37,7 +37,11 @@ export const Route = createFileRoute('/_app/cursos/$id')({
     loaderDeps: ({ search }) => ({ matrix: search.matrix }),
     loader: async ({ context: { queryClient }, params: { id: courseId }, deps }) => {
         const user = await loadQuery(queryClient, meQueryOptions);
-        const { ownCourse, loggedIn, entrySemester } = flowTarget(user, courseId);
+        const { ownCourse, loggedIn, entrySemester, matrixId } = flowTarget(
+            user,
+            courseId,
+            deps?.matrix
+        );
         const [course, curriculum] = await Promise.all([
             ownCourse
                 ? user?.course
@@ -45,7 +49,7 @@ export const Route = createFileRoute('/_app/cursos/$id')({
             entrySemester &&
                 loadQuery(
                     queryClient,
-                    curriculumQueryOptions(courseId, entrySemester, deps?.matrix ?? undefined)
+                    curriculumQueryOptions(courseId, entrySemester, matrixId)
                 ).catch(noop),
             loggedIn &&
                 entrySemester &&
@@ -124,6 +128,16 @@ function FlowContent({
         );
     }
     if (!course) return <p className="p-4">Curso não encontrado no catálogo.</p>;
+    if (ownCourse && !matrixId && entrySemester) {
+        return (
+            <>
+                {renderSummary()}
+                <p className="p-4">
+                    Matriz oficial não identificada. Escolha uma matriz para consultar o fluxo.
+                </p>
+            </>
+        );
+    }
     if (!entrySemester) {
         return (
             <>
@@ -157,10 +171,13 @@ function FlowPage() {
     const { ref, width } = useWidth<HTMLDivElement>();
     const desktop = width ? eligible : null;
     const [{ subject, matrix }, setSearch] = useFlowSearch();
-    const matrixId = matrix ?? undefined;
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const { id: courseId } = Route.useParams();
-    const { ownCourse, loggedIn, entrySemester, currentPeriod } = flowTarget(user, courseId);
+    const { ownCourse, loggedIn, entrySemester, currentPeriod, matrixId } = flowTarget(
+        user,
+        courseId,
+        matrix
+    );
     const listed = useQuery({ ...courseQueryOptions(courseId), enabled: !ownCourse });
     const unlisted = listed.error instanceof ApiError && listed.error.isNotFound;
     const course = ownCourse ? user?.course : listed.data;
@@ -174,6 +191,7 @@ function FlowPage() {
                     onMatrixChange={(selected) =>
                         void setSearch({ matrix: selected, subject: null })
                     }
+                    selectOnly={ownCourse && !matrixId}
                     estimate={loggedIn}
                     download={download}
                 />

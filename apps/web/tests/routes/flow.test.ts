@@ -1,4 +1,5 @@
 import { getCurrentSemester } from '@followw/core/calendar.ts';
+import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
 import { describe, expect, test } from 'bun:test';
 
 import { validateFlowSearch } from '#/lib/curriculum/navigation';
@@ -116,7 +117,7 @@ describe('rota de curso (/cursos/$id)', () => {
             ]);
         }
     );
-    test('sem ingresso do aluno não solicita sua matriz', async () => {
+    test('sem ingresso consulta as opções de matriz pelo semestre atual', async () => {
         const keys: unknown[] = [];
         await runLoader(Route, {
             params: { id: 42 },
@@ -127,7 +128,9 @@ describe('rota de curso (/cursos/$id)', () => {
                 })
             }
         });
-        expect(keys).toEqual([['get', '/me']]);
+        expect(keys).toContainEqual(
+            curriculumQueryOptions(42, getCurrentSemester()?.semester).queryKey
+        );
     });
     test('falha das turmas ou das concluídas não bloqueia o carregamento da matriz', async () => {
         const paths: unknown[] = [];

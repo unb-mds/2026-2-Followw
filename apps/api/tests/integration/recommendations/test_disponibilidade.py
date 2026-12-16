@@ -46,7 +46,11 @@ def test_pre_requisito_vale_por_aprovacao_historico_andamento_ou_equivalencia(sc
     scene.history("TRA0001", status=ClassroomStatus.TRANCADO)
     scene.subject("CUM0001", offer=False)
     with scene.db.begin() as session:
-        session.add(UserCompletedSubject(user_id=scene.user_id, subject_code="CUM0001"))
+        session.add(
+            UserCompletedSubject(
+                status="CUMP", user_id=scene.user_id, subject_code="CUM0001"
+            )
+        )
     scene.subject("EQV0001", offer=False, equivalences=[[], ["APR0001", "CUM0001"]])
     scene.subject("POR0001", prerequisites=[["APR0001"]])
     scene.subject("HIS0001", prerequisites=[["CUM0001", "APR0001"]])

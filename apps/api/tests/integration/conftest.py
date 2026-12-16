@@ -128,6 +128,22 @@ def _cookie(request: httpx.Request, name: str) -> str | None:
 
 
 @pytest.fixture
+def historico_valido(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from sigaa_client import Transcript
+    from sigaa_client.private.documents import Documents
+
+    read = AsyncMock(
+        return_value=Transcript(
+            curriculum_code="100/1", valid_from="2020.1", components=()
+        )
+    )
+    monkeypatch.setattr(Documents, "get_transcript", read)
+    return read
+
+
+@pytest.fixture
 def sigaa():
     """Intercepta só o SIGAA e o CAS — o transport ASGI do TestClient passa reto."""
     fake = FakeSigaa()
@@ -333,9 +349,7 @@ def stub_sigaa(monkeypatch):
         logout=AsyncMock(),
         aclose=AsyncMock(),
         documents=SimpleNamespace(
-            get_completed_subjects=AsyncMock(
-                side_effect=DocumentUnavailable("Sem histórico")
-            ),
+            get_transcript=AsyncMock(side_effect=DocumentUnavailable("Sem histórico")),
         ),
         profile=SimpleNamespace(
             get_profile=AsyncMock(

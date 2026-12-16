@@ -16,6 +16,14 @@ describe('flowTarget', () => {
         expect(target.currentPeriod).toBeNull();
     });
 
+    test('a escolha manual prevalece sobre a oficial e a oficial só vale para o próprio curso', () => {
+        const profile = { ...user, curriculum_sigaa_id: 12 };
+        expect(flowTarget(profile, 7).matrixId).toBe(12);
+        expect(flowTarget(profile, 7, 19).matrixId).toBe(19);
+        expect(flowTarget(profile, 8).matrixId).toBeUndefined();
+        expect(flowTarget(user, 7).matrixId).toBeUndefined();
+    });
+
     test('visitante não tem curso próprio', () => {
         expect(flowTarget(null, 7)).toMatchObject({ ownCourse: false, loggedIn: false });
     });

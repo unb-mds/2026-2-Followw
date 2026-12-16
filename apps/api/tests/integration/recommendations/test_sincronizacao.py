@@ -108,24 +108,23 @@ def test_perfil_ausente_sincroniza_e_falhas(scene, stub_sigaa):
     stub_sigaa.profile.get_profile.assert_awaited_once()
 
 
-def test_perfil_vencido_sem_matriz_sincroniza_antes_do_422(scene, stub_sigaa, fila):
+def test_historico_ausente_sincroniza_antes_do_422(scene, stub_sigaa):
+    from sigaa_client import Transcript
+
     scene.subject("A")
-    scene.user(curriculum_id=None, profile_synced_at=NOW - timedelta(days=2))
-    profile = stub_sigaa.profile.get_profile
-    profile.return_value = profile.return_value.model_copy(
-        update={"entry_semester": "2025.1"}
+    scene.user(curriculum_id=None, transcript_synced_at=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="100/1", valid_from="2020.1", components=()
     )
     assert scene.request(headers={"Cache-Control": "only-if-cached"}).status_code == 504
-    profile.assert_not_awaited()
+    read.assert_not_awaited()
     assert codes(scene.get()) == ["A"]
-    profile.assert_awaited_once()
-    assert not any(
-        step.task == "sync_profile" for job in fila.jobs for step in job.steps
-    )
-    # Perfil em dia sem matriz responde 422 sem ir ao SIGAA.
+    read.assert_awaited_once()
     scene.user(curriculum_id=None)
     assert scene.request().status_code == 422
-    profile.assert_awaited_once()
+    read.assert_awaited_once()
 
 
 def test_mencoes_vencidas_servem_stale_if_error(scene, stub_sigaa):

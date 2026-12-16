@@ -128,7 +128,9 @@ def conta(client, cookies, database, stub_sigaa):
         )
         session.add_all(
             [
-                UserCompletedSubject(user_id=link.id, subject_code="CIC0001")
+                UserCompletedSubject(
+                    status="CUMP", user_id=link.id, subject_code="CIC0001"
+                )
                 for link in (user, peer)
             ]
         )
