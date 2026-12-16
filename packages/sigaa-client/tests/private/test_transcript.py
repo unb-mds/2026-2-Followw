@@ -49,14 +49,18 @@ async def test_le_componentes_cump_em_multiplas_paginas(monkeypatch):
             "Matrícula: 251000000",
             "Currículo: 6360/2 - 2024.2",
             "Componentes Curriculares Cursados/Cursando",
+            "CH   Turma   Freq %   Nota   Situação",
             "2024.1 * MAT0001 Álgebra 60 01 80,0 MM APR",
             "-- # MAT0002 Geometria 60 -- -- -- CUMP",
             "2024.2 MAT0003 Cálculo 60 01 80,0 -- MATR",
         ],
         [
             "Componentes Curriculares Cursados/Cursando",
-            "MAT0004 Estatística 60 -- -- -- DISP",
-            "MAT0005 Lógica 60 -- -- MS CUMP",
+            "CH      Turma      Freq %       Nota      Situação",
+            "2025.1 ENADE > INGRESSANTE REGULAR NO ENADE 0 -- -- --- DISP",
+            "-- ENADE CONCLUINTE 0 -- -- --- CUMP",
+            "§ MAT0004 Estatística 60 -- -- -- DISP",
+            "2025.2 e MAT0005 Lógica 60 -- -- MS CUMP",
             "Legenda",
             "MAT0006 Fora da tabela 60 -- -- -- CUMP",
         ],
@@ -79,6 +83,7 @@ async def test_rejeita_historico_de_outra_matricula(monkeypatch):
             "Matrícula: 251000000",
             "Currículo: 6360/2 - 2024.2",
             "Componentes Curriculares Cursados/Cursando",
+            "CH   Turma   Freq %   Nota   Situação",
             "-- # MAT0002 Geometria 60 -- -- -- CUMP",
         ]
     )
@@ -103,7 +108,9 @@ async def test_historico_sem_aproveitamentos_ou_dispensas(monkeypatch):
             "Matrícula: 251000000",
             "Currículo: 6271/-2 - 2010.2",
             "Componentes Curriculares Cursados/Cursando",
+            "CH   Turma   Freq %   Nota   Situação",
             "MAT0001 Álgebra 60 01 80,0 MM APR",
+            "Legenda",
         ]
     )
     monkeypatch.setattr(Documents, "get_transcript_pdf", AsyncMock(return_value=pdf))
@@ -112,7 +119,8 @@ async def test_historico_sem_aproveitamentos_ou_dispensas(monkeypatch):
     assert result.curriculum_code == "6271/-2"
 
 
-async def test_le_apenas_a_coluna_de_mencao_do_historico(monkeypatch):
+@pytest.mark.parametrize("coluna", ["Nota", "Menção"])
+async def test_le_apenas_a_coluna_de_mencao_do_historico(monkeypatch, coluna):
     def linha(codigo, frequencia, mencao, situacao):
         return f"{codigo:<11} {'Estatística':<16} 60   --      {frequencia:<7} {mencao:<7} {situacao}"
 
@@ -121,10 +129,11 @@ async def test_le_apenas_a_coluna_de_mencao_do_historico(monkeypatch):
             "Matrícula: 251000000",
             "Currículo: 6360/2 - 2024.2",
             "Componentes Curriculares Cursados/Cursando",
-            linha("Código", "Freq.", "Menção", "Situação"),
+            linha("Código", "Freq %", coluna, "Situação"),
             linha("MAT0001", "100,0", "", "DISP"),
             linha("MAT0002", "85,0", "--", "CUMP"),
             linha("MAT0003", "92,0", "MS", "CUMP"),
+            "Legenda",
         ]
     )
     monkeypatch.setattr(Documents, "get_transcript_pdf", AsyncMock(return_value=pdf))
@@ -136,3 +145,58 @@ async def test_le_apenas_a_coluna_de_mencao_do_historico(monkeypatch):
         ("MAT0002", None),
         ("MAT0003", "MS"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("linhas", "erro"),
+    [
+        ([], "incompleta"),
+        (["MAT0001 Cálculo 60 -- -- - CUMP"], "incompleta"),
+        (["MAT0001 Cálculo 60 -- -- -", "DISP", "Legenda"], "Componente inválido"),
+        (["CUMP", "Legenda"], "Componente inválido"),
+        (["MAT0001 Cálculo CUMP", "Legenda"], "Componente inválido"),
+        (["MAT0001 Cálculo 60 -- -- XX DISP", "Legenda"], "Menção inválida"),
+        (
+            [
+                "MAT0001 Cálculo 60 -- -- - DISP",
+                "MAT0001 Cálculo 60 -- -- - CUMP",
+                "Legenda",
+            ],
+            "ambíguo",
+        ),
+    ],
+)
+async def test_rejeita_tabela_incompleta_ou_inconsistente(monkeypatch, linhas, erro):
+    pdf = _pdf(
+        [
+            "Matrícula: 251000000",
+            "Currículo: 6360/2 - 2024.2",
+            "Componentes Curriculares Cursados/Cursando",
+            "CH Turma Freq % Nota Situação",
+            *linhas,
+        ]
+    )
+    monkeypatch.setattr(Documents, "get_transcript_pdf", AsyncMock(return_value=pdf))
+    with pytest.raises(SigaaParseError, match=erro):
+        await Documents(AsyncMock()).get_transcript("251000000")
+
+
+async def test_rejeita_curriculo_ausente(monkeypatch):
+    pdf = _pdf(["Matrícula: 251000000", "Componentes Curriculares Cursados/Cursando"])
+    monkeypatch.setattr(Documents, "get_transcript_pdf", AsyncMock(return_value=pdf))
+    with pytest.raises(SigaaParseError, match="Currículo ausente"):
+        await Documents(AsyncMock()).get_transcript("251000000")
+
+
+def test_situacao_separada_por_tabulacao(monkeypatch):
+    from sigaa_client.private import transcript
+
+    text = """Matrícula: 251000000
+Currículo: 6360/2 - 2024.2
+Componentes Curriculares Cursados/Cursando
+CH Turma Freq % Nota Situação
+MAT0001 Cálculo 60 -- -- -\tCUMP
+Legenda"""
+    monkeypatch.setattr(transcript, "extract_text", lambda *args, **kwargs: text)
+    result = transcript.parse_transcript(b"", "251000000")
+    assert [item.code for item in result.components] == ["MAT0001"]
