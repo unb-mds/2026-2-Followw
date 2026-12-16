@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 
 from sigaa_client import DocumentUnavailable, SessionRenewed, SigaaParseError
 from sigaa_client.private.documents import _CERTIFICATE_ACTION, Documents
-from sigaa_client.private.print_reports import printable_html
+from sigaa_client.private.print_reports import _MAX_HTML_CHARS, printable_html
 
 MENU = """
 <form id="menu:form_menu_discente" action="/sigaa/portais/discente/discente.jsf">
@@ -16,7 +16,10 @@ MENU = """
 </form>
 """
 
-REPORT = """
+GRID = '<table id="horario"><tr><td>08:00 - 08:55</td><td><span id="2_1">---</span></td></tr></table>'
+SCRIPT = "<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>"
+
+REPORT = f"""
 <div id="relatorio-container" onload="alert(1)">
 <div id="relatorio-cabecalho">
   <div id="ufrn"><img src="https://example.org/a" onerror="alert(2)"></div>
@@ -33,15 +36,15 @@ REPORT = """
     <td>Cálculo 1</td>
     <td class="turma">01</td>
     <td class="status">MATRICULADO(A)</td>
-    <td class="horario">24M12 (10/08/2026 - 14/12/2026)</td>
+    <td class="horario">2M1 (10/08/2026 - 14/12/2026)</td>
   </tr>
 </table>
-<table id="horario"><tr><td><span id="2_1">---</span></td></tr></table>
-<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>
+{GRID}
+{SCRIPT}
 <div id="autenticacao"><p>Código de verificação: a123456789</p></div>
 </div>
 <div id="relatorio-rodape"><a href="javascript:alert(3)">SIGAA</a>
-<style>body {color: red}</style><p style="background:url(https://example.org)">Texto</p>
+<style>body {{color: red}}</style><p style="background:url(https://example.org)">Texto</p>
 <iframe src="https://example.org"></iframe>
 <embed src="https://example.org/x"><button>X</button></div></div>"""
 
@@ -153,13 +156,13 @@ def test_aceita_atribuicao_direta_append_e_ternario_na_grade():
     html = (
         REPORT.replace("</table>", extra_rows + "</table>", 1)
         .replace(
-            '<span id="2_1">---</span>',
-            '<span id="2_1">---</span></td><td><span id="2_2">---</span>',
+            GRID,
+            GRID.replace(
+                "</tr></table>",
+                '</tr><tr><td>08:55 - 09:50</td><td><span id="2_2">---</span></td></tr></table>',
+            ),
         )
-        .replace(
-            "<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>",
-            script,
-        )
+        .replace(SCRIPT, script)
     )
     doc = BeautifulSoup(
         printable_html(html, "enrollment-certificate", "123456"), "lxml"
@@ -176,17 +179,64 @@ def test_aceita_atribuicao_direta_append_e_ternario_na_grade():
     assert doc_two.find(id="2_2").decode_contents() == "ENE0067"
 
 
+def test_confere_cada_dia_e_periodo_com_ids_nao_sequenciais():
+    html = REPORT.replace("2M1 (", "24M12 2T6 2N4 (")
+    with pytest.raises(SigaaParseError, match="ausente na grade"):
+        printable_html(html, "enrollment-certificate", "123456")
+    grid = (
+        '<table id="horario">'
+        "<tr><th>Horários</th></tr><tr><td></td></tr>"
+        '<tr><td>08:00 - 08:55</td><td><span id="2_1">---</span></td><td id="4_1">MAT1234</td></tr>'
+        '<tr><td>08:55 - 09:50</td><td id="2_2">MAT1234</td><td id="4_2">MAT1234</td></tr>'
+        '<tr><td>18:00 - 18:55</td><td id="2_99">MAT1234</td></tr>'
+        '<tr><td>21:40 - 22:30</td><td id="2_2150119">MAT1234</td></tr>'
+        "</table>"
+    )
+    complete = html.replace(GRID, grid)
+    assert "MAT1234" in printable_html(complete, "enrollment-certificate", "123456")
+    with pytest.raises(SigaaParseError, match="Grade horária incompleta"):
+        printable_html(
+            complete.replace("2_2150119", "3_2150119"),
+            "enrollment-certificate",
+            "123456",
+        )
+    with pytest.raises(SigaaParseError, match="inconsistente"):
+        printable_html(
+            complete.replace("4_1", "4_77"), "enrollment-certificate", "123456"
+        )
+    with pytest.raises(SigaaParseError, match="duplicado"):
+        printable_html(
+            complete.replace("08:55 - 09:50", "08:00 - 08:55"),
+            "enrollment-certificate",
+            "123456",
+        )
+
+
+def test_descarta_script_alheio_ou_em_bloco_ignorado():
+    html = REPORT.replace(
+        "</script>",
+        "</script><script>var titulo = 'Exemplo';</script>"
+        "<div class=\"naoImprimir\"><script>document.getElementById('2_1').innerHTML = 'X';</script></div>"
+        "<template><script>document.getElementById('2_1').innerHTML = 'Y';</script></template>",
+    )
+    result = printable_html(html, "enrollment-certificate", "123456")
+    assert "Exemplo" not in result and "MAT1234" in result
+
+
+@pytest.mark.parametrize(
+    "field", ["autenticacao", "matriculas", "identificacao", "horario"]
+)
+def test_rejeita_campo_obrigatorio_removido_na_limpeza(field):
+    html = REPORT.replace(f'id="{field}"', f'id="{field}" class="naoImprimir"')
+    with pytest.raises(SigaaParseError):
+        printable_html(html, "enrollment-certificate", "123456")
+
+
 def test_permite_atestado_sem_grade_quando_disciplina_nao_tem_horario():
     html = (
-        REPORT.replace("24M12 (10/08/2026 - 14/12/2026)", "A definir")
-        .replace(
-            '<table id="horario"><tr><td><span id="2_1">---</span></td></tr></table>',
-            "",
-        )
-        .replace(
-            "<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>",
-            "",
-        )
+        REPORT.replace("2M1 (10/08/2026 - 14/12/2026)", "A definir")
+        .replace(GRID, "")
+        .replace(SCRIPT, "")
     )
     assert "A definir" in printable_html(html, "enrollment-certificate", "123456")
 
@@ -224,20 +274,15 @@ def test_rejeita_matricula_divergente_ou_em_outro_campo(value):
         '<form action="/sigaa/verTelaLogin.do"></form>',
         '<ul class="erros"><li>Sessão expirada. Faça login novamente.</li></ul>',
         REPORT.replace("a123456789", ""),
+        REPORT.replace("2M1 (", "2M6 ("),
         REPORT.replace("if (elem)", ""),
         REPORT.replace('id="2_1"', ""),
         REPORT.replace("15/12/2026", ""),
         REPORT.replace("SIGAA</a>", "</a>").replace("Texto", ""),
         REPORT.replace('<div id="sinfo"><img src="https://example.org/b"></div>', ""),
         REPORT + '<div id="relatorio-container"></div>',
-        REPORT.replace(
-            '<table id="horario"><tr><td><span id="2_1">---</span></td></tr></table>',
-            "",
-        ),
-        REPORT.replace(
-            "<script>var elem = document.getElementById('2_1'); if (elem) elem.innerHTML = 'MAT1234';</script>",
-            "",
-        ),
+        REPORT.replace(GRID, ""),
+        REPORT.replace(SCRIPT, ""),
         REPORT.replace(
             "<td>Cálculo 1</td>",
             "<td></td>",
@@ -251,6 +296,7 @@ def test_rejeita_matricula_divergente_ou_em_outro_campo(value):
             "elem.innerHTML = 'MAT1234';",
             "elem.innerHTML += elem.innerHTML == '---' ? 'MAT1234' : elem.innerHTML + ', MAT1234';",
         ),
+        REPORT + " " * _MAX_HTML_CHARS,
     ],
 )
 def test_recusa_atestado_invalido_ou_incompleto(html):
@@ -265,6 +311,10 @@ def test_preserva_notas_em_quirks_mode_e_valida_estrutura():
     assert "data:image/jpeg;base64," in result
     with pytest.raises(SigaaParseError):
         printable_html(GRADES.replace("<td>MS</td>", ""), "grades", "123456")
+    with pytest.raises(SigaaParseError):
+        printable_html(
+            GRADES.replace("<tbody>", '<tbody class="naoImprimir">'), "grades", "123456"
+        )
     with pytest.raises(SigaaParseError):
         printable_html(GRADES, "grades", "999999")
 

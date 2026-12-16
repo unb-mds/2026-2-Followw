@@ -1,5 +1,6 @@
 import re
 from base64 import b64encode
+from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
 from typing import Literal
@@ -12,6 +13,7 @@ from .classrooms import GRADES_REPORT_TITLE, _parse_grades
 
 Report = Literal["enrollment-certificate", "grades"]
 _ASSETS = Path(__file__).with_name("print_assets")
+_MAX_HTML_CHARS = 2_000_000
 _LOGIN_SELECTOR = (
     'input[type="password"], input[name="user.login"], input[name="j_username"], '
     'form#fm1, form[action*="verTelaLogin" i], form[action*="/cas/login" i], '
@@ -100,7 +102,28 @@ _DIRECT_ASSIGNMENT_RE = re.compile(
     re.VERBOSE,
 )
 _CODES_RE = re.compile(r"[A-Za-z0-9][\w.-]*(?:\s+[A-Za-z0-9][\w.-]*)*")
-_TIME_RE = re.compile(r"\b[1-7]+[MTN]\d+\b")
+_TIME_RE = re.compile(r"\b([1-7]+)([MTN])(\d+)\b")
+_START_TIME_RE = re.compile(r"^(\d{1,2}):(\d{2})\b")
+_SLOT_LOOKUP_RE = re.compile(r"""getElementById\(\s*(['"])[1-7]_\d+\1""")
+# O sufixo de `id="dia_id"` é a PK de `ensino.horario`; mapear pelo início da linha.
+_PERIOD_BY_START = {
+    "08:00": "M1",
+    "08:55": "M2",
+    "10:00": "M3",
+    "10:55": "M4",
+    "12:00": "M5",
+    "12:55": "T1",
+    "14:00": "T2",
+    "14:55": "T3",
+    "16:00": "T4",
+    "16:55": "T5",
+    "18:00": "T6",
+    "19:00": "N1",
+    "19:50": "N2",
+    "20:50": "N3",
+    "21:40": "N4",
+}
+_VALID_PERIODS = frozenset(_PERIOD_BY_START.values())
 _SLOT_RE = re.compile(r"^[1-7]_\d+$")
 _AUTH_CODE_RE = re.compile(r"codigo de verificacao\s*:?\s*([a-z0-9]{6,})\b")
 _CSP = (
@@ -131,10 +154,9 @@ def _require(root: Tag, selector: str) -> Tag:
     return matches[0]
 
 
-def _enrolled_codes(courses: Tag) -> tuple[set[str], set[str]]:
-    """Retorna `(todos_os_codigos, codigos_com_horario_matriculados)` da tabela."""
+def _enrolled_codes(courses: Tag) -> tuple[set[str], set[tuple[str, str, str]]]:
     all_codes: set[str] = set()
-    scheduled: set[str] = set()
+    scheduled: set[tuple[str, str, str]] = set()
     for row in courses.select("tr:has(td)"):
         cells = row.find_all("td", recursive=False)
         if any(cell.has_attr("colspan") for cell in cells):
@@ -147,9 +169,45 @@ def _enrolled_codes(courses: Tag) -> tuple[set[str], set[str]]:
         if not code or not status or not clean_text(_require(row, "td.turma")):
             raise SigaaParseError("Código, situação ou turma ausente no atestado.")
         all_codes.add(code)
-        if status.startswith("matriculad") and _TIME_RE.search(schedule):
-            scheduled.add(code)
+        if not status.startswith("matriculad"):
+            continue
+        for days, shift, periods in _TIME_RE.findall(schedule):
+            for period in periods:
+                period_key = f"{shift}{period}"
+                if period_key not in _VALID_PERIODS:
+                    raise SigaaParseError("Período inválido no atestado.")
+                scheduled.update((code, day, period_key) for day in days)
     return all_codes, scheduled
+
+
+def _period_ids(grid: Tag) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+    used_ids: set[str] = set()
+    for row in grid.select("tr"):
+        cells = row.find_all(["th", "td"], recursive=False)
+        if not cells:
+            continue
+        start_match = _START_TIME_RE.match(clean_text(cells[0]))
+        if not start_match:
+            continue
+        start = f"{int(start_match[1]):02d}:{start_match[2]}"
+        period_key = _PERIOD_BY_START.get(start)
+        if not period_key:
+            continue
+        row_ids = {
+            str(cell["id"]).partition("_")[2]
+            for cell in row.find_all(["td", "span"], id=_SLOT_RE)
+        }
+        if not row_ids:
+            continue
+        if len(row_ids) != 1:
+            raise SigaaParseError("Linha de horário inconsistente no atestado.")
+        horario_id = next(iter(row_ids))
+        if period_key in mapping or horario_id in used_ids:
+            raise SigaaParseError("Horário duplicado na grade do atestado.")
+        mapping[period_key] = horario_id
+        used_ids.add(horario_id)
+    return mapping
 
 
 def _merge_cell(soup: BeautifulSoup, cell: Tag, incoming: str) -> None:
@@ -162,21 +220,25 @@ def _merge_cell(soup: BeautifulSoup, cell: Tag, incoming: str) -> None:
         cell.append(code)
 
 
-def _read_assignments(source: str) -> list[tuple[str, str, str | None]]:
-    remainder = source
-    found: list[tuple[int, str, str, str | None]] = []
-    for pattern in (_VAR_ASSIGNMENT_RE, _DIRECT_ASSIGNMENT_RE):
-        for match in pattern.finditer(remainder):
-            raw = match["value"] if match["value"] is not None else match["tvalue"]
-            found.append((match.start(), match["cell"], raw, match["op"]))
-        remainder = pattern.sub(lambda m: " " * (m.end() - m.start()), remainder)
-    if remainder.strip():
-        raise SigaaParseError("Formato de horários desconhecido no atestado.")
-    found.sort(key=lambda item: item[0])
-    return [(cell, raw, op) for _, cell, raw, op in found]
+def _read_assignments(source: str) -> Iterator[tuple[str, str]]:
+    source = _JS_COMMENT_RE.sub(" ", source).strip()
+    if not _SLOT_LOOKUP_RE.search(source):
+        return
+    while source:
+        match = _VAR_ASSIGNMENT_RE.match(source) or _DIRECT_ASSIGNMENT_RE.match(source)
+        if not match:
+            raise SigaaParseError("Formato de horários desconhecido no atestado.")
+        raw = match["value"] if match["value"] is not None else match["tvalue"]
+        codes = clean_text(BeautifulSoup(raw, "lxml"))
+        if match["op"] == "+=":
+            codes = codes.lstrip(" ,")
+        if not _CODES_RE.fullmatch(codes):
+            raise SigaaParseError("Horário inválido no atestado.")
+        yield match["cell"], codes
+        source = source[match.end() :].lstrip()
 
 
-def _fill_schedule(soup: BeautifulSoup, report: Tag) -> None:
+def _fill_schedule(soup: BeautifulSoup, report: Tag, scripts: list[str]) -> None:
     courses = _require(report, "#matriculas")
     all_codes, expected = _enrolled_codes(courses)
     grids = report.select("#horario")
@@ -190,29 +252,29 @@ def _fill_schedule(soup: BeautifulSoup, report: Tag) -> None:
             raise SigaaParseError("Grade horária ausente no atestado.")
     else:
         # O SIGAA envia os horários como atribuições JS. Ler apenas os códigos literais.
-        for script in report.find_all("script"):
-            source = _JS_COMMENT_RE.sub(" ", script.get_text())
-            for slot, raw, op in _read_assignments(source):
+        for source in scripts:
+            for slot, codes in _read_assignments(source):
                 cell = _require(grid, f'td[id="{slot}"], span[id="{slot}"]')
-                codes = clean_text(BeautifulSoup(raw, "lxml"))
-                if op == "+=":
-                    codes = codes.lstrip(" ,")
-                if not _CODES_RE.fullmatch(codes):
-                    raise SigaaParseError("Horário inválido no atestado.")
                 _merge_cell(soup, cell, codes)
         filled = {
-            token
-            for cell in grid.find_all(id=_SLOT_RE)
+            (token, str(cell["id"]))
+            for cell in grid.find_all(["td", "span"], id=_SLOT_RE)
             for token in clean_text(cell).split()
             if token != "---"
         }
-        if not expected.issubset(filled):
+        period_ids = _period_ids(grid)
+        expected_slots: set[tuple[str, str]] = set()
+        for code, day, period_key in expected:
+            horario_id = period_ids.get(period_key)
+            if horario_id is None:
+                raise SigaaParseError(
+                    f"Horário {period_key} ausente na grade do atestado."
+                )
+            expected_slots.add((code, f"{day}_{horario_id}"))
+        if not expected_slots.issubset(filled):
             raise SigaaParseError("Grade horária incompleta no atestado.")
-        if not filled.issubset(all_codes):
+        if any(code not in all_codes for code, _ in filled):
             raise SigaaParseError("Disciplina da grade ausente nas matrículas.")
-    verification = lookup_key(clean_text(_require(report, "#autenticacao")))
-    if not _AUTH_CODE_RE.search(verification):
-        raise SigaaParseError("Código de verificação ausente no atestado.")
 
 
 def _sanitize(root: Tag) -> None:
@@ -246,6 +308,8 @@ def _sanitize(root: Tag) -> None:
 
 
 def printable_html(html: str, report: Report, registration: str) -> str:
+    if len(html) > _MAX_HTML_CHARS:
+        raise SigaaParseError("Relatório do SIGAA excede o tamanho permitido.")
     soup = BeautifulSoup(html, "lxml")
     has_container = (
         soup.select_one("#relatorio-container, #relatorio-paisagem-container")
@@ -267,6 +331,19 @@ def printable_html(html: str, report: Report, registration: str) -> str:
     root = _require(
         soup, "#relatorio-paisagem-container" if grades else "#relatorio-container"
     )
+    ignored = {
+        id(node) for node in root.select(_DROP_SELECTOR) if node.name != "script"
+    }
+    scripts = (
+        []
+        if grades
+        else [
+            script.get_text()
+            for script in root.select("#relatorio script")
+            if not any(id(parent) in ignored for parent in script.parents)
+        ]
+    )
+    _sanitize(root)
     report_body = _require(root, "#relatorio")
     title = GRADES_REPORT_TITLE if grades else "Atestado de Matrícula"
     if lookup_key(clean_text(_require(report_body, "h3"))) != lookup_key(title):
@@ -286,8 +363,10 @@ def printable_html(html: str, report: Report, registration: str) -> str:
         ):
             raise SigaaParseError("Relatório de notas sem disciplinas.")
     else:
-        _fill_schedule(soup, report_body)
-    _sanitize(root)
+        verification = lookup_key(clean_text(_require(report_body, "#autenticacao")))
+        if not _AUTH_CODE_RE.search(verification):
+            raise SigaaParseError("Código de verificação ausente no atestado.")
+        _fill_schedule(soup, report_body, scripts)
     if not _DATE_RE.search(clean_text(header)) or not clean_text(footer):
         raise SigaaParseError("Data de emissão ou rodapé ausente no relatório.")
     # lxml pode inventar um doctype; preserva apenas o declarado pelo SIGAA (inclui Quirks Mode).
