@@ -198,6 +198,7 @@ class ClassroomRepository:
             .where(
                 ClassroomParticipant.id.in_(updates),
                 ClassroomParticipant.role == ClassroomRole.ALUNO,
+                ClassroomParticipant.front_end_id.is_not(None),
                 ClassroomParticipant.grade.is_(None),
             )
             .values(

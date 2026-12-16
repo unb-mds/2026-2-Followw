@@ -55,7 +55,11 @@ async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
             "2024.1 * MAT0001 Álgebra 60 01 40,0 MI REP",
             "Dr. FULANO DE TAL (60h)",
             "2024.2 * MAT0001 Álgebra 60 01 80,0 MM APR",
+            "-- MAT0011 Humanidades 60 -- -- - CUMP",
             "-- # MAT0002 Geometria 60 -- -- -- CUMP",
+            "TUTORIA - FACULDADE DE CIÊNCIAS E",
+            "2024.2 # ABCD0015 ENGENHARIAS 60 -- -- -- APR",
+            "Dra. DOCENTE EXEMPLO (1h)",
             "2024.2 MAT0003 Cálculo 60 01 80,0 - MATR",
             "Para verificar a autenticidade deste documento Página 1 de 2",
             "e o código de verificação: abc123",
@@ -65,6 +69,7 @@ async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
             "Componentes Curriculares Cursados/Cursando",
             "CH      Turma      Freq %       Nota      Situação",
             "Letivo",
+            "Dr. DOCENTE QUEBRADO DA PAGINA ANTERIOR (90h)",
             "2025.1 ENADE > INGRESSANTE REGULAR NO ENADE 0 -- -- --- DISP",
             "-- ENADE CONCLUINTE 0 -- -- --- CUMP",
             "§ MAT0004 Estatística 60 -- -- -- DISP",
@@ -76,7 +81,8 @@ async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
             "SOBRENOME (30h)",
             "2025.2 MAT0008 60 01 50,0 II REPMF",
             "2025.2 MAT0009 Redes 60 01 -- - TRANC",
-            "2025.2 MAT0010 Compiladores 60 01 -- - CANC",
+            "2025.2 & MAT0010 Compiladores 60 01 -- - CANC",
+            "2025.2 # MAT0012 Monitoria 30 -- -- -- MATR",
             "Legenda",
             "MAT0006 Fora da tabela 60 -- -- -- CUMP",
         ],
@@ -92,7 +98,9 @@ async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
     ] == [
         ("2024.1", "MAT0001", "REP", "MI"),
         ("2024.2", "MAT0001", "APR", "MM"),
+        (None, "MAT0011", "CUMP", None),
         (None, "MAT0002", "CUMP", None),
+        ("2024.2", "ABCD0015", "APR", None),
         ("2024.2", "MAT0003", "MATR", None),
         (None, "MAT0004", "DISP", None),
         ("2025.2", "MAT0005", "CUMP", "MS"),
@@ -100,6 +108,7 @@ async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
         ("2025.2", "MAT0008", "REPMF", "II"),
         ("2025.2", "MAT0009", "TRANC", None),
         ("2025.2", "MAT0010", "CANC", None),
+        ("2025.2", "MAT0012", "MATR", None),
     ]
 
 

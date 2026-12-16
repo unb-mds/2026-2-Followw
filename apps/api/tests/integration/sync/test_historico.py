@@ -5,9 +5,15 @@ from sigaa_client import ClassroomGrade, Grade, Transcript, TranscriptComponent
 from sqlalchemy import func, select, update
 
 from api.cache import CacheControl
-from api.db.enums import ClassroomRole
+from api.db.enums import ClassroomRole, CompletedSubjectStatus
 from api.db.main import Database, get_sessionmaker
-from api.db.models import Classroom, ClassroomParticipant, Subject, User
+from api.db.models import (
+    Classroom,
+    ClassroomParticipant,
+    Subject,
+    User,
+    UserCompletedSubject,
+)
 from api.modules.me.transcript_sync import (
     resolve_transcript,
     sync_transcript,
@@ -53,9 +59,9 @@ def test_falha_nas_mencoes_nao_atrasa_primeiro_historico(logado, stub_sigaa, fil
     assert grades.await_count == 2
 
 
-def _preparar_turmas(client, logado, stub_sigaa, database, *, aulas, grades=None):
+def _preparar_turmas(client, logado, stub_sigaa, database, *, aulas):
     stub_sigaa.classrooms.list_classrooms.return_value = aulas
-    stub_sigaa.classrooms.list_grades.return_value = grades or []
+    stub_sigaa.classrooms.list_grades.return_value = []
     assert logado.get("/classrooms").status_code == 200
     with database.begin() as session:
         session.execute(
@@ -223,6 +229,12 @@ def test_sync_transcript_com_flag_preenche_apenas_mencoes_ausentes(
     )
     client.portal.call(lambda: rodar(sync_grades=True))
     with database() as session:
+        user = session.scalar(select(User).where(User.registration == "251000000"))
+        completed = session.get(UserCompletedSubject, (user.id, "FGA0200"))
+        assert (completed.status, completed.grade) == (
+            CompletedSubjectStatus.CUMP,
+            Grade.SS,
+        )
         assert (
             session.scalar(
                 select(ClassroomParticipant.grade).where(
