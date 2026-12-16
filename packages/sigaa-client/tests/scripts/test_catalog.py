@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from sigaa_client import SubjectDetails
+from sigaa_client import SpecificEquivalence, SubjectDetails
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 
@@ -109,3 +109,80 @@ def test_csv_de_componentes_ausente_comeca_vazio_e_sem_colunas_e_barulhento(
         ",".join(catalog.COLUMNS) + "\nFGA0001,BASE,60,673,,,\n", encoding="utf-8"
     )
     assert catalog.read_rows(path)[0]["unit_id"] == "673"
+
+
+def test_resolve_curriculos_por_codigo_e_vigencia_e_descarta_desconhecidos(
+    catalog, tmp_path
+):
+    path = tmp_path / "curricula.csv"
+    path.write_text(
+        "sigaa_id,course_sigaa_id,code,valid_from\n"
+        "101,1,6360/1,2017.1\n"
+        "201,2,5622/-2,2010.1\n"
+        "202,3,5622/-2,2015.2\n",
+        encoding="utf-8",
+    )
+    ids = catalog.read_curriculum_ids(path)
+    subject = SubjectDetails(
+        code="FGA0158",
+        name="OO",
+        specific_equivalences=(
+            SpecificEquivalence(
+                equivalences="CIC0151",
+                matrix="SOFTWARE",
+                curriculum_code="6360/1",
+                curriculum_valid_from=None,
+                start_semester="2017.1",
+                end_semester=None,
+            ),
+            SpecificEquivalence(
+                equivalences="( CIC0151 )",
+                matrix="DUPLICADO",
+                curriculum_code="5622/-2",
+                curriculum_valid_from="2015.2",
+                start_semester="2015.2",
+                end_semester="2023.1",
+            ),
+            SpecificEquivalence(
+                equivalences="CIC0151",
+                matrix="AMBIGUO",
+                curriculum_code="5622/-2",
+                curriculum_valid_from=None,
+            ),
+            SpecificEquivalence(
+                equivalences="CIC0151",
+                matrix="INEXISTENTE",
+                curriculum_code="9999/1",
+                curriculum_valid_from="2020.1",
+            ),
+        ),
+    )
+    assert catalog.equivalence_rows(subject, ids) == [
+        {
+            "curriculum_sigaa_id": 101,
+            "subject_code": "FGA0158",
+            "equivalences": "CIC0151",
+            "start_semester": "2017.1",
+            "end_semester": None,
+        },
+        {
+            "curriculum_sigaa_id": 202,
+            "subject_code": "FGA0158",
+            "equivalences": "( CIC0151 )",
+            "start_semester": "2015.2",
+            "end_semester": "2023.1",
+        },
+    ]
+
+
+def test_csv_de_equivalencias_especificas_ausente_ou_incompleto(catalog, tmp_path):
+    path = tmp_path / "curriculum_equivalences.csv"
+    assert catalog.read_equivalence_rows(path) == []
+    path.write_text("curriculum_sigaa_id,subject_code\n101,FGA0158\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="sem as colunas"):
+        catalog.read_equivalence_rows(path)
+    path.write_text(
+        ",".join(catalog.EQUIVALENCE_COLUMNS) + "\n101,FGA0158,CIC0151,2017.1,\n",
+        encoding="utf-8",
+    )
+    assert catalog.read_equivalence_rows(path)[0]["equivalences"] == "CIC0151"
