@@ -66,8 +66,11 @@ async def validate(credentials: Credentials, folder: Path) -> bool:
 
 
 def main() -> int:
-    if settings.chromium_url.rstrip("/") != "http://127.0.0.1:9222":
-        print("Configure CHROMIUM_URL=http://127.0.0.1:9222 para a conferência local.")
+    if settings.chromium_url.rstrip("/") not in {
+        "http://127.0.0.1:9222",
+        "http://127.0.0.1:19222",
+    }:
+        print("Configure CHROMIUM_URL para 127.0.0.1 na porta 9222 ou 19222.")
         return 1
     credentials = Credentials(
         registration=input("Matrícula: ").strip(),

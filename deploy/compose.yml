@@ -22,6 +22,8 @@ services:
             dockerfile: Chromium.Dockerfile
         restart: unless-stopped
         networks: [printing]
+        volumes:
+            - report-fonts:/usr/local/share/fonts:ro
         mem_limit: 512m
         shm_size: 256mb
         init: true
@@ -103,3 +105,6 @@ services:
 networks:
     printing:
         internal: true
+
+volumes:
+    report-fonts:

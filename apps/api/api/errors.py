@@ -36,7 +36,14 @@ def _error(status_code: int, detail: str | None = None) -> Handler:
 
     async def handle(_: Request, error: Exception) -> JSONResponse:
         if status_code >= 500:
-            event("origin.failed", level=logging.WARNING, **error_fields(error))
+            extra = (
+                {"reason": error.reason, "stage": error.stage}
+                if isinstance(error, PrintUnavailable)
+                else {}
+            )
+            event(
+                "origin.failed", level=logging.WARNING, **error_fields(error), **extra
+            )
         return JSONResponse({"detail": detail or str(error)}, status_code=status_code)
 
     return handle

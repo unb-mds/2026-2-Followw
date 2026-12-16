@@ -13,6 +13,21 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+async def test_verdana_preserva_a_quebra_dos_horarios_do_atestado():
+    pdf = await render_pdf("""
+        <!doctype html><style>
+        body { font: 10px Verdana, sans-serif }
+        div { width: 70px }
+        </style>
+        <b>Horários</b><div>12:00 - 12:55</div>
+    """)
+    page = PdfReader(BytesIO(pdf)).pages[0]
+    fonts = page["/Resources"]["/Font"]
+    names = {font.get_object()["/BaseFont"].split("+")[-1] for font in fonts.values()}
+    assert names == {"Verdana", "Verdana-Bold"}
+    assert page.extract_text().splitlines() == ["Horários", "12:00 -", "12:55"]
+
+
 def _html(name: str, count: int) -> str:
     rows = "".join(f"<tr><td>{name}</td><td>MAT{i:03}</td></tr>" for i in range(count))
     return f"""<html lang="pt-BR"><head><style>

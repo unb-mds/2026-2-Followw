@@ -40,6 +40,10 @@ _FIELDS = {
     "error_file",
     "error_function",
     "error_line",
+    "document",
+    "reason",
+    "stage",
+    "in_flight",
 }
 
 

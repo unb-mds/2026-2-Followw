@@ -1,4 +1,3 @@
-from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal
 
 from fastapi import (
@@ -11,7 +10,10 @@ from fastapi import (
     Response,
     UploadFile,
 )
-from sigaa_client import RestaurantCredentials, RestaurantStatement, SigaaClient
+from sigaa_client import (
+    RestaurantCredentials,
+    RestaurantStatement,
+)
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile as MultipartFile
 
@@ -19,7 +21,6 @@ from api.cache import CacheControl, NoStore
 from api.db.main import DatabaseDep
 from api.downloads import attachment
 from api.errors import SIGAA_ERRORS
-from api.logger import operation
 from api.modules.auth.session import WebSessionDep, end_web_session
 from api.modules.me.deletion import delete_account_data
 from api.modules.me.edit import edit_profile
@@ -30,6 +31,7 @@ from api.modules.me.internships import (
 )
 from api.modules.me.photo import MAX_PHOTO_BYTES, normalize_photo
 from api.modules.me.profile import ProfileServiceDep, UserProfile
+from api.modules.me.reports import report_pdf
 from api.modules.me.repository import MAX_PROFILE_BIO_LENGTH
 from api.modules.me.settings import (
     UserSettings,
@@ -41,8 +43,7 @@ from api.modules.me.subjects import SubjectsServiceDep
 from api.modules.me.subjects_repository import CompletedSubject, CompletedSubjects
 from api.modules.oauth.redaction import json_response
 from api.modules.oauth.scopes import Scope, oauth
-from api.pdf import render_pdf
-from api.rate_limit import limit_profile_edits, limit_registration, limit_report_prints
+from api.rate_limit import limit_profile_edits, limit_registration
 from api.sigaa import SigaaClientDep, SigaaConnection, SigaaConnectionDep
 
 router = APIRouter()
@@ -174,23 +175,6 @@ _REPORT_RESPONSES = {
 }
 
 
-async def _report(
-    connection: SigaaConnection,
-    response: Response,
-    filename: str,
-    load: Callable[[SigaaClient, str], Awaitable[str]],
-) -> Response:
-    await limit_report_prints(connection.registration)
-    with operation("report.sigaa"):
-        client = await connection.client()
-        try:
-            html = await load(client, connection.registration)
-        finally:
-            connection.release_navigation()
-    pdf = await render_pdf(html)
-    return attachment(pdf, filename, "application/pdf", response)
-
-
 @router.post(
     "/enrollment-certificate",
     response_class=Response,
@@ -201,14 +185,8 @@ async def _report(
 async def get_enrollment_certificate(
     connection: SigaaConnectionDep, response: Response
 ) -> Response:
-    return await _report(
-        connection,
-        response,
-        "atestado-de-matricula.pdf",
-        lambda client, registration: client.documents.get_enrollment_certificate_html(
-            registration
-        ),
-    )
+    pdf = await report_pdf(connection, "enrollment-certificate")
+    return attachment(pdf, "atestado-de-matricula.pdf", "application/pdf", response)
 
 
 @router.post(
@@ -221,12 +199,8 @@ async def get_enrollment_certificate(
 async def get_grades_report(
     connection: SigaaConnectionDep, response: Response
 ) -> Response:
-    return await _report(
-        connection,
-        response,
-        "minhas-notas.pdf",
-        lambda client, registration: client.documents.get_grades_html(registration),
-    )
+    pdf = await report_pdf(connection, "grades")
+    return attachment(pdf, "minhas-notas.pdf", "application/pdf", response)
 
 
 @router.get(
