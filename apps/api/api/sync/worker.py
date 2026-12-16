@@ -25,6 +25,7 @@ from api.modules.classrooms.service import (
     sync_teaching_plan,
 )
 from api.modules.me.profile import sync_profile
+from api.modules.me.transcript_sync import sync_transcript, sync_transcript_with_grades
 from api.sigaa import SigaaConnection
 from api.sync import Sync
 from api.sync.engine import (
@@ -43,6 +44,8 @@ TASKS: dict[str, Task] = {
     for task in (
         sync_account,
         sync_profile,
+        sync_transcript,
+        sync_transcript_with_grades,
         sync_classrooms,
         sync_members,
         sync_statistics,

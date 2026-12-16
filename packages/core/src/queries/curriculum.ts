@@ -10,6 +10,12 @@ export const shiftLabels: Record<NonNullable<CourseCurriculum['shift']>, string>
     N: 'Noturno'
 };
 
+export function curriculumOptionsQuery(courseId: number) {
+    return api.queryOptions('get', '/public/courses/{course_id}/curricula', {
+        params: { path: { course_id: courseId } }
+    });
+}
+
 /** Sem semestre a consulta fica desligada. */
 export function curriculumQueryOptions(
     courseId: number,

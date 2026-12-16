@@ -3,7 +3,12 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sigaa_client import FrequencyStatus, Grade, MaterialKind, PostType
+from sigaa_client import (
+    FrequencyStatus,
+    Grade,
+    MaterialKind,
+    PostType,
+)
 from sqlalchemy import (
     ColumnElement,
     DateTime,
@@ -22,7 +27,13 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from api.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
-from api.db.enums import ClassroomRole, ClassroomStatus, LessonStatus, UserLevel
+from api.db.enums import (
+    ClassroomRole,
+    ClassroomStatus,
+    CompletedSubjectStatus,
+    LessonStatus,
+    UserLevel,
+)
 
 type Requirements = list[list[str]]
 
@@ -176,11 +187,11 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     email: Mapped[str | None] = mapped_column()
     bio: Mapped[str | None] = mapped_column(Text)
     course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id"))
-    # Matriz estimada no sync do perfil; só zera se o curso mudar.
+    # Matriz oficial identificada pelo código e vigência do histórico.
     curriculum_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("curricula.id", ondelete="SET NULL")
     )
-    # Histórico lido uma vez por matrícula e curso; nulo pede nova leitura.
+    # Última sincronização válida do histórico do vínculo atual.
     transcript_synced_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
@@ -271,9 +282,14 @@ class Subject(Base, TimestampMixin):
 
 
 class UserCompletedSubject(Base, TimestampMixin):
-    """Componente com situação CUMP no histórico acadêmico."""
+    """Componente com situação CUMP ou DISP no histórico acadêmico."""
 
     __tablename__ = "user_completed_subjects"
+
+    status: Mapped[CompletedSubjectStatus] = mapped_column(
+        _enum(CompletedSubjectStatus, "transcript_status")
+    )
+    grade: Mapped[Grade | None] = mapped_column(_enum(Grade, "classroom_grade"))
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True

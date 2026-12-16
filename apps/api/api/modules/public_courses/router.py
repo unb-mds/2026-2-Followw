@@ -7,6 +7,7 @@ from api.modules.public_courses.service import (
     COURSES_PAGE_SIZE,
     CourseCurriculum,
     CoursePage,
+    CurriculumOption,
     PublicCourse,
     PublicCourseServiceDep,
 )
@@ -52,6 +53,18 @@ async def get_course(
     course_id: CourseId,
 ) -> PublicCourse:
     return await service.get_course(course_id)
+
+
+@router.get(
+    "/{course_id}/curricula",
+    summary="Listar matrizes do curso para seleção manual",
+    responses={404: {"description": "Curso inexistente ou sem matrizes."}},
+    dependencies=[NoStore],
+)
+async def list_curricula(
+    service: PublicCourseServiceDep, course_id: CourseId
+) -> list[CurriculumOption]:
+    return await service.list_curricula(course_id)
 
 
 @router.get(

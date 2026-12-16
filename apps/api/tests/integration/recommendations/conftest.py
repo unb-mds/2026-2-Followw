@@ -38,7 +38,7 @@ def ranked(scene, async_database):
 
 @pytest.fixture
 def assign(scene, async_database):
-    """Sincroniza o perfil, que infere a matriz pelo semestre de entrada."""
+    """Grava o perfil de um vínculo acadêmico."""
 
     async def run(
         entry="2025.1",

@@ -119,6 +119,13 @@ describe('matriz e estados acadêmicos', () => {
         expect(academicState([classroom('E', 'cursando')], 4, {})(b)).toBe('enrolled');
         expect(academicState([classroom('E', 'concluido', 'SR')], 4, {})(b)).toBe('overdue');
     });
+    test('equivalência com dispensa só conclui com uma alternativa inteira com créditos', () => {
+        const b = model.byCode.get('B')!;
+        const dispensed = completed('dispensed', 'E');
+        expect(academicState([], 4, dispensed)(b)).toBe('dispensed');
+        const both = { ...dispensed, ...completed('fulfilled', 'B') };
+        expect(academicState([], 4, both)(b)).toBe('completed');
+    });
     test('matéria cumprida no histórico do perfil aparece como concluída', () => {
         const state = academicState([], 2, completed('fulfilled', 'A', 'E'));
         expect(model.subjects.map(state)).toEqual(['completed', 'overdue', 'completed', 'pending']);

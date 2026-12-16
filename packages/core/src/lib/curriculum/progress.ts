@@ -1,7 +1,7 @@
 import type { CompletedSubjects } from '../../queries/completed-subjects.ts';
 import type { CourseCurriculum, CurriculumSubject } from '../../queries/curriculum.ts';
 
-import { completedCodes } from '../../queries/completed-subjects.ts';
+import { creditedCodes } from '../../queries/completed-subjects.ts';
 
 export function estimatedProgress(matrix: CourseCurriculum, completed: CompletedSubjects) {
     const {
@@ -20,7 +20,7 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
     )
         return null;
 
-    const available = completedCodes(completed);
+    const available = creditedCodes(completed);
 
     const listed = new Set<string>();
     function credit(subjects: CurriculumSubject[]) {

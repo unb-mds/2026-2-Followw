@@ -11,7 +11,7 @@ import { createFileRoute, notFound, rootRouteId } from '@tanstack/react-router';
 
 import type { UserProfile } from '#/queries/me';
 
-import { CourseSummary } from '#/components/curriculum/CourseSummary';
+import { CourseSummary, MatrixChoice } from '#/components/curriculum/CourseSummary';
 import { CurriculumView } from '#/components/curriculum/CurriculumView';
 import { useDesktop } from '#/components/DesktopContext';
 import { ErrorCard, ErrorState } from '#/components/ErrorState';
@@ -19,7 +19,7 @@ import { BackHeader } from '#/components/HeaderBar';
 import { LoadingText } from '#/components/LoadingText';
 import { useFlowSearch, validateFlowSearch } from '#/lib/curriculum/navigation';
 import { useWidth } from '#/lib/width';
-import { meQueryOptions } from '#/queries/me';
+import { meQueryOptions, needsTranscript, resolvePendingProfile } from '#/queries/me';
 
 export const Route = createFileRoute('/_app/cursos/$id')({
     codeSplitGroupings: [['loader'], ['component'], ['errorComponent'], ['pendingComponent']],
@@ -36,8 +36,15 @@ export const Route = createFileRoute('/_app/cursos/$id')({
     staticData: { presentation: 'fullscreen' },
     loaderDeps: ({ search }) => ({ matrix: search.matrix }),
     loader: async ({ context: { queryClient }, params: { id: courseId }, deps }) => {
-        const user = await loadQuery(queryClient, meQueryOptions);
-        const { ownCourse, loggedIn, entrySemester } = flowTarget(user, courseId);
+        let user = await loadQuery(queryClient, meQueryOptions);
+        if (user && !deps?.matrix && user.course?.id === courseId && needsTranscript(user))
+            user = await resolvePendingProfile(queryClient, user).catch(() => user);
+        const { ownCourse, loggedIn, entrySemester, matrixId } = flowTarget(
+            user,
+            courseId,
+            deps?.matrix
+        );
+        if (ownCourse && !matrixId) return { courseName: user?.course?.name };
         const [course, curriculum] = await Promise.all([
             ownCourse
                 ? user?.course
@@ -45,7 +52,7 @@ export const Route = createFileRoute('/_app/cursos/$id')({
             entrySemester &&
                 loadQuery(
                     queryClient,
-                    curriculumQueryOptions(courseId, entrySemester, deps?.matrix ?? undefined)
+                    curriculumQueryOptions(courseId, entrySemester, matrixId)
                 ).catch(noop),
             loggedIn &&
                 entrySemester &&
@@ -157,13 +164,18 @@ function FlowPage() {
     const { ref, width } = useWidth<HTMLDivElement>();
     const desktop = width ? eligible : null;
     const [{ subject, matrix }, setSearch] = useFlowSearch();
-    const matrixId = matrix ?? undefined;
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const { id: courseId } = Route.useParams();
-    const { ownCourse, loggedIn, entrySemester, currentPeriod } = flowTarget(user, courseId);
+    const { ownCourse, loggedIn, entrySemester, currentPeriod, matrixId } = flowTarget(
+        user,
+        courseId,
+        matrix
+    );
     const listed = useQuery({ ...courseQueryOptions(courseId), enabled: !ownCourse });
     const unlisted = listed.error instanceof ApiError && listed.error.isNotFound;
     const course = ownCourse ? user?.course : listed.data;
+    const official = ownCourse && matrixId === user?.curriculum_sigaa_id;
+    const selectMatrix = (selected: number) => void setSearch({ matrix: selected, subject: null });
     const renderSummary = (download?: React.ReactNode) =>
         course && (
             <div className="shrink-0 px-4 pb-5 lg:px-8">
@@ -171,10 +183,8 @@ function FlowPage() {
                     course={course}
                     entrySemester={entrySemester}
                     matrixId={matrixId}
-                    onMatrixChange={(selected) =>
-                        void setSearch({ matrix: selected, subject: null })
-                    }
-                    estimate={loggedIn}
+                    onMatrixChange={selectMatrix}
+                    progress={user ? (official ? user : 'estimate') : undefined}
                     download={download}
                 />
             </div>
@@ -184,20 +194,30 @@ function FlowPage() {
             <div className="shrink-0 px-4 lg:px-8">
                 <FlowHeader />
             </div>
-            <FlowContent
-                ownCourse={ownCourse}
-                loggedIn={loggedIn}
-                course={course}
-                entrySemester={entrySemester}
-                matrixId={matrixId}
-                currentPeriod={currentPeriod}
-                subject={subject}
-                desktop={desktop}
-                isPending={listed.isPending}
-                isError={listed.isLoadingError && !unlisted}
-                onRetry={() => listed.refetch()}
-                renderSummary={renderSummary}
-            />
+            {user && ownCourse && course && !matrixId ? (
+                <div className="p-4 lg:px-8">
+                    <MatrixChoice
+                        course={course}
+                        pending={needsTranscript(user)}
+                        onChange={selectMatrix}
+                    />
+                </div>
+            ) : (
+                <FlowContent
+                    ownCourse={ownCourse}
+                    loggedIn={loggedIn}
+                    course={course}
+                    entrySemester={entrySemester}
+                    matrixId={matrixId}
+                    currentPeriod={currentPeriod}
+                    subject={subject}
+                    desktop={desktop}
+                    isPending={listed.isPending}
+                    isError={listed.isLoadingError && !unlisted}
+                    onRetry={() => listed.refetch()}
+                    renderSummary={renderSummary}
+                />
+            )}
         </div>
     );
 }

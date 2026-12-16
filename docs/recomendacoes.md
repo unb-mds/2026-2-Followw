@@ -26,7 +26,7 @@ O código fica em `api/modules/recommendations`: `ranking.py` é puro (sem banco
 e oferta (pelo `ClassroomRepository`) e monta o ranking. O `public_subjects` aplica o ranking como
 filtro e ordem do catálogo.
 
-## Fontes e inferência
+## Fontes e matriz curricular
 
 A oferta é o semestre mais recente entre as turmas gravadas, comparado por ano/período. O seed lê o
 `classrooms.csv` gerado localmente para o semestre escolhido. A lotação do CSV reflete o momento da
@@ -43,20 +43,18 @@ gravada não é apagada quando o relatório deixa de trazê-la.
 
 As matérias concluídas têm uma única fonte, `SubjectsRepository.completed`, exposta em
 `GET /me/subjects` (escopo `transcript:read`) e usada pelo ranking, pelo filtro de disponíveis, pelo
-fluxograma e pela integralização estimada. Ela devolve `{código: {status, hours}}`: `approved` para
-SS/MS/MM numa turma e `fulfilled` para CUMP no histórico acadêmico do SIGAA; a aprovação prevalece
-quando há os dois, e a carga vem do catálogo. O histórico é lido uma vez por matrícula e curso
-(`users.transcript_synced_at`), e falhas de leitura são tentadas de novo no próximo sync do perfil.
-Os CUMP ficam em `user_completed_subjects`; o histórico de outra matrícula é descartado.
+fluxograma e pela integralização estimada. A resposta associa cada código à situação e à carga
+horária do catálogo. A aprovação em turma (`approved`) prevalece sobre aproveitamento
+(`fulfilled`, CUMP) e dispensa (`dispensed`, DISP). Ambos satisfazem requisitos posteriores e saem
+das recomendações sem conceder os pré-requisitos anteriores. Na matriz oficial, o fluxograma
+mostra a integralização informada pelo SIGAA. Nas demais, a estimativa exclui dispensas, inclusive
+em equivalências e módulo livre. O simulador de IRA e MP usa as turmas.
 
-A matriz é inferida pelo semestre de entrada do perfil (`entry_semester`), com curso e turno do
-perfil armazenado: entre as vigentes até a entrada, matrizes ativas têm prioridade, escolhendo a
-vigência mais recente; se a entrada preceder todas, vale a vigência mais antiga (também preferindo
-ativa). Revisão do código e ID SIGAA desempatam, e matriz de turno oposto nunca é escolhida. O turno
-vem do curso resolvido pelo sync, não de uma confirmação adicional. A inferência só roda enquanto
-`users.curriculum_id` está vazio; trocar de curso ou de matrícula o zera antes da nova leitura. A
-consulta pública da matriz por ingresso aplica o mesmo filtro de turno. Sem entrada ou sem matriz
-elegível, o usuário fica sem matriz e a recomendação responde como para visitante (422).
+O histórico identifica a matriz pelo curso, código e vigência, inclusive entre as inativas.
+Sem correspondência única, a recomendação responde 422 e o fluxograma permite escolha manual.
+O seletor usa `GET /public/courses/{course_id}/curricula` para listar as opções sem carregar as
+matérias. A consulta pública por ingresso e turno continua disponível. Trocas de matrícula,
+curso ou nível invalidam a matriz e os componentes do vínculo anterior.
 
 O período alvo é a mediana inferior dos períodos obrigatórios em andamento + 1. Sem eles, é o
 primeiro período com menos da metade das obrigatórias concluídas; depois, o último com pendências;
@@ -111,7 +109,7 @@ fontes não congeladas. A resposta sempre usa `Cache-Control: no-store`.
 
 Sessão inválida: 401. Sem filtros, visitante, usuário fora da graduação ou sem matriz: 422. Falhas
 de fontes seguem os handlers existentes (502/503/504). Sem oferta ou candidatas: lista vazia.
-Dispensas (DISP) e equivalências do histórico ainda não são lidas. O resultado não é uma grade
+As equivalências usadas são as do catálogo. O resultado não é uma grade
 pronta nem autorização de matrícula.
 
 ## Validação local

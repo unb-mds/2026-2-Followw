@@ -17,6 +17,7 @@ from api.modules.classrooms.service import (
 )
 from api.modules.me.profile import profile_freshness, sync_profile
 from api.modules.me.repository import UserRepository
+from api.modules.me.transcript_sync import stale_transcript, sync_transcript
 from api.sigaa import SigaaConnection
 from api.sync import Context
 from api.sync.engine import Job, Step, Task, run_task
@@ -33,39 +34,45 @@ async def start_account(
 
     try:
         async with asyncio.TaskGroup() as tasks:
-            stale = tasks.create_task(_needs_sync(connection.registration, db))
+            steps = tasks.create_task(_account_steps(connection.registration, db))
             await connection.client()
     except ExceptionGroup as group:
         raise group.exceptions[0] from None
-    await _register_and_enqueue(connection.credentials, stale.result(), db, queue)
+    await _register_and_enqueue(connection.credentials, steps.result(), db, queue)
 
 
 async def schedule_account_sync(
     credentials: Credentials, db: Database, queue: JobQueue
 ) -> None:
-    stale = await _needs_sync(credentials.registration, db)
-    await _register_and_enqueue(credentials, stale, db, queue)
+    steps = await _account_steps(credentials.registration, db)
+    await _register_and_enqueue(credentials, steps, db, queue)
 
 
 async def _register_and_enqueue(
-    credentials: Credentials, stale: bool, db: Database, queue: JobQueue
+    credentials: Credentials, steps: tuple[Step, ...], db: Database, queue: JobQueue
 ) -> None:
     """O registro só vale com a senha conferida; ele não mexe no que venceu."""
     await db.write(
         lambda session: UserRepository(session).register(credentials.registration)
     )
-    if stale:
-        job = Job(credentials=credentials, steps=(Step.of(sync_account),))
+    if steps:
+        job = Job(credentials=credentials, steps=steps)
         await queue.enqueue(job)
 
 
-async def _needs_sync(registration: str, db: Database) -> bool:
+async def _account_steps(registration: str, db: Database) -> tuple[Step, ...]:
     user, links = await db.read(partial(_account, registration))
-    return bool(
-        _stale_account_tasks(user)
+    account_tasks = _stale_account_tasks(user)
+    steps = []
+    if (
+        account_tasks
         or _stale_grades(user)
-        or any(stale_classroom_tasks(l) for l in links)
-    )
+        or any(stale_classroom_tasks(link) for link in links)
+    ):
+        steps.append(Step.of(sync_account))
+    if sync_profile in account_tasks or stale_transcript(user):
+        steps.append(Step.of(sync_transcript))
+    return tuple(steps)
 
 
 async def sync_account(ctx: Context[None]) -> None:

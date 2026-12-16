@@ -1,11 +1,69 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, insert, select, update
+from sigaa_client import (
+    ClassroomGrade,
+    Grade,
+    SigaaParseError,
+    Transcript,
+    TranscriptComponent,
+    TranscriptStatus,
+)
+from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.db.models import Subject, User, UserCompletedSubject
+from api.db.enums import CompletedSubjectStatus
+from api.db.models import Curriculum, Subject, User, UserCompletedSubject
+from api.logger import event
+from api.modules.classrooms.repository import ClassroomRepository
 from api.schemas import normalize
+
+COMPLETED_TRANSCRIPT_STATUSES = frozenset(
+    (TranscriptStatus.CUMP, TranscriptStatus.DISP)
+)
+GRADED_TRANSCRIPT_STATUSES = frozenset(
+    (
+        TranscriptStatus.APR,
+        TranscriptStatus.REP,
+        TranscriptStatus.REPF,
+        TranscriptStatus.REPMF,
+    )
+)
+
+
+def completed_components(transcript: Transcript) -> dict[str, TranscriptComponent]:
+    """Filtra aproveitamentos e dispensas do histórico, rejeitando entradas ambíguas."""
+    completed: dict[str, TranscriptComponent] = {}
+    for item in transcript.components:
+        if item.status not in COMPLETED_TRANSCRIPT_STATUSES:
+            continue
+        code = normalize(item.code)
+        previous = completed.setdefault(code, item)
+        if (previous.status, previous.grade) != (item.status, item.grade):
+            raise SigaaParseError("Componente ambíguo no histórico acadêmico.")
+    return completed
+
+
+def transcript_grades(transcript: Transcript) -> list[ClassroomGrade]:
+    """Extrai menções consolidadas por `(código, semestre)`, descartando conflitos."""
+    grades: dict[tuple[str, str], Grade | None] = {}
+    for item in transcript.components:
+        if (
+            item.status not in GRADED_TRANSCRIPT_STATUSES
+            or item.semester is None
+            or item.grade is None
+        ):
+            continue
+        key = (normalize(item.code), item.semester)
+        if key in grades and grades[key] != item.grade:
+            grades[key] = None
+        else:
+            grades[key] = item.grade
+    return [
+        ClassroomGrade(subject_code=code, semester=semester, grade=grade)
+        for (code, semester), grade in grades.items()
+        if grade is not None
+    ]
 
 
 class TranscriptRepository:
@@ -17,25 +75,63 @@ class TranscriptRepository:
             delete(UserCompletedSubject).where(UserCompletedSubject.user_id == user_id)
         )
 
-    async def save(self, user_id: UUID, codes: set[str], synced_at: datetime) -> None:
-        """Substitui os cumpridos; códigos fora do catálogo são ignorados."""
-        await self.clear(user_id)
-        known = await self._session.scalars(
-            select(Subject.code).where(Subject.code.in_({normalize(c) for c in codes}))
+    async def save(
+        self,
+        account: User,
+        transcript: Transcript,
+        synced_at: datetime,
+        *,
+        sync_grades: bool = False,
+    ) -> None:
+        user = await self._session.scalar(
+            select(User)
+            .where(User.id == account.id)
+            .with_for_update(of=User, key_share=True)
         )
-        rows = [{"user_id": user_id, "subject_code": code} for code in known]
-        if rows:
-            await self._session.execute(insert(UserCompletedSubject), rows)
-        await self._session.execute(
-            update(User)
-            .where(User.id == user_id)
-            .values(transcript_synced_at=synced_at)
-        )
-
-    async def completed(self, user_id: UUID) -> set[str]:
-        codes = await self._session.scalars(
-            select(UserCompletedSubject.subject_code).where(
-                UserCompletedSubject.user_id == user_id
+        if (
+            user is None
+            or user.registration != account.registration
+            or user.course_id != account.course_id
+            or user.level != account.level
+            or (user.transcript_synced_at and user.transcript_synced_at >= synced_at)
+        ):
+            return
+        components = completed_components(transcript)
+        matches = (
+            await self._session.scalars(
+                select(Curriculum.id)
+                .where(
+                    Curriculum.course_id == user.course_id,
+                    Curriculum.code == transcript.curriculum_code,
+                    Curriculum.valid_from == transcript.valid_from,
+                )
+                .limit(2)
             )
-        )
-        return set(codes)
+        ).all()
+        user.curriculum_id = matches[0] if len(matches) == 1 else None
+        user.transcript_synced_at = synced_at
+        await self.clear(user.id)
+        if components:
+            known = await self._session.scalars(
+                select(Subject.code).where(Subject.code.in_(list(components)))
+            )
+            rows = [
+                {
+                    "user_id": user.id,
+                    "subject_code": code,
+                    "status": CompletedSubjectStatus(components[code].status.value),
+                    "grade": components[code].grade,
+                }
+                for code in known
+            ]
+            if len(rows) < len(components):
+                event(
+                    "transcript.unknown_subjects",
+                    skipped_count=len(components) - len(rows),
+                )
+            if rows:
+                await self._session.execute(insert(UserCompletedSubject), rows)
+        if sync_grades:
+            await ClassroomRepository(self._session).fill_missing_grades(
+                user.id, transcript_grades(transcript)
+            )

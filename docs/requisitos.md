@@ -379,8 +379,8 @@ analisar concorrência de vagas, pré-requisitos, quadro de professores e recome
 
 **Critérios de Aceitação:**
 
-- Só aprovações (SS/MS/MM) e componentes cumpridos no histórico contam como concluídos; a falta de
-  menção após a consolidação conta como matéria não cursada.
+- Aprovações (SS/MS/MM), aproveitamentos (CUMP) e dispensas (DISP) contam como concluídos.
+  A falta de menção em turma após a consolidação conta como matéria não cursada.
 - Vínculos trancados ou indeferidos não contam como tentativa.
 - Matrículas em andamento, inclusive encerradas antes da consolidação, liberam pré/correquisitos.
 - Equivalências devem respeitar grupos E/OU e sua direção, sem inferir reciprocidade ou

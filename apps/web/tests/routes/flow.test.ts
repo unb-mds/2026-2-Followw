@@ -71,14 +71,21 @@ describe('rota de curso (/cursos/$id)', () => {
             context: {
                 queryClient: fakeQueryClient((key) => {
                     keys.push(key);
-                    return key[1] === '/me' ? { course: { id: 42 }, entry_semester: '2024.2' } : [];
+                    return key[1] === '/me'
+                        ? { course: { id: 42 }, entry_semester: '2024.2', curriculum_sigaa_id: 12 }
+                        : [];
                 })
             }
         });
         expect(keys).toContainEqual([
             'get',
             '/public/courses/{course_id}/curriculum',
-            { params: { path: { course_id: 42 }, query: { entry_semester: '2024.2' } } }
+            {
+                params: {
+                    path: { course_id: 42 },
+                    query: { entry_semester: '2024.2', curriculum_sigaa_id: 12 }
+                }
+            }
         ]);
         expect(keys).toContainEqual([
             'get',
@@ -116,7 +123,20 @@ describe('rota de curso (/cursos/$id)', () => {
             ]);
         }
     );
-    test('sem ingresso do aluno não solicita sua matriz', async () => {
+    test('título sem matriz oficial ignora habilitação inferida', async () => {
+        const result = await runLoader(Route, {
+            params: { id: 42 },
+            context: {
+                queryClient: fakeQueryClient((key) =>
+                    key[1] === '/me'
+                        ? { course: { id: 42, name: 'Curso' }, entry_semester: '2024.2' }
+                        : { track: 'Outra habilitação' }
+                )
+            }
+        });
+        expect(result.courseName).toBe('Curso');
+    });
+    test('sem matriz oficial não antecipa um currículo inferido', async () => {
         const keys: unknown[] = [];
         await runLoader(Route, {
             params: { id: 42 },
@@ -127,7 +147,7 @@ describe('rota de curso (/cursos/$id)', () => {
                 })
             }
         });
-        expect(keys).toEqual([['get', '/me']]);
+        expect(keys).toHaveLength(1);
     });
     test('falha das turmas ou das concluídas não bloqueia o carregamento da matriz', async () => {
         const paths: unknown[] = [];
@@ -138,7 +158,9 @@ describe('rota de curso (/cursos/$id)', () => {
                     paths.push(key[1]);
                     if (key[1] === '/classrooms' || key[1] === '/me/subjects')
                         throw new Error('Sem conexão');
-                    return key[1] === '/me' ? { course: { id: 42 }, entry_semester: '2024.2' } : [];
+                    return key[1] === '/me'
+                        ? { course: { id: 42 }, entry_semester: '2024.2', curriculum_sigaa_id: 12 }
+                        : [];
                 })
             }
         });

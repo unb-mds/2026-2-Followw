@@ -1,6 +1,12 @@
 import type { CurriculumSubject } from '../../queries/curriculum.ts';
 
-export type AcademicState = 'completed' | 'enrolled' | 'overdue' | 'pending' | 'unknown';
+export type AcademicState =
+    | 'completed'
+    | 'dispensed'
+    | 'enrolled'
+    | 'overdue'
+    | 'pending'
+    | 'unknown';
 export type FlowSubject = CurriculumSubject & { name: string; period: number };
 export interface FlowEdge {
     id: string;

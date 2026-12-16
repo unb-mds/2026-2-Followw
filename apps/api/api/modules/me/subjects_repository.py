@@ -5,8 +5,8 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.db.models import OwnLink, Subject
-from api.modules.me.transcript import TranscriptRepository
+from api.db.enums import CompletedSubjectStatus
+from api.db.models import OwnLink, Subject, UserCompletedSubject
 from api.schemas import normalize
 
 
@@ -15,6 +15,7 @@ class SubjectStatus(str, enum.Enum):
     APPROVED = "approved"
     # Cumprida (CUMP) no histórico acadêmico.
     FULFILLED = "fulfilled"
+    DISPENSED = "dispensed"
 
 
 class CompletedSubject(BaseModel):
@@ -32,13 +33,17 @@ class SubjectsRepository:
         self._session = session
 
     async def completed(self, user_id: UUID, links: list[OwnLink]) -> CompletedSubjects:
-        """As concluídas pelo aluno; a aprovação numa turma prevalece sobre o CUMP.
-
-        `links`: vínculos de aluno até a oferta (`list_student_links`).
-        """
+        """A aprovação na turma prevalece sobre aproveitamentos e dispensas."""
+        transcript = await self._session.execute(
+            select(
+                UserCompletedSubject.subject_code, UserCompletedSubject.status
+            ).where(UserCompletedSubject.user_id == user_id)
+        )
         statuses = {
-            normalize(code): SubjectStatus.FULFILLED
-            for code in await TranscriptRepository(self._session).completed(user_id)
+            normalize(code): SubjectStatus.DISPENSED
+            if status == CompletedSubjectStatus.DISP
+            else SubjectStatus.FULFILLED
+            for code, status in transcript
         } | {
             normalize(link.row.classroom.subject_code): SubjectStatus.APPROVED
             for link in links

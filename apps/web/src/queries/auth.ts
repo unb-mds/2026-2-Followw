@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 
 import { clearOfflineData } from '#/integrations/offline/storage';
 import { clearAccountStorage } from '#/lib/local-storage';
-import { meQueryOptions } from '#/queries/me.ts';
+import { meQueryOptions, needsTranscript, resolvePendingProfile } from '#/queries/me.ts';
 
 // todo o cache é apagado no logout; só o /me fica a cargo de quem chama
 const isAccountQuery = ({ queryKey: [, path] }: Query) => path !== '/me';
@@ -135,6 +135,11 @@ export function useSessionRefresh(enabled = true) {
         sessionRefresh = controller;
         apiClient
             .POST('/auth/sigaa/refresh', { signal: controller.signal })
+            .then(() =>
+                needsTranscript(user) && !controller.signal.aborted
+                    ? resolvePendingProfile(queryClient, user)
+                    : user
+            )
             .catch((error: unknown) => {
                 if (!controller.signal.aborted && error instanceof ApiError && error.isUnauthorized)
                     void clearSession(queryClient);

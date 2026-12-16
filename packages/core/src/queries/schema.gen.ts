@@ -450,6 +450,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/courses/{course_id}/curricula": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar matrizes do curso para seleção manual */
+        get: operations["list_curricula_public_courses__course_id__curricula_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/courses/{course_id}/curriculum": {
         parameters: {
             query?: never;
@@ -650,7 +667,7 @@ export interface paths {
         };
         /**
          * Consultar matérias concluídas
-         * @description Aprovadas nas turmas ou cumpridas no histórico, pelo código da matéria.
+         * @description Aprovadas nas turmas, cumpridas ou dispensadas no histórico, pelo código da matéria.
          */
         get: operations["get_subjects_me_subjects_get"];
         put?: never;
@@ -2141,7 +2158,7 @@ export interface components {
          * SubjectStatus
          * @enum {string}
          */
-        SubjectStatus: "approved" | "fulfilled";
+        SubjectStatus: "approved" | "fulfilled" | "dispensed";
         /** TaughtDiscipline */
         TaughtDiscipline: {
             /** Semester */
@@ -2241,6 +2258,10 @@ export interface components {
             course: components["schemas"]["CourseRef"] | null;
             /** Entry Semester */
             entry_semester: string | null;
+            /** Transcript Synced At */
+            transcript_synced_at?: string | null;
+            /** Curriculum Sigaa Id */
+            curriculum_sigaa_id?: number | null;
             /** Curriculum Subject Codes */
             curriculum_subject_codes?: string[] | null;
             /** Integralization */
@@ -3743,6 +3764,45 @@ export interface operations {
                 };
             };
             /** @description Curso inexistente. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_curricula_public_courses__course_id__curricula_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID do curso no Followw. */
+                course_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurriculumOption"][];
+                };
+            };
+            /** @description Curso inexistente ou sem matrizes. */
             404: {
                 headers: {
                     [name: string]: unknown;

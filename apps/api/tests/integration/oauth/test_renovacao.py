@@ -10,6 +10,7 @@ from joserfc.jwk import ECKey
 from api.cookies import decrypt_cookie
 from api.db.models import OAuthGrant
 from api.modules.auth.account import sync_account
+from api.modules.me.transcript_sync import sync_transcript
 from api.modules.oauth.clients import InvalidClient
 from api.modules.oauth.proof import Proof
 from api.modules.oauth.scopes import Scope
@@ -29,7 +30,7 @@ def _prova(key):
 
 
 def test_refresh_publico_reutilizavel_exige_prova_nova_da_mesma_instalacao(
-    client, emitir, database, sigaa, fila
+    client, emitir, database, sigaa, fila, historico_valido
 ):
     key = ECKey.generate_key("P-256")
     first = _prova(key)
@@ -57,7 +58,9 @@ def test_refresh_publico_reutilizavel_exige_prova_nova_da_mesma_instalacao(
     assert response.json()["expires_in"] == 2400
     access = response.json()["access_token"]
     # Como no refresh da web, o sync da conta sai num job com login próprio.
-    assert [job.steps for job in fila.jobs] == [(Step.of(sync_account),)]
+    assert [job.steps for job in fila.jobs] == [
+        (Step.of(sync_account), Step.of(sync_transcript))
+    ]
     logins = sigaa.logins
     for _ in range(2):
         response = client.get(

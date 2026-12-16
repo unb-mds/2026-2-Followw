@@ -330,6 +330,35 @@ class Grade(str, enum.Enum):
         return self in (Grade.SS, Grade.MS, Grade.MM)
 
 
+class TranscriptStatus(str, enum.Enum):
+    """Situações da legenda de "Componentes Curriculares Cursados/Cursando"."""
+
+    APR = "APR"
+    CANC = "CANC"
+    CUMP = "CUMP"
+    DISP = "DISP"
+    MATR = "MATR"
+    REP = "REP"
+    REPF = "REPF"
+    REPMF = "REPMF"
+    TRANC = "TRANC"
+
+
+class TranscriptComponent(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    code: str
+    status: TranscriptStatus
+    grade: Grade | None = None
+    semester: str | None = None
+
+
+class Transcript(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    curriculum_code: str
+    valid_from: str
+    components: tuple[TranscriptComponent, ...]
+
+
 class TeachingPlanScheduleEntry(BaseModel):
     model_config = ConfigDict(frozen=True)
 

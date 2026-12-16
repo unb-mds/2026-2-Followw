@@ -20,6 +20,7 @@ const MAX_PNG_PIXELS = 16_000_000;
 const FONT = 'system-ui, sans-serif';
 const stateColors: Record<AcademicState, string> = {
     completed: '--success',
+    dispensed: '--success',
     enrolled: '--info',
     overdue: '--destructive',
     pending: '--muted',
@@ -97,7 +98,10 @@ export async function createCurriculumPng({
                     const status = state?.(subject);
                     const accent = colorOf(stateColors[status ?? 'pending']);
                     const tinted =
-                        status === 'completed' || status === 'enrolled' || status === 'overdue';
+                        status === 'dispensed' ||
+                        status === 'completed' ||
+                        status === 'enrolled' ||
+                        status === 'overdue';
                     const subjectName = titleCase(subject.name);
                     const lines = wrapName(
                         subjectName,
@@ -113,10 +117,15 @@ export async function createCurriculumPng({
                                 fill={accent}
                                 fillOpacity={tinted ? 0.1 : 1}
                                 stroke={tinted ? accent : colorOf('--border')}
-                                strokeDasharray={status === 'unknown' ? '4 3' : undefined}
+                                strokeDasharray={
+                                    status === 'unknown' || status === 'dispensed'
+                                        ? '4 3'
+                                        : undefined
+                                }
                             />
                             <text x={12} y={20} fill={muted} fontSize={12}>
                                 {subject.code}
+                                {status === 'dispensed' && ' · Dispensada'}
                             </text>
                             <text x={12} y={40} fill={foreground} fontSize={12} fontWeight={700}>
                                 {lines.map(({ text, offset }) => (

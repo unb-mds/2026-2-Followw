@@ -20,6 +20,11 @@ class ClassroomStatus(str, enum.Enum):
     DENIED = "denied"
 
 
+class CompletedSubjectStatus(str, enum.Enum):
+    CUMP = "CUMP"
+    DISP = "DISP"
+
+
 class LessonStatus(str, enum.Enum):
     PRESENTE = "presente"
     FALTA = "falta"

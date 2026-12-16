@@ -7,10 +7,11 @@ from ..exceptions import (
     SessionRenewed,
     SigaaParseError,
 )
+from ..models import Transcript
 from ..utils.jsf import build_menu_action, read_viewstate
 from ..utils.parsing import clean_text, lookup_key
 from .session import Session
-from .transcript import parse_completed_subjects
+from .transcript import parse_transcript
 
 _MENU_FORM_ID = "menu:form_menu_discente"
 _STUDENT_CARD_MENU_ACTION = (
@@ -38,9 +39,9 @@ class Documents:
             self._session, _TRANSCRIPT_MENU_ACTION, "do histórico acadêmico"
         )
 
-    async def get_completed_subjects(self, registration: str) -> set[str]:
-        """Códigos CUMP do histórico; levanta `SigaaParseError` se for de outra matrícula."""
-        return parse_completed_subjects(await self.get_transcript_pdf(), registration)
+    async def get_transcript(self, registration: str) -> Transcript:
+        """Currículo e componentes do histórico; levanta `SigaaParseError` se for de outra matrícula."""
+        return parse_transcript(await self.get_transcript_pdf(), registration)
 
 
 async def download_student_card_pdf(session: Session) -> bytes:

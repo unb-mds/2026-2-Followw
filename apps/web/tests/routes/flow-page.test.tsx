@@ -7,7 +7,10 @@ import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
 import { courseQueryOptions } from '@followw/core/queries/courses.ts';
-import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
+import {
+    curriculumOptionsQuery,
+    curriculumQueryOptions
+} from '@followw/core/queries/curriculum.ts';
 import { toApiError } from '@followw/core/queries/errors.ts';
 import { curriculum, type RawCurriculum } from '@followw/core/tests/helpers/curriculum.ts';
 import { QueryClient, QueryClientProvider, environmentManager } from '@tanstack/react-query';
@@ -33,6 +36,7 @@ import { meQueryOptions } from '#/queries/me';
 import { Route } from '#/routes/_app/cursos.$id';
 
 import { desktopBrowser } from '../helpers/desktop';
+import { runLoader } from '../helpers/route';
 
 let testing: typeof import('@testing-library/react/pure');
 let browser: Window;
@@ -121,6 +125,8 @@ const user: components['schemas']['UserProfile'] = {
     unit: null,
     course: { id: 42, name: 'CURSO TESTE', shift: null },
     entry_semester: '2026.2',
+    curriculum_sigaa_id: 1,
+    transcript_synced_at: '2026-10-06T00:00:00Z',
     integralization: null,
     workload: null,
     period_max_workload: null,
@@ -234,7 +240,11 @@ describe('fluxograma integrado', () => {
         client.setQueryData(meQueryOptions.queryKey, user);
         for (const course of courses)
             client.setQueryData(courseQueryOptions(course.id).queryKey, course);
-        client.setQueryData(curriculumQueryOptions(42, '2026.2').queryKey, matrix);
+        client.setQueryData(curriculumQueryOptions(42, '2026.2', 1).queryKey, matrix);
+        client.setQueryData(
+            curriculumQueryOptions(42, getCurrentSemester()?.semester).queryKey,
+            matrix
+        );
         client.setQueryData(allClassroomsQueryOptions.queryKey, [
             {
                 id: 'A',
@@ -368,7 +378,7 @@ describe('fluxograma integrado', () => {
     });
     test('cliques rápidos no seletor avançam um semestre por clique', async () => {
         client.setQueryData(
-            curriculumQueryOptions(42, '2026.2').queryKey,
+            curriculumQueryOptions(42, '2026.2', 1).queryKey,
             curriculum({
                 ...rawMatrix,
                 periods: [
@@ -394,7 +404,7 @@ describe('fluxograma integrado', () => {
     });
     test('animação após cliques rápidos não volta o seletor ao semestre intermediário', async () => {
         client.setQueryData(
-            curriculumQueryOptions(42, '2026.2').queryKey,
+            curriculumQueryOptions(42, '2026.2', 1).queryKey,
             curriculum({
                 ...rawMatrix,
                 periods: [
@@ -426,7 +436,7 @@ describe('fluxograma integrado', () => {
     test('mobile abre o curso do aluno no semestre atual sem depender da matéria selecionada', async () => {
         const student: components['schemas']['UserProfile'] = { ...user, entry_semester: '2026.1' };
         client.setQueryData(meQueryOptions.queryKey, student);
-        client.setQueryData(curriculumQueryOptions(42, '2026.1').queryKey, matrix);
+        client.setQueryData(curriculumQueryOptions(42, '2026.1', 1).queryKey, matrix);
         const page = await renderPage('/cursos/42');
         await page.findByRole('heading', { name: '2º semestre' });
         testing.fireEvent.click(page.getByRole('button', { name: 'Semestre anterior' }));
@@ -436,7 +446,7 @@ describe('fluxograma integrado', () => {
     test('desktop mostra todas as linhas e isola temporariamente as relações durante hover', async () => {
         width = 1440;
         client.setQueryData(
-            curriculumQueryOptions(42, '2026.2').queryKey,
+            curriculumQueryOptions(42, '2026.2', 1).queryKey,
             curriculum({
                 ...rawMatrix,
                 periods: [
@@ -513,7 +523,7 @@ describe('fluxograma integrado', () => {
         expect(page.queryByRole('list', { name: 'Legenda dos estados acadêmicos' })).toBeNull();
     });
     test('falha de atualização mantém matriz salva e avisa', async () => {
-        const options = curriculumQueryOptions(42, '2026.2');
+        const options = curriculumQueryOptions(42, '2026.2', 1);
         client.setQueryData(options.queryKey, matrix, { updatedAt: 1 });
         client.setQueryDefaults(options.queryKey, { staleTime: 0 });
         const page = await renderPage();
@@ -521,7 +531,7 @@ describe('fluxograma integrado', () => {
         expect(page.getByRole('button', { name: /A, Base/ })).toBeDefined();
     });
     test('falha inicial de matriz oferece tentativa e mantém o botão de voltar', async () => {
-        client.removeQueries({ queryKey: curriculumQueryOptions(42, '2026.2').queryKey });
+        client.removeQueries({ queryKey: curriculumQueryOptions(42, '2026.2', 1).queryKey });
         const page = await renderPage();
         await page.findByText('Não foi possível carregar a matriz curricular.');
         expect(page.getByRole('link', { name: 'Voltar' })).toBeDefined();
@@ -542,6 +552,142 @@ describe('fluxograma integrado', () => {
         expect(page.queryByRole('list', { name: 'Legenda dos estados acadêmicos' })).toBeNull();
         expect(page.queryByText(/Período atual indisponível/)).toBeNull();
     });
+    test('sem matriz oficial permite escolha manual e não exibe fluxo estimado', async () => {
+        client.setQueryData(meQueryOptions.queryKey, { ...user, curriculum_sigaa_id: null });
+        client.setQueryData(curriculumOptionsQuery(42).queryKey, [matrix]);
+        const page = await renderPage('/cursos/42');
+        await page.findByText(/Matriz oficial não identificada/);
+        expect(page.getByLabelText('Escolher matriz curricular')).toBeTruthy();
+        expect(page.queryByRole('button', { name: /A, Base/ })).toBeNull();
+        await testing.act(async () => {
+            page.router.history.push('/cursos/42?matrix=1');
+            await page.router.load();
+        });
+        await page.findByRole('button', { name: /A, Base/ });
+    });
+    test('resolve a matriz pelo perfil mesmo se as menções falharem', async () => {
+        client.setQueryData(meQueryOptions.queryKey, {
+            ...user,
+            curriculum_sigaa_id: null,
+            transcript_synced_at: null
+        });
+        client.removeQueries({ queryKey: completedSubjectsQueryOptions.queryKey });
+        const calls: Request[] = [];
+        middleware.onRequest = ({ request }) => {
+            calls.push(request);
+            if (new URL(request.url).pathname.endsWith('/subjects'))
+                throw toApiError(502, { detail: 'Menções indisponíveis' });
+            return Response.json(user);
+        };
+        await runLoader(Route, { params: { id: 42 }, context: { queryClient: client } });
+        expect(calls.map((request) => new URL(request.url).pathname)).toEqual([
+            '/api/me',
+            '/api/me/subjects'
+        ]);
+        expect(calls[0].headers.get('Cache-Control')).toBe('max-age=604800');
+        const page = await renderPage('/cursos/42');
+        await page.findByRole('button', { name: /A, Base/ });
+        expect(page.queryByText(/Escolha uma matriz/)).toBeNull();
+    });
+    test('com perfil pendente vencido aguarda a revalidação em voo antes de pedir max-age', async () => {
+        const pendingUser = { ...user, curriculum_sigaa_id: null, transcript_synced_at: null };
+        client.setQueryDefaults(meQueryOptions.queryKey, { staleTime: 60_000 });
+        client.setQueryData(meQueryOptions.queryKey, pendingUser, {
+            updatedAt: Date.now() - 61_000
+        });
+        const headers: (string | null)[] = [];
+        const first = Promise.withResolvers<Response>();
+        middleware.onRequest = ({ request }) => {
+            const cacheControl = request.headers.get('Cache-Control');
+            headers.push(cacheControl);
+            return cacheControl ? Response.json(user) : first.promise;
+        };
+        const loading = runLoader(Route, { params: { id: 42 }, context: { queryClient: client } });
+        await Promise.resolve();
+        first.resolve(Response.json(pendingUser));
+        await loading;
+        expect(headers).toEqual([null, 'max-age=604800']);
+        const page = await renderPage('/cursos/42');
+        await page.findByRole('button', { name: /A, Base/ });
+    });
+    test('com perfil pendente vencido reaproveita a matriz se a revalidação em voo já a trouxer', async () => {
+        const pendingUser = { ...user, curriculum_sigaa_id: null, transcript_synced_at: null };
+        client.setQueryDefaults(meQueryOptions.queryKey, { staleTime: 60_000 });
+        client.setQueryData(meQueryOptions.queryKey, pendingUser, {
+            updatedAt: Date.now() - 61_000
+        });
+        const headers: (string | null)[] = [];
+        middleware.onRequest = ({ request }) => {
+            headers.push(request.headers.get('Cache-Control'));
+            return Response.json(user);
+        };
+        await runLoader(Route, { params: { id: 42 }, context: { queryClient: client } });
+        expect(headers).toEqual([null]);
+        expect(client.getQueryData(meQueryOptions.queryKey)?.curriculum_sigaa_id).toBe(1);
+    });
+    test('matriz na URL dispensa revalidação do perfil pendente', async () => {
+        client.setQueryData(meQueryOptions.queryKey, {
+            ...user,
+            curriculum_sigaa_id: null,
+            transcript_synced_at: null
+        });
+        const calls: string[] = [];
+        middleware.onRequest = ({ request }) => {
+            calls.push(new URL(request.url).pathname);
+            return Response.json(user);
+        };
+        await runLoader(Route, {
+            params: { id: 42 },
+            deps: { matrix: 1 },
+            context: { queryClient: client }
+        });
+        expect(calls).toEqual([]);
+    });
+    test('oferece escolha manual enquanto o histórico ainda está indisponível', async () => {
+        client.setQueryData(meQueryOptions.queryKey, {
+            ...user,
+            curriculum_sigaa_id: null,
+            transcript_synced_at: null
+        });
+        client.setQueryData(curriculumOptionsQuery(42).queryKey, [matrix]);
+        const page = await renderPage('/cursos/42');
+        await page.findByText(/Histórico ainda indisponível/);
+        expect(page.getByLabelText('Escolher matriz curricular')).toBeTruthy();
+    });
+    test('carrega as alternativas antes de oferecer escolha manual', async () => {
+        client.setQueryData(meQueryOptions.queryKey, { ...user, curriculum_sigaa_id: null });
+        client.removeQueries({ queryKey: curriculumOptionsQuery(42).queryKey });
+        const { promise, resolve } = Promise.withResolvers<Response>();
+        middleware.onRequest = () => promise;
+        const page = await renderPage('/cursos/42');
+        await page.findByText(/Carregando matrizes/);
+        expect(page.queryByText(/Escolha uma matriz/)).toBeNull();
+        resolve(Response.json([matrix]));
+        await page.findByLabelText('Escolher matriz curricular');
+    });
+    test('dispensa aparece no fluxo sem uma turma vinculada', async () => {
+        client.setQueryData(completedSubjectsQueryOptions.queryKey, {
+            A: { status: 'dispensed', hours: 60 }
+        });
+        client.setQueryData(allClassroomsQueryOptions.queryKey, []);
+        const page = await renderPage('/cursos/42');
+        await page.findByRole('button', { name: /A, Base, Dispensada/ });
+    });
+
+    test.each([404, 503])(
+        'sem opções de matriz trata a resposta %i sem mandar escolher',
+        async (status) => {
+            client.setQueryData(meQueryOptions.queryKey, { ...user, curriculum_sigaa_id: null });
+            client.removeQueries({ queryKey: curriculumOptionsQuery(42).queryKey });
+            middleware.onRequest = () => {
+                throw toApiError(status, { detail: 'Indisponível' });
+            };
+            const page = await renderPage('/cursos/42');
+            if (status === 404) await page.findByText(/Não há matrizes disponíveis/);
+            else await page.findByRole('button', { name: 'Tentar novamente' });
+            expect(page.queryByText(/Escolha uma matriz/)).toBeNull();
+        }
+    );
     test('matéria cumprida no histórico aparece como concluída sem turma', async () => {
         width = 1200;
         client.setQueryData(completedSubjectsQueryOptions.queryKey, {

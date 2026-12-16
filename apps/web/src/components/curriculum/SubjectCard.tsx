@@ -10,6 +10,7 @@ import { cn } from '#/lib/shadcn';
 
 const stateStyles: Record<AcademicState, string> = {
     completed: 'border-success/30 bg-success/10 text-foreground',
+    dispensed: 'border-dashed border-success bg-success/10 text-foreground',
     enrolled: 'border-info/30 bg-info/10 text-foreground',
     overdue: 'border-destructive/30 bg-destructive/10 text-foreground',
     pending: 'border-border bg-muted text-foreground',
@@ -53,7 +54,10 @@ export function SubjectCard({
                 )}
                 aria-label={`${subject.code}, ${name}${state ? `, ${stateLabels[state]}` : ''}${selected ? ', matéria selecionada' : ''}. Ver requisitos`}
             >
-                <span className="text-xs text-muted-foreground">{subject.code}</span>
+                <span className="text-xs text-muted-foreground">
+                    {subject.code}
+                    {state === 'dispensed' && ' · Dispensada'}
+                </span>
                 <span
                     title={name}
                     className={cn(
