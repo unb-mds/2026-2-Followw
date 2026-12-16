@@ -9,11 +9,7 @@ from api.db.seed.classrooms import CLASSROOMS_CSV, seed_classrooms
 from api.db.seed.courses import seed_courses
 from api.db.seed.curricula import seed_curricula
 from api.db.seed.professors import PROFESSORS_CSV, seed_professors
-from api.db.seed.subjects import (
-    CURRICULUM_EQUIVALENCES_CSV,
-    seed_curriculum_equivalences,
-    seed_subjects,
-)
+from api.db.seed.subjects import seed_curriculum_equivalences, seed_subjects
 from api.db.seed.units import seed_units
 from api.logger import event
 
@@ -49,11 +45,7 @@ async def seed_database(
         ("Componentes", lambda: seed_subjects(session)),
         (
             "Equivalências específicas",
-            lambda: _seed_if_present(
-                seed_curriculum_equivalences,
-                session,
-                CURRICULUM_EQUIVALENCES_CSV,
-            ),
+            lambda: seed_curriculum_equivalences(session),
         ),
         (
             "Turmas",
