@@ -23,6 +23,7 @@ from ..config import (
     SIGAA_BASE_URL,
     SIGAA_CHARSET,
     SIGAA_COOKIE_DOMAIN,
+    USER_AGENT,
 )
 from ..exceptions import (
     AuthenticationFailed,
@@ -32,6 +33,7 @@ from ..exceptions import (
     SigaaParseError,
 )
 from ..models import AcademicLink, Credentials
+from ..transport import SharedTransport
 from ..utils.jsf import build_submit
 from ..utils.parse_context import attach_parse_context, capture_parse_error
 from ..utils.parsing import clean_text, lookup_key
@@ -66,8 +68,12 @@ class Session:
         credentials: Credentials | None = None,
         session_token: str | None = None,
         on_session_renewed: OnSessionRenewed | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._http = http
+        self._asset_transport = (
+            SharedTransport(transport) if transport is not None else None
+        )
         self._credentials = credentials
         self._on_session_renewed = on_session_renewed
         self._token: str | None = None
@@ -165,6 +171,17 @@ class Session:
             last_response,
             include_html=False,
         )
+
+    async def get_static(self, path: str) -> httpx.Response:
+        # Compartilha apenas o transporte. Set-Cookie da origem morre com este cliente.
+        async with httpx.AsyncClient(
+            base_url=SIGAA_BASE_URL,
+            headers={"User-Agent": USER_AGENT},
+            timeout=self._http.timeout,
+            transport=self._asset_transport,
+            follow_redirects=False,
+        ) as client:
+            return await client.get(path)
 
     async def get(self, url: str, **kwargs: Any) -> httpx.Response:
         return await self.request("GET", url, **kwargs)

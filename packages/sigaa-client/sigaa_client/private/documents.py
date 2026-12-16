@@ -1,5 +1,7 @@
+import httpx
 from bs4 import BeautifulSoup
 
+from ..config import SIGAA_CHARSET
 from ..exceptions import (
     DocumentUnavailable,
     MissingProfilePhoto,
@@ -15,7 +17,7 @@ from .session import Session
 from .transcript import parse_transcript
 
 _ENROLLMENT_MENU_ACTION = (
-    "menu_form_menu_discente_discente_menu:A]#{ portalDiscente.atestadoMatricula }"
+    "menu_form_menu_discente_discente_menu:A]#{ portalDiscente.atestadoMatriculaUnb }"
 )
 _STUDENT_CARD_MENU_ACTION = (
     "menu_form_menu_discente_discente_menu:A]"
@@ -44,11 +46,11 @@ class Documents:
 
     async def get_enrollment_certificate_html(self, registration: str) -> str:
         page = await open_menu(self._session, _ENROLLMENT_MENU_ACTION)
-        return await prepare_enrollment(self._session, page.text, registration)
+        return await prepare_enrollment(self._session, _decode_html(page), registration)
 
     async def get_grades_html(self, registration: str) -> str:
         page = await open_menu(self._session, GRADES_MENU_ACTION)
-        return await prepare_grades(self._session, page.text, registration)
+        return await prepare_grades(self._session, _decode_html(page), registration)
 
     async def get_transcript(self, registration: str) -> Transcript:
         """Currículo e componentes do histórico; levanta `SigaaParseError` se for de outra matrícula."""
@@ -60,6 +62,10 @@ async def download_student_card_pdf(session: Session) -> bytes:
     return await _download_pdf(
         session, _STUDENT_CARD_MENU_ACTION, "da carteirinha estudantil"
     )
+
+
+def _decode_html(page: httpx.Response) -> str:
+    return page.text if page.charset_encoding else page.content.decode(SIGAA_CHARSET)
 
 
 async def _download_pdf(session: Session, menu_action: str, document: str) -> bytes:

@@ -139,7 +139,7 @@ test.each([1440, 390])(
 );
 
 test.each(['minhas notas', 'atestado de matrícula'])(
-    'visualiza e baixa %s com uma única emissão',
+    'baixa %s diretamente sem abrir prévia',
     async (label) => {
         const view = await render('/perfil');
         let requests = 0;
@@ -158,13 +158,13 @@ test.each(['minhas notas', 'atestado de matrícula'])(
             downloads.push(this.download);
         });
         try {
-            dom.testing.fireEvent.click(view.getByRole('button', { name: 'Visualizar ' + label }));
-            const dialog = await view.findByRole('dialog');
-            expect(dialog.querySelector('object')?.data).toStartWith('blob:');
-            dom.testing.fireEvent.click(view.getByRole('button', { name: 'Baixar PDF' }));
-            expect(downloads).toEqual([
-                label === 'minhas notas' ? 'minhas-notas.pdf' : 'atestado-de-matricula.pdf'
-            ]);
+            dom.testing.fireEvent.click(view.getByRole('button', { name: 'Baixar ' + label }));
+            await dom.testing.waitFor(() =>
+                expect(downloads).toEqual([
+                    label === 'minhas notas' ? 'minhas-notas.pdf' : 'atestado-de-matricula.pdf'
+                ])
+            );
+            expect(view.queryByRole('dialog')).toBeNull();
             expect(requests).toBe(1);
         } finally {
             click.mockRestore();

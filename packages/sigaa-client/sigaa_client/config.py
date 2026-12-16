@@ -26,8 +26,10 @@ REPORT_STYLES = {
     "/shared/css/ufrn_print.css",
     "/sigaa/css/atestado_matricula.css",
 }
+REPORT_JAWR_LOADER_PATH = "/shared/jsBundles/jawr_loader.js"
+REPORT_JAWR_CSS_MAPPING = "/shared/cssBundles"
+REPORT_JAWR_BUNDLES = frozenset({"/bundles/css/sigaa_base.css"})
 REPORT_JAWR_STYLES = {
-    "/bundles/css/sigaa_base.css": "/shared/cssBundles/gzip_1664710823/bundles/css/sigaa_base.css",
     "/css/ufrn_relatorio.css": "/shared/css/ufrn_relatorio.css",
     "/css/ufrn_print.css": "/shared/css/ufrn_print.css",
 }

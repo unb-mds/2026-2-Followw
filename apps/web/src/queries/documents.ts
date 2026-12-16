@@ -25,11 +25,8 @@ export function useDownloadDocument() {
         gcTime: 0,
         retry: false,
         mutationFn: async (document: StudentDocument) => {
-            const file = await getDocumentDownload(document);
-            const item = studentDocuments[document];
-            if ('preview' in item) return { ...file, label: item.label };
-            saveFile(file.blob, file.filename);
-            return null;
+            const { blob, filename } = await getDocumentDownload(document);
+            saveFile(blob, filename);
         }
     });
 }
