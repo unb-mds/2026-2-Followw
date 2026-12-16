@@ -5174,6 +5174,35 @@
         ],
         "title": "CoursePage"
       },
+      "CourseProgress": {
+        "properties": {
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "end": {
+            "type": "number",
+            "title": "End"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "projected": {
+            "type": "boolean",
+            "title": "Projected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "hours",
+          "projected"
+        ],
+        "title": "CourseProgress",
+        "description": "Integralização antes e depois do ano, com as matérias em curso previstas."
+      },
       "CourseRef": {
         "properties": {
           "id": {
@@ -5679,13 +5708,18 @@
             },
             "type": "array",
             "title": "Best"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
           }
         },
         "type": "object",
         "required": [
           "counts",
           "total",
-          "best"
+          "best",
+          "pending"
         ],
         "title": "GradesSummary"
       },
@@ -7086,9 +7120,9 @@
             "type": "integer",
             "title": "Classrooms"
           },
-          "lessons": {
+          "hours": {
             "type": "integer",
-            "title": "Lessons"
+            "title": "Hours"
           },
           "subjects": {
             "items": {
@@ -7104,7 +7138,7 @@
           "name",
           "photo",
           "classrooms",
-          "lessons",
+          "hours",
           "subjects"
         ],
         "title": "Person"
@@ -7112,11 +7146,14 @@
       "Persona": {
         "type": "string",
         "enum": [
+          "quase_la",
+          "majestade_ss",
+          "foguete",
           "inabalavel",
+          "sabado",
           "matinal",
           "noturna",
           "estrategista",
-          "explorador",
           "maratona",
           "social",
           "constante"
@@ -9022,6 +9059,17 @@
             "type": "integer",
             "title": "Year"
           },
+          "campus_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campus Year"
+          },
           "subjects": {
             "$ref": "#/components/schemas/SubjectsSummary"
           },
@@ -9089,6 +9137,16 @@
               }
             ]
           },
+          "course_progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CourseProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "persona": {
             "$ref": "#/components/schemas/Persona"
           }
@@ -9096,6 +9154,7 @@
         "type": "object",
         "required": [
           "year",
+          "campus_year",
           "subjects",
           "attendance",
           "least_loved",
@@ -9104,6 +9163,7 @@
           "classmates",
           "posts",
           "grades",
+          "course_progress",
           "persona"
         ],
         "title": "Wrapped"

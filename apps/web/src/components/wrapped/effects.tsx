@@ -281,8 +281,7 @@ const FINS = Array.from({ length: 16 }, (_, index) => {
     const x = (400 * (1 - 0.84 ** index)) / (1 - 0.84 ** 16);
     const width = 16 * 0.86 ** index;
     const top = 14 + (x / 400) * 40;
-    const bottom = 100 - (x / 400) * 28;
-    return `${x},${top} ${x + width},${top} ${x + width},${bottom} ${x},${bottom}`;
+    return `${x},${top} ${x + width},${top} ${x + width},100 ${x},100`;
 });
 
 /** Silhueta da fachada do ICC, o Minhocão, com os pilares em fila. */

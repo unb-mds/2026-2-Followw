@@ -18,6 +18,7 @@ from api.schemas import ProfessorRef, UnitRef, UserSubject
 
 # Segunda a sábado, pela numeração ISO.
 SCHOOL_DAYS = range(1, 7)
+SATURDAY = 6
 MORNING_BEFORE = time(8, 30)
 NIGHT_FROM = time(18)
 LEAST_LOVED_LIMIT = 3
@@ -28,11 +29,14 @@ INTEGRALIZING_KINDS = ("mandatory", "optional")
 
 
 class Persona(StrEnum):
+    QUASE_LA = "quase_la"
+    MAJESTADE_SS = "majestade_ss"
+    FOGUETE = "foguete"
     INABALAVEL = "inabalavel"
+    SABADO = "sabado"
     MATINAL = "matinal"
     NOTURNA = "noturna"
     ESTRATEGISTA = "estrategista"
-    EXPLORADOR = "explorador"
     MARATONA = "maratona"
     SOCIAL = "social"
     CONSTANTE = "constante"
@@ -191,6 +195,8 @@ def build_wrapped(
     subjects = _subjects(own)
     attendance = _attendance([lesson for item in own for lesson in lessons[item.id]])
     classmates = _classmates(own, registration, presences, shared_classrooms or {})
+    grades = _grades(own)
+    progress = _course_progress(own, workload, integralization)
     return Wrapped(
         year=year,
         campus_year=_campus_year(year, entry_semester),
@@ -223,11 +229,20 @@ def build_wrapped(
         )[:PROFESSORS_LIMIT],
         classmates=classmates,
         posts=_posts(own),
-        grades=_grades(own),
-        course_progress=_course_progress(own, workload, integralization),
+        grades=grades,
+        course_progress=progress,
         persona=_persona(
             attendance,
-            units=len(subjects.units),
+            grades=grades,
+            progress=progress,
+            saturdays=sum(
+                1
+                for item in own
+                for lesson in lessons[item.id]
+                if _registered(lesson)
+                and _presence(lesson)
+                and lesson.occurred_on.isoweekday() == SATURDAY
+            ),
             classmates=classmates.total if classmates else 0,
             hours=subjects.hours,
             max_workload=max_workload,
@@ -504,7 +519,9 @@ def _course_progress(
 def _persona(
     attendance: AttendanceSummary | None,
     *,
-    units: int,
+    grades: GradesSummary | None,
+    progress: CourseProgress | None,
+    saturdays: int,
     classmates: int,
     hours: int,
     max_workload: int | None,
@@ -514,21 +531,34 @@ def _persona(
     night = attendance.night if attendance else 0
     # Carga máxima por período, somada nos dois semestres do ano.
     marathon = bool(max_workload) and hours >= 0.8 * max_workload * 2
+    ss = (
+        next((item.count for item in grades.counts if item.grade is Grade.SS), 0)
+        if grades
+        else 0
+    )
+    # A primeira regra que bater vence: as mais raras vêm antes.
     rules = [
+        (Persona.QUASE_LA, progress is not None and progress.end >= 90),
+        (
+            Persona.MAJESTADE_SS,
+            grades is not None and grades.total >= 4 and ss / grades.total > 0.6,
+        ),
+        (Persona.FOGUETE, progress is not None and progress.end - progress.start >= 20),
         (
             Persona.INABALAVEL,
             attendance is not None
             and attendance.lessons >= 20
             and attendance.percentage >= 95,
         ),
+        # aulas de sábado, não horas-aula
+        (Persona.SABADO, saturdays >= 4),
         (Persona.MATINAL, lessons >= 10 and morning / lessons >= 0.3),
         (Persona.NOTURNA, lessons >= 10 and night / lessons >= 0.3),
         (
             Persona.ESTRATEGISTA,
-            attendance is not None and attendance.percentage < 85,
+            attendance is not None and attendance.percentage <= 80,
         ),
-        (Persona.EXPLORADOR, units >= 4),
         (Persona.MARATONA, marathon),
-        (Persona.SOCIAL, classmates >= 120),
+        (Persona.SOCIAL, classmates >= 400),
     ]
     return next((persona for persona, matches in rules if matches), Persona.CONSTANTE)

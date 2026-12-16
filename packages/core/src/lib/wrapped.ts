@@ -86,7 +86,26 @@ export interface Wrapped {
     persona: { key: PersonaKey; title: string; description: string };
 }
 
-const PERSONAS: Record<PersonaKey, { title: string; description: string }> = {
+type PersonaText = { title: string; description: string | ((summary: WrappedSummary) => string) };
+
+const PERSONAS: Record<PersonaKey, PersonaText> = {
+    quase_la: {
+        title: 'Quase Lá',
+        description: 'A formatura já dá pra ver daqui.'
+    },
+    majestade_ss: {
+        title: 'Majestade do SS',
+        description: '"6 pra eles é muito, 10 pra nós é pouco"'
+    },
+    foguete: {
+        title: 'Foguete da Integralização',
+        description: ({ course_progress: progress }) =>
+            `Você avançou ${Math.round(progress ? progress.end - progress.start : 0)} pontos percentuais no curso este ano.`
+    },
+    sabado: {
+        title: 'Lenda do Sábado',
+        description: 'Teve aula no sábado e foi.'
+    },
     inabalavel: {
         title: 'Presença Inabalável',
         description: 'Chuva, prova ou feriado emendado: nada tirou você da sala.'
@@ -99,16 +118,12 @@ const PERSONAS: Record<PersonaKey, { title: string; description: string }> = {
         title: 'Alma Noturna',
         description: 'Quando o campus esvazia, sua aula está só começando.'
     },
-    explorador: {
-        title: 'Passaporte Carimbado',
-        description: 'Departamento novo? Você já passou por lá.'
-    },
     social: {
         title: 'Ímã de Gente',
         description: 'Toda turma tem um rosto conhecido, e geralmente é o seu.'
     },
     estrategista: {
-        title: 'Mestre do Cálculo de Faltas',
+        title: 'Mestre das Faltas',
         description: 'Cada falta foi milimetricamente planejada.'
     },
     maratona: {
@@ -135,6 +150,15 @@ const person = (item: ApiPerson): WrappedPerson => ({
     name: titleCase(item.name),
     subjects: item.subjects.map(titleCase)
 });
+
+function persona(summary: WrappedSummary): Wrapped['persona'] {
+    const { title, description } = PERSONAS[summary.persona];
+    return {
+        key: summary.persona,
+        title,
+        description: typeof description === 'function' ? description(summary) : description
+    };
+}
 
 /** A retrospectiva da API com nomes legíveis e os textos da personalidade. */
 export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
@@ -170,7 +194,7 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
         },
         grades: grades && { ...grades, best: grades.best.map(titleCase) },
         courseProgress: summary.course_progress,
-        persona: { key: summary.persona, ...PERSONAS[summary.persona] }
+        persona: persona(summary)
     };
 }
 

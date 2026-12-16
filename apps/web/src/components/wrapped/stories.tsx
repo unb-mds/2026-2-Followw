@@ -26,6 +26,7 @@ import {
     Words
 } from '#/components/wrapped/effects';
 import { Landmark } from '#/components/wrapped/landmarks';
+import { PERSONA_STYLES, PersonaIcon } from '#/components/wrapped/PersonaArt';
 import { RansomYear } from '#/components/wrapped/RansomYear';
 import { saveFile } from '#/lib/download';
 import { cn } from '#/lib/shadcn';
@@ -182,7 +183,6 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
     const gain = Math.max(0, course.end - course.start);
     return (
         <>
-            <Scribble shape="arrow" className="top-32 right-8 h-12 w-24 rotate-12" delay={1.6} />
             <Landmark
                 name="reitoria"
                 className="-right-2 bottom-0 h-28 w-48 text-wrapped-ink opacity-25"
@@ -981,53 +981,50 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
     );
 }
 
+const CARD_SPRING = { type: 'spring', bounce: 0.35, visualDuration: 0.8 } as const;
+
+/** Cartas empilhadas como num baralho: o desenho e a cor mudam com a personalidade. */
 function Persona({ wrapped }: { wrapped: Wrapped }) {
+    const style = PERSONA_STYLES[wrapped.persona.key];
     return (
-        <>
-            <Landmark
-                name="cerrado"
-                className="inset-x-0 bottom-0 h-40 w-full text-wrapped-ink opacity-25"
-                delay={0.3}
-            />
-            <Page className="items-center text-center">
-                <Title
-                    text={`Sua personalidade acadêmica de ${wrapped.year} é...`}
-                    className="text-3xl"
-                />
-                <div className="relative perspective-distant">
-                    {/* carteirinha de estudante */}
+        <Page className="items-center gap-8 text-center">
+            <Title text={`Sua personalidade acadêmica de ${wrapped.year}`} className="text-3xl" />
+            <div className="relative w-68 perspective-distant">
+                {style.stack.map((color, index) => (
                     <m.div
-                        className="flex w-full max-w-xs flex-col overflow-hidden rounded-3xl bg-wrapped-paper text-left text-wrapped-ink shadow-2xl"
-                        initial={{ rotateY: 180, scale: 0.6, opacity: 0 }}
-                        animate={{ rotateY: 0, scale: 1, opacity: 1 }}
-                        transition={{ type: 'spring', bounce: 0.35, visualDuration: 1, delay: 1.6 }}
+                        key={color}
+                        aria-hidden
+                        className={cn('absolute inset-0 rounded-3xl shadow-xl', color)}
+                        initial={{ rotate: 0, opacity: 0 }}
+                        animate={{ rotate: index ? 6 : -7, x: index ? 12 : -12, opacity: 1 }}
+                        transition={{ ...CARD_SPRING, delay: 1.4 + index * 0.1 }}
+                    />
+                ))}
+                <m.div
+                    className={cn(
+                        'relative flex min-h-92 flex-col items-center justify-center gap-3 rounded-3xl px-5 py-6 text-wrapped-ink shadow-2xl',
+                        style.card
+                    )}
+                    initial={{ rotateY: 180, scale: 0.6, opacity: 0 }}
+                    animate={{ rotateY: 0, scale: 1, opacity: 1 }}
+                    transition={{ ...CARD_SPRING, visualDuration: 1, delay: 0.9 }}
+                >
+                    <m.div
+                        initial={{ scale: 0, rotate: -90 }}
+                        animate={{ scale: 1, rotate: 0 }}
+                        transition={{ ...CARD_SPRING, delay: 1.7 }}
                     >
-                        <div className="flex items-center gap-2 bg-wrapped-teal px-5 py-3 text-white">
-                            <FollowwLogo className="size-6" />
-                            <span className="text-xs font-black tracking-widest uppercase">
-                                UnB · {wrapped.year}
-                            </span>
-                        </div>
-                        <div className="flex flex-col gap-3 p-5">
-                            <span className="text-4xl leading-none font-black tracking-tighter text-balance">
-                                {wrapped.persona.title}
-                            </span>
-                            <span className="text-lg text-wrapped-ink/80">
-                                {wrapped.persona.description}
-                            </span>
-                        </div>
+                        <PersonaIcon persona={wrapped.persona.key} className="size-44" />
                     </m.div>
-                    <Stamp
-                        delay={2.6}
-                        rotate={-12}
-                        className="absolute -right-4 -bottom-5 bg-wrapped-paper/70 text-wrapped-earth"
-                    >
-                        {wrapped.firstName}
-                    </Stamp>
-                    <Tape className="-top-3 left-1/2 w-20 -translate-x-1/2 -rotate-3" delay={2.4} />
-                </div>
-            </Page>
-        </>
+                    <span className="text-2xl leading-none font-black tracking-tight text-balance">
+                        {wrapped.persona.title}
+                    </span>
+                    <span className="text-sm text-balance text-wrapped-ink/80">
+                        {wrapped.persona.description}
+                    </span>
+                </m.div>
+            </div>
+        </Page>
     );
 }
 
@@ -1214,6 +1211,7 @@ function toughestDayStandsOut(
 
 export function buildStories(wrapped: Wrapped): Story[] {
     const { attendance, subjects } = wrapped;
+    const persona = PERSONA_STYLES[wrapped.persona.key];
     const file = (slug: string) => `wrapped-${wrapped.year}-${slug}`;
     const stories: (Story | false | null)[] = [
         {
@@ -1365,8 +1363,8 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('personalidade'),
             shareAfter: 2.8,
             label: 'Personalidade acadêmica',
-            light: true,
-            className: 'bg-linear-to-br from-wrapped-ipe to-wrapped-mint text-wrapped-ink',
+            light: !persona.dark,
+            className: cn(persona.background, persona.dark ? 'text-white' : 'text-wrapped-ink'),
             render: () => <Persona wrapped={wrapped} />
         },
         {

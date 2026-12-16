@@ -105,7 +105,17 @@ describe('Wrapped da API', () => {
         expect(wrapped.campusYear).toBe(2);
         expect(wrapped.persona).toMatchObject({
             key: 'estrategista',
-            title: 'Mestre do Cálculo de Faltas'
+            title: 'Mestre das Faltas'
+        });
+    });
+
+    test('o foguete conta quantos pontos o curso avançou', () => {
+        const foguete = toWrapped({ ...summary, persona: 'foguete' }, user).persona;
+
+        expect(foguete).toEqual({
+            key: 'foguete',
+            title: 'Foguete da Integralização',
+            description: 'Você avançou 4 pontos percentuais no curso este ano.'
         });
     });
 });

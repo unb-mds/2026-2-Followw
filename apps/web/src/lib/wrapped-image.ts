@@ -1,6 +1,7 @@
 import type { Wrapped } from '@followw/core/lib/wrapped.ts';
 
 import logo from '#/assets/followw.svg?raw';
+import { PERSONA_STYLES, personaSvg } from '#/components/wrapped/PersonaArt';
 import { canvasToPng, ellipsize, resolvedThemeColors } from '#/lib/canvas';
 import { saveFile } from '#/lib/download';
 import { proxiedImage } from '#/lib/image-proxy';
@@ -48,12 +49,15 @@ export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Não foi possível gerar a imagem do Wrapped.');
     await document.fonts.ready;
-    const [photo, mark] = await Promise.all([
+    const color = resolvedThemeColors();
+    const [photo, mark, art] = await Promise.all([
         wrapped.photo ? loadImage(proxiedImage(wrapped.photo)) : null,
-        loadImage(`data:image/svg+xml,${encodeURIComponent(logo)}`)
+        loadImage(`data:image/svg+xml,${encodeURIComponent(logo)}`),
+        loadImage(
+            `data:image/svg+xml,${encodeURIComponent(personaSvg(wrapped.persona.key, color))}`
+        )
     ]);
 
-    const color = resolvedThemeColors();
     const ink = color('--color-wrapped-ink');
     const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
     const font = (size: number, weight: number, spacing = 0) => {
@@ -132,19 +136,22 @@ export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
         text(stat.value, x - 4, top + 84, 380);
     });
 
+    // personalidade na cor e com o desenho dela
     const pill = { x: INNER, y: 1450, width: CARD.width - 120, height: 140 };
-    ctx.fillStyle = ink;
+    const icon = 120;
+    ctx.fillStyle = color(`--color-wrapped-${PERSONA_STYLES[wrapped.persona.key].cardToken}`);
     ctx.beginPath();
     ctx.roundRect(pill.x, pill.y, pill.width, pill.height, 36);
     ctx.fill();
-    ctx.fillStyle = 'white';
+    if (art) ctx.drawImage(art, pill.x + 20, pill.y + (pill.height - icon) / 2, icon, icon);
+    const label = pill.x + icon + 40;
+    ctx.fillStyle = ink;
     ctx.globalAlpha = 0.7;
     font(26, 700);
-    text('Personalidade', pill.x + 40, pill.y + 50);
+    text('Personalidade', label, pill.y + 50);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = color('--color-wrapped-ipe');
     font(50, 900);
-    text(wrapped.persona.title, pill.x + 40, pill.y + 110, pill.width - 80);
+    text(wrapped.persona.title, label, pill.y + 110, pill.x + pill.width - 40 - label);
 
     // marca d'água
     if (mark) ctx.drawImage(mark, WIDTH / 2 - 36, 1690, 72, 72);

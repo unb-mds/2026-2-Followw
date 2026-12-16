@@ -143,6 +143,11 @@
     --color-wrapped-blue: oklch(0.55 0.24 262);
     --color-wrapped-lime: oklch(0.87 0.2 130);
     --color-wrapped-earth: oklch(0.52 0.15 40);
+    --color-wrapped-pink: oklch(0.76 0.15 350);
+    --color-wrapped-orange: oklch(0.76 0.16 55);
+    --color-wrapped-cyan: oklch(0.84 0.1 205);
+    --color-wrapped-violet: oklch(0.74 0.13 300);
+    --color-wrapped-purple: oklch(0.45 0.22 295);
 }
 
 :root,

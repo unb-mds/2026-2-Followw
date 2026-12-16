@@ -1931,7 +1931,7 @@ export interface components {
          * Persona
          * @enum {string}
          */
-        Persona: "inabalavel" | "matinal" | "noturna" | "estrategista" | "explorador" | "maratona" | "social" | "constante";
+        Persona: "quase_la" | "majestade_ss" | "foguete" | "inabalavel" | "sabado" | "matinal" | "noturna" | "estrategista" | "maratona" | "social" | "constante";
         /**
          * PostType
          * @enum {string}

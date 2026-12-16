@@ -85,17 +85,9 @@ def test_quem_falta_bastante_vira_mestre_do_calculo_de_faltas():
         lesson(day, LessonStatus.FALTA)
         for day in ("2026-05-01", "2026-05-02", "2026-05-04")
     )
-    result = wrapped(classroom("a", lessons=(*presences(7), *faltas)))
+    result = wrapped(classroom("a", lessons=(*presences(5), *faltas)))
 
     assert result.persona is Persona.ESTRATEGISTA
-
-
-def test_quem_passa_por_muitos_departamentos_tem_passaporte_carimbado():
-    result = wrapped(
-        *(classroom(unit, unit=unit) for unit in ("IE", "IF", "IQ", "FCTE"))
-    )
-
-    assert result.persona is Persona.EXPLORADOR
 
 
 def test_carga_perto_da_maxima_nos_dois_semestres_e_maratona():
