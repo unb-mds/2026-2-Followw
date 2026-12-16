@@ -1,7 +1,12 @@
 from datetime import timedelta
 
 import pytest
-from sigaa_client import ClassroomGrade, Grade
+from sigaa_client import Classroom as SigaaClassroom
+from sigaa_client import (
+    ClassroomGrade,
+    Grade,
+)
+from sigaa_client import Subject as SigaaSubject
 
 from api.db.enums import ClassroomRole, ClassroomStatus, CompletedSubjectStatus
 from api.db.models import Curriculum, UserCompletedSubject
@@ -108,10 +113,52 @@ def test_perfil_nao_revalida_mencoes_sem_necessidade(
     stub_sigaa.classrooms.list_grades.assert_not_awaited()
 
 
-def test_no_cache_que_remove_projecao_nao_agenda_revalidacao_de_mencoes(
+@pytest.mark.parametrize(
+    ("sincronizada_em", "antes"),
+    [
+        (None, None),
+        (NOW - timedelta(days=4), {"mandatory": 0, "optional": 0, "complementary": 0}),
+    ],
+    ids=["turmas-ausentes", "turmas-vencidas"],
+)
+def test_perfil_revalida_turmas_em_segundo_plano(
+    aluno, stub_sigaa, fila, sincronizada_em, antes
+):
+    aluno.user(classrooms_synced_at=sincronizada_em)
+    stub_sigaa.classrooms.list_classrooms.return_value = [
+        SigaaClassroom(
+            id="fe-obr",
+            number="01",
+            semester="2026.2",
+            current=True,
+            subject=SigaaSubject(code="OBR", name="Obrigatória", hours=60),
+        )
+    ]
+
+    assert projecao(aluno) == antes
+    assert any(
+        step.task == "sync_classrooms" for job in fila.jobs for step in job.steps
+    )
+    assert projecao(aluno) == {"mandatory": 60, "optional": 0, "complementary": 0}
+    stub_sigaa.classrooms.list_classrooms.assert_awaited_once()
+
+
+def test_perfil_nao_revalida_turmas_frescas(aluno, stub_sigaa, fila):
+    projecao(aluno)
+
+    assert not any(
+        step.task == "sync_classrooms" for job in fila.jobs for step in job.steps
+    )
+    stub_sigaa.classrooms.list_classrooms.assert_not_awaited()
+
+
+def test_no_cache_que_remove_projecao_nao_agenda_revalidacao_de_turmas_ou_mencoes(
     aluno, stub_sigaa, fila
 ):
-    aluno.user(grades_synced_at=NOW - timedelta(days=2))
+    aluno.user(
+        classrooms_synced_at=NOW - timedelta(days=4),
+        grades_synced_at=NOW - timedelta(days=2),
+    )
     aluno.history("ELET", enrolled=True)
 
     response = aluno.client.get("/me", headers={"Cache-Control": "no-cache"})
@@ -119,8 +166,11 @@ def test_no_cache_que_remove_projecao_nao_agenda_revalidacao_de_mencoes(
     assert response.status_code == 200, response.text
     assert response.json()["workload_projection"] is None
     assert not any(
-        step.task == "sync_grades" for job in fila.jobs for step in job.steps
+        step.task in ("sync_classrooms", "sync_grades")
+        for job in fila.jobs
+        for step in job.steps
     )
+    stub_sigaa.classrooms.list_classrooms.assert_not_awaited()
     stub_sigaa.classrooms.list_grades.assert_not_awaited()
 
 

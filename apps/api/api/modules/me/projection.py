@@ -15,6 +15,14 @@ class WorkloadProjection(BaseModel):
     complementary: int
 
 
+def can_project_workload(
+    user: User,
+    workload: CurriculumWorkload | None,
+    curriculum: ProjectionCurriculum | None,
+) -> bool:
+    return bool(workload and curriculum and curriculum.components and user.curriculum)
+
+
 async def workload_projection(
     subjects: SubjectsRepository,
     user: User,
@@ -23,10 +31,7 @@ async def workload_projection(
 ) -> tuple[WorkloadProjection | None, bool]:
     """Retorna os ganhos projetados e se há turmas atuais que dependem das menções."""
     if (
-        not workload
-        or not curriculum
-        or not curriculum.components
-        or not user.curriculum
+        not can_project_workload(user, workload, curriculum)
         or not user.classrooms_synced_at
     ):
         return None, False

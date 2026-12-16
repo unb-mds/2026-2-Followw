@@ -110,3 +110,37 @@ test('repete a animação da porcentagem sem voltar para a contagem de dias', ()
     dom.testing.fireEvent.pointerOut(replay, { pointerType: 'mouse' });
     expect(card?.getAttribute('data-hovering-progress')).toBe('false');
 });
+
+test.each([
+    ['2026-12-16', '26 dias', 'até o início das aulas de verão'],
+    ['2026-12-20', '22 dias', 'até o início das aulas de verão'],
+    ['2027-01-10', '1 dia', 'até o início das aulas de verão'],
+    ['2027-02-18', '25 dias', 'até o início das aulas'],
+    ['2026-07-19', '22 dias', 'até o início das aulas'],
+    ['2026-07-22', '19 dias', 'até o início das aulas']
+] as const)(
+    'aponta para o próximo início de aulas fora do período letivo em %s',
+    (today, heading, label) => {
+        const view = renderSection(today);
+        expect(view.getByRole('heading', { name: heading })).toBeTruthy();
+        expect(view.getByText(label)).toBeTruthy();
+        expect(view.queryByRole('progressbar')).toBeNull();
+        expect(
+            view.queryByRole('button', { name: 'Mostrar porcentagem do período de aulas' })
+        ).toBeNull();
+    }
+);
+
+test('volta a contar até o fim das aulas durante o período de verão', () => {
+    const view = renderSection('2027-01-11');
+    expect(view.getByRole('heading', { name: '37 dias' })).toBeTruthy();
+    expect(view.getByText('até o fim das aulas')).toBeTruthy();
+    expect(view.getByRole('progressbar', { name: 'Progresso do período de aulas' })).toBeTruthy();
+});
+
+test('expande o atalho do calendário quando não há próximo período de aulas', () => {
+    const view = renderSection('2028-02-16');
+    const calendar = view.getByRole('link', { name: 'Calendário' });
+    expect(calendar.className).toContain('col-span-full');
+    expect(view.queryByRole('heading', { level: 3 })).toBeNull();
+});

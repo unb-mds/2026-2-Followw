@@ -8,7 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cache import CacheControlDep, Freshness, freshness
 from api.db.models import User
-from api.modules.me.projection import WorkloadProjection, workload_projection
+from api.modules.me.projection import (
+    WorkloadProjection,
+    can_project_workload,
+    workload_projection,
+)
 from api.modules.me.repository import UserRepository
 from api.modules.me.subjects_repository import SubjectsRepository
 from api.modules.me.transcript_sync import resolve_transcript
@@ -86,14 +90,24 @@ class ProfileService:
 
     async def get_profile(self) -> UserProfile | dict[str, Any]:
         # O serviço de turmas também usa sync_profile quando ainda não há perfil.
-        from api.modules.classrooms.service import grades_freshness, sync_grades
+        from api.modules.classrooms.service import (
+            classrooms_freshness,
+            grades_freshness,
+            sync_classrooms,
+            sync_grades,
+        )
 
         user = await resolve_profile(self._sync)
         if not self._sync.access.delegated:
             user = await resolve_transcript(self._sync, user, profile_cache=self._cache)
-        profile, has_current = await self._sync.db.read(
+        profile, can_project, has_current = await self._sync.db.read(
             lambda session: _build_profile(session, user, self._sync.access)
         )
+        if (
+            can_project
+            and classrooms_freshness(user.classrooms_synced_at) is Freshness.STALE
+        ):
+            self._sync.schedule(sync_classrooms, None)
         if has_current and grades_freshness(user.grades_synced_at) is Freshness.STALE:
             self._sync.schedule(sync_grades, None)
         return profile
@@ -102,16 +116,16 @@ class ProfileService:
 async def profile_view(
     session: AsyncSession, user: User, access: AccessPolicy
 ) -> UserProfile | dict[str, Any]:
-    profile, _ = await _build_profile(session, user, access)
+    profile, _, _ = await _build_profile(session, user, access)
     return profile
 
 
 async def _build_profile(
     session: AsyncSession, user: User, access: AccessPolicy
-) -> tuple[UserProfile | dict[str, Any], bool]:
+) -> tuple[UserProfile | dict[str, Any], bool, bool]:
     assert user.registration and user.level
     if access.delegated:
-        return redaction.profile(user, access), False
+        return redaction.profile(user, access), False, False
     subjects = SubjectsRepository(session)
     curriculum = (
         await subjects.curriculum(user.curriculum_id)
@@ -119,6 +133,7 @@ async def _build_profile(
         else None
     )
     workload = _workload(user)
+    can_project = can_project_workload(user, workload, curriculum)
     projection, has_current = await workload_projection(
         subjects, user, workload, curriculum
     )
@@ -147,6 +162,7 @@ async def _build_profile(
             mp=user.mp,
             level=UserLevel(user.level.value),
         ),
+        can_project,
         has_current,
     )
 
