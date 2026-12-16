@@ -1,5 +1,5 @@
 import { animate, m, useMotionValue, useTransform } from 'motion/react';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { proxiedImage } from '#/lib/image-proxy';
 import { cn } from '#/lib/shadcn';
@@ -214,6 +214,16 @@ export function Scribble({
     delay?: number;
 }) {
     const { viewBox, d } = SCRIBBLES[shape];
+    const length = useScreenLength(delay);
+    const stroke = {
+        d,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 4,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        vectorEffect: 'non-scaling-stroke'
+    } as const;
     // o span recebe os insets: um svg absoluto ignora o bottom e segue a proporção do viewBox
     return (
         <span aria-hidden className={cn('pointer-events-none absolute', className)}>
@@ -222,21 +232,48 @@ export function Scribble({
                 preserveAspectRatio="none"
                 className="size-full overflow-visible"
             >
-                <m.path
-                    d={d}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    vectorEffect="non-scaling-stroke"
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ duration: 0.7, ease: 'easeInOut', delay }}
-                />
+                {length.value == null ? (
+                    <path ref={length.ref} {...stroke} opacity={0} />
+                ) : (
+                    <m.path
+                        {...stroke}
+                        strokeDasharray={`${length.value} ${length.value}`}
+                        initial={{ strokeDashoffset: length.value }}
+                        animate={{ strokeDashoffset: 0 }}
+                        transition={{ duration: 0.7, ease: 'easeInOut' }}
+                    />
+                )}
             </svg>
         </span>
     );
+}
+
+/**
+ * Comprimento do traço em pixels da tela. Com o non-scaling-stroke o tracejado é medido na tela,
+ * então o pathLength normalizado erra e o traço surge pelas duas pontas.
+ */
+function useScreenLength(delay: number) {
+    const ref = useRef<SVGPathElement>(null);
+    const [value, setValue] = useState<number | null>(null);
+    useEffect(() => {
+        // mede só na hora de desenhar: antes disso o que está em volta ainda pode mudar de tamanho
+        const timer = window.setTimeout(() => {
+            const path = ref.current;
+            const matrix = path?.getCTM?.();
+            if (!path || !matrix) return;
+            const total = path.getTotalLength();
+            let sum = 0;
+            let previous = path.getPointAtLength(0).matrixTransform(matrix);
+            for (let step = 1; step <= 64; step++) {
+                const point = path.getPointAtLength((total * step) / 64).matrixTransform(matrix);
+                sum += Math.hypot(point.x - previous.x, point.y - previous.y);
+                previous = point;
+            }
+            setValue(Math.ceil(sum) + 2);
+        }, delay * 1000);
+        return () => window.clearTimeout(timer);
+    }, [delay]);
+    return { ref, value };
 }
 
 // pilares do Minhocão (ICC) em perspectiva, do mais perto ao mais longe

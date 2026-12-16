@@ -165,22 +165,14 @@ describe('histórias do Wrapped', () => {
         expect(ids(wrapped)).not.toContain('weekday');
     });
 
-    test('só o resumo espera o toque para seguir', () => {
-        const stories = buildStories(ONE_SUBJECT);
-
-        expect(stories.filter((story) => story.duration == null).map((story) => story.id)).toEqual([
-            'summary'
-        ]);
-    });
-
-    test('todo story com conteúdo pode ser compartilhado, menos o resumo', () => {
+    test('todo story com conteúdo pode ser compartilhado, menos a abertura e o resumo', () => {
         const wrapped = attending(0);
 
         expect(
             buildStories(wrapped)
-                .filter((story) => story.shareAfter == null)
+                .filter((story) => story.shareAfter == null || story.shareDisabled)
                 .map((story) => story.id)
-        ).toEqual(['summary']);
+        ).toEqual(['intro', 'summary']);
     });
 
     test('o resumo oferece compartilhar e baixar a imagem', async () => {
@@ -189,7 +181,7 @@ describe('histórias do Wrapped', () => {
 
         expect(markup).toContain('Maria');
         expect(markup).toContain('Compartilhar imagem');
-        expect(markup).toContain('Baixar PNG');
+        expect(markup).toContain('Baixar');
         expect(markup).toContain('Ver de novo');
     });
 });

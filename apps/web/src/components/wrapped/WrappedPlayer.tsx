@@ -1,14 +1,6 @@
-import { useNavigate, Link } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Loader2, Pause, Play, Share2, X } from 'lucide-react';
-import {
-    animate,
-    AnimatePresence,
-    m,
-    useMotionValue,
-    type AnimationPlaybackControls,
-    type MotionValue,
-    type Variants
-} from 'motion/react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { ChevronDown, ChevronUp, Loader2, Share2, X } from 'lucide-react';
+import { m } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { spring } from '#/lib/motion';
@@ -24,118 +16,98 @@ export interface Story {
     label: string;
     /** Nome do PNG compartilhado, sem extensão. */
     file: string;
-    /** Milissegundos até avançar sozinha; `null` espera o toque. */
-    duration: number | null;
     /** Segundos até as animações do story terminarem; sem valor, não há botão de compartilhar. */
     shareAfter?: number;
-    /** Fundo claro: barras e botões em tinta escura. */
+    /** Esconde o botão de compartilhar mesmo com `shareAfter`. */
+    shareDisabled?: boolean;
+    /** Fundo claro: textos e botões em tinta escura. */
     light?: boolean;
     className: string;
     render: (controls: StoryControls) => React.ReactNode;
 }
 
-const HOLD_DELAY = 220;
 const SHARE_DELAY = 1;
+const NEXT_KEYS = new Set(['ArrowDown', 'ArrowRight', 'PageDown']);
+const PREVIOUS_KEYS = new Set(['ArrowUp', 'ArrowLeft', 'PageUp']);
 
-// A nova história abre num círculo a partir do lado tocado, sobre a anterior que recua.
-const wipe: Variants = {
-    enter: (direction: number) => ({
-        clipPath: `circle(0% at ${direction < 0 ? 15 : 85}% 50%)`,
-        zIndex: 2
-    }),
-    center: {
-        clipPath: 'circle(150% at 50% 50%)',
-        scale: 1,
-        opacity: 1,
-        zIndex: 2,
-        transition: { duration: 0.75, ease: [0.65, 0, 0.35, 1] }
-    },
-    exit: {
-        scale: 0.9,
-        opacity: 0.3,
-        zIndex: 1,
-        transition: { duration: 0.75, ease: [0.65, 0, 0.35, 1] }
-    }
-};
+interface Position {
+    active: number;
+    /** O story que está saindo continua montado até sumir da tela. */
+    previous: number | null;
+    /** Quantas vezes cada story entrou: remonta o conteúdo para as animações tocarem de novo. */
+    visits: number[];
+}
 
-const isControl = (target: EventTarget) =>
-    target instanceof Element && target.closest('a, button') !== null;
-
+/** Feed vertical como o dos reels: cada story ocupa a tela e encaixa ao rolar. */
 export function WrappedPlayer({ stories }: { stories: Story[] }) {
     const navigate = useNavigate();
-    const [{ index, direction, round }, setPosition] = useState({
-        index: 0,
-        direction: 1,
-        round: 0
-    });
-    const [paused, setPaused] = useState(false);
-    const [held, setHeld] = useState(false);
-    const [hidden, setHidden] = useState(false);
-    const [sharing, setSharing] = useState(false);
-    const nodes = useRef(new Map<number, HTMLElement>());
-    const progress = useMotionValue(0);
-    const holdTimer = useRef<number | undefined>(undefined);
-    const wasHeld = useRef(false);
-    const story = stories[Math.min(index, stories.length - 1)];
+    const feed = useRef<HTMLElement>(null);
+    // índice de uma rolagem pedida por botão ou teclado, até a rolagem chegar lá
+    const target = useRef<number | null>(null);
+    const [{ active, previous, visits }, setPosition] = useState<Position>(() => ({
+        active: 0,
+        previous: null,
+        visits: stories.map(() => 0)
+    }));
     const last = stories.length - 1;
+    const story = stories[Math.min(active, last)];
 
-    const go = useCallback(
-        (delta: number) =>
-            setPosition((position) => {
-                const next = Math.min(Math.max(position.index + delta, 0), last);
-                if (next === position.index && delta > 0) return position;
-                return { index: next, direction: delta, round: position.round + 1 };
-            }),
-        [last]
-    );
-    const restart = useCallback(
-        () => setPosition((position) => ({ index: 0, direction: -1, round: position.round + 1 })),
+    const show = useCallback(
+        (index: number) =>
+            setPosition((position) =>
+                index === position.active
+                    ? position
+                    : {
+                          active: index,
+                          previous: position.active,
+                          visits: position.visits.map((count, item) =>
+                              item === index ? count + 1 : count
+                          )
+                      }
+            ),
         []
     );
 
-    const next = useCallback(() => go(1), [go]);
-    const stopped = paused || held || hidden || sharing;
+    const scrollTo = useCallback(
+        (index: number) => {
+            const next = Math.min(Math.max(index, 0), last);
+            target.current = next;
+            show(next);
+            const element = feed.current;
+            element?.scrollTo({ top: next * element.clientHeight, behavior: 'smooth' });
+        },
+        [last, show]
+    );
+    const go = useCallback((delta: number) => scrollTo(active + delta), [active, scrollTo]);
+    const restart = useCallback(() => scrollTo(0), [scrollTo]);
+
+    // a rolagem do usuário cancela a que foi pedida por botão ou teclado
+    const cancelTarget = () => {
+        target.current = null;
+    };
+
+    const onScroll = () => {
+        const element = feed.current;
+        if (!element?.clientHeight) return;
+        const index = Math.min(Math.round(element.scrollTop / element.clientHeight), last);
+        if (target.current != null) {
+            if (index === target.current) target.current = null;
+            return;
+        }
+        show(index);
+    };
 
     useEffect(() => {
-        const onVisibility = () => setHidden(document.hidden);
         const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'ArrowRight') go(1);
-            else if (event.key === 'ArrowLeft') go(-1);
+            if (NEXT_KEYS.has(event.key)) go(1);
+            else if (PREVIOUS_KEYS.has(event.key)) go(-1);
             else if (event.key === 'Escape') void navigate({ to: '/' });
-            else if (event.key === ' ') {
-                event.preventDefault();
-                setPaused((value) => !value);
-            }
+            else return;
+            event.preventDefault();
         };
-        document.addEventListener('visibilitychange', onVisibility);
         window.addEventListener('keydown', onKey);
-        return () => {
-            document.removeEventListener('visibilitychange', onVisibility);
-            window.removeEventListener('keydown', onKey);
-        };
+        return () => window.removeEventListener('keydown', onKey);
     }, [go, navigate]);
-
-    const release = () => {
-        window.clearTimeout(holdTimer.current);
-        setHeld(false);
-    };
-
-    const onPointerDown = (event: React.PointerEvent) => {
-        if (isControl(event.target)) return;
-        wasHeld.current = false;
-        holdTimer.current = window.setTimeout(() => {
-            wasHeld.current = true;
-            setHeld(true);
-        }, HOLD_DELAY);
-    };
-
-    const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-        if (isControl(event.target)) return;
-        release();
-        if (wasHeld.current) return;
-        const { left, width } = event.currentTarget.getBoundingClientRect();
-        go(event.clientX - left < width * 0.3 ? -1 : 1);
-    };
 
     const tone = story.light ? 'text-wrapped-ink' : 'text-white';
 
@@ -148,145 +120,158 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
                     story.className
                 )}
             />
-            <SideButton label="História anterior" onClick={() => go(-1)} disabled={index === 0}>
-                <ChevronLeft />
-            </SideButton>
-            <section
-                aria-roledescription="carrossel"
-                aria-label="Followw Wrapped"
-                className="relative h-full w-full touch-manipulation overflow-hidden select-none sm:aspect-9/16 sm:h-11/12 sm:w-auto sm:max-w-full sm:rounded-4xl sm:shadow-2xl"
-                onPointerDown={onPointerDown}
-                onPointerUp={onPointerUp}
-                onPointerLeave={release}
-                onPointerCancel={release}
-                onContextMenu={(event) => event.preventDefault()}
-            >
-                <Timer
-                    key={round}
-                    duration={story.duration}
-                    progress={progress}
-                    stopped={stopped}
-                    onDone={next}
-                />
-                <AnimatePresence custom={direction}>
-                    <m.div
-                        key={round}
-                        ref={(node: HTMLDivElement | null) => {
-                            if (node) nodes.current.set(round, node);
-                            else nodes.current.delete(round);
-                        }}
-                        custom={direction}
-                        variants={wipe}
-                        initial="enter"
-                        animate="center"
-                        exit="exit"
-                        className={cn('absolute inset-0 overflow-hidden', story.className)}
-                        aria-roledescription="história"
-                        aria-label={`${index + 1} de ${stories.length}: ${story.label}`}
-                    >
-                        {story.render({ restart })}
-                        <div
-                            aria-hidden
-                            className="pointer-events-none absolute inset-0 z-20 wrapped-grain opacity-25"
+            <div className="relative h-full w-full overflow-hidden sm:aspect-9/16 sm:h-11/12 sm:w-auto sm:max-w-full sm:rounded-4xl sm:shadow-2xl">
+                <section
+                    ref={feed}
+                    role="feed"
+                    aria-label="Followw Wrapped"
+                    onWheel={cancelTarget}
+                    onTouchStart={cancelTarget}
+                    onScroll={onScroll}
+                    className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
+                >
+                    {stories.map((item, index) => (
+                        <Slide
+                            key={item.id}
+                            story={item}
+                            index={index}
+                            count={stories.length}
+                            current={index === active}
+                            mounted={index === active || index === previous}
+                            visit={visits[index]}
+                            restart={restart}
                         />
-                    </m.div>
-                </AnimatePresence>
-                {story.shareAfter != null && (
-                    <ShareStory
-                        key={round}
-                        delay={story.shareAfter + SHARE_DELAY}
-                        light={!!story.light}
-                        filename={`${story.file}.png`}
-                        capture={() => nodes.current.get(round)}
-                        onSharing={setSharing}
-                    />
-                )}
+                    ))}
+                </section>
 
                 <header
                     className={cn(
-                        'absolute inset-x-0 top-0 z-10 flex flex-col gap-3 px-4 pt-4 transition-colors duration-500',
+                        'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-4 transition-colors duration-500',
                         tone
                     )}
                 >
-                    <div className="flex gap-1">
-                        {stories.map((item, position) => (
-                            <Segment
-                                key={item.id}
-                                progress={progress}
-                                state={
-                                    position < index
-                                        ? 'done'
-                                        : position === index
-                                          ? 'current'
-                                          : 'next'
-                                }
-                            />
-                        ))}
-                    </div>
-                    <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold tracking-wide">Followw Wrapped</span>
-                        <div className="flex items-center gap-1">
-                            <button
-                                type="button"
-                                aria-label={paused ? 'Continuar' : 'Pausar'}
-                                className="flex size-10 items-center justify-center rounded-full hover:bg-current/10 focus-visible:focus-ring"
-                                onClick={() => setPaused((value) => !value)}
-                            >
-                                {paused ? (
-                                    <Play className="size-5" />
-                                ) : (
-                                    <Pause className="size-5" />
-                                )}
-                            </button>
-                            <Link
-                                to="/"
-                                aria-label="Fechar"
-                                className="flex size-10 items-center justify-center rounded-full hover:bg-current/10 focus-visible:focus-ring"
-                            >
-                                <X className="size-6" />
-                            </Link>
-                        </div>
-                    </div>
+                    <span className="text-sm font-bold tracking-wide">Followw Wrapped</span>
+                    <Link
+                        to="/"
+                        aria-label="Fechar"
+                        className="pointer-events-auto flex size-10 items-center justify-center rounded-full hover:bg-current/10 focus-visible:focus-ring"
+                    >
+                        <X className="size-6" />
+                    </Link>
                 </header>
-            </section>
-            <SideButton label="Próxima história" onClick={() => go(1)} disabled={index === last}>
-                <ChevronRight />
-            </SideButton>
+                <Dots count={stories.length} active={active} tone={tone} />
+            </div>
+            <div className="relative z-10 hidden flex-col gap-3 sm:flex">
+                <SideButton
+                    label="História anterior"
+                    onClick={() => go(-1)}
+                    disabled={active === 0}
+                >
+                    <ChevronUp />
+                </SideButton>
+                <SideButton
+                    label="Próxima história"
+                    onClick={() => go(1)}
+                    disabled={active === last}
+                >
+                    <ChevronDown />
+                </SideButton>
+            </div>
         </div>
     );
 }
 
-/** Enche a barra da história atual e avança ao fim; remonta a cada troca de história. */
-function Timer({
-    duration,
-    progress,
-    stopped,
-    onDone
+/** Um story do feed: o conteúdo só fica montado enquanto está na tela. */
+function Slide({
+    story,
+    index,
+    count,
+    current,
+    mounted,
+    visit,
+    restart
 }: {
-    duration: number | null;
-    progress: MotionValue<number>;
-    stopped: boolean;
-    onDone: () => void;
+    story: Story;
+    index: number;
+    count: number;
+    current: boolean;
+    mounted: boolean;
+    visit: number;
+    restart: () => void;
 }) {
-    const playback = useRef<AnimationPlaybackControls | null>(null);
-    useEffect(() => {
-        progress.set(0);
-        const controls =
-            duration == null
-                ? null
-                : animate(progress, 1, {
-                      duration: duration / 1000,
-                      ease: 'linear',
-                      onComplete: onDone
-                  });
-        playback.current = controls;
-        return () => controls?.stop();
-    }, [duration, progress, onDone]);
-    useEffect(() => {
-        if (stopped) playback.current?.pause();
-        else playback.current?.play();
-    }, [stopped]);
-    return null;
+    const content = useRef<HTMLDivElement>(null);
+    return (
+        <article
+            aria-posinset={index + 1}
+            aria-setsize={count}
+            aria-label={story.label}
+            aria-current={current ? 'true' : undefined}
+            className={cn(
+                'relative h-full w-full snap-start snap-always overflow-hidden',
+                story.className
+            )}
+        >
+            {mounted && (
+                <div key={visit} ref={content} className={cn('absolute inset-0', story.className)}>
+                    {story.render({ restart })}
+                    <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 z-20 wrapped-grain opacity-25"
+                    />
+                </div>
+            )}
+            {current && story.shareAfter != null && !story.shareDisabled && (
+                <ShareStory
+                    key={visit}
+                    delay={story.shareAfter + SHARE_DELAY}
+                    light={!!story.light}
+                    filename={`${story.file}.png`}
+                    capture={() => content.current ?? undefined}
+                />
+            )}
+            {current && index === 0 && count > 1 && <ScrollHint light={!!story.light} />}
+        </article>
+    );
+}
+
+/** Posição no feed, na lateral direita: o story atual vira um traço mais longo. */
+function Dots({ count, active, tone }: { count: number; active: number; tone: string }) {
+    return (
+        <div
+            aria-hidden
+            className={cn(
+                'pointer-events-none absolute top-1/2 right-2 z-30 flex -translate-y-1/2 flex-col gap-1 transition-colors duration-500',
+                tone
+            )}
+        >
+            {Array.from({ length: count }, (_, index) => (
+                <span
+                    // a posição é a identidade do ponto
+                    key={index}
+                    className={cn(
+                        'w-1 rounded-full bg-current transition-all duration-300',
+                        index === active ? 'h-4 opacity-100' : 'h-1 opacity-40'
+                    )}
+                />
+            ))}
+        </div>
+    );
+}
+
+/** Convite para rolar, só no primeiro story; entra depois da abertura animar. */
+function ScrollHint({ light }: { light: boolean }) {
+    return (
+        <div
+            aria-hidden
+            className={cn(
+                'pointer-events-none absolute inset-x-0 bottom-24 z-20 flex animate-hint flex-col items-center text-sm font-bold transition-opacity delay-2500 duration-500 starting:opacity-0',
+                light ? 'text-wrapped-ink' : 'text-white'
+            )}
+        >
+            <ChevronUp className="size-6" />
+            Deslize para cima
+        </div>
+    );
 }
 
 /** Pílula que sobe como a navegação do app depois que o story termina de animar. */
@@ -294,28 +279,23 @@ function ShareStory({
     delay,
     light,
     filename,
-    capture,
-    onSharing
+    capture
 }: {
     delay: number;
     light: boolean;
     filename: string;
     capture: () => HTMLElement | undefined;
-    onSharing: (sharing: boolean) => void;
 }) {
     const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
     const share = async () => {
         const node = capture();
         if (!node) return;
         setState('busy');
-        onSharing(true);
         try {
             await shareImage(await createStoryPng(node, light), filename, 'Meu Followw Wrapped');
             setState('idle');
         } catch {
             setState('failed');
-        } finally {
-            onSharing(false);
         }
     };
     const busy = state === 'busy';
@@ -326,36 +306,29 @@ function ShareStory({
             animate={{ y: 0 }}
             transition={{ ...spring, delay }}
         >
-            <button
-                type="button"
-                onClick={() => void share()}
-                disabled={busy}
-                className={cn(
-                    'flex items-center gap-2 rounded-full px-6 py-3 font-bold shadow-xl transition-transform focus-visible:focus-ring active:scale-95 disabled:opacity-80',
-                    light ? 'bg-wrapped-ink text-white' : 'bg-white text-wrapped-ink'
-                )}
-            >
-                {busy ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
-                {busy ? 'Gerando imagem…' : state === 'failed' ? 'Tentar de novo' : 'Compartilhar'}
-            </button>
+            <div className="animate-hint">
+                <button
+                    type="button"
+                    onClick={() => void share()}
+                    disabled={busy}
+                    className={cn(
+                        'flex items-center gap-2 rounded-full px-6 py-3 font-bold shadow-xl transition-transform focus-visible:focus-ring active:scale-95 disabled:opacity-80',
+                        light ? 'bg-wrapped-ink text-white' : 'bg-white text-wrapped-ink'
+                    )}
+                >
+                    {busy ? (
+                        <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                        <Share2 className="size-4" />
+                    )}
+                    {busy
+                        ? 'Gerando imagem…'
+                        : state === 'failed'
+                          ? 'Tentar de novo'
+                          : 'Compartilhar'}
+                </button>
+            </div>
         </m.div>
-    );
-}
-
-function Segment({
-    progress,
-    state
-}: {
-    progress: MotionValue<number>;
-    state: 'done' | 'current' | 'next';
-}) {
-    return (
-        <div className="h-1 flex-1 overflow-hidden rounded-full bg-current/30">
-            <m.div
-                className="h-full origin-left bg-current"
-                style={{ scaleX: state === 'current' ? progress : state === 'done' ? 1 : 0 }}
-            />
-        </div>
     );
 }
 
@@ -376,7 +349,7 @@ function SideButton({
             aria-label={label}
             onClick={onClick}
             disabled={disabled}
-            className="relative z-10 hidden size-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25 focus-visible:focus-ring disabled:opacity-0 sm:flex"
+            className="flex size-12 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25 focus-visible:focus-ring disabled:opacity-30"
         >
             {children}
         </button>

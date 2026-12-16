@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -260,6 +260,13 @@ class ClassroomService:
             )
 
         return await self._sync.resolve(sync_classrooms, None, load)
+
+    async def shared_classrooms(self, links: Sequence[OwnLink]) -> dict[str, int]:
+        """Turmas em comum com cada colega, pelo cache: não busca membros no SIGAA."""
+        ids = [link.row.classroom_id for link in links]
+        return await self._sync.db.read(
+            lambda session: ClassroomRepository(session).shared_classrooms(ids)
+        )
 
     async def list_members(self, classroom_id: str) -> ClassroomMembers:
         link = await self.get_link(classroom_id)

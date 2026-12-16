@@ -43,11 +43,8 @@ class WrappedService:
         """Lê cada turma do ano pelos services dela, com o mesmo cache das telas."""
         profile = await self._profile.get_profile()
         assert isinstance(profile, UserProfile), "o Wrapped não é delegável"
-        links = [
-            link
-            for link in await self._classrooms.sync_links()
-            if counts_in_year(link, year)
-        ]
+        every_link = await self._classrooms.sync_links()
+        links = [link for link in every_link if counts_in_year(link, year)]
         views = await self._frequency.views(links)
         curriculum = await self._classrooms.curriculum()
         classrooms: list[YearClassroom] = []
@@ -71,6 +68,10 @@ class WrappedService:
                     posts=posts,
                 )
             )
+        # depois do laço: os membros das turmas do ano já estão no cache
+        shared = await self._classrooms.shared_classrooms(
+            [link for link in every_link if link.row.status not in SKIPPED_STATUSES]
+        )
         return build_wrapped(
             year,
             academic_calendar.today(),
@@ -80,6 +81,7 @@ class WrappedService:
             entry_semester=profile.entry_semester,
             workload=profile.workload,
             integralization=profile.integralization,
+            shared_classrooms=shared,
         )
 
 

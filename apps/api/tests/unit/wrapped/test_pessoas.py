@@ -79,3 +79,23 @@ def test_membros_de_turma_fora_do_ano_nao_entram():
     result = wrapped(classroom("old", semester="2025.2", students=(student("1"),)))
 
     assert result.classmates is None
+
+
+def test_colegas_empatados_no_ano_desempatam_pelas_turmas_de_todos_os_anos():
+    result = wrapped(
+        classroom("a", students=(student("1"), student("2"))),
+        shared_classrooms={"1": 1, "2": 4},
+    )
+
+    assert result.classmates is not None
+    assert [person.key for person in result.classmates.top] == ["2", "1"]
+
+
+def test_presencas_nao_mudam_a_ordem_dos_colegas():
+    result = wrapped(
+        classroom("a", students=(student("1"),)),
+        classroom("b", students=(student("2"),), lessons=presences(8)),
+    )
+
+    assert result.classmates is not None
+    assert [person.key for person in result.classmates.top] == ["1", "2"]

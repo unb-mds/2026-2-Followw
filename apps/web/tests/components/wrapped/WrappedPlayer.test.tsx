@@ -14,12 +14,10 @@ import { useDom } from '../../helpers/dom';
 
 const dom = useDom();
 
-// sem duração: com as animações instantâneas dos testes, o tempo não avança sozinho
 const stories: Story[] = ['Primeira', 'Segunda', 'Terceira'].map((label) => ({
     id: label,
     label,
     file: label,
-    duration: null,
     className: '',
     render: ({ restart }) => (
         <button type="button" onClick={restart}>
@@ -40,63 +38,50 @@ async function renderPlayer(list = stories) {
 type Page = Awaited<ReturnType<typeof renderPlayer>>;
 
 const current = (page: Page) =>
-    page.container.querySelector('[aria-roledescription="história"]')?.getAttribute('aria-label');
-
-/** A história na tela depois que a anterior termina de sair. */
-async function shown(page: Page) {
-    await dom.testing.waitFor(
-        () =>
-            expect(
-                page.container.querySelectorAll('[aria-roledescription="história"]')
-            ).toHaveLength(1),
-        { timeout: 3000 }
-    );
-    return current(page);
-}
-
-// espera a troca terminar: o happy-dom rejeita animações nativas canceladas no meio
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+    page.container.querySelector('article[aria-current="true"]')?.getAttribute('aria-label');
 
 async function press(key: string) {
     dom.testing.act(() => {
         window.dispatchEvent(new window.KeyboardEvent('keydown', { key }));
     });
-    await settle();
+    await dom.testing.waitFor(() => {});
 }
 
-test('setas do teclado avançam e voltam entre as histórias', async () => {
+test('todos os stories ficam no feed, mas só o da tela é montado', async () => {
     const page = await renderPlayer();
-    expect(current(page)).toBe('1 de 3: Primeira');
 
-    await press('ArrowRight');
-    await press('ArrowRight');
-    expect(await shown(page)).toBe('3 de 3: Terceira');
-
-    await press('ArrowRight');
-    expect(await shown(page)).toBe('3 de 3: Terceira');
-
-    await press('ArrowLeft');
-    expect(await shown(page)).toBe('2 de 3: Segunda');
+    expect(page.getAllByRole('article')).toHaveLength(3);
+    expect(page.getByText('Recomeçar Primeira')).toBeTruthy();
+    expect(page.queryByText('Recomeçar Terceira')).toBeNull();
 });
 
-test('recomeçar volta para a primeira história', async () => {
+test('setas do teclado descem e sobem pelo feed', async () => {
     const page = await renderPlayer();
-    await press('ArrowRight');
-    expect(await shown(page)).toBe('2 de 3: Segunda');
+    expect(current(page)).toBe('Primeira');
+
+    await press('ArrowDown');
+    await press('ArrowDown');
+    expect(current(page)).toBe('Terceira');
+
+    await press('ArrowDown');
+    expect(current(page)).toBe('Terceira');
+
+    await press('ArrowUp');
+    expect(current(page)).toBe('Segunda');
+});
+
+test('recomeçar volta para o primeiro story', async () => {
+    const page = await renderPlayer();
+    await press('ArrowDown');
     dom.testing.fireEvent.click(page.getByText('Recomeçar Segunda'));
 
-    expect(await shown(page)).toBe('1 de 3: Primeira');
+    await dom.testing.waitFor(() => expect(current(page)).toBe('Primeira'));
 });
 
-test('espaço pausa e retoma as histórias', async () => {
+test('o primeiro story convida a rolar', async () => {
     const page = await renderPlayer();
-    expect(page.getByRole('button', { name: 'Pausar' })).toBeTruthy();
 
-    await press(' ');
-    expect(page.getByRole('button', { name: 'Continuar' })).toBeTruthy();
-
-    await press(' ');
-    expect(page.getByRole('button', { name: 'Pausar' })).toBeTruthy();
+    expect(page.getByText('Deslize para cima')).toBeTruthy();
 });
 
 test('fechar leva de volta ao início', async () => {
@@ -110,6 +95,13 @@ test('só os stories com tempo de animação oferecem compartilhar', async () =>
     const page = await renderPlayer([first, { ...second, shareAfter: 0 }, third]);
     expect(page.queryByRole('button', { name: 'Compartilhar' })).toBeNull();
 
-    await press('ArrowRight');
+    await press('ArrowDown');
     expect(await page.findByRole('button', { name: 'Compartilhar' })).toBeTruthy();
+});
+
+test('a flag desliga o compartilhar mesmo com tempo de animação', async () => {
+    const [first, ...rest] = stories;
+    const page = await renderPlayer([{ ...first, shareAfter: 0, shareDisabled: true }, ...rest]);
+
+    expect(page.queryByRole('button', { name: 'Compartilhar' })).toBeNull();
 });

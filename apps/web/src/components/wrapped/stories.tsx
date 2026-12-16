@@ -250,10 +250,11 @@ function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
                 <div className="flex flex-col">
                     <span className="relative w-fit text-9xl leading-none font-black tracking-tighter text-wrapped-ipe">
                         <CountUp value={subjects.count} delay={0.6} />
+                        {/* o círculo espera a contagem acabar: o número alarga enquanto conta */}
                         <Scribble
                             shape="circle"
-                            className="-inset-x-6 -inset-y-3 text-wrapped-paper"
-                            delay={1.3}
+                            className="-inset-x-8 -inset-y-4 text-wrapped-paper"
+                            delay={2.1}
                         />
                     </span>
                     <Rise delay={0.9} className="text-5xl font-black tracking-tighter">
@@ -910,8 +911,8 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
                     >
                         <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
                         <span>
-                            {plural(grades.pending, 'turma ainda está', 'turmas ainda estão')} sem
-                            menção: alguns professores podem não ter lançado.
+                            {plural(grades.pending, 'turma está', 'turmas estão')} sem menção:
+                            alguns professores podem não ter lançado ainda.
                         </span>
                     </Rise>
                 )}
@@ -1083,7 +1084,7 @@ function ShareActions({ wrapped, restart }: { wrapped: Wrapped; restart: () => v
                     className="flex flex-1 items-center justify-center gap-2 rounded-full bg-white/15 px-4 py-3 font-bold whitespace-nowrap transition hover:bg-white/25 focus-visible:focus-ring disabled:opacity-70"
                 >
                     <Download className="size-4" />
-                    Baixar PNG
+                    Baixar
                 </button>
                 <button
                     type="button"
@@ -1159,8 +1160,8 @@ export function buildStories(wrapped: Wrapped): Story[] {
             id: 'intro',
             file: file('abertura'),
             shareAfter: 2.4,
+            shareDisabled: true,
             label: `Seu ${wrapped.year} na UnB`,
-            duration: 6500,
             className: 'bg-wrapped-concrete text-white',
             render: () => <Intro wrapped={wrapped} />
         },
@@ -1169,7 +1170,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('ano-na-unb'),
             shareAfter: 2.6,
             label: `Seu ${wrapped.campusYear}º ano na UnB`,
-            duration: 6500,
             light: true,
             className: 'bg-wrapped-yellow text-wrapped-ink',
             render: () => <CampusYear year={wrapped.year} campusYear={wrapped.campusYear!} />
@@ -1180,7 +1180,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             id: 'empty',
             file: file('sem-turmas'),
             label: 'Sem turmas no ano',
-            duration: null,
             className: 'bg-wrapped-concrete text-white',
             render: () => <Empty wrapped={wrapped} />
         });
@@ -1193,7 +1192,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('materias'),
             shareAfter: 3,
             label: 'Matérias do ano',
-            duration: 7000,
             className: 'bg-wrapped-sky text-white',
             render: () => <Subjects wrapped={wrapped} />
         },
@@ -1202,7 +1200,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('progresso-no-curso'),
             shareAfter: 3,
             label: 'Progresso no curso',
-            duration: 7500,
             light: true,
             className: 'bg-wrapped-mint text-wrapped-ink',
             render: () => <Course course={wrapped.courseProgress!} />
@@ -1212,7 +1209,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('departamentos'),
             shareAfter: 2.4,
             label: 'Departamentos',
-            duration: 7500,
             light: true,
             className: 'bg-wrapped-paper text-wrapped-ink',
             render: () => <Units wrapped={wrapped} />
@@ -1222,7 +1218,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('presenca'),
             shareAfter: 3,
             label: 'Presença',
-            duration: 8000,
             className: 'bg-wrapped-teal text-white',
             render: () => <Attendance attendance={attendance} />
         },
@@ -1232,7 +1227,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
                 file: file('horario'),
                 shareAfter: 2.4,
                 label: attendance.morning >= attendance.night ? 'Aulas cedo' : 'Aulas à noite',
-                duration: 7000,
                 className:
                     attendance.morning >= attendance.night
                         ? 'bg-wrapped-sky text-white'
@@ -1244,7 +1238,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('dia-mais-dificil'),
             shareAfter: 2.6,
             label: 'Dia mais difícil',
-            duration: 7500,
             light: true,
             className: 'bg-wrapped-paper text-wrapped-ink',
             render: () => <Weekday attendance={attendance} />
@@ -1255,7 +1248,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
                   file: file('menos-queridas'),
                   shareAfter: 3.2,
                   label: 'Matérias que você menos gostou de ir',
-                  duration: 9000,
                   className: 'bg-wrapped-red text-white',
                   render: () => <LeastLoved subjects={wrapped.leastLoved} />
               }
@@ -1264,7 +1256,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
                   file: file('zero-faltas'),
                   shareAfter: 2,
                   label: 'Nenhuma falta',
-                  duration: 7000,
                   light: true,
                   className: 'bg-wrapped-ipe text-wrapped-ink',
                   render: () => <Perfect attendance={attendance} />
@@ -1274,7 +1265,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('mais-querida'),
             shareAfter: 2.2,
             label: 'Matéria mais frequentada',
-            duration: 7000,
             className: 'bg-wrapped-lilac text-white',
             render: () => <MostLoved subject={wrapped.mostLoved!} />
         },
@@ -1283,7 +1273,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('professores'),
             shareAfter: 2.4,
             label: 'Professores do ano',
-            duration: 9000,
             light: true,
             className: 'bg-wrapped-stone text-wrapped-ink',
             render: () => <Professors professors={wrapped.professors} />
@@ -1293,7 +1282,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('colegas'),
             shareAfter: 2.8,
             label: 'Colegas de turma',
-            duration: 9000,
             className: 'bg-wrapped-teal text-white',
             render: () => (
                 <Classmates
@@ -1308,7 +1296,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('mencoes'),
             shareAfter: 2.4,
             label: 'Menções',
-            duration: 8500,
             className: 'bg-wrapped-ink text-white',
             render: () => <Grades grades={wrapped.grades!} />
         },
@@ -1317,7 +1304,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             file: file('personalidade'),
             shareAfter: 2.8,
             label: 'Personalidade acadêmica',
-            duration: 8500,
             light: true,
             className: 'bg-linear-to-br from-wrapped-ipe to-wrapped-mint text-wrapped-ink',
             render: () => <Persona wrapped={wrapped} />
@@ -1326,7 +1312,6 @@ export function buildStories(wrapped: Wrapped): Story[] {
             id: 'summary',
             file: file('resumo'),
             label: 'Resumo',
-            duration: null,
             className: 'bg-wrapped-concrete text-white',
             render: ({ restart }) => <Summary wrapped={wrapped} restart={restart} />
         }

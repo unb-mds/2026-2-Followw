@@ -10,6 +10,7 @@ from sqlalchemy import (
     cast,
     delete,
     exists,
+    func,
     select,
     true,
     tuple_,
@@ -277,6 +278,27 @@ class ClassroomRepository:
 
     async def list_members(self, classroom_id: UUID) -> list[ClassroomParticipant]:
         return await self._links(classroom_id, ClassroomParticipant.member.is_(True))
+
+    async def shared_classrooms(
+        self, classroom_ids: Collection[UUID]
+    ) -> dict[str, int]:
+        """Em quantas dessas turmas cada aluno aparece, só nas com membros já salvos."""
+        if not classroom_ids:
+            return {}
+        rows = await self._session.execute(
+            select(User.registration, func.count(ClassroomParticipant.classroom_id))
+            .join(ClassroomParticipant.user)
+            .join(ClassroomParticipant.classroom)
+            .where(
+                ClassroomParticipant.classroom_id.in_(classroom_ids),
+                ClassroomParticipant.member.is_(True),
+                ClassroomParticipant.role == ClassroomRole.ALUNO,
+                Classroom.members_synced_at.is_not(None),
+                User.registration.is_not(None),
+            )
+            .group_by(User.registration)
+        )
+        return {registration: count for registration, count in rows if registration}
 
     async def save_members(
         self,

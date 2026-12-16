@@ -1,7 +1,7 @@
 """A retrospectiva do ano: regras puras sobre as turmas, aulas, colegas e posts."""
 
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, time
 from enum import StrEnum
@@ -178,6 +178,7 @@ def build_wrapped(
     entry_semester: str | None = None,
     workload: CurriculumWorkload | None = None,
     integralization: float | None = None,
+    shared_classrooms: Mapping[str, int] | None = None,
 ) -> Wrapped:
     """Junta as turmas do ano numa retrospectiva; só contam as aulas até `today`."""
     own = [item for item in classrooms if item.semester.startswith(f"{year}.")]
@@ -189,7 +190,7 @@ def build_wrapped(
 
     subjects = _subjects(own)
     attendance = _attendance([lesson for item in own for lesson in lessons[item.id]])
-    classmates = _classmates(own, registration, presences)
+    classmates = _classmates(own, registration, presences, shared_classrooms or {})
     return Wrapped(
         year=year,
         campus_year=_campus_year(year, entry_semester),
@@ -204,18 +205,21 @@ def build_wrapped(
             key=lambda subject: (subject.absence_rate, -subject.presences),
             default=None,
         ),
-        professors=_rank(
-            (
+        professors=sorted(
+            _rank(
                 (
-                    item,
-                    professor.siape or professor.name,
-                    professor.name,
-                    professor.photo,
-                )
-                for item in own
-                for professor in item.professors
+                    (
+                        item,
+                        professor.siape or professor.name,
+                        professor.name,
+                        professor.photo,
+                    )
+                    for item in own
+                    for professor in item.professors
+                ),
+                presences,
             ),
-            presences,
+            key=lambda person: (-person.classrooms, -person.hours, person.name),
         )[:PROFESSORS_LIMIT],
         classmates=classmates,
         posts=_posts(own),
@@ -365,7 +369,7 @@ def _rank(
     entries: Iterable[tuple[YearClassroom, str, str, str | None]],
     presences: dict[UUID, int],
 ) -> list[Person]:
-    """Pessoas pelo número de turmas em comum, depois pelas aulas assistidas juntas."""
+    """Cada pessoa com as turmas do ano em comum e as aulas assistidas juntas."""
     people: dict[str, Person] = {}
     for item, key, name, photo in entries:
         person = people.setdefault(
@@ -377,16 +381,17 @@ def _rank(
         person.hours += presences.get(item.id, 0)
         if item.subject.name not in person.subjects:
             person.subjects.append(item.subject.name)
-    return sorted(
-        people.values(),
-        key=lambda person: (-person.classrooms, -person.hours, person.name),
-    )
+    return list(people.values())
 
 
 def _classmates(
-    classrooms: Sequence[YearClassroom], registration: str, presences: dict[UUID, int]
+    classrooms: Sequence[YearClassroom],
+    registration: str,
+    presences: dict[UUID, int],
+    shared: Mapping[str, int],
 ) -> ClassmatesSummary | None:
-    ranked = _rank(
+    """Colegas pelas turmas em comum no ano; empate, pelas de todos os anos."""
+    people = _rank(
         (
             (item, student.registration, student.name, student.photo)
             for item in classrooms
@@ -395,8 +400,16 @@ def _classmates(
         ),
         presences,
     )
-    if not ranked:
+    if not people:
         return None
+    ranked = sorted(
+        people,
+        key=lambda person: (
+            -person.classrooms,
+            -shared.get(person.key, person.classrooms),
+            person.name,
+        ),
+    )
     return ClassmatesSummary(total=len(ranked), top=ranked[:CLASSMATES_LIMIT])
 
 

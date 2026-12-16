@@ -98,6 +98,7 @@ def wrapped(
     entry_semester: str | None = None,
     workload: CurriculumWorkload | None = None,
     integralization: float | None = None,
+    shared_classrooms: dict[str, int] | None = None,
 ) -> Wrapped:
     return build_wrapped(
         2026,
@@ -108,4 +109,5 @@ def wrapped(
         entry_semester=entry_semester,
         workload=workload,
         integralization=integralization,
+        shared_classrooms=shared_classrooms,
     )

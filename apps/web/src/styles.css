@@ -110,6 +110,18 @@
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
     --shadow-card: var(--card-shadow);
+    /* quique lento do "Deslize para cima" do Wrapped */
+    --animate-hint: hint 2.4s ease-in-out infinite;
+
+    @keyframes hint {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-4px);
+        }
+    }
 }
 
 /* paleta do Wrapped: concreto e papel de cartaz do ICC, fita verde da página 404, céu, ipês e

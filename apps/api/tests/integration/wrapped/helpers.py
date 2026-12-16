@@ -59,6 +59,19 @@ FREQUENCIA = ClassroomFrequency(
     ),
 )
 
+ANTIGA = Classroom(
+    id="HASH-ANTIGA",
+    number="04",
+    semester="2025.2",
+    subject=Subject(code="FGA0004", name="INTRODUÇÃO À ENGENHARIA", hours=30),
+)
+NUNCA_ABERTA = Classroom(
+    id="HASH-NUNCA-ABERTA",
+    number="05",
+    semester="2025.1",
+    subject=Subject(code="FGA0005", name="DESENHO", hours=30),
+)
+
 POSTS = [ClassroomPost(id="news:1", type=PostType.NEWS, title="Boas-vindas")]
 
 
@@ -71,5 +84,9 @@ def aluno(name: str, registration: str) -> ClassroomMember:
 def participantes(front_end_id: str) -> list[ClassroomMember]:
     colegas = [aluno("NOME DISCENTE", "251000000"), aluno("EDUARDO", "1")]
     if front_end_id == "HASH-ATUAL":
+        colegas += [aluno("ANA", "2"), aluno("CARLA", "3")]
+    if front_end_id in {"HASH-ANTIGA", "HASH-NUNCA-ABERTA"}:
+        colegas.append(aluno("CARLA", "3"))
+    if front_end_id == "HASH-NUNCA-ABERTA":
         colegas.append(aluno("ANA", "2"))
     return colegas
