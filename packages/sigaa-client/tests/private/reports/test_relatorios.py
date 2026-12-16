@@ -49,7 +49,9 @@ def session():
         if path.endswith(".css"):
             return httpx.Response(
                 200,
-                text="p {color: red; background: url(https://externo.invalid);}",
+                text="""p {color: red; background: url(https://externo.invalid);
+                    /*width: expression(document.body.clientWidth);*/
+                }""",
                 headers={"Content-Type": "text/css"},
             )
         return httpx.Response(200, content=image.getvalue())
@@ -64,8 +66,18 @@ async def test_notas_preservam_modo_e_tabela_sem_recursos_externos(session, doct
     assert "10mm" in html and "Cálculo" in html and "MS" in html
     assert "externo.invalid" not in html and "segredo" not in html
     assert "onload" not in html and "color: red" in html
+    assert "expression(" not in html
     assert html.count("data:image/gif;base64,") == 2
     assert 'href="#"' in html
+
+
+async def test_estilo_ativo_perigoso_continua_bloqueado_apos_comentario(session):
+    style = "<style>p { /* largura */ width: expression(document.body.clientWidth); }</style>"
+    with pytest.raises(SigaaParseError, match="Estilo não permitido"):
+        await prepare_grades(
+            session, GRADES.replace("</head>", style + "</head>"), "111"
+        )
+    session.get.assert_not_called()
 
 
 async def test_atestado_preenche_grade_sem_executar_script(session):
@@ -84,6 +96,7 @@ async def test_atestado_preenche_grade_sem_executar_script(session):
         ENROLLMENT.replace("'MAT1'", "'OUTRA'"),
         ENROLLMENT.replace("elem.innerHTML", "elem.innerText"),
         ENROLLMENT.replace("relatorio-rodape", "outro"),
+        ENROLLMENT.replace("/shared/css/ufrn_relatorio.css", "https://[invalido"),
         ENROLLMENT.replace(
             "/shared/img/instituicao/ufrn.gif", "https://externo.invalid/logo"
         ),

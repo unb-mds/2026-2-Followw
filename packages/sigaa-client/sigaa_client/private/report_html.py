@@ -18,6 +18,7 @@ _BUNDLE_RE = re.compile(r"/sigaa/cssBundles/[\w-]+/bundles/css/sigaa\.css")
 _RICHFACES_RE = re.compile(
     r"/sigaa/a4j/s/[\w.]+/richfaces/renderkit/html/css/(?:basic|extended)_classes\.xcss/DATB/[\w-]+\.jsf"
 )
+_CSS_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 _EXTERNAL_RE = re.compile(
     r"""@import\s+[^;]*;|url\s*\((?:[^)'"]|'[^']*'|"[^"]*")*\)""", re.IGNORECASE
 )
@@ -115,14 +116,18 @@ _CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri '
 
 
 def _css(value: str) -> str:
-    css = _EXTERNAL_RE.sub("", value)
+    css = _CSS_COMMENT_RE.sub(" ", value)
+    css = _EXTERNAL_RE.sub("", css)
     if _UNSAFE_RE.search(css):
         raise SigaaParseError("Estilo não permitido no relatório.")
     return css
 
 
 def _path(raw: str) -> str:
-    url = urlsplit(urljoin(SIGAA_BASE_URL, raw))
+    try:
+        url = urlsplit(urljoin(SIGAA_BASE_URL, raw))
+    except ValueError:
+        raise SigaaParseError("URL de recurso inválida no relatório.") from None
     if f"{url.scheme}://{url.netloc}" != SIGAA_BASE_URL or url.query or url.fragment:
         raise SigaaParseError("Origem de recurso não permitida no relatório.")
     return url.path
