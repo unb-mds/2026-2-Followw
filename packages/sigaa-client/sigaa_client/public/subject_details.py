@@ -3,7 +3,7 @@ import re
 from bs4 import BeautifulSoup, Tag
 
 from ..exceptions import SigaaParseError
-from ..models import SubjectDetails
+from ..models import SpecificEquivalence, SubjectDetails
 from ..utils.parsing import clean_text, parse_hours
 
 CODE_FIELD = "Código:"
@@ -13,6 +13,14 @@ PREREQUISITES_FIELD = "Pré-Requisitos:"
 COREQUISITES_FIELD = "Co-Requisitos:"
 EQUIVALENCES_FIELD = "Equivalências:"
 TOTAL_HOURS_LABEL = "Total de Carga Horária do Componente"
+SPECIFIC_EQUIVALENCES_CAPTION = "Equivalência(s) Específica(s)"
+_SPECIFIC_HEADERS = (
+    "Equivalências Específicas",
+    "Matriz Curricular",
+    "Currículo",
+    "Início da Vigência",
+    "Fim da Vigência",
+)
 
 # `DEPTO CIÊNCIAS DA COMPUTAÇÃO - BRASÍLIA - 11.01.01.15.01`: o fim é o código hierárquico.
 _UNIT_RE = re.compile(r"(.+?) - \d+(?:\.\d+)*")
@@ -63,7 +71,73 @@ def parse_subject_details(
         corequisites=_expression(fields[COREQUISITES_FIELD]),
         # O resumo traz a expressão ativa; as antigas ficam só no histórico.
         equivalences=_expression(fields[EQUIVALENCES_FIELD]),
+        specific_equivalences=_specific_equivalences(soup),
     )
+
+
+def _specific_equivalences(soup: BeautifulSoup) -> tuple[SpecificEquivalence, ...]:
+    table = next(
+        (
+            parent
+            for caption in soup.find_all("caption")
+            if clean_text(caption) == SPECIFIC_EQUIVALENCES_CAPTION
+            and isinstance(parent := caption.find_parent("table"), Tag)
+        ),
+        None,
+    )
+    if table is None:
+        return ()
+
+    header_row = next(
+        (row for row in table.find_all("tr") if row.find("th") is not None), None
+    )
+    if header_row is None:
+        raise SigaaParseError("Cabeçalho de equivalências específicas ausente.")
+    headers = tuple(clean_text(cell) for cell in header_row.find_all("th"))
+    if headers != _SPECIFIC_HEADERS:
+        raise SigaaParseError(
+            f"Colunas inesperadas em `{SPECIFIC_EQUIVALENCES_CAPTION}`: {headers}."
+        )
+
+    items: list[SpecificEquivalence] = []
+    for row in table.find_all("tr"):
+        cells = row.find_all("td")
+        if not cells:
+            continue
+        if len(cells) != len(_SPECIFIC_HEADERS):
+            raise SigaaParseError(
+                f"Linha malformada em `{SPECIFIC_EQUIVALENCES_CAPTION}`."
+            )
+        expression = _expression(cells[0])
+        if expression is None:
+            continue
+        matrix = clean_text(cells[1])
+        curriculum_code, curriculum_valid_from = _split_curriculum(clean_text(cells[2]))
+        if not matrix or not curriculum_code:
+            raise SigaaParseError(
+                f"Currículo ou matriz ausente em `{SPECIFIC_EQUIVALENCES_CAPTION}`."
+            )
+        items.append(
+            SpecificEquivalence(
+                equivalences=expression,
+                matrix=matrix,
+                curriculum_code=curriculum_code,
+                curriculum_valid_from=curriculum_valid_from,
+                start_semester=_optional_text(cells[3]),
+                end_semester=_optional_text(cells[4]),
+            )
+        )
+    return tuple(items)
+
+
+def _split_curriculum(text: str) -> tuple[str, str | None]:
+    code, _, valid_from = text.partition(" - ")
+    return code.strip(), valid_from.strip() or None
+
+
+def _optional_text(cell: Tag) -> str | None:
+    text = clean_text(cell)
+    return None if text in ("", "-") else text
 
 
 def _expression(cell: Tag) -> str | None:

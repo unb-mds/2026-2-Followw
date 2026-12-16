@@ -351,6 +351,7 @@ async def test_resumo_traz_nome_unidade_requisitos_e_carga_horaria_da_tela():
         "prerequisites": "( ( CIC0004 E MAT0025 ) OU ( CIC0088 ) )",
         "corequisites": "( CIC0005 )",
         "equivalences": "( CIC0099 )",
+        "specific_equivalences": (),
     }
     search, postback = fake.payloads
     assert search["form:generated11"] == "0003"
