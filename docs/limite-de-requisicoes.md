@@ -37,7 +37,7 @@ No SSR, o servidor web encaminha o IP original assinado com HMAC-SHA256 (validad
 ignora assinaturas inválidas ou vencidas. O `RATE_LIMIT_SECRET_KEY` deve ser igual na web e na API.
 
 Fora da Vercel, o web assina o IP do socket. Com `FOLLOWW_TRUST_PROXY=1` (só atrás de um proxy
-confiável, como o Traefik do `deploy/compose.yml`), assina o último IP de `X-Forwarded-For`, o que o
+confiável, como o Traefik do Coolify), assina o último IP de `X-Forwarded-For`, o que o
 proxy acrescentou; sem proxy, qualquer cliente forjaria o IP e escaparia da cota.
 
 Falhas ou timeout do Redis liberam a requisição (fail-open) e geram o log `rate_limit.unavailable`.
