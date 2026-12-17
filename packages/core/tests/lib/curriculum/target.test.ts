@@ -5,13 +5,15 @@ import { flowTarget } from '../../../src/lib/curriculum/target.ts';
 const user = { course: { id: 7, name: 'Computação', shift: null }, entry_semester: '2020.1' };
 
 describe('flowTarget', () => {
-    test('curso do aluno usa o ingresso dele', () => {
-        const target = flowTarget(user, 7);
-        expect(target).toMatchObject({ ownCourse: true, loggedIn: true, entrySemester: '2020.1' });
+    test('usa a matriz oficial mesmo sem semestre de ingresso', () => {
+        const target = flowTarget({ ...user, curriculum_sigaa_id: 12, entry_semester: null }, 7);
+        expect(target).toMatchObject({ ownCourse: true, loggedIn: true, matrixId: 12 });
+        expect(target.entrySemester).toBeUndefined();
     });
 
-    test('outro curso usa o semestre atual e não calcula período', () => {
+    test('outro curso pede a matriz mais recente e não calcula período', () => {
         const target = flowTarget(user, 8);
+        expect(target.entrySemester).toBeUndefined();
         expect(target.ownCourse).toBe(false);
         expect(target.currentPeriod).toBeNull();
     });
@@ -25,6 +27,7 @@ describe('flowTarget', () => {
     });
 
     test('visitante não tem curso próprio', () => {
+        expect(flowTarget(null, 7).entrySemester).toBeUndefined();
         expect(flowTarget(null, 7)).toMatchObject({ ownCourse: false, loggedIn: false });
     });
 });

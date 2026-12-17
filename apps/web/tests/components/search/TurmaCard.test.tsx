@@ -105,7 +105,7 @@ describe('TurmaCard', () => {
 });
 
 describe('TurmaDetails', () => {
-    test.each(['prerequisites', 'corequisites', 'equivalences'] as const)(
+    test.each(['prerequisites', 'corequisites', 'equivalences', 'specific_equivalences'] as const)(
         '%s usa o nome do catálogo e o código quando a matéria falta, buscando pelo código',
         (field) => {
             const markup = details(

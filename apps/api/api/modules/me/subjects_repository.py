@@ -16,6 +16,7 @@ from api.db.models import (
     Subject,
     UserCompletedSubject,
 )
+from api.equivalences import load_curriculum_equivalences, merge_equivalences
 from api.modules.recommendations.ranking import Component, components_by_code
 from api.schemas import normalize
 
@@ -138,28 +139,31 @@ class SubjectsRepository:
 
     async def curriculum(self, curriculum_id: UUID) -> ProjectionCurriculum:
         component = CurriculumComponent
-        rows = await self._session.execute(
-            select(
-                component.subject_code,
-                component.kind,
-                component.period,
-                Subject.hours,
-                Subject.equivalences,
+        rows = (
+            await self._session.execute(
+                select(
+                    component.subject_code,
+                    component.kind,
+                    component.period,
+                    Subject.hours,
+                    Subject.equivalences,
+                )
+                .outerjoin(Subject, Subject.code == component.subject_code)
+                .where(component.curriculum_id == curriculum_id)
             )
-            .outerjoin(Subject, Subject.code == component.subject_code)
-            .where(component.curriculum_id == curriculum_id)
+        ).all()
+        specific = await load_curriculum_equivalences(
+            self._session, curriculum_id, {row.subject_code for row in rows}
         )
         components = []
         rules = {}
         for row in rows:
             components.append(Component.model_validate(row))
-            if row.equivalences and row.hours and row.hours > 0:
-                rules[normalize(row.subject_code)] = Equivalence(
+            code = normalize(row.subject_code)
+            equivalences = merge_equivalences(row.equivalences, specific.get(code))
+            if equivalences and row.hours and row.hours > 0:
+                rules[code] = Equivalence(
                     row.hours,
-                    [
-                        {normalize(c) for c in group}
-                        for group in row.equivalences
-                        if group
-                    ],
+                    [{normalize(c) for c in group} for group in equivalences if group],
                 )
         return ProjectionCurriculum(components_by_code(components), rules)

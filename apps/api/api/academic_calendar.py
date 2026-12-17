@@ -65,6 +65,22 @@ def parse_semester(value: str) -> tuple[int, int] | None:
     return (int(match[1]), int(match[2])) if match else None
 
 
+def unlock_semesters() -> list[str]:
+    """Dois períodos regulares já iniciados, o próximo e os verões entre eles."""
+    semesters = load_academic_calendar().semesters
+    day = today()
+    regular = sorted(code for code in semesters if code.endswith((".1", ".2")))
+    started = sum(semesters[code].classes.start <= day for code in regular)
+    window = regular[max(0, started - 2) : started + 1]
+    if not window:
+        return []
+    return [
+        code
+        for code in sorted(semesters)
+        if code in window or (code.endswith(".4") and window[0] < code < window[-1])
+    ]
+
+
 def enrollment_adjusting(semester: str) -> bool:
     """Do fim da matrícula regular ao da extraordinária: as turmas ainda ganham e perdem alunos."""
     calendar = load_academic_calendar().get_semester(semester)
@@ -89,6 +105,11 @@ def members_frozen(semester: str, synced_at: datetime) -> bool:
 def grades_closed(semester: str) -> bool:
     """A tolerância da consolidação já passou: a menção já deveria estar lançada."""
     return ended(semester, Event.GRADES_CONSOLIDATION, GRADES_TOLERANCE)
+
+
+def equivalence_ended(end_semester: str) -> bool:
+    """Equivalências específicas encerram ao fim inclusivo de `end_semester`."""
+    return ended(end_semester, Event.SEMESTER_END)
 
 
 def member_status(semester: str) -> ClassroomStatus:

@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.academic_calendar import parse_semester
 from api.db.main import DatabaseDep
-from api.db.models import Course, Curriculum, Subject
+from api.db.models import Course, Curriculum, Requirements, Subject
 from api.db.units import find_unit_id
+from api.equivalences import load_curriculum_equivalences
 from api.modules.public_courses.repository import (
     PublicCourseRepository,
 )
@@ -17,6 +18,8 @@ from api.modules.public_subjects.repository import SubjectCatalogRepository
 from api.schemas import (
     CatalogRequirements,
     DisplayedRequirements,
+    RequirementOffers,
+    SubjectReference,
     UnitRef,
     displayed_requirements,
     named_requirements,
@@ -77,6 +80,7 @@ class CurriculumSubject(DisplayedRequirements):
     prerequisites: CatalogRequirements | None = None
     corequisites: CatalogRequirements | None = None
     equivalences: CatalogRequirements | None = None
+    specific_equivalences: CatalogRequirements | None = None
 
 
 class CurriculumPeriod(BaseModel):
@@ -95,7 +99,7 @@ class CourseCurriculum(CurriculumOption):
     course_id: int
     degree: str | None
     modality: str | None
-    entry_semester: str
+    entry_semester: str | None
     periods: list[CurriculumPeriod]
     complementary: list[CurriculumSubject]
     alternatives: list[CurriculumOption] = Field(default_factory=list)
@@ -126,7 +130,7 @@ class PublicCourseService:
     async def get_curriculum(
         self,
         course_id: int,
-        entry_semester: str,
+        entry_semester: str | None,
         curriculum_sigaa_id: int | None = None,
     ) -> CourseCurriculum:
         return await self._db.read(
@@ -193,7 +197,7 @@ async def _curricula(session: AsyncSession, course_id: int) -> list[Curriculum]:
 async def _load(
     session: AsyncSession,
     course_id: int,
-    entry_semester: str,
+    entry_semester: str | None,
     curriculum_sigaa_id: int | None,
 ) -> CourseCurriculum:
     repository = PublicCourseRepository(session)
@@ -210,15 +214,18 @@ async def _load(
         raise HTTPException(404, "Curso sem currículos cadastrados.")
     components = await repository.list_components(selected.id)
     catalog = SubjectCatalogRepository(session)
-    codes = requirement_codes(subject for _, subject in components if subject)
-    names = await catalog.subject_names(codes)
-    offered = {
-        normalize(code) for code in await catalog.offered_subject_codes(codes, None)
-    }
+    specific = await load_curriculum_equivalences(
+        session, selected.id, {component.subject_code for component, _ in components}
+    )
+    codes = requirement_codes(
+        (subject for _, subject in components if subject), specific.values()
+    )
+    refs = await catalog.subject_references(codes)
+    offers = await catalog.requirement_offers(codes, None)
     periods: dict[int, list[CurriculumSubject]] = {0: []}
     complementary = []
     for component, subject in components:
-        item = _subject(component.subject_code, subject, names, offered)
+        item = _subject(component.subject_code, subject, refs, offers, specific)
         if component.kind == "complementary":
             complementary.append(item)
         else:
@@ -274,9 +281,9 @@ def by_shift[T: Versioned](curricula: Iterable[T], shift: str | None) -> list[T]
 
 
 def select_curriculum[T: Versioned](
-    curricula: Iterable[T], entry_semester: str, shift: str | None
+    curricula: Iterable[T], entry_semester: str | None, shift: str | None
 ) -> T | None:
-    """Prefere uma ativa vigente no ingresso e recorre à mais antiga se todas forem futuras."""
+    """Prioriza a ativa mais recente, limitada pelo ingresso quando informado."""
     dated = [
         (term, c)
         for c in by_shift(curricula, shift)
@@ -284,8 +291,12 @@ def select_curriculum[T: Versioned](
     ]
     if not dated:
         return None
-    entry = parse_semester(entry_semester)
-    previous = [(term, c) for term, c in dated if entry is not None and term <= entry]
+    previous = dated
+    if entry_semester is not None:
+        entry = parse_semester(entry_semester)
+        previous = [
+            (term, c) for term, c in dated if entry is not None and term <= entry
+        ]
     if previous:
         return max(
             previous, key=lambda item: (item[1].active, item[0], revision(item[1]))
@@ -306,20 +317,25 @@ def revision(item: Versioned) -> tuple[int, int]:
 def _subject(
     code: str,
     subject: Subject | None,
-    names: dict[str, str],
-    offered: set[str],
+    refs: dict[str, SubjectReference],
+    offers: RequirementOffers,
+    specific: dict[str, Requirements],
 ) -> CurriculumSubject:
     if subject is None:
         return CurriculumSubject(code=code)
+    specific_groups = specific.get(normalize(subject.code))
     return CurriculumSubject(
         code=code,
         name=subject.name,
         hours=subject.hours,
         unit=unit_ref(subject.unit),
-        prerequisites=named_requirements(subject.prerequisites, names),
-        corequisites=named_requirements(subject.corequisites, names),
-        equivalences=named_requirements(subject.equivalences, names),
-        **displayed_requirements(subject, names, offered),
+        prerequisites=named_requirements(subject.prerequisites, refs),
+        corequisites=named_requirements(subject.corequisites, refs),
+        equivalences=named_requirements(subject.equivalences, refs),
+        specific_equivalences=named_requirements(specific_groups, refs),
+        **displayed_requirements(
+            subject, refs, offers, specific_equivalences=specific_groups
+        ),
     )
 
 

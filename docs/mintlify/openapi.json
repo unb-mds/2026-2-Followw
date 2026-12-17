@@ -2027,7 +2027,7 @@
         "tags": [
           "Public Courses"
         ],
-        "summary": "Consultar currículo do curso pelo ingresso",
+        "summary": "Consultar currículo do curso",
         "description": "Matérias agrupadas por período, com optativas no período 0 e complementares em lista própria.",
         "operationId": "get_curriculum_public_courses__course_id__curriculum_get",
         "parameters": [
@@ -2047,14 +2047,21 @@
           {
             "name": "entry_semester",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
-              "pattern": "^[0-9]{4}\\.[0-9]$",
-              "description": "Semestre de ingresso.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}\\.[0-9]$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Semestre de ingresso. Sem ele, usa a matriz ativa mais recente ou, se todas estiverem inativas, a mais recente.",
               "title": "Entry Semester"
             },
-            "description": "Semestre de ingresso."
+            "description": "Semestre de ingresso. Sem ele, usa a matriz ativa mais recente ou, se todas estiverem inativas, a mais recente."
           },
           {
             "name": "curriculum_sigaa_id",
@@ -2861,7 +2868,8 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "minimum": 1,
+              "maximum": 32767,
+              "exclusiveMinimum": 0,
               "default": 1,
               "title": "Page"
             }
@@ -4229,6 +4237,16 @@
               }
             ]
           },
+          "offered_specific_equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "code": {
             "type": "string",
             "title": "Code"
@@ -4279,6 +4297,16 @@
             ]
           },
           "equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "specific_equivalences": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRequirements"
@@ -4922,7 +4950,14 @@
             "title": "Modality"
           },
           "entry_semester": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Entry Semester"
           },
           "periods": {
@@ -5222,6 +5257,16 @@
               }
             ]
           },
+          "offered_specific_equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "code": {
             "type": "string",
             "title": "Code"
@@ -5279,6 +5324,16 @@
             ]
           },
           "equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "specific_equivalences": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRequirements"
@@ -7826,6 +7881,14 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "same_name_equivalents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Same Name Equivalents",
+            "description": "Outros códigos da consulta com mesmo nome e equivalência geral individual nos dois sentidos."
           }
         },
         "type": "object",

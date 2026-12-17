@@ -12,9 +12,14 @@ from pathlib import Path
 
 from _catalog import (
     COLUMNS,
+    EQUIVALENCE_COLUMNS,
+    CurriculumKey,
     Row,
     Source,
+    equivalence_rows,
+    read_curriculum_ids,
     read_curriculum_sources,
+    read_equivalence_rows,
     read_reference_codes,
     read_rows,
     read_unit_ids,
@@ -42,6 +47,8 @@ from sigaa_client import (
 )
 
 OUTPUT = DATA_DIR / "subjects.csv"
+EQUIVALENCES_OUTPUT = DATA_DIR / "curriculum_equivalences.csv"
+CURRICULA = DATA_DIR / "curricula.csv"
 CURRICULUM_COMPONENTS = DATA_DIR / "curriculum_components.csv"
 UNITS = DATA_DIR / "units.csv"
 DELAY = 0.3
@@ -150,17 +157,54 @@ async def resolve(
     workers: int = WORKERS,
     refresh: bool = False,
 ) -> list[Row]:
+    subjects, _ = await resolve_catalog(
+        rows, wanted, sources, unit_ids, workers=workers, refresh=refresh
+    )
+    return subjects
+
+
+def _equivalence_sort_key(row: Row) -> tuple[int, str, str, str, str]:
+    return (
+        int(str(row["curriculum_sigaa_id"])),
+        str(row["subject_code"]),
+        str(row["equivalences"]),
+        str(row.get("start_semester") or ""),
+        str(row.get("end_semester") or ""),
+    )
+
+
+async def resolve_catalog(
+    rows: Iterable[Row],
+    wanted: Iterable[str],
+    sources: Mapping[str, Sequence[Source]],
+    unit_ids: Mapping[str, int],
+    curriculum_ids: Mapping[CurriculumKey, int] | None = None,
+    previous_equivalences: Iterable[Row] = (),
+    *,
+    workers: int = WORKERS,
+    refresh: bool = False,
+) -> tuple[list[Row], list[Row]]:
     """Ponto fixo: catálogo, depois matrizes, até os requisitos não citarem código novo.
 
     Sem `refresh`, busca apenas referências ainda sem linha. Com ele, coleta tudo de
     novo e fica com a linha antiga de quem o SIGAA não devolver.
     """
     previous = {str(row["code"]): row for row in rows}
+    prev_equiv_by_code: dict[str, list[Row]] = {}
+    for eq in previous_equivalences:
+        prev_equiv_by_code.setdefault(str(eq["subject_code"]), []).append(eq)
+
     if refresh:
-        found, missing = {}, set(wanted) | previous.keys()
+        found: dict[str, Row] = {}
+        found_equiv: dict[str, list[Row]] = {}
+        missing = set(wanted) | previous.keys()
     else:
         found = dict(previous)
-        missing = (set(wanted) | referenced_codes(found.values())) - found.keys()
+        found_equiv = {code: list(items) for code, items in prev_equiv_by_code.items()}
+        existing_equiv = [eq for items in found_equiv.values() for eq in items]
+        missing = (
+            set(wanted) | referenced_codes([*found.values(), *existing_equiv])
+        ) - found.keys()
     attempted: set[str] = set()
     unmatched: set[str] = set()
     failed: set[str] = set()
@@ -176,16 +220,27 @@ async def resolve(
             if item.unit and lookup_key(item.unit) not in unit_ids
         }
         added = [subject_row(item, unit_ids) for item in details]
-        for row in added:
+        added_equiv: list[Row] = []
+        for item, row in zip(details, added, strict=True):
             code = str(row["code"])
             for field in ("hours", "unit_id"):
                 if row[field] is None:
                     row[field] = previous.get(code, {}).get(field) or None
             found[code] = row
-        retained = [
-            previous[code] for code in (missing & previous.keys()) - found.keys()
+            if curriculum_ids is not None:
+                eqs = equivalence_rows(item, curriculum_ids)
+                found_equiv[code] = eqs
+                added_equiv.extend(eqs)
+        retained_codes = (missing & previous.keys()) - found.keys()
+        retained = [previous[code] for code in retained_codes]
+        retained_equiv = [
+            eq for code in retained_codes for eq in prev_equiv_by_code.get(code, ())
         ]
-        missing = referenced_codes([*added, *retained]) - found.keys() - attempted
+        missing = (
+            referenced_codes([*added, *retained, *added_equiv, *retained_equiv])
+            - found.keys()
+            - attempted
+        )
 
     unresolved = attempted - found.keys()
     kept = unresolved & previous.keys()
@@ -201,12 +256,20 @@ async def resolve(
     if kept:
         print(f"Mantidas as linhas antigas de {len(kept)} sem resultado agora.")
     found |= {code: previous[code] for code in kept}
-    return [found[code] for code in sorted(found)]
+    for code in kept:
+        if code in prev_equiv_by_code:
+            found_equiv[code] = list(prev_equiv_by_code[code])
+    all_equivalences = sorted(
+        (eq for items in found_equiv.values() for eq in items),
+        key=_equivalence_sort_key,
+    )
+    return [found[code] for code in sorted(found)], all_equivalences
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--equivalences-output", type=Path, default=EQUIVALENCES_OUTPUT)
     parser.add_argument(
         "--refresh",
         action="store_true",
@@ -216,26 +279,45 @@ def main() -> None:
     args = parser.parse_args()
 
     ensure_free(args.output)
-    # O CSV de componentes é o alvo, não fonte: mesmo com `--output` em outro lugar.
-    targets = {OUTPUT.resolve(), args.output.resolve()}
+    ensure_free(args.equivalences_output)
+    # Os CSVs de saída são o alvo, não fonte: mesmo com `--output` em outro lugar.
+    targets = {
+        OUTPUT.resolve(),
+        args.output.resolve(),
+        EQUIVALENCES_OUTPUT.resolve(),
+        args.equivalences_output.resolve(),
+    }
     wanted = read_reference_codes(
         path for path in DATA_DIR.glob("*.csv") if path.resolve() not in targets
     )
-    rows = asyncio.run(
-        resolve(
+    rows, equivalences = asyncio.run(
+        resolve_catalog(
             read_rows(args.output),
             wanted,
             read_curriculum_sources(CURRICULUM_COMPONENTS),
             read_unit_ids(UNITS),
-            args.workers,
-            args.refresh,
+            read_curriculum_ids(CURRICULA),
+            read_equivalence_rows(args.equivalences_output),
+            workers=args.workers,
+            refresh=args.refresh,
         )
     )
     if not rows:
         raise RuntimeError("Nenhum componente encontrado; nada foi salvo.")
     rows = valid_rows(rows, ("code", "name"), "componentes")
-    write_csv((args.output, COLUMNS, rows))
-    print(f"Salvo em {args.output}: {len(rows)} componentes.")
+    equivalences = valid_rows(
+        equivalences,
+        ("curriculum_sigaa_id", "subject_code", "equivalences"),
+        "equivalências específicas",
+    )
+    write_csv(
+        (args.output, COLUMNS, rows),
+        (args.equivalences_output, EQUIVALENCE_COLUMNS, equivalences),
+    )
+    print(
+        f"Salvo em {args.output}: {len(rows)} componentes; "
+        f"{args.equivalences_output}: {len(equivalences)} equivalências específicas."
+    )
 
 
 if __name__ == "__main__":

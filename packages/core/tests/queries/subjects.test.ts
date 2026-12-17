@@ -9,6 +9,7 @@ import { apiClient } from '../../src/queries/client.ts';
 import {
     covered,
     currentCurriculumPeriod,
+    displayedRequirements,
     seats,
     subjectRequirementLabel,
     searchText,
@@ -26,6 +27,8 @@ const morning: SubjectClassroom = {
 const night: SubjectClassroom = { ...morning, number: '02', schedule: '24N12', occupied: 50 };
 const requirements = (groups: string[][]): Requirements =>
     groups.map((group) => group.map((code) => ({ code, subject: null })));
+const requirementCodes = (groups: Requirements | null | undefined) =>
+    groups?.map((group) => group.map((item) => item.code)) ?? null;
 const subject: CatalogSubject = {
     code: 'FGA0003',
     name: 'COMPILADORES',
@@ -107,6 +110,32 @@ describe('pré-requisitos', () => {
             ]
         ];
         expect(groups[0].map(subjectRequirementLabel)).toEqual(['Cálculo 1', 'ANTIGO']);
+    });
+    test('mantém equivalência específica sobreposta quando a geral não tem oferta e deduplica quando tem', () => {
+        const hiddenGeneral = displayedRequirements({
+            equivalences: requirements([['SOL0036']]),
+            offered_equivalences: [],
+            specific_equivalences: requirements([['FIL0077'], ['SOL0036']])
+        });
+        expect(requirementCodes(hiddenGeneral.equivalences)).toEqual([]);
+        expect(requirementCodes(hiddenGeneral.specificEquivalences)).toEqual([
+            ['FIL0077'],
+            ['SOL0036']
+        ]);
+
+        const shownGeneral = displayedRequirements({
+            equivalences: requirements([['A', 'B']]),
+            offered_equivalences: requirements([['A', 'B']]),
+            specific_equivalences: requirements([['B', 'A'], ['MAT0038']])
+        });
+        expect(requirementCodes(shownGeneral.specificEquivalences)).toEqual([['MAT0038']]);
+
+        const allShown = displayedRequirements({
+            equivalences: requirements([['SOL0036']]),
+            offered_equivalences: requirements([['SOL0036']]),
+            specific_equivalences: requirements([['SOL0036']])
+        });
+        expect(allShown.specificEquivalences).toBeNull();
     });
 });
 

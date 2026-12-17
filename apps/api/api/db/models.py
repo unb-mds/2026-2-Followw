@@ -34,6 +34,7 @@ from api.db.enums import (
     LessonStatus,
     UserLevel,
 )
+from api.db.search import lookup_sql
 
 type Requirements = list[list[str]]
 
@@ -176,6 +177,26 @@ class CurriculumComponent(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     kind: Mapped[str] = mapped_column()
 
 
+class CurriculumEquivalence(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "curriculum_equivalences"
+    __table_args__ = (
+        UniqueConstraint(
+            "curriculum_id",
+            "subject_code",
+            name="uq_curriculum_equivalence",
+        ),
+    )
+
+    curriculum_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("curricula.id", ondelete="CASCADE")
+    )
+    subject_code: Mapped[str] = mapped_column(
+        ForeignKey("subjects.code", ondelete="CASCADE")
+    )
+    # Expressão em OU de Es, no mesmo formato de `Subject.equivalences`.
+    equivalences: Mapped[Requirements] = mapped_column(JSONB)
+
+
 class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "users"
 
@@ -279,6 +300,36 @@ class Subject(Base, TimestampMixin):
         return func.jsonb_path_query_array(
             cls.equivalences, literal_column("'$[*][*]'"), type_=JSONB
         )
+
+
+Index(
+    "ix_subjects_search",
+    Subject.code,
+    lookup_sql(Subject.name).label("normalized"),
+    Subject.equivalent_codes,
+    postgresql_using="gin",
+    postgresql_with={"fastupdate": "off"},
+    postgresql_ops={"code": "gin_trgm_ops", "normalized": "gin_trgm_ops"},
+)
+Professor.__table__.append_constraint(
+    Index(
+        "ix_professors_name_trgm",
+        lookup_sql(Professor.name).label("normalized"),
+        postgresql_using="gin",
+        postgresql_with={"fastupdate": "off"},
+        postgresql_ops={"normalized": "gin_trgm_ops"},
+    )
+)
+
+PREREQUISITE_CODES = func.jsonb_path_query_array(
+    Subject.prerequisites, literal_column("'$[*][*]'"), type_=JSONB
+)
+Index(
+    "ix_subjects_prerequisite_codes",
+    PREREQUISITE_CODES,
+    postgresql_using="gin",
+    postgresql_with={"fastupdate": "off"},
+)
 
 
 class UserCompletedSubject(Base, TimestampMixin):

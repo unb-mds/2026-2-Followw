@@ -83,7 +83,7 @@ function CurriculumDiagram({
     desktop
 }: {
     courseId: number;
-    entrySemester: string;
+    entrySemester?: string;
     model: CurriculumModel;
     selected?: string;
     state?: ReturnType<typeof academicState>;
@@ -117,7 +117,7 @@ export function CurriculumView({
 }: {
     courseId: number;
     courseName: string;
-    entrySemester: string;
+    entrySemester?: string;
     matrixId?: number;
     currentPeriod: number | null;
     selected?: string;
@@ -157,7 +157,7 @@ export function CurriculumView({
                 matrix: `Matriz ${matrix.data.code} · ${matrix.data.valid_from}`,
                 state
             });
-            saveFile(blob, `fluxograma-${courseId}-${entrySemester}.png`);
+            saveFile(blob, `fluxograma-${courseId}-${entrySemester ?? matrix.data.valid_from}.png`);
         } catch {
             setDownloadError(true);
         } finally {

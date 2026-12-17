@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -7,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.db.main import DatabaseDep
 from api.db.models import Subject
 from api.db.units import find_unit_id
+from api.equivalences import load_curriculum_equivalences
 from api.modules.me.repository import UserRepository
 from api.modules.public_subjects.filters import SubjectFilters
 from api.modules.public_subjects.repository import (
@@ -75,6 +77,7 @@ class CatalogSubject(UserSubject, DisplayedRequirements):
     prerequisites: CatalogRequirements | None = None
     corequisites: CatalogRequirements | None = None
     equivalences: CatalogRequirements | None = None
+    specific_equivalences: CatalogRequirements | None = None
     classrooms: list[SubjectClassroom]
     # Tipo na matriz estimada de quem está logado; nulo sem login ou sem matriz.
     kind: SubjectKind | None = None
@@ -160,9 +163,16 @@ async def _search(
         if filters.available and user and order is None
         else None,
         priority=order if order is not None else _curriculum_priority(curriculum),
+        curriculum_id=user.curriculum_id if user else None,
     )
     subjects, total = await repository.page_subjects(criteria, filters.page)
-    items = await catalog_subjects(session, curriculum, subjects, semester)
+    items = await catalog_subjects(
+        session,
+        curriculum,
+        subjects,
+        semester,
+        curriculum_id=user.curriculum_id if user else None,
+    )
     if ranking and order is not None:
         items = [
             item.model_copy(
@@ -227,34 +237,40 @@ async def catalog_subjects(
     curriculum: dict[str, Component] | None,
     subjects: list[Subject],
     semester: str | None,
+    *,
+    curriculum_id: UUID | None = None,
 ) -> list[CatalogSubject]:
     repository = SubjectCatalogRepository(session)
-    unlocks = await repository.unlocked_subjects(
-        {subject.code for subject in subjects}, semester
+    unlocks = await repository.unlocked_subjects({subject.code for subject in subjects})
+    specific = await load_curriculum_equivalences(
+        session, curriculum_id, {subject.code for subject in subjects}
     )
-    codes = requirement_codes(subjects)
-    names = await repository.subject_names(codes)
-    offered = {
-        normalize(code)
-        for code in await repository.offered_subject_codes(codes, semester)
-    }
+    codes = requirement_codes(subjects, specific.values())
+    refs = await repository.subject_references(
+        codes | {code for items in unlocks.values() for code in items}
+    )
+    offers = await repository.requirement_offers(codes, semester)
     return [
         CatalogSubject(
             code=subject.code,
             name=subject.name,
             hours=subject.hours,
             unit=unit_ref(subject.unit),
-            prerequisites=named_requirements(subject.prerequisites, names),
-            corequisites=named_requirements(subject.corequisites, names),
-            equivalences=named_requirements(subject.equivalences, names),
-            **displayed_requirements(subject, names, offered),
+            prerequisites=named_requirements(subject.prerequisites, refs),
+            corequisites=named_requirements(subject.corequisites, refs),
+            equivalences=named_requirements(subject.equivalences, refs),
+            specific_equivalences=named_requirements(
+                (specific_groups := specific.get(normalize(subject.code))), refs
+            ),
+            **displayed_requirements(
+                subject, refs, offers, specific_equivalences=specific_groups
+            ),
             classrooms=[
                 SubjectClassroom.model_validate(classroom)
                 for classroom in sorted(subject.classrooms, key=lambda c: c.number)
             ],
             unlocks=[
-                SubjectReference(code=code, name=name)
-                for code, name in unlocks.get(subject.code, [])
+                refs[code] for code in unlocks.get(subject.code, []) if code in refs
             ],
             curriculum_period=component.period
             if curriculum is not None

@@ -3,10 +3,12 @@ import type { AcademicState, FlowSubject } from '@followw/core/lib/curriculum/ty
 import { requirementGroups } from '@followw/core/lib/curriculum/format.ts';
 import { stateLabels } from '@followw/core/lib/curriculum/model.ts';
 import { titleCase } from '@followw/core/lib/profile.ts';
+import { displayUnlocks, subjectLabel } from '@followw/core/lib/subject-display.ts';
 import { displayedRequirements } from '@followw/core/queries/subjects.ts';
 import { Link } from '@tanstack/react-router';
 import { X } from 'lucide-react';
 
+import { Prerequisites } from '#/components/search/Prerequisites';
 import { Button, buttonVariants } from '#/components/ui/button';
 import { DialogClose, DialogDescription, DialogTitle } from '#/components/ui/dialog';
 import { cn } from '#/lib/shadcn';
@@ -15,7 +17,9 @@ function NameList({ subjects }: { subjects: Pick<FlowSubject, 'code' | 'name'>[]
     return (
         <ul className="flex list-disc flex-col gap-1 pl-4">
             {subjects.map(({ code, name }) => (
-                <li key={code}>{name}</li>
+                <li className="min-w-0 wrap-anywhere" key={code}>
+                    {name}
+                </li>
             ))}
         </ul>
     );
@@ -70,15 +74,39 @@ export function SubjectDetails({
     unlocks?: FlowSubject[];
 }) {
     const displayed = displayedRequirements(subject);
+    const dependents = displayUnlocks(
+        (unlocks ?? []).map(({ code, name, equivalences }) => ({
+            code,
+            name,
+            same_name_equivalents: equivalences?.flatMap((group) =>
+                group.length === 1 ? [group[0].code] : []
+            )
+        }))
+    );
     const sections = [
-        { label: 'Pré-requisitos', content: list(displayed.prerequisites) },
+        {
+            label: 'Pré-requisitos',
+            content: displayed.prerequisites?.length ? (
+                <Prerequisites
+                    key={subject.code}
+                    preferred={displayed.prerequisites}
+                    all={subject.prerequisites}
+                >
+                    {list}
+                </Prerequisites>
+            ) : null
+        },
         { label: 'Correquisitos', content: list(displayed.corequisites) },
         { label: 'Equivalências', content: list(displayed.equivalences) },
+        { label: 'Equivalências específicas', content: list(displayed.specificEquivalences) },
         {
             label: 'Desbloqueia',
-            content: unlocks?.length ? (
+            content: dependents.length ? (
                 <NameList
-                    subjects={unlocks.map(({ code, name }) => ({ code, name: titleCase(name) }))}
+                    subjects={dependents.map((item) => ({
+                        code: item.code,
+                        name: subjectLabel(titleCase(item.name), item)
+                    }))}
                 />
             ) : null
         }
