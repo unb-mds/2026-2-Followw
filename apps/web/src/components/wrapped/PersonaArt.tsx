@@ -89,21 +89,26 @@ export function personaSvg(persona: PersonaKey, ink: 'black' | 'white' = 'black'
     </svg>`;
 }
 
+const iconSources = new Map<string, string>();
+
+function personaSrc(persona: PersonaKey, ink: 'black' | 'white') {
+    const key = `${persona}:${ink}`;
+    let src = iconSources.get(key);
+    if (!src) {
+        src = `data:image/svg+xml,${encodeURIComponent(personaSvg(persona, ink))}`;
+        iconSources.set(key, src);
+    }
+    return src;
+}
+
 export function PersonaIcon({
     persona,
     className,
-    ink
+    ink = 'black'
 }: {
     persona: PersonaKey;
     className?: string;
     ink?: 'black' | 'white';
 }) {
-    return (
-        <img
-            alt=""
-            draggable={false}
-            className={className}
-            src={`data:image/svg+xml,${encodeURIComponent(personaSvg(persona, ink))}`}
-        />
-    );
+    return <img alt="" draggable={false} className={className} src={personaSrc(persona, ink)} />;
 }

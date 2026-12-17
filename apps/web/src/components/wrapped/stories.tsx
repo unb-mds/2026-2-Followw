@@ -438,6 +438,15 @@ function Clock({ attendance }: { attendance: NonNullable<Wrapped['attendance']> 
     const Icon = morning ? Sun : Moon;
     return (
         <>
+            {morning && (
+                <m.div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 wrapped-sun-shade"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 1.4 }}
+                />
+            )}
             <m.div
                 aria-hidden
                 className={cn(
@@ -727,7 +736,8 @@ function MostLoved({ subject }: { subject: WrappedSubject }) {
                     scale: { duration: 1.2, repeat: Infinity, repeatDelay: 0.6, delay: 0.8 }
                 }}
             >
-                <Heart className="size-96 fill-wrapped-paper/15 text-transparent" />
+                <Heart className="absolute inset-0 size-96 translate-y-4 fill-wrapped-black/30 text-transparent blur-lg" />
+                <Heart className="relative size-96 fill-wrapped-paper/15 text-transparent" />
             </m.div>
             <Page>
                 <Title text="E a que você nunca deixou na mão:" className="text-3xl" />
@@ -810,6 +820,10 @@ function Professors({ professors }: { professors: WrappedPerson[] }) {
 const CLASSMATES_INTRO_MS = 4200;
 const CLASSMATES_TOP = 5;
 
+// encolhe com os dígitos para caber em 360px
+const totalSize = (total: number) =>
+    total >= 10_000 ? 'text-7xl' : total >= 1_000 ? 'text-8xl' : 'text-9xl';
+
 /** Duas cenas no mesmo story, como um vídeo: o total de colegas e depois o top 5. */
 function Classmates({
     classmates,
@@ -843,8 +857,13 @@ function Classmates({
                             />
                         </Pop>
                         <Title text="Você dividiu sala com" className="text-4xl" />
-                        <div className="flex items-baseline gap-3">
-                            <span className="text-9xl leading-none font-black tracking-tighter text-wrapped-ipe">
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+                            <span
+                                className={cn(
+                                    'leading-none font-black tracking-tighter text-wrapped-ipe',
+                                    totalSize(classmates.total)
+                                )}
+                            >
                                 <CountUp value={classmates.total} delay={0.5} duration={1.8} />
                             </span>
                             <Rise delay={0.8} className="text-3xl leading-none font-black">
@@ -918,6 +937,8 @@ const GRADE_COLORS: Record<string, string> = {
     SR: 'bg-wrapped-stone'
 };
 
+const GRADES_BEST_MAX = 4;
+
 function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
     const max = Math.max(...grades.counts.map((item) => item.count));
     const [top] = grades.counts;
@@ -968,14 +989,22 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
                             : `Sua melhor menção, ${top.grade}, veio em:`}
                     </span>
                     <span className="flex flex-wrap gap-2">
-                        {grades.best.map((name) => (
+                        {grades.best.slice(0, GRADES_BEST_MAX).map((name) => (
                             <span
                                 key={name}
-                                className="rounded-full bg-wrapped-paper px-3 py-1 text-sm font-black text-wrapped-ink"
+                                title={name}
+                                className="max-w-full truncate rounded-full bg-wrapped-paper px-3 py-1 text-sm font-black text-wrapped-ink"
                             >
                                 {name}
                             </span>
                         ))}
+                        {grades.best.length > GRADES_BEST_MAX && (
+                            <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-white/80">
+                                {grades.best.length - GRADES_BEST_MAX === 1
+                                    ? 'e outra turma'
+                                    : `e outras ${grades.best.length - GRADES_BEST_MAX} turmas`}
+                            </span>
+                        )}
                     </span>
                 </Rise>
                 {grades.pending > 0 && (

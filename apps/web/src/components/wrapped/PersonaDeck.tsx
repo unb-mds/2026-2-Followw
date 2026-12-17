@@ -1,13 +1,19 @@
 import { type PersonaKey, previewPersona, type Wrapped } from '@followw/core/lib/wrapped.ts';
 import { ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import { type CSSProperties, useRef, useState } from 'react';
+import { type CSSProperties, memo, useRef, useState } from 'react';
 
 import { PERSONAS, PERSONA_STYLES, PersonaIcon } from '#/components/wrapped/PersonaArt';
 import { cn } from '#/lib/shadcn';
 import '#/components/wrapped/persona-card.css';
 
 type Personality = Wrapped['persona'];
+
+const ambientOf = (key: PersonaKey) => {
+    const { cardToken, ambientToken = cardToken } = PERSONA_STYLES[key];
+    return ambientToken;
+};
+const AMBIENT_TOKENS = [...new Set(PERSONAS.map(ambientOf))];
 
 export function PersonaDeck({
     unlocked,
@@ -36,7 +42,8 @@ export function PersonaDeck({
     const index = order.indexOf(currentKey);
     const current = earned.get(currentKey) ?? previewPersona(currentKey);
     const locked = !earned.has(currentKey);
-    const { cardToken, ambientToken = cardToken } = PERSONA_STYLES[currentKey];
+    const { cardToken } = PERSONA_STYLES[currentKey];
+    const ambientToken = ambientOf(currentKey);
 
     function turn(step: number) {
         const next = order[(index + step + order.length) % order.length];
@@ -55,13 +62,18 @@ export function PersonaDeck({
 
     return (
         <>
-            <div
-                aria-hidden
-                className="persona-stage pointer-events-none absolute inset-0"
-                style={
-                    { '--persona-light': `var(--color-wrapped-${ambientToken})` } as CSSProperties
-                }
-            />
+            <div aria-hidden className="persona-stage pointer-events-none absolute inset-0">
+                {AMBIENT_TOKENS.map((token) => (
+                    <div
+                        key={token}
+                        className="persona-light"
+                        data-active={token === ambientToken || undefined}
+                        style={
+                            { '--persona-light': `var(--color-wrapped-${token})` } as CSSProperties
+                        }
+                    />
+                ))}
+            </div>
             <h2 className="relative px-7 text-3xl leading-none font-black tracking-tighter text-balance">
                 {locked
                     ? `Personalidades acadêmicas de ${year}`
@@ -80,7 +92,7 @@ export function PersonaDeck({
                         }
                     >
                         <div
-                            className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing"
+                            className="absolute inset-0 z-10 cursor-grab will-change-transform active:cursor-grabbing"
                             aria-live="polite"
                             aria-atomic="true"
                             onPointerDown={(event) => {
@@ -124,7 +136,7 @@ export function PersonaDeck({
                         >
                             <m.div
                                 key={currentKey}
-                                className="size-full"
+                                className="size-full will-change-transform"
                                 initial={
                                     reduced
                                         ? false
@@ -140,7 +152,7 @@ export function PersonaDeck({
                             <m.div
                                 aria-hidden
                                 data-wrapped-control=""
-                                className="pointer-events-none absolute inset-0"
+                                className="pointer-events-none absolute inset-0 will-change-transform"
                                 initial={{
                                     x: leaving.offset,
                                     rotate: leaving.offset / 12,
@@ -204,7 +216,15 @@ export function PersonaDeck({
     );
 }
 
-function Card({ card, locked, year }: { card: Personality; locked: boolean; year: number }) {
+const Card = memo(function Card({
+    card,
+    locked,
+    year
+}: {
+    card: Personality;
+    locked: boolean;
+    year: number;
+}) {
     const { cardToken, petals } = PERSONA_STYLES[card.key];
     return (
         <div
@@ -281,4 +301,4 @@ function Card({ card, locked, year }: { card: Personality; locked: boolean; year
             </div>
         </div>
     );
-}
+});

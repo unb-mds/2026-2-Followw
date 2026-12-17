@@ -204,7 +204,7 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
             <div
                 aria-hidden
                 className={cn(
-                    'absolute inset-0 scale-125 opacity-50 blur-3xl transition-colors duration-700',
+                    'absolute inset-0 scale-125 opacity-50 blur-3xl transition-colors duration-700 max-sm:hidden',
                     story.className
                 )}
             />
@@ -383,6 +383,12 @@ function ShareStory({
     capture: () => HTMLElement | undefined;
 }) {
     const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+    // em telas baixas o botão não anima: só aparece quando o story termina
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        const timer = setTimeout(() => setReady(true), delay * 1000);
+        return () => clearTimeout(timer);
+    }, [delay]);
     const share = async () => {
         const node = capture();
         if (!node) return;
@@ -397,31 +403,36 @@ function ShareStory({
     const busy = state === 'busy';
     return (
         <m.div
-            className="absolute inset-x-0 bottom-8 z-20 flex justify-center"
+            className="absolute inset-x-0 bottom-8 z-20 flex justify-center short:inset-x-auto short:top-4 short:right-4 short:bottom-auto short:transform-none!"
             initial={{ y: 120 }}
             animate={{ y: 0 }}
             transition={{ ...spring, delay }}
         >
-            <div className="animate-hint">
+            <div className="animate-hint short:animate-none">
                 <button
                     type="button"
                     onClick={() => void share()}
                     disabled={busy}
                     className={cn(
-                        'flex items-center gap-2 rounded-full px-6 py-3 font-bold shadow-xl transition-transform focus-visible:focus-ring active:scale-95 disabled:opacity-80',
-                        light ? 'bg-wrapped-ink text-white' : 'bg-white text-wrapped-ink'
+                        'flex items-center gap-2 rounded-full px-6 py-3 font-bold shadow-xl transition-transform focus-visible:focus-ring active:scale-95 disabled:opacity-80 short:size-10 short:justify-center short:bg-transparent short:p-0 short:shadow-none short:transition-none short:active:scale-100',
+                        !ready && 'short:invisible',
+                        light
+                            ? 'bg-wrapped-ink text-white short:text-wrapped-ink'
+                            : 'bg-white text-wrapped-ink short:text-white'
                     )}
                 >
                     {busy ? (
-                        <Loader2 className="size-4 animate-spin" />
+                        <Loader2 className="size-4 animate-spin short:size-6" />
                     ) : (
-                        <Share2 className="size-4" />
+                        <Share2 className="size-4 short:size-6" />
                     )}
-                    {busy
-                        ? 'Gerando imagem…'
-                        : state === 'failed'
-                          ? 'Tentar de novo'
-                          : 'Compartilhar'}
+                    <span className="short:sr-only">
+                        {busy
+                            ? 'Gerando imagem…'
+                            : state === 'failed'
+                              ? 'Tentar de novo'
+                              : 'Compartilhar'}
+                    </span>
                 </button>
             </div>
         </m.div>

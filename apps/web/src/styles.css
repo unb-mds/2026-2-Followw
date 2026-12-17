@@ -9,6 +9,7 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 /* card com link/botão sobreposto (data-overlay) em foco */
+@custom-variant short (@media (max-height: 800px));
 @custom-variant overlay-focus (&:has(> [data-overlay]:focus-visible));
 
 @layer components {
@@ -572,6 +573,15 @@ body {
             color-mix(in oklab, var(--color-wrapped-cyan) 30%, transparent),
             transparent 99%
         );
+}
+
+/* escurece o céu conforme se afasta do sol, que fica no pé da tela */
+@utility wrapped-sun-shade {
+    background-image: radial-gradient(
+        circle farthest-corner at 50% calc(100% - 4rem),
+        transparent 10rem,
+        color-mix(in oklab, var(--color-wrapped-ink) 55%, transparent)
+    );
 }
 
 /* granulado de fotocópia por cima das histórias */

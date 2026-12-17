@@ -156,6 +156,25 @@ describe('histórias do Wrapped', () => {
         ]);
     });
 
+    test('as melhores menções mostram até 4 turmas e resumem o resto', async () => {
+        const best = ['A', 'B', 'C', 'D', 'E', 'F'].map((name) => `Disciplina ${name}`);
+        const grades = (names: string[]): Wrapped => ({
+            ...ONE_SUBJECT,
+            grades: { counts: [{ grade: 'SS', count: 1 }], total: 1, best: names, pending: 0 }
+        });
+        const render = async (names: string[]) => {
+            const story = buildStories(grades(names)).find((item) => item.id === 'grades');
+            return renderStory(story?.render({ restart: () => {} }));
+        };
+
+        const many = await render(best);
+        expect(many).toContain('Disciplina D');
+        expect(many).not.toContain('Disciplina E');
+        expect(many).toContain('e outras 2 turmas');
+        expect(await render(best.slice(0, 5))).toContain('e outra turma');
+        expect(await render(best.slice(0, 4))).not.toContain('e outra');
+    });
+
     test('pula as histórias sem dados para contar', () => {
         expect(ids(ONE_SUBJECT)).toEqual(['intro', 'subjects', 'persona', 'summary']);
     });
@@ -264,6 +283,20 @@ describe('histórias do Wrapped', () => {
         );
 
         expect(await renderStory(summary?.render({ restart: () => {} }))).toContain(foguete.title);
+    });
+
+    test('o horário das 8h escurece o céu longe do sol; o da noite não', async () => {
+        const clock = async (morning: number, night: number) => {
+            const wrapped = attending(0);
+            const story = buildStories({
+                ...wrapped,
+                attendance: { ...wrapped.attendance!, morning, night }
+            }).find((item) => item.id === 'clock');
+            return renderStory(story?.render({ restart: () => {} }));
+        };
+
+        expect(await clock(33, 2)).toContain('wrapped-sun-shade');
+        expect(await clock(2, 33)).not.toContain('wrapped-sun-shade');
     });
 
     test('o resumo oferece compartilhar e baixar a imagem', async () => {
