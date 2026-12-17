@@ -58,6 +58,7 @@ class SigaaClient(_BaseClient):
         super().__init__(timeout=timeout, transport=transport)
         self._session = Session(
             self._http,
+            transport=transport,
             credentials=credentials,
             session_token=session_token,
             on_session_renewed=on_session_renewed,

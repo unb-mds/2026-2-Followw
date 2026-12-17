@@ -10,7 +10,10 @@ from fastapi import (
     Response,
     UploadFile,
 )
-from sigaa_client import RestaurantCredentials, RestaurantStatement
+from sigaa_client import (
+    RestaurantCredentials,
+    RestaurantStatement,
+)
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile as MultipartFile
 
@@ -28,6 +31,7 @@ from api.modules.me.internships import (
 )
 from api.modules.me.photo import MAX_PHOTO_BYTES, normalize_photo
 from api.modules.me.profile import ProfileServiceDep, UserProfile
+from api.modules.me.reports import report_pdf
 from api.modules.me.repository import MAX_PROFILE_BIO_LENGTH
 from api.modules.me.settings import (
     UserSettings,
@@ -162,6 +166,41 @@ async def get_student_card(client: SigaaClientDep, response: Response) -> Respon
 async def get_transcript(client: SigaaClientDep, response: Response) -> Response:
     pdf = await client.documents.get_transcript_pdf()
     return attachment(pdf, "historico.pdf", "application/pdf", response)
+
+
+_REPORT_RESPONSES = {
+    **_PDF_RESPONSES,
+    429: {"description": "Limite de impressões por matrícula atingido."},
+    503: {"description": "Fila de impressão cheia ou navegador indisponível."},
+}
+
+
+@router.post(
+    "/enrollment-certificate",
+    response_class=Response,
+    summary="Baixar o atestado de matrícula em PDF",
+    responses=_REPORT_RESPONSES,
+    dependencies=[NoStore],
+)
+async def get_enrollment_certificate(
+    connection: SigaaConnectionDep, response: Response
+) -> Response:
+    pdf = await report_pdf(connection, "enrollment-certificate")
+    return attachment(pdf, "atestado-de-matricula.pdf", "application/pdf", response)
+
+
+@router.post(
+    "/grades",
+    response_class=Response,
+    summary="Baixar o relatório Minhas Notas em PDF",
+    responses=_REPORT_RESPONSES,
+    dependencies=[NoStore],
+)
+async def get_grades_report(
+    connection: SigaaConnectionDep, response: Response
+) -> Response:
+    pdf = await report_pdf(connection, "grades")
+    return attachment(pdf, "minhas-notas.pdf", "application/pdf", response)
 
 
 @router.get(

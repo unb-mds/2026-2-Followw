@@ -1,10 +1,10 @@
 import {
-    documentRefusal,
+    documentErrorMessage,
     studentDocuments,
     type StudentDocument
 } from '@followw/core/lib/documents.ts';
 import { useOnline } from '@followw/core/lib/online.ts';
-import { Download, FileText, GraduationCap, IdCard } from 'lucide-react';
+import { ClipboardList, Download, FileCheck, FileText, IdCard } from 'lucide-react';
 
 import type { useDownloadDocument } from '#/queries/documents';
 
@@ -13,11 +13,11 @@ import { Button } from '#/components/ui/button';
 import { Spinner } from '#/components/ui/spinner';
 import { cn } from '#/lib/shadcn';
 
-// sem `document`, o download ainda não existe e a linha fica desativada
-const documents: { document?: StudentDocument; icon: typeof IdCard; shortLabel: string }[] = [
+const documents: { document: StudentDocument; icon: typeof IdCard; shortLabel: string }[] = [
     { document: 'student-card', icon: IdCard, shortLabel: 'Carteirinha' },
     { document: 'transcript', icon: FileText, shortLabel: 'Histórico' },
-    { icon: GraduationCap, shortLabel: 'Diploma' }
+    { document: 'enrollment-certificate', icon: FileCheck, shortLabel: 'Atestado de matrícula' },
+    { document: 'grades', icon: ClipboardList, shortLabel: 'Minhas Notas' }
 ];
 
 export function DocumentDownloads({
@@ -27,12 +27,7 @@ export function DocumentDownloads({
 }) {
     const pending = download.isPending ? download.variables : null;
     const failure = download.isError
-        ? {
-              document: download.variables,
-              message:
-                  documentRefusal(download.error) ??
-                  'Não foi possível baixar o documento. Tente novamente.'
-          }
+        ? { document: download.variables, message: documentErrorMessage(download.error) }
         : null;
     const online = useOnline();
 
@@ -40,20 +35,19 @@ export function DocumentDownloads({
         <div className="flex flex-col gap-2">
             <ListCard>
                 {documents.map(({ document, icon: Icon, shortLabel }) => {
-                    const label = document ? studentDocuments[document].label : shortLabel;
-                    const isPending = document != null && pending === document;
-                    const message =
-                        document && failure?.document === document ? failure.message : null;
+                    const label = studentDocuments[document].label;
+                    const isPending = pending === document;
+                    const message = failure?.document === document ? failure.message : null;
                     return (
-                        <div key={shortLabel} className="-mx-3">
+                        <div key={document} className="-mx-3">
                             <Button
                                 type="button"
                                 variant="ghost"
                                 className="h-auto min-h-12 w-full justify-start gap-3 rounded-none px-3 py-2.5"
-                                disabled={!document || !online || pending !== null}
+                                disabled={!online || pending !== null}
                                 aria-label={`Baixar ${label.toLowerCase()}`}
                                 aria-busy={isPending}
-                                onClick={() => document && download.mutate(document)}
+                                onClick={() => download.mutate(document)}
                             >
                                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                     <Icon className="size-4" aria-hidden="true" />
