@@ -1,16 +1,22 @@
-import type { Requirements } from '@followw/core/queries/subjects.ts';
+import type { DisplayRequirements } from '@followw/core/lib/subject-display.ts';
 
+import { subjectLabel } from '@followw/core/lib/subject-display.ts';
 import { subjectRequirementLabel } from '@followw/core/queries/subjects.ts';
 
 import { SubjectDisclosure } from '#/components/search/SubjectDisclosure';
 import { SubjectSearchLink } from '#/components/search/SubjectSearchLink';
 
-export function RequirementList({ requirements }: { requirements: Requirements }) {
+export function RequirementList({
+    requirements,
+    expanded
+}: {
+    requirements: DisplayRequirements;
+    expanded?: boolean;
+}) {
     if (!requirements.length) return null;
     const alternatives = requirements.length > 1;
-
-    return (
-        <SubjectDisclosure count={new Set(requirements.flat().map(({ code }) => code)).size}>
+    const groups = (
+        <>
             {(alternatives || requirements[0].length > 1) && (
                 <p className="text-xs text-muted-foreground">
                     {alternatives
@@ -33,13 +39,22 @@ export function RequirementList({ requirements }: { requirements: Requirements }
                         {group.map((requirement) => (
                             <li key={requirement.code} className="min-w-0 wrap-anywhere">
                                 <SubjectSearchLink query={requirement.code}>
-                                    {subjectRequirementLabel(requirement)}
+                                    {subjectLabel(
+                                        subjectRequirementLabel(requirement),
+                                        requirement
+                                    )}
                                 </SubjectSearchLink>
                             </li>
                         ))}
                     </ul>
                 </div>
             ))}
+        </>
+    );
+    if (expanded) return <div className="flex min-w-0 flex-col gap-2 font-normal">{groups}</div>;
+    return (
+        <SubjectDisclosure count={new Set(requirements.flat().map(({ code }) => code)).size}>
+            {groups}
         </SubjectDisclosure>
     );
 }

@@ -1,10 +1,12 @@
 import { unitLabel } from '@followw/core/lib/profile.ts';
 import { describeSchedule } from '@followw/core/lib/schedule.ts';
+import { displayUnlocks, subjectLabel } from '@followw/core/lib/subject-display.ts';
 import { displayedRequirements, seats } from '@followw/core/queries/subjects.ts';
 
 import type { TurmaProps } from '#/components/search/TurmaCard';
 
 import { OCCUPANCY_COLOR } from '#/components/search/occupancy';
+import { Prerequisites } from '#/components/search/Prerequisites';
 import { RequirementList } from '#/components/search/RequirementList';
 import { SubjectDisclosure } from '#/components/search/SubjectDisclosure';
 import { SubjectSearchLink } from '#/components/search/SubjectSearchLink';
@@ -15,6 +17,7 @@ export function TurmaDetails({ subject, classroom }: TurmaProps) {
     const { prerequisites, corequisites, equivalences, specificEquivalences } =
         displayedRequirements(subject);
     const status = seats(classroom);
+    const unlocks = displayUnlocks(subject.unlocks ?? []);
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -43,7 +46,15 @@ export function TurmaDetails({ subject, classroom }: TurmaProps) {
                 </Detail>
                 {prerequisites?.length ? (
                     <Detail label="Pré-requisitos" className="col-span-2">
-                        <RequirementList requirements={prerequisites} />
+                        <Prerequisites
+                            key={subject.code}
+                            preferred={prerequisites}
+                            all={subject.prerequisites}
+                        >
+                            {(groups, expanded) => (
+                                <RequirementList requirements={groups} expanded={expanded} />
+                            )}
+                        </Prerequisites>
                     </Detail>
                 ) : null}
                 {corequisites?.length ? (
@@ -64,14 +75,14 @@ export function TurmaDetails({ subject, classroom }: TurmaProps) {
                         <RequirementList requirements={specificEquivalences} />
                     </Detail>
                 ) : null}
-                {subject.unlocks?.length ? (
+                {unlocks.length ? (
                     <Detail label="Desbloqueia" className="col-span-2">
-                        <SubjectDisclosure count={subject.unlocks.length}>
+                        <SubjectDisclosure count={unlocks.length}>
                             <ul className="flex min-w-0 flex-col gap-1">
-                                {subject.unlocks.map((item) => (
+                                {unlocks.map((item) => (
                                     <li key={item.code} className="min-w-0 wrap-anywhere">
                                         <SubjectSearchLink query={item.code}>
-                                            {item.name}
+                                            {subjectLabel(item.name, item)}
                                         </SubjectSearchLink>
                                     </li>
                                 ))}

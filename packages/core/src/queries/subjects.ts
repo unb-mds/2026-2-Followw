@@ -32,13 +32,23 @@ export type SubjectsQuery = NonNullable<
     operations['search_subjects_public_subjects_get']['parameters']['query']
 >;
 
-/** Só as alternativas com oferta; sem o filtro da API, as completas. */
+function groupKey(group: Requirements[number]) {
+    return [...new Set(group.map(({ code }) => code.trim().toUpperCase()))].toSorted().join('|');
+}
+
+/** Sem grupo completo com oferta recente, preserva os pré-requisitos do SIGAA. */
 export function displayedRequirements(subject: RequirementFields) {
+    const recent = subject.offered_prerequisites;
+    const equivalences = subject.offered_equivalences ?? subject.equivalences;
+    const shown = new Set((equivalences ?? []).map(groupKey));
+    const specific = subject.specific_equivalences?.filter(
+        (group) => group.length > 0 && !shown.has(groupKey(group))
+    );
     return {
-        prerequisites: subject.offered_prerequisites ?? subject.prerequisites,
+        prerequisites: recent?.length ? recent : subject.prerequisites,
         corequisites: subject.offered_corequisites ?? subject.corequisites,
-        equivalences: subject.offered_equivalences ?? subject.equivalences,
-        specificEquivalences: subject.specific_equivalences
+        equivalences,
+        specificEquivalences: specific?.length ? specific : null
     };
 }
 

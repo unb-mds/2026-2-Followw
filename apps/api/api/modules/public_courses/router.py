@@ -70,7 +70,7 @@ async def list_curricula(
 @router.get(
     "/{course_id}/curriculum",
     response_model=CourseCurriculum,
-    summary="Consultar currículo do curso pelo ingresso",
+    summary="Consultar currículo do curso",
     description="Matérias agrupadas por período, com optativas no período 0 e complementares em lista própria.",
     responses={
         404: {
@@ -83,12 +83,12 @@ async def get_curriculum(
     service: PublicCourseServiceDep,
     course_id: CourseId,
     entry_semester: Annotated[
-        str,
+        str | None,
         Query(
             pattern=r"^[0-9]{4}\.[0-9]$",
-            description="Semestre de ingresso.",
+            description="Semestre de ingresso. Sem ele, usa a matriz ativa mais recente ou, se todas estiverem inativas, a mais recente.",
         ),
-    ],
+    ] = None,
     curriculum_sigaa_id: Annotated[
         int | None,
         Query(
