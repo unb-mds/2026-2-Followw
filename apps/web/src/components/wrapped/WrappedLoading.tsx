@@ -1,9 +1,11 @@
 import { Link } from '@tanstack/react-router';
+import { ChevronLeft } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useState } from 'react';
 
-import { FollowwLogo } from '#/components/FollowwLogo';
-import { CampusPhoto, ICC_CORRIDOR, ICC_EXTERIOR, Tape } from '#/components/wrapped/effects';
+import { shared, useCardTransition } from '#/components/wrapped/card-transition';
+import { RansomYear } from '#/components/wrapped/RansomYear';
+import { WrappedBackdrop } from '#/components/wrapped/WrappedBackdrop';
 
 const MESSAGES = [
     'Contando suas presenças',
@@ -14,6 +16,7 @@ const MESSAGES = [
 ];
 
 export function WrappedLoading({ year }: { year: number }) {
+    const transition = useCardTransition();
     const [message, setMessage] = useState(0);
     useEffect(() => {
         const timer = window.setInterval(
@@ -24,38 +27,43 @@ export function WrappedLoading({ year }: { year: number }) {
     }, []);
 
     return (
-        <main className="fixed inset-0 flex flex-col items-center justify-center gap-10 overflow-hidden bg-wrapped-concrete px-8 text-white">
-            <CampusPhoto
-                src={ICC_EXTERIOR}
-                className="-top-6 -left-20 h-56 w-4/5 -rotate-6 opacity-30"
-            />
-            <CampusPhoto
-                src={ICC_CORRIDOR}
-                className="-right-16 -bottom-6 h-64 w-3/5 rotate-6 opacity-25"
-                delay={0.3}
-            />
-            <div aria-hidden className="absolute inset-0 wrapped-grain opacity-30" />
-            {/* o cartaz do Followw sendo colado de novo e de novo */}
-            <m.div
-                aria-hidden
-                className="relative drop-shadow-2xl"
-                animate={{ rotate: [-4, 3, -4], y: [0, -6, 0] }}
-                transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+        <main
+            style={shared('card')}
+            className="fixed inset-0 isolate flex flex-col items-center justify-center gap-10 overflow-hidden bg-wrapped-blue px-8 text-center text-white"
+        >
+            <WrappedBackdrop />
+            <Link
+                to="/"
+                viewTransition={transition}
+                aria-label="Voltar"
+                className="absolute top-4 left-4 flex size-10 items-center justify-center rounded-full hover:bg-current/10 focus-visible:focus-ring"
             >
-                <div className="bg-wrapped-paper p-8 wrapped-torn">
-                    <FollowwLogo className="size-24" />
+                <ChevronLeft className="size-6" />
+            </Link>
+            <div className="flex flex-col items-center gap-5">
+                <div style={shared('year')} className="w-fit">
+                    <RansomYear year={year} size="card" />
                 </div>
-                <Tape className="-top-3 -left-5 w-20 -rotate-12" delay={0.3} />
-                <Tape className="-right-5 -bottom-2 w-20 -rotate-12" delay={0.5} />
-            </m.div>
-            <div className="relative flex w-full max-w-xs flex-col items-center gap-4 text-center">
-                <h1 className="text-3xl font-black tracking-tighter">
-                    Preparando seu Wrapped {year}
-                </h1>
-                <progress className="sr-only" aria-label="Carregando o Wrapped" />
-                <div aria-hidden className="h-3 w-full overflow-hidden bg-white/15 wrapped-tape">
+                <div className="flex flex-col items-center gap-2">
+                    <h1
+                        style={shared('title')}
+                        className="w-fit text-3xl leading-tight font-black tracking-tighter text-balance"
+                    >
+                        Seu ano na UnB virou história
+                    </h1>
+                    <p
+                        style={shared('subtitle')}
+                        className="w-fit max-w-xs text-balance text-white/80"
+                    >
+                        Relembre os números que marcaram seu ano
+                    </p>
+                </div>
+            </div>
+            <div className="relative flex w-full max-w-xs flex-col items-center gap-4">
+                <progress className="sr-only" aria-label={`Preparando seu Wrapped ${year}`} />
+                <div aria-hidden className="h-3 w-full overflow-hidden bg-white/20 wrapped-tape">
                     <m.div
-                        className="h-full w-2/5 bg-wrapped-tape"
+                        className="h-full w-2/5 bg-white"
                         initial={{ x: '-100%' }}
                         animate={{ x: '250%' }}
                         transition={{ duration: 1.4, ease: 'easeInOut', repeat: Infinity }}

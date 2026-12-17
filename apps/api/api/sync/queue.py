@@ -13,9 +13,9 @@ from api.redis import redis_client
 from api.sync.engine import Job
 
 # O mesmo job de novo nesse intervalo é descartado.
-DEDUPLICATION_SECONDS = 600
+DEDUPLICATION_SECONDS = 240
 # Trava curta enquanto o job está rodando, para `force` não duplicar execução ativa.
-ACTIVE_SECONDS = 120
+ACTIVE_SECONDS = 60
 
 
 class JobQueue:

@@ -381,6 +381,30 @@ body {
     mix-blend-mode: normal;
 }
 
+/* o card do Wrapped cresce até virar a tela de loading, levando os textos junto */
+@media (prefers-reduced-motion: no-preference) {
+    :root:active-view-transition-type(wrapped-card)::view-transition-group(*) {
+        animation-duration: 700ms;
+        animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    :root:active-view-transition-type(wrapped-card)::view-transition-new(root) {
+        animation: wrapped-fade-in 500ms ease-out;
+    }
+
+    /* o card muda de proporção: os snapshots preenchem o grupo em vez de vazar dele */
+    :root:active-view-transition-type(wrapped-card)::view-transition-old(wrapped-card),
+    :root:active-view-transition-type(wrapped-card)::view-transition-new(wrapped-card) {
+        height: 100%;
+    }
+}
+
+@keyframes wrapped-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (forced-colors: active) {
     :focus-visible {
         outline: 2px solid Highlight;

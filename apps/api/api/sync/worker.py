@@ -61,7 +61,7 @@ TASKS: dict[str, Task] = {
 # A primeira tentativa e uma retentativa só com as tarefas que falharam.
 MAX_ATTEMPTS = 2
 # Espera da retentativa das tarefas que falharam.
-RETRY_DELAY = 60
+RETRY_DELAY = 30
 # Cada job loga numa sessão própria: o limite por matrícula poupa o CAS de rajadas.
 _PARALLELISM = 4
 _slots: WeakKeyDictionary[

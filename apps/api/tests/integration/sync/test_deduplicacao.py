@@ -8,13 +8,13 @@ from api.sync.queue import claim, finish
 from .helpers import CREDENCIAIS, LOGIN, PERFIL, _envelhecer, _rodar, _telas
 
 
-def test_job_repetido_em_dez_minutos_nao_roda(client, stub_sigaa, fila, redis):
+def test_job_repetido_em_quatro_minutos_nao_roda(client, stub_sigaa, fila, redis):
     _rodar(client, fila, PERFIL)
     _rodar(client, fila, PERFIL)
 
     stub_sigaa.profile.get_profile.assert_awaited_once()
     [chave] = redis.dados.keys()
-    assert 590 < redis.dados.ttl(chave) <= 600
+    assert 230 < redis.dados.ttl(chave) <= 240
     # A chave não revela a matrícula.
     assert CREDENCIAIS.registration not in chave
 

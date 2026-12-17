@@ -45,7 +45,7 @@ CLASSROOMS_TTL = timedelta(hours=72)
 DETAILS_TTL = timedelta(hours=24)
 MEMBERS_TTL = timedelta(hours=48)
 # Enquanto a matrícula ainda ajusta as turmas.
-MEMBERS_ENROLLMENT_PERIOD_TTL = timedelta(hours=12)
+MEMBERS_ENROLLMENT_PERIOD_TTL = timedelta(hours=6)
 
 
 def details_ttl(link: OwnLink) -> timedelta | None:
