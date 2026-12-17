@@ -1,3 +1,4 @@
+import { MapPin } from 'lucide-react';
 import { animate, m, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
@@ -527,6 +528,99 @@ export function CalendarGrid({
                     );
                 })}
             </m.div>
+        </div>
+    );
+}
+
+export interface BackdropSubjectCard {
+    key: string;
+    name: string;
+    schedule?: string | null;
+    room?: string | null;
+}
+
+/** Fileiras diagonais de cards no estilo Followw deslizando suavemente atrás do slide. */
+export function SubjectCardsBackdrop({ items }: { items: readonly BackdropSubjectCard[] }) {
+    const reduced = useReducedMotion();
+    if (!items.length) return null;
+
+    // 7 faixas alternando direção para preencher toda a tela inclinada sem buracos
+    const rows = Array.from({ length: 7 }, (_, rowIndex) => {
+        const offset = (rowIndex * 2) % items.length;
+        const rotated = [...items.slice(offset), ...items.slice(0, offset)];
+        // garante cards suficientes em cada metade do loop
+        const repeatCount = Math.max(1, Math.ceil(4 / rotated.length));
+        const base = Array.from({ length: repeatCount }, (__, pass) =>
+            rotated.map((card) => ({ card, id: `${rowIndex}:${pass}:${card.key}` }))
+        ).flat();
+        return { rowIndex, reverse: rowIndex % 2 === 1, cards: base };
+    });
+
+    return (
+        <div
+            aria-hidden
+            data-testid="wrapped-subject-cards-backdrop"
+            className="pointer-events-none absolute inset-0 overflow-hidden opacity-75"
+            style={{
+                maskImage:
+                    'radial-gradient(ellipse 88% 46% at 50% 50%, rgb(0 0 0 / 0.03) 0%, rgb(0 0 0 / 0.08) 50%, rgb(0 0 0 / 0.6) 84%, rgb(0 0 0 / 0.85) 100%)',
+                WebkitMaskImage:
+                    'radial-gradient(ellipse 88% 46% at 50% 50%, rgb(0 0 0 / 0.03) 0%, rgb(0 0 0 / 0.08) 50%, rgb(0 0 0 / 0.6) 84%, rgb(0 0 0 / 0.85) 100%)'
+            }}
+        >
+            <div
+                className="absolute -inset-32 flex flex-col justify-center gap-4"
+                style={{ transform: 'rotate(-16deg)' }}
+            >
+                {rows.map(({ rowIndex, reverse, cards }) => (
+                    <div key={rowIndex} className="flex overflow-hidden">
+                        <m.div
+                            className="flex w-max shrink-0 gap-4"
+                            animate={
+                                reduced
+                                    ? undefined
+                                    : { x: reverse ? ['-50%', '0%'] : ['0%', '-50%'] }
+                            }
+                            transition={
+                                reduced
+                                    ? undefined
+                                    : {
+                                          duration: 72 + (rowIndex % 3) * 16,
+                                          repeat: Infinity,
+                                          ease: 'linear'
+                                      }
+                            }
+                        >
+                            {[0, 1].flatMap((copy) =>
+                                cards.map(({ card, id }) => (
+                                    <div
+                                        key={`${copy}:${id}`}
+                                        className="flex w-80 shrink-0 flex-col gap-1.5 rounded-2xl border border-white/10 bg-wrapped-black/25 px-5 py-4"
+                                    >
+                                        {card.schedule && (
+                                            <span className="truncate text-xs text-white/40">
+                                                {card.schedule}
+                                            </span>
+                                        )}
+                                        <span className="truncate text-base font-bold tracking-tight text-white/75 uppercase">
+                                            {card.name}
+                                        </span>
+                                        {card.room && (
+                                            <span className="flex items-center gap-1.5 text-xs text-white/45">
+                                                <MapPin
+                                                    className="size-4 shrink-0 text-white/40"
+                                                    aria-hidden
+                                                />
+                                                <span className="truncate">{card.room}</span>
+                                            </span>
+                                        )}
+                                    </div>
+                                ))
+                            )}
+                        </m.div>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }

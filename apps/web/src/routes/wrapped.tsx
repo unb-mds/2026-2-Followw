@@ -1,4 +1,6 @@
 import { type PersonaKey, useWrapped, wrappedYear } from '@followw/core/lib/wrapped.ts';
+import { allClassroomsQueryOptions, countsInSemester } from '@followw/core/queries/classrooms.ts';
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -17,6 +19,7 @@ export const Route = createFileRoute('/wrapped')({
 function WrappedPage() {
     const user = Route.useLoaderData();
     const state = useWrapped(user);
+    const { data: allClassrooms } = useQuery(allClassroomsQueryOptions);
     const [selected, setSelected] = useState<PersonaKey>();
     // pronta na abertura: o player entra pelo slide, sem passar pelo loading
     const [readyOnOpen] = useState(state.status === 'success');
@@ -26,12 +29,25 @@ function WrappedPage() {
         const timer = setTimeout(() => setWaited(true), WRAPPED_TRANSITION_MS);
         return () => clearTimeout(timer);
     }, []);
+    const yearPrefix = `${wrappedYear()}.`;
+    const yearClassrooms = useMemo(
+        () =>
+            allClassrooms?.filter(
+                (classroom) =>
+                    classroom.semester.startsWith(yearPrefix) && countsInSemester(classroom)
+            ),
+        [allClassrooms, yearPrefix]
+    );
     const stories = useMemo(
         () =>
             state.status === 'success'
-                ? buildStories(state.wrapped, { selected, onSelect: setSelected })
+                ? buildStories(state.wrapped, {
+                      selected,
+                      onSelect: setSelected,
+                      yearClassrooms
+                  })
                 : null,
-        [selected, state]
+        [selected, state, yearClassrooms]
     );
 
     if (state.status === 'error') return <WrappedError />;

@@ -4,8 +4,10 @@ import type {
     WrappedPerson,
     WrappedSubject
 } from '@followw/core/lib/wrapped.ts';
+import type { Classroom } from '@followw/core/queries/classrooms.ts';
 
 import { plural } from '@followw/core/lib/plural.ts';
+import { describeSchedule } from '@followw/core/lib/schedule.ts';
 import { Link } from '@tanstack/react-router';
 import { Download, Heart, Info, Loader2, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
@@ -15,6 +17,7 @@ import type { Story } from '#/components/wrapped/WrappedPlayer';
 
 import { FollowwLogo } from '#/components/FollowwLogo';
 import {
+    type BackdropSubjectCard,
     CalendarGrid,
     CampusPhoto,
     Confetti,
@@ -27,6 +30,7 @@ import {
     Rise,
     Scribble,
     Stamp,
+    SubjectCardsBackdrop,
     Tape,
     Words
 } from '#/components/wrapped/effects';
@@ -642,33 +646,42 @@ function SubjectLabel({ subject, index }: { subject: WrappedSubject; index: numb
     );
 }
 
-function LeastLoved({ subjects }: { subjects: WrappedSubject[] }) {
+function LeastLoved({
+    subjects,
+    backdropCards
+}: {
+    subjects: WrappedSubject[];
+    backdropCards: BackdropSubjectCard[];
+}) {
     return (
-        <Page>
-            <Title text="As matérias que você menos gostou de ir" />
-            <RankedList
-                items={subjects}
-                delay={1.2}
-                keyOf={(subject) => subject.id}
-                render={(subject, index) => (
-                    <>
-                        <SubjectLabel subject={subject} index={index} />
-                        <span className="flex min-w-0 flex-col">
-                            <span className="line-clamp-2 text-lg leading-tight font-black">
-                                {subject.name}
+        <>
+            <SubjectCardsBackdrop items={backdropCards} />
+            <Page>
+                <Title text="As matérias que você menos gostou de ir" />
+                <RankedList
+                    items={subjects}
+                    delay={1.2}
+                    keyOf={(subject) => subject.id}
+                    render={(subject, index) => (
+                        <>
+                            <SubjectLabel subject={subject} index={index} />
+                            <span className="flex min-w-0 flex-col">
+                                <span className="line-clamp-2 text-lg leading-tight font-black">
+                                    {subject.name}
+                                </span>
+                                <span className="text-sm text-white/80">
+                                    {plural(subject.absences, 'falta', 'faltas')} e{' '}
+                                    {plural(subject.presences, 'presença', 'presenças')}
+                                </span>
                             </span>
-                            <span className="text-sm text-white/80">
-                                {plural(subject.absences, 'falta', 'faltas')} e{' '}
-                                {plural(subject.presences, 'presença', 'presenças')}
-                            </span>
-                        </span>
-                    </>
-                )}
-            />
-            <Rise delay={2.6} className="text-lg font-medium text-white/80">
-                Relaxa, o Followw não conta pra ninguém.
-            </Rise>
-        </Page>
+                        </>
+                    )}
+                />
+                <Rise delay={2.6} className="text-lg font-medium text-white/80">
+                    Relaxa, o Followw não conta pra ninguém.
+                </Rise>
+            </Page>
+        </>
     );
 }
 
@@ -1208,13 +1221,48 @@ function toughestDayStandsOut(
     );
 }
 
+function backdropSubjectCards(
+    wrapped: Wrapped,
+    classrooms?: readonly Classroom[]
+): BackdropSubjectCard[] {
+    if (classrooms?.length) {
+        return classrooms.map((classroom) => ({
+            key: classroom.id,
+            name: classroom.subject.name,
+            schedule: describeSchedule(classroom.schedule),
+            room: classroom.room ?? null
+        }));
+    }
+    const seen = new Set<string>();
+    const names = [
+        ...wrapped.leastLoved.map((s) => s.name),
+        ...(wrapped.mostLoved ? [wrapped.mostLoved.name] : []),
+        ...wrapped.professors.flatMap((p) => p.subjects),
+        ...(wrapped.grades?.best ?? [])
+    ].filter((name) => {
+        if (seen.has(name)) return false;
+        seen.add(name);
+        return true;
+    });
+    return names.map((name, index) => ({ key: `${index}:${name}`, name }));
+}
+
 export function buildStories(
     wrapped: Wrapped,
-    { selected, onSelect }: { selected?: PersonaKey; onSelect?: (key: PersonaKey) => void } = {}
+    {
+        selected,
+        onSelect,
+        yearClassrooms
+    }: {
+        selected?: PersonaKey;
+        onSelect?: (key: PersonaKey) => void;
+        yearClassrooms?: readonly Classroom[];
+    } = {}
 ): Story[] {
     const persona =
         wrapped.unlockedPersonas.find((card) => card.key === selected) ?? wrapped.persona;
     const { attendance, subjects } = wrapped;
+    const backdropCards = backdropSubjectCards(wrapped, yearClassrooms);
     const file = (slug: string) => `wrapped-${wrapped.year}-${slug}`;
     const stories: (Story | false | null)[] = [
         {
@@ -1299,8 +1347,8 @@ export function buildStories(
             file: file('menos-queridas'),
             shareAfter: 3.2,
             label: 'Matérias que você menos gostou de ir',
-            className: 'bg-wrapped-red text-white',
-            render: () => <LeastLoved subjects={wrapped.leastLoved} />
+            className: 'bg-wrapped-wine text-white',
+            render: () => <LeastLoved subjects={wrapped.leastLoved} backdropCards={backdropCards} />
         },
         // só com zero faltas de fato: sem menos queridas não quer dizer ano sem faltas
         attendance &&
