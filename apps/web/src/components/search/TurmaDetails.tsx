@@ -12,7 +12,8 @@ import { SubjectStatistics } from '#/components/search/SubjectStatistics';
 import { cn } from '#/lib/shadcn';
 
 export function TurmaDetails({ subject, classroom }: TurmaProps) {
-    const { prerequisites, corequisites, equivalences } = displayedRequirements(subject);
+    const { prerequisites, corequisites, equivalences, specificEquivalences } =
+        displayedRequirements(subject);
     const status = seats(classroom);
 
     return (
@@ -56,6 +57,11 @@ export function TurmaDetails({ subject, classroom }: TurmaProps) {
                 {equivalences?.length ? (
                     <Detail label="Equivalências" className="col-span-2">
                         <RequirementList requirements={equivalences} />
+                    </Detail>
+                ) : null}
+                {specificEquivalences?.length ? (
+                    <Detail label="Equivalências específicas" className="col-span-2">
+                        <RequirementList requirements={specificEquivalences} />
                     </Detail>
                 ) : null}
                 {subject.unlocks?.length ? (

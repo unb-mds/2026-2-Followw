@@ -54,7 +54,8 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
                 credited += subject.hours ?? 0;
                 continue;
             }
-            const group = subject.equivalences?.find(
+            const all = [...(subject.equivalences ?? []), ...(subject.specific_equivalences ?? [])];
+            const group = all.find(
                 (codes) => codes.length > 0 && codes.every(({ code }) => available.has(code))
             );
             if (!group || !subject.hours) continue;

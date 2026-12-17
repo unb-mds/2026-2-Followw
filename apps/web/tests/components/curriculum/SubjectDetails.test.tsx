@@ -90,9 +90,22 @@ test('lista as relações por alternativa, sem código e apenas pelos nomes do c
     expect(page.getByText('Alternativa 2')).toBeDefined();
     expect(page.getByRole('heading', { name: 'Estruturas de Dados 1' })).toBeDefined();
     expect(page.getByText('Equivalências')).toBeDefined();
+    expect(page.queryByText('Equivalências específicas')).toBeNull();
     expect(page.queryByText('Correquisitos')).toBeNull();
     expect(page.container.textContent).not.toContain('EXTERNA');
     expect(page.getByRole('button', { name: 'Fechar detalhes da matéria' })).toBeDefined();
+});
+
+test('exibe equivalências específicas separadas quando o currículo possui', async () => {
+    const page = await renderDetails({
+        ...subject,
+        specific_equivalences: [
+            [{ code: 'MAT0038', subject: { code: 'MAT0038', name: 'TEORIA DOS NÚMEROS' } }]
+        ]
+    });
+    expect(page.getByText('Equivalências')).toBeDefined();
+    expect(page.getByText('Equivalências específicas')).toBeDefined();
+    expect(page.getByText('Teoria dos Números')).toBeDefined();
 });
 
 test('lista as matérias que ela desbloqueia', async () => {

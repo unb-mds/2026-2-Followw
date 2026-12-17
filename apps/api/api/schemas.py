@@ -107,6 +107,7 @@ class DisplayedRequirements(BaseModel):
     offered_prerequisites: CatalogRequirements | None = None
     offered_corequisites: CatalogRequirements | None = None
     offered_equivalences: CatalogRequirements | None = None
+    offered_specific_equivalences: CatalogRequirements | None = None
 
 
 def displayed_requirements(
@@ -115,6 +116,7 @@ def displayed_requirements(
     offered: set[str],
     *,
     equivalences: Requirements | None = None,
+    specific_equivalences: Requirements | None = None,
 ) -> dict[str, CatalogRequirements | None]:
     """Campos de `DisplayedRequirements`; `offered` normalizado."""
     resolved = subject.equivalences if equivalences is None else equivalences
@@ -126,6 +128,9 @@ def displayed_requirements(
             subject.corequisites, names, offered
         ),
         "offered_equivalences": _requirements_within(resolved, names, offered),
+        "offered_specific_equivalences": _requirements_within(
+            specific_equivalences, names, offered
+        ),
     }
 
 
