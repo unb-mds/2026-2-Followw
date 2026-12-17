@@ -1,9 +1,9 @@
-from sigaa_client import Grade, PostType
+from sigaa_client import Grade
 
 from api.db.enums import LessonStatus
 from api.modules.wrapped.summary import Persona
 
-from .helpers import classroom, lesson, post, presences, wrapped
+from .helpers import classroom, lesson, presences, wrapped
 
 
 def test_considera_so_as_turmas_do_ano():
@@ -18,41 +18,6 @@ def test_considera_so_as_turmas_do_ano():
         result.subjects.hours,
         result.subjects.semesters,
     ) == (2, 90, ["2026.1", "2026.2"])
-
-
-def test_ordena_os_departamentos_pelo_numero_de_turmas():
-    result = wrapped(classroom("a", unit="IE"), classroom("b"), classroom("c"))
-
-    assert [(item.unit.code, item.count) for item in result.subjects.units] == [
-        ("FCTE", 2),
-        ("IE", 1),
-    ]
-
-
-def test_conta_os_posts_por_tipo_e_acha_a_turma_mais_tagarela():
-    result = wrapped(
-        classroom(
-            "a",
-            posts=(
-                post(PostType.NEWS, "1"),
-                post(PostType.MATERIAL, "2"),
-                post(PostType.ASSESSMENT, "3"),
-            ),
-        ),
-        classroom("b", posts=(post(PostType.NEWS, "4"), post(PostType.NEWS, "5"))),
-    )
-
-    assert result.posts is not None
-    assert result.posts.model_dump() == {
-        "materials": 1,
-        "news": 3,
-        "assessments": 1,
-        "chattiest": {"name": "DISCIPLINA B1", "count": 2},
-    }
-
-
-def test_sem_posts_nao_ha_historia_dos_murais():
-    assert wrapped(classroom("a")).posts is None
 
 
 def test_distribui_as_mencoes_e_lista_as_materias_com_a_melhor():

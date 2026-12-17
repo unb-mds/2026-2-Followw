@@ -279,6 +279,39 @@ class ClassroomRepository:
     async def list_members(self, classroom_id: UUID) -> list[ClassroomParticipant]:
         return await self._links(classroom_id, ClassroomParticipant.member.is_(True))
 
+    async def students_by_classroom(
+        self, classroom_ids: Collection[UUID]
+    ) -> dict[UUID, tuple[datetime, list[tuple[str, str, str | None]]]]:
+        """Matrícula, nome e foto dos alunos de cada turma com membros já salvos."""
+        synced = await self._session.execute(
+            select(Classroom.id, Classroom.members_synced_at).where(
+                Classroom.id.in_(classroom_ids),
+                Classroom.members_synced_at.is_not(None),
+            )
+        )
+        students = {classroom_id: (synced_at, []) for classroom_id, synced_at in synced}
+        if not students:
+            return {}
+        rows = await self._session.execute(
+            select(
+                ClassroomParticipant.classroom_id,
+                User.registration,
+                User.name,
+                User.photo,
+            )
+            .join(ClassroomParticipant.user)
+            .where(
+                ClassroomParticipant.classroom_id.in_(students),
+                ClassroomParticipant.member.is_(True),
+                ClassroomParticipant.role == ClassroomRole.ALUNO,
+                User.registration.is_not(None),
+            )
+            .order_by(User.name)
+        )
+        for classroom_id, registration, name, photo in rows:
+            students[classroom_id][1].append((registration, name, photo))
+        return students
+
     async def shared_classrooms(
         self, classroom_ids: Collection[UUID]
     ) -> dict[str, int]:
@@ -576,23 +609,37 @@ class FrequencyRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def get_summary(
-        self, classroom_participant_id: UUID
-    ) -> tuple[FrequencySummary, datetime] | None:
-        """O resumo da frequência do vínculo e quando foi sincronizado."""
-        link = await self._session.get(ClassroomParticipant, classroom_participant_id)
-        if link is None or link.frequency_synced_at is None:
-            return None
-        classroom = await self._session.get_one(Classroom, link.classroom_id)
-        summary = FrequencySummary(
-            progress=sigaa_client.ClassroomProgress(
-                taught=classroom.progress_taught,
-                total=classroom.progress_total,
-                percentage=classroom.progress_percentage,
-            ),
-            frequency_status=link.frequency_status,
+    async def get_summaries(
+        self, classroom_participant_ids: Collection[UUID]
+    ) -> dict[UUID, tuple[FrequencySummary, datetime]]:
+        """O resumo da frequência de cada vínculo sincronizado e quando foi lido."""
+        rows = await self._session.execute(
+            select(
+                ClassroomParticipant.id,
+                ClassroomParticipant.frequency_synced_at,
+                ClassroomParticipant.frequency_status,
+                Classroom.progress_taught,
+                Classroom.progress_total,
+                Classroom.progress_percentage,
+            )
+            .join(ClassroomParticipant.classroom)
+            .where(
+                ClassroomParticipant.id.in_(classroom_participant_ids),
+                ClassroomParticipant.frequency_synced_at.is_not(None),
+            )
         )
-        return summary, link.frequency_synced_at
+        return {
+            link_id: (
+                FrequencySummary(
+                    progress=sigaa_client.ClassroomProgress(
+                        taught=taught, total=total, percentage=percentage
+                    ),
+                    frequency_status=status,
+                ),
+                synced_at,
+            )
+            for link_id, synced_at, status, taught, total, percentage in rows
+        }
 
     async def get_lesson(self, classroom_id: UUID, lesson_id: UUID) -> Lesson | None:
         lesson = await self._session.get(Lesson, lesson_id)

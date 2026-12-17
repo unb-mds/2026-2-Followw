@@ -25,7 +25,6 @@ def test_soma_as_aprovadas_do_ano_e_preve_as_em_curso():
         "start": 31.3,
         "end": 35.3,
         "hours": 120,
-        "projected": True,
     }
 
 
@@ -37,15 +36,7 @@ def test_mencao_lancada_em_turma_atual_ainda_e_previsao():
     )
 
     assert result.course_progress is not None
-    assert (
-        result.course_progress.start,
-        result.course_progress.end,
-        result.course_progress.projected,
-    ) == (
-        33.3,
-        35.3,
-        True,
-    )
+    assert (result.course_progress.start, result.course_progress.end) == (33.3, 35.3)
 
 
 def test_reprovacao_modulo_livre_e_materia_repetida_nao_contam():
@@ -59,10 +50,7 @@ def test_reprovacao_modulo_livre_e_materia_repetida_nao_contam():
     )
 
     assert result.course_progress is not None
-    assert (result.course_progress.hours, result.course_progress.projected) == (
-        60,
-        False,
-    )
+    assert result.course_progress.hours == 60
 
 
 def test_previsao_nao_passa_do_que_falta_na_categoria():

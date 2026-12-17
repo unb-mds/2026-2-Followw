@@ -17,7 +17,7 @@ const EMPTY: Wrapped = {
     firstName: 'Maria',
     photo: null,
     course: 'Engenharia de Software',
-    subjects: { count: 0, hours: 0, semesters: [], units: [] },
+    subjects: { count: 0, hours: 0, semesters: [] },
     attendance: null,
     leastLoved: [],
     mostLoved: null,
@@ -32,7 +32,7 @@ const EMPTY: Wrapped = {
 
 const ONE_SUBJECT: Wrapped = {
     ...EMPTY,
-    subjects: { count: 1, hours: 60, semesters: ['2026.2'], units: [{ name: 'FCTE', count: 1 }] }
+    subjects: { count: 1, hours: 60, semesters: ['2026.2'] }
 };
 
 const subject = (absences: number): WrappedSubject => ({
@@ -51,31 +51,21 @@ function attending(absences: number): Wrapped {
             lessons: 5 + absences,
             presences: 5,
             absences,
-            cancelled: 0,
             hours: 10,
             percentage: Math.round(500 / (5 + absences)),
             morning: 0,
             night: 0,
-            longestStreak: 5,
             weekdays: [1, 2, 3, 4, 5, 6].map((weekday) => ({
                 weekday,
                 presences: 1,
                 absences: weekday === 1 ? absences : 0
             })),
-            toughestWeekday: absences ? 1 : null
+            toughestWeekdays: absences ? [1] : []
         },
         leastLoved: absences ? [subject(absences)] : [],
         mostLoved: subject(absences)
     };
 }
-
-const withUnits = (count: number): Wrapped => ({
-    ...ONE_SUBJECT,
-    subjects: {
-        ...ONE_SUBJECT.subjects,
-        units: Array.from({ length: count }, (_, index) => ({ name: `U${index}`, count: 1 }))
-    }
-});
 
 const ids = (wrapped: Wrapped) => buildStories(wrapped).map((story) => story.id);
 
@@ -109,7 +99,7 @@ describe('histórias do Wrapped', () => {
     });
 
     test('o progresso no curso vem logo depois das matérias', async () => {
-        const course = { start: 31.3, end: 35.3, hours: 120, projected: true };
+        const course = { start: 31.3, end: 35.3, hours: 120 };
         const stories = buildStories({ ...ONE_SUBJECT, campusYear: 2, courseProgress: course });
         const story = stories.find((item) => item.id === 'course');
 
@@ -124,7 +114,7 @@ describe('histórias do Wrapped', () => {
 
     test('só desenha o gráfico de avanço quando o curso progride', async () => {
         async function renderCourse(end: number) {
-            const courseProgress = { start: 25, end, hours: 120, projected: false };
+            const courseProgress = { start: 25, end, hours: 120 };
             const course = buildStories({ ...ONE_SUBJECT, courseProgress }).find(
                 (story) => story.id === 'course'
             );
@@ -228,9 +218,31 @@ describe('histórias do Wrapped', () => {
         );
     });
 
-    test('departamentos só aparecem a partir de quatro', () => {
-        expect(ids(withUnits(3))).not.toContain('units');
-        expect(ids(withUnits(4))).toContain('units');
+    test('dois dias empatados nas faltas aparecem juntos, no plural', async () => {
+        const wrapped = attending(6);
+        const attendance = {
+            ...wrapped.attendance!,
+            weekdays: wrapped.attendance!.weekdays.map((day) =>
+                day.weekday === 3 ? { ...day, absences: 6 } : day
+            ),
+            toughestWeekdays: [1, 3]
+        };
+        const story = buildStories({ ...wrapped, attendance }).find(
+            (item) => item.id === 'weekday'
+        )!;
+        const markup = await renderStory(story.render({ restart: () => {} }));
+
+        expect(markup).toContain('>difíceis<');
+        expect(markup).toContain('Segunda-feira e Quarta-feira');
+        expect(markup).toContain('em cada um desses dias');
+    });
+
+    test('sem dia mais difícil na API não há história do dia', () => {
+        const wrapped = attending(6);
+
+        expect(
+            ids({ ...wrapped, attendance: { ...wrapped.attendance!, toughestWeekdays: [] } })
+        ).not.toContain('weekday');
     });
 
     test('sem nenhuma falta celebra a presença perfeita', () => {

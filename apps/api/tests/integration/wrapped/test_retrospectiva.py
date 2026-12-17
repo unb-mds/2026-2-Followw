@@ -11,7 +11,7 @@ from api.modules.recommendations.ranking import Component
 from .helpers import ANTIGA, ATUAL, NUNCA_ABERTA, PASSADA, TRANCADA
 
 
-def test_turmas_passadas_contam_colegas_frequencia_e_posts(logado, conta):
+def test_turmas_passadas_contam_colegas_e_frequencia(logado, conta):
     response = logado.get("/me/wrapped")
 
     assert response.status_code == 200
@@ -23,7 +23,7 @@ def test_turmas_passadas_contam_colegas_frequencia_e_posts(logado, conta):
         (person["name"], person["classrooms"]) for person in body["classmates"]["top"]
     ] == [("EDUARDO", 2), ("ANA", 1), ("CARLA", 1)]
     assert (body["attendance"]["presences"], body["attendance"]["absences"]) == (2, 4)
-    assert body["posts"]["news"] == 2
+    assert "posts" not in body
 
 
 def test_turma_cursando_fora_da_lista_ativa_conta_para_o_foguete(
@@ -60,7 +60,6 @@ def test_turma_cursando_fora_da_lista_ativa_conta_para_o_foguete(
         "start": 13.3,
         "end": 33.3,
         "hours": 60,
-        "projected": True,
     }
     assert body["unlocked_personas"][0] == "foguete"
 

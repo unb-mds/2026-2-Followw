@@ -36,24 +36,18 @@ const summary: WrappedSummary = {
     subjects: {
         count: 2,
         hours: 120,
-        semesters: ['2026.1', '2026.2'],
-        units: [
-            { unit: { id: 673, code: 'FCTE', name: 'CAMPUS UNB GAMA' }, count: 1 },
-            { unit: { id: 1, code: null, name: 'INSTITUTO DE FÍSICA - BRASÍLIA' }, count: 1 }
-        ]
+        semesters: ['2026.1', '2026.2']
     },
     attendance: {
         lessons: 10,
         presences: 9,
         absences: 1,
-        cancelled: 0,
         hours: 18,
         percentage: 90,
         morning: 0,
         night: 0,
-        longest_streak: 7,
         weekdays: [],
-        toughest_weekday: 3
+        toughest_weekdays: [3]
     },
     least_loved: [
         {
@@ -68,9 +62,8 @@ const summary: WrappedSummary = {
     most_loved: null,
     professors: [person('ANA SOUZA')],
     classmates: { total: 40, top: [person('EDUARDO GASPAR')] },
-    posts: { materials: 1, news: 2, assessments: 0, chattiest: { name: 'CÁLCULO 1', count: 2 } },
     grades: { counts: [{ grade: 'SS', count: 1 }], total: 1, best: ['CÁLCULO 1'], pending: 0 },
-    course_progress: { start: 31.3, end: 35.3, hours: 120, projected: true },
+    course_progress: { start: 31.3, end: 35.3, hours: 120 },
     persona: 'estrategista',
     unlocked_personas: ['estrategista']
 };
@@ -88,21 +81,13 @@ describe('Wrapped da API', () => {
             name: 'Cálculo 1',
             absenceRate: 0.1
         });
-        expect(wrapped.posts?.chattiest?.name).toBe('Cálculo 1');
         expect(wrapped.grades?.best).toEqual(['Cálculo 1']);
     });
 
-    test('mostra a sigla do departamento e, sem ela, o nome', () => {
-        expect(toWrapped(summary, user).subjects.units).toEqual([
-            { name: 'FCTE', count: 1 },
-            { name: 'Instituto de Física', count: 1 }
-        ]);
-    });
-
-    test('traduz a sequência, o dia mais difícil e a personalidade', () => {
+    test('traduz o dia mais difícil e a personalidade', () => {
         const wrapped = toWrapped(summary, user);
 
-        expect(wrapped.attendance).toMatchObject({ longestStreak: 7, toughestWeekday: 3 });
+        expect(wrapped.attendance).toMatchObject({ toughestWeekdays: [3] });
         expect(wrapped.campusYear).toBe(2);
         expect(wrapped.persona).toMatchObject({
             key: 'estrategista',

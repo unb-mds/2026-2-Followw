@@ -26,9 +26,11 @@ const stories: Story[] = ['Primeira', 'Segunda', 'Terceira'].map((label) => ({
     )
 }));
 
-async function renderPlayer(list = stories) {
+async function renderPlayer(list = stories, startDelay?: number) {
     const router = createRouter({
-        routeTree: createRootRoute({ component: () => <WrappedPlayer stories={list} /> }),
+        routeTree: createRootRoute({
+            component: () => <WrappedPlayer stories={list} startDelay={startDelay} />
+        }),
         history: createMemoryHistory({ initialEntries: ['/wrapped'] })
     });
     await router.load();
@@ -53,6 +55,14 @@ test('todos os stories ficam no feed, mas só o da tela é montado', async () =>
     expect(page.getAllByRole('article')).toHaveLength(3);
     expect(page.getByText('Recomeçar Primeira')).toBeTruthy();
     expect(page.queryByText('Recomeçar Terceira')).toBeNull();
+});
+
+test('o primeiro story só anima depois do slide de entrada', async () => {
+    const page = await renderPlayer(stories, 50);
+
+    expect(page.getAllByRole('article')).toHaveLength(3);
+    expect(page.queryByText('Recomeçar Primeira')).toBeNull();
+    expect(await page.findByText('Recomeçar Primeira')).toBeTruthy();
 });
 
 test('setas do teclado descem e sobem pelo feed', async () => {

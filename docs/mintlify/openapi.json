@@ -4102,10 +4102,6 @@
             "type": "integer",
             "title": "Absences"
           },
-          "cancelled": {
-            "type": "integer",
-            "title": "Cancelled"
-          },
           "hours": {
             "type": "integer",
             "title": "Hours"
@@ -4122,10 +4118,6 @@
             "type": "integer",
             "title": "Night"
           },
-          "longest_streak": {
-            "type": "integer",
-            "title": "Longest Streak"
-          },
           "weekdays": {
             "items": {
               "$ref": "#/components/schemas/WeekdayAttendance"
@@ -4133,16 +4125,12 @@
             "type": "array",
             "title": "Weekdays"
           },
-          "toughest_weekday": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Toughest Weekday"
+          "toughest_weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Toughest Weekdays"
           }
         },
         "type": "object",
@@ -4150,14 +4138,12 @@
           "lessons",
           "presences",
           "absences",
-          "cancelled",
           "hours",
           "percentage",
           "morning",
           "night",
-          "longest_streak",
           "weekdays",
-          "toughest_weekday"
+          "toughest_weekdays"
         ],
         "title": "AttendanceSummary"
       },
@@ -5265,18 +5251,13 @@
           "hours": {
             "type": "integer",
             "title": "Hours"
-          },
-          "projected": {
-            "type": "boolean",
-            "title": "Projected"
           }
         },
         "type": "object",
         "required": [
           "start",
           "end",
-          "hours",
-          "projected"
+          "hours"
         ],
         "title": "CourseProgress",
         "description": "Integralização antes e depois do ano, com as matérias em curso previstas."
@@ -7271,40 +7252,6 @@
         "title": "PostsFeed",
         "description": "Notícias recentes e as próximas avaliações."
       },
-      "PostsSummary": {
-        "properties": {
-          "materials": {
-            "type": "integer",
-            "title": "Materials"
-          },
-          "news": {
-            "type": "integer",
-            "title": "News"
-          },
-          "assessments": {
-            "type": "integer",
-            "title": "Assessments"
-          },
-          "chattiest": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SubjectCount"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "materials",
-          "news",
-          "assessments",
-          "chattiest"
-        ],
-        "title": "PostsSummary"
-      },
       "ProfessorDegree": {
         "properties": {
           "level": {
@@ -8210,24 +8157,6 @@
         ],
         "title": "SubjectClassroom"
       },
-      "SubjectCount": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "count": {
-            "type": "integer",
-            "title": "Count"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "count"
-        ],
-        "title": "SubjectCount"
-      },
       "SubjectKind": {
         "type": "string",
         "enum": [
@@ -8393,21 +8322,13 @@
             },
             "type": "array",
             "title": "Semesters"
-          },
-          "units": {
-            "items": {
-              "$ref": "#/components/schemas/UnitCount"
-            },
-            "type": "array",
-            "title": "Units"
           }
         },
         "type": "object",
         "required": [
           "count",
           "hours",
-          "semesters",
-          "units"
+          "semesters"
         ],
         "title": "SubjectsSummary"
       },
@@ -8576,23 +8497,6 @@
           "scope"
         ],
         "title": "TokenResponse"
-      },
-      "UnitCount": {
-        "properties": {
-          "unit": {
-            "$ref": "#/components/schemas/UnitRef"
-          },
-          "count": {
-            "type": "integer",
-            "title": "Count"
-          }
-        },
-        "type": "object",
-        "required": [
-          "unit",
-          "count"
-        ],
-        "title": "UnitCount"
       },
       "UnitRef": {
         "properties": {
@@ -9196,16 +9100,6 @@
               }
             ]
           },
-          "posts": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PostsSummary"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "grades": {
             "anyOf": [
               {
@@ -9247,7 +9141,6 @@
           "most_loved",
           "professors",
           "classmates",
-          "posts",
           "grades",
           "course_progress",
           "persona",

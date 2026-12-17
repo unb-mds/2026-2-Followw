@@ -19,7 +19,6 @@ import {
     Confetti,
     CountUp,
     ICC_CORRIDOR,
-    Marquee,
     Minhocao,
     Paper,
     Pop,
@@ -313,37 +312,6 @@ function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
     );
 }
 
-function Units({ wrapped: { subjects } }: { wrapped: Wrapped }) {
-    const names = subjects.units.map((unit) => unit.name);
-    const [top] = subjects.units;
-    return (
-        <Page>
-            <Title text="Você circulou por" />
-            <p className="flex items-baseline gap-3">
-                <span className="text-9xl leading-none font-black tracking-tighter">
-                    <CountUp value={names.length} delay={0.4} />
-                </span>
-                <Rise delay={0.7} className="text-3xl leading-none font-black">
-                    departamentos
-                </Rise>
-            </p>
-            <Rise delay={1} className="flex -rotate-3 flex-col gap-3">
-                <Marquee items={names} itemClassName="bg-wrapped-tape text-wrapped-ink" />
-                <Marquee
-                    items={names.toReversed()}
-                    reverse
-                    duration={20}
-                    itemClassName="bg-wrapped-ink text-wrapped-paper"
-                />
-            </Rise>
-            <Rise delay={1.8} className="text-xl font-medium">
-                <strong className="font-black">{top.name}</strong> foi sua segunda casa:{' '}
-                {plural(top.count, 'turma', 'turmas')} por lá.
-            </Rise>
-        </Page>
-    );
-}
-
 // depois de desenhado; sai da tela antes do botão de compartilhar (3,8 s + 1 s)
 const BUS_DEPARTURE = 2.6;
 
@@ -527,12 +495,20 @@ function Clock({ attendance }: { attendance: NonNullable<Wrapped['attendance']> 
 }
 
 function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']> }) {
-    const toughest = attendance.toughestWeekday!;
+    const toughest = attendance.toughestWeekdays;
+    const both = toughest.length > 1;
     const max = Math.max(...attendance.weekdays.map((day) => day.absences), 1);
-    const absences = attendance.weekdays.find((day) => day.weekday === toughest)?.absences ?? 0;
+    const absences = attendance.weekdays.find((day) => day.weekday === toughest[0])?.absences ?? 0;
     return (
         <Page>
-            <Title text="O dia mais difícil de sair de casa:" className="text-3xl" />
+            <Title
+                text={
+                    both
+                        ? 'Os dias mais difíceis de sair de casa:'
+                        : 'O dia mais difícil de sair de casa:'
+                }
+                className="text-3xl"
+            />
             <Paper
                 delay={0.7}
                 rotate={-3}
@@ -540,7 +516,7 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                 className="w-fit"
                 paperClassName="bg-wrapped-blue px-4 py-2 text-4xl font-black tracking-tighter text-white"
             >
-                {WEEKDAYS[toughest]}
+                {toughest.map((weekday) => WEEKDAYS[weekday]).join(' e ')}
             </Paper>
             <div className="flex h-56 items-end gap-2 pt-6" aria-hidden>
                 {attendance.weekdays.map((day, index) => (
@@ -565,7 +541,7 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                                 <m.div
                                     className={cn(
                                         'h-full w-full origin-bottom wrapped-torn',
-                                        day.weekday === toughest
+                                        toughest.includes(day.weekday)
                                             ? 'bg-wrapped-blue'
                                             : 'bg-wrapped-ink/15'
                                     )}
@@ -587,7 +563,8 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                 ))}
             </div>
             <Rise delay={2} className="text-xl font-medium">
-                {plural(absences, 'falta', 'faltas')} só nesse dia. A cama venceu algumas vezes.
+                {plural(absences, 'falta', 'faltas')}{' '}
+                {both ? 'em cada um desses dias' : 'só nesse dia'}. A cama venceu algumas vezes.
             </Rise>
         </Page>
     );
@@ -1212,7 +1189,6 @@ function Empty({ wrapped }: { wrapped: Wrapped }) {
 }
 
 /** Sequência de histórias do Wrapped, pulando as que não têm dado para contar. */
-const MIN_UNITS = 4;
 const MIN_TOUGHEST_DAY_ABSENCES = 5;
 
 /** O dia mais difícil só vale contar quando se destaca dos outros dias com aula. */
@@ -1220,7 +1196,7 @@ function toughestDayStandsOut(
     attendance: Wrapped['attendance']
 ): attendance is NonNullable<Wrapped['attendance']> {
     const days = attendance?.weekdays.filter((day) => day.presences + day.absences > 0) ?? [];
-    const toughest = days.find((day) => day.weekday === attendance?.toughestWeekday);
+    const toughest = days.find((day) => day.weekday === attendance?.toughestWeekdays[0]);
     return (
         !!toughest &&
         toughest.absences >= MIN_TOUGHEST_DAY_ABSENCES &&
@@ -1284,15 +1260,6 @@ export function buildStories(
             light: true,
             className: 'bg-wrapped-mint text-wrapped-ink',
             render: () => <Course course={wrapped.courseProgress!} />
-        },
-        subjects.units.length >= MIN_UNITS && {
-            id: 'units',
-            file: file('departamentos'),
-            shareAfter: 2.4,
-            label: 'Departamentos',
-            light: true,
-            className: 'bg-wrapped-paper text-wrapped-ink',
-            render: () => <Units wrapped={wrapped} />
         },
         attendance && {
             id: 'attendance',

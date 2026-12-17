@@ -12,6 +12,8 @@ let client: QueryClient;
 let middleware: Middleware;
 let requests: string[];
 let progress: { synced: number; total: number }[];
+// o cache da API já tem todas as turmas: `only-if-cached` não dá 504
+let cachedInApi: boolean;
 
 beforeEach(() => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -20,12 +22,21 @@ beforeEach(() => {
         { synced: 0, total: 2 },
         { synced: 2, total: 2 }
     ];
+    cachedInApi = false;
     middleware = {
         onRequest: ({ request }) => {
             const { pathname } = new URL(request.url);
-            requests.push(pathname);
-            if (pathname.endsWith('/progress'))
+            if (pathname.endsWith('/progress')) {
+                requests.push(pathname);
                 return Response.json(progress.length > 1 ? progress.shift() : progress[0]);
+            }
+            if (request.headers.get('Cache-Control') === 'only-if-cached') {
+                requests.push(`${pathname}?only-if-cached`);
+                return cachedInApi
+                    ? Response.json({ year: 2026 })
+                    : Response.json({ detail: 'Not cached' }, { status: 504 });
+            }
+            requests.push(pathname);
             return Response.json({ year: 2026 });
         }
     };
@@ -54,6 +65,25 @@ const render = () =>
     );
 
 const wrappedRequests = () => requests.filter((path) => path.endsWith('/me/wrapped'));
+
+test('com o cache da API completo abre sem esperar o progresso', async () => {
+    cachedInApi = true;
+    const page = render();
+
+    expect(await page.findByText('success')).toBeTruthy();
+    expect(requests).toContain('/api/me/wrapped?only-if-cached');
+    expect(wrappedRequests()).toEqual([]);
+});
+
+test('tenta o cache da API junto com o progresso', async () => {
+    const page = render();
+
+    expect(await page.findByText('0/2')).toBeTruthy();
+    expect(requests.slice(0, 2).toSorted()).toEqual([
+        '/api/me/wrapped/progress',
+        '/api/me/wrapped?only-if-cached'
+    ]);
+});
 
 test('só busca o wrapped depois que todas as turmas sincronizam', async () => {
     const page = render();
@@ -85,5 +115,5 @@ test('wrapped não vai para o cache persistido', async () => {
         .getQueryCache()
         .getAll()
         .map((query) => query.meta?.persist);
-    expect(metas).toEqual([false, false]);
+    expect(metas).toEqual([false, false, false]);
 });

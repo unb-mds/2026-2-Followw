@@ -42,9 +42,31 @@ def test_conta_so_as_aulas_que_ja_aconteceram():
         result.attendance.lessons,
         result.attendance.presences,
         result.attendance.absences,
-        result.attendance.cancelled,
         result.attendance.percentage,
-    ) == (2, 2, 2, 1, 50)
+    ) == (2, 2, 2, 50)
+
+
+def test_aulas_marcadas_pelo_aluno_nao_contam():
+    result = wrapped(
+        classroom(
+            "a",
+            lessons=(
+                lesson("2026-03-02", PRESENTE),
+                lesson("2026-03-04", FALTA),
+                lesson("2026-03-06", FALTA, marked=True),
+                lesson("2026-03-09", PRESENTE, time(7), time(8, 50), marked=True),
+            ),
+        )
+    )
+
+    assert result.attendance is not None
+    assert (
+        result.attendance.lessons,
+        result.attendance.presences,
+        result.attendance.absences,
+        result.attendance.percentage,
+        result.attendance.morning,
+    ) == (2, 2, 2, 50, 0)
 
 
 def test_soma_as_horas_em_sala_pelas_aulas_assistidas_com_horario():
@@ -81,30 +103,6 @@ def test_separa_as_aulas_da_manha_cedo_e_da_noite():
     assert (result.attendance.morning, result.attendance.night) == (1, 1)
 
 
-def test_maior_sequencia_de_presencas_atravessa_as_turmas_em_ordem():
-    result = wrapped(
-        classroom(
-            "a",
-            lessons=(
-                lesson("2026-03-02", PRESENTE),
-                lesson("2026-03-04", PRESENTE),
-                lesson("2026-03-06", FALTA),
-            ),
-        ),
-        classroom(
-            "b",
-            lessons=(
-                lesson("2026-03-03", PRESENTE),
-                lesson("2026-03-05", PRESENTE),
-                lesson("2026-03-07", PRESENTE),
-            ),
-        ),
-    )
-
-    assert result.attendance is not None
-    assert result.attendance.longest_streak == 4
-
-
 def test_dia_mais_dificil_e_o_de_mais_faltas_de_segunda_a_sabado():
     result = wrapped(
         classroom(
@@ -119,7 +117,7 @@ def test_dia_mais_dificil_e_o_de_mais_faltas_de_segunda_a_sabado():
     )
 
     assert result.attendance is not None
-    assert result.attendance.toughest_weekday == 3
+    assert result.attendance.toughest_weekdays == [3]
     assert [day.weekday for day in result.attendance.weekdays] == [1, 2, 3, 4, 5, 6]
 
 
@@ -127,39 +125,97 @@ def test_sem_faltas_nao_ha_dia_mais_dificil():
     result = wrapped(classroom("a", lessons=presences(3)))
 
     assert result.attendance is not None
-    assert result.attendance.toughest_weekday is None
+    assert result.attendance.toughest_weekdays == []
 
 
-def test_materias_que_menos_gostou_de_ir_seguem_a_proporcao_de_faltas():
+def test_dois_dias_empatados_nas_faltas_sao_os_mais_dificeis():
     result = wrapped(
-        classroom("a", lessons=absent(1, 10)),
-        classroom("b", lessons=absent(5, 10)),
-        classroom("c", lessons=absent(2, 4)),
-        classroom("d", lessons=absent(3, 10)),
-        classroom("e", lessons=presences(10)),
+        classroom(
+            "a",
+            lessons=(
+                lesson("2026-03-02", FALTA),
+                lesson("2026-03-04", FALTA),
+                lesson("2026-03-09", PRESENTE),
+            ),
+        )
+    )
+
+    assert result.attendance is not None
+    assert result.attendance.toughest_weekdays == [1, 3]
+
+
+def test_mais_de_dois_dias_empatados_nao_tem_dia_mais_dificil():
+    result = wrapped(
+        classroom(
+            "a",
+            lessons=(
+                lesson("2026-03-02", FALTA),
+                lesson("2026-03-03", FALTA),
+                lesson("2026-03-04", FALTA),
+            ),
+        )
+    )
+
+    assert result.attendance is not None
+    assert result.attendance.toughest_weekdays == []
+
+
+def test_menos_amadas_tem_20_aulas_e_menos_de_90_por_cento():
+    result = wrapped(
+        classroom("a", lessons=absent(3, 20)),
+        classroom("b", lessons=absent(10, 20)),
+        classroom("c", lessons=absent(2, 20)),
+        classroom("d", lessons=absent(5, 19)),
+        classroom("e", lessons=presences(20)),
     )
 
     assert [subject.classroom_id for subject in result.least_loved] == [
         classroom_id("b"),
-        classroom_id("c"),
-        classroom_id("d"),
+        classroom_id("a"),
     ]
     assert (
         result.least_loved[0].name,
         result.least_loved[0].absences,
         result.least_loved[0].presences,
-    ) == ("DISCIPLINA B1", 10, 10)
+    ) == ("DISCIPLINA B1", 20, 20)
 
 
-def test_mais_frequentada_tem_menos_faltas_e_no_empate_mais_presencas():
+def test_mais_amada_tem_80_por_cento_e_no_empate_mais_presencas():
     result = wrapped(
-        classroom("a", lessons=presences(5)),
-        classroom("b", lessons=presences(8)),
-        classroom("c", lessons=(*presences(9), lesson("2026-06-01", FALTA))),
+        classroom("a", lessons=absent(10, 20)),
+        classroom("b", lessons=presences(5)),
+        classroom("c", lessons=presences(8)),
+        classroom("d", lessons=(*presences(9), lesson("2026-06-01", FALTA))),
     )
 
     assert result.most_loved is not None
+    assert result.most_loved.classroom_id == classroom_id("c")
+
+
+def test_mais_amada_nao_esta_entre_as_menos_amadas():
+    # "a" tem a melhor proporção, mas já é uma das menos amadas
+    result = wrapped(
+        classroom("a", lessons=absent(3, 20)),
+        classroom("b", lessons=absent(3, 17)),
+    )
+
+    assert [subject.classroom_id for subject in result.least_loved] == [
+        classroom_id("a")
+    ]
+    assert result.most_loved is not None
     assert result.most_loved.classroom_id == classroom_id("b")
+
+
+def test_sem_mais_amada_nenhuma_das_duas_aparece():
+    result = wrapped(classroom("a", lessons=absent(3, 20)))
+
+    assert (result.least_loved, result.most_loved) == ([], None)
+
+
+def test_sem_menos_amada_nenhuma_das_duas_aparece():
+    result = wrapped(classroom("a", lessons=presences(20)))
+
+    assert (result.least_loved, result.most_loved) == ([], None)
 
 
 def test_presencas_e_faltas_sao_contadas_em_horas_aula():
@@ -182,4 +238,3 @@ def test_presencas_e_faltas_sao_contadas_em_horas_aula():
         result.attendance.absences,
         result.attendance.percentage,
     ) == (3, 3, 2, 60)
-    assert (result.most_loved.presences, result.most_loved.absences) == (3, 2)

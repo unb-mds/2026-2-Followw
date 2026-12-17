@@ -2,7 +2,7 @@ import { type PersonaKey, useWrapped, wrappedYear } from '@followw/core/lib/wrap
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 
-import { WRAPPED_TRANSITION_MS } from '#/components/wrapped/card-transition';
+import { WRAPPED_TRANSITION_MS, useCardTransition } from '#/components/wrapped/card-transition';
 import { buildStories } from '#/components/wrapped/stories';
 import { WrappedError, WrappedLoading } from '#/components/wrapped/WrappedLoading';
 import { WrappedPlayer } from '#/components/wrapped/WrappedPlayer';
@@ -18,7 +18,10 @@ function WrappedPage() {
     const user = Route.useLoaderData();
     const state = useWrapped(user);
     const [selected, setSelected] = useState<PersonaKey>();
-    const [waited, setWaited] = useState(false);
+    // pronta na abertura: o player entra pelo slide, sem passar pelo loading
+    const [readyOnOpen] = useState(state.status === 'success');
+    const [waited, setWaited] = useState(readyOnOpen);
+    const transition = useCardTransition('open');
     useEffect(() => {
         const timer = setTimeout(() => setWaited(true), WRAPPED_TRANSITION_MS);
         return () => clearTimeout(timer);
@@ -32,7 +35,7 @@ function WrappedPage() {
     );
 
     if (state.status === 'error') return <WrappedError />;
-    // o slide de entrada termina antes da retrospectiva, mesmo com tudo em cache
+    // o loading não troca pela retrospectiva no meio do slide de entrada
     if (!stories || !waited)
         return (
             <WrappedLoading
@@ -40,5 +43,10 @@ function WrappedPage() {
                 progress={state.status === 'loading' ? state.progress : null}
             />
         );
-    return <WrappedPlayer stories={stories} />;
+    return (
+        <WrappedPlayer
+            stories={stories}
+            startDelay={readyOnOpen && transition ? WRAPPED_TRANSITION_MS : 0}
+        />
+    );
 }

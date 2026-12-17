@@ -1,4 +1,4 @@
-"""A retrospectiva do ano: regras puras sobre as turmas, aulas, colegas e posts."""
+"""A retrospectiva do ano: regras puras sobre as turmas, aulas e colegas."""
 
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
@@ -9,20 +9,25 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
-from sigaa_client import ClassroomPost, CurriculumWorkload, Grade, PostType
+from sigaa_client import CurriculumWorkload, Grade
 
 from api.db.enums import LessonStatus
 from api.modules.classrooms.lessons import Lesson, Timetable, lesson_length
-from api.modules.classrooms.service import ClassroomMember
-from api.schemas import ProfessorRef, UnitRef, UserSubject
+from api.modules.classrooms.service import Student
+from api.schemas import ProfessorRef, UserSubject
 
 # Segunda a sábado, pela numeração ISO.
 SCHOOL_DAYS = range(1, 7)
 SATURDAY = 5
 MORNING_BEFORE = time(8, 30)
+TOUGHEST_WEEKDAYS_MAX = 2
 NIGHT_FROM = time(18)
 TIME_SLOT_ATTENDANCE_MIN = 60
 LEAST_LOVED_LIMIT = 3
+# Menos amadas: aulas com chamada suficientes e frequência abaixo do limite.
+LEAST_LOVED_LESSONS_MIN = 20
+LEAST_LOVED_ATTENDANCE_MAX = 0.9
+MOST_LOVED_ATTENDANCE_MIN = 0.8
 PROFESSORS_LIMIT = 3
 CLASSMATES_LIMIT = 5
 MULTITASK_SUBJECTS_MIN = 7
@@ -60,20 +65,13 @@ class YearClassroom:
     current: bool = False
     schedule: str | None = None
     lessons: Sequence[Lesson] = ()
-    students: Sequence[ClassroomMember] = ()
-    posts: Sequence[ClassroomPost] = ()
-
-
-class UnitCount(BaseModel):
-    unit: UnitRef
-    count: int
+    students: Sequence[Student] = ()
 
 
 class SubjectsSummary(BaseModel):
     count: int
     hours: int
     semesters: list[str]
-    units: list[UnitCount]
 
 
 class WeekdayAttendance(BaseModel):
@@ -89,16 +87,15 @@ class AttendanceSummary(BaseModel):
     # Em horas-aula, como o SIGAA conta.
     presences: int
     absences: int
-    cancelled: int
     # Horas de relógio em sala.
     hours: int
     percentage: int
-    # Aulas assistidas cedo e à noite, e a maior sequência de aulas sem falta.
+    # Aulas assistidas cedo e à noite.
     morning: int
     night: int
-    longest_streak: int
     weekdays: list[WeekdayAttendance]
-    toughest_weekday: int | None
+    # Os dias com mais faltas; vazio sem faltas ou com mais de dois empatados.
+    toughest_weekdays: list[int]
 
 
 @dataclass(frozen=True)
@@ -133,18 +130,6 @@ class ClassmatesSummary(BaseModel):
     top: list[Person]
 
 
-class SubjectCount(BaseModel):
-    name: str
-    count: int
-
-
-class PostsSummary(BaseModel):
-    materials: int
-    news: int
-    assessments: int
-    chattiest: SubjectCount | None
-
-
 class GradeCount(BaseModel):
     grade: Grade
     count: int
@@ -164,8 +149,6 @@ class CourseProgress(BaseModel):
     start: float
     end: float
     hours: int
-    # Inclui matérias em curso, ainda fora do histórico.
-    projected: bool
 
 
 class Wrapped(BaseModel):
@@ -178,7 +161,6 @@ class Wrapped(BaseModel):
     most_loved: SubjectAttendance | None
     professors: list[Person]
     classmates: ClassmatesSummary | None
-    posts: PostsSummary | None
     grades: GradesSummary | None
     course_progress: CourseProgress | None
     persona: Persona
@@ -196,14 +178,18 @@ def build_wrapped(
     integralization: float | None = None,
     shared_classrooms: Mapping[str, int] | None = None,
 ) -> Wrapped:
-    """Junta as turmas do ano numa retrospectiva; só contam as aulas até `today`."""
+    """Junta as turmas do ano numa retrospectiva; só conta a chamada do SIGAA até `today`."""
     own = [item for item in classrooms if item.semester.startswith(f"{year}.")]
-    lessons = {item.id: _past(item.lessons, today) for item in own}
+    lessons = {item.id: _counted(item.lessons, today) for item in own}
     per_subject = [
         _subject_attendance(item, lessons[item.id]) for item in own if item.lessons
     ]
     presences = {subject.classroom_id: subject.presences for subject in per_subject}
 
+    least_loved, most_loved = _loved(
+        per_subject,
+        {item.id: sum(map(_registered, lessons[item.id])) for item in own},
+    )
     subjects = _subjects(own)
     attendance = _attendance([lesson for item in own for lesson in lessons[item.id]])
     classmates = _classmates(own, registration, presences, shared_classrooms or {})
@@ -225,15 +211,8 @@ def build_wrapped(
         campus_year=_campus_year(year, entry_semester),
         subjects=subjects,
         attendance=attendance.summary if attendance else None,
-        least_loved=sorted(
-            (subject for subject in per_subject if subject.absences),
-            key=lambda subject: (-subject.absence_rate, -subject.absences),
-        )[:LEAST_LOVED_LIMIT],
-        most_loved=min(
-            (subject for subject in per_subject if subject.presences),
-            key=lambda subject: (subject.absence_rate, -subject.presences),
-            default=None,
-        ),
+        least_loved=least_loved,
+        most_loved=most_loved,
         professors=sorted(
             _rank(
                 (
@@ -251,7 +230,6 @@ def build_wrapped(
             key=lambda person: (-person.classrooms, -person.hours, person.name),
         )[:PROFESSORS_LIMIT],
         classmates=classmates,
-        posts=_posts(own),
         grades=grades,
         course_progress=progress,
         persona=unlocked_personas[0],
@@ -266,24 +244,20 @@ def _campus_year(year: int, entry_semester: str | None) -> int | None:
     return campus_year if campus_year >= 1 else None
 
 
-def _past(lessons: Iterable[Lesson], today: date) -> list[Lesson]:
-    return [lesson for lesson in lessons if lesson.occurred_on <= today]
+def _counted(lessons: Iterable[Lesson], today: date) -> list[Lesson]:
+    """Só a chamada do SIGAA até hoje: as marcações do aluno ficam de fora."""
+    return [
+        lesson
+        for lesson in lessons
+        if lesson.occurred_on <= today and not lesson.marked
+    ]
 
 
 def _subjects(classrooms: Sequence[YearClassroom]) -> SubjectsSummary:
-    units: Counter[UnitRef] = Counter(
-        item.subject.unit for item in classrooms if item.subject.unit is not None
-    )
     return SubjectsSummary(
         count=len({item.subject.code for item in classrooms}),
         hours=sum(item.subject.hours or 0 for item in classrooms),
         semesters=sorted({item.semester for item in classrooms}),
-        units=[
-            UnitCount(unit=unit, count=count)
-            for unit, count in sorted(
-                units.items(), key=lambda pair: (-pair[1], pair[0].code or pair[0].name)
-            )
-        ],
     )
 
 
@@ -291,6 +265,35 @@ def _max_subjects_in_semester(classrooms: Sequence[YearClassroom]) -> int:
     subjects = {(item.semester, item.subject.code) for item in classrooms}
     counts = Counter(semester for semester, _ in subjects)
     return max(counts.values(), default=0)
+
+
+def _loved(
+    subjects: Sequence[SubjectAttendance], registered: Mapping[UUID, int]
+) -> tuple[list[SubjectAttendance], SubjectAttendance | None]:
+    """Menos e mais amada; sem uma das duas, nenhuma das histórias aparece."""
+    least = sorted(
+        (
+            subject
+            for subject in subjects
+            if registered[subject.classroom_id] >= LEAST_LOVED_LESSONS_MIN
+            and 1 - subject.absence_rate < LEAST_LOVED_ATTENDANCE_MAX
+        ),
+        key=lambda subject: (-subject.absence_rate, -subject.absences),
+    )[:LEAST_LOVED_LIMIT]
+    most = min(
+        (
+            subject
+            for subject in subjects
+            if subject.presences
+            and 1 - subject.absence_rate >= MOST_LOVED_ATTENDANCE_MIN
+            and subject not in least
+        ),
+        key=lambda subject: (subject.absence_rate, -subject.presences),
+        default=None,
+    )
+    if not least or most is None:
+        return [], None
+    return least, most
 
 
 def _subject_attendance(
@@ -359,11 +362,12 @@ def _attendance(lessons: Sequence[Lesson]) -> _Attendance | None:
         )
         for weekday in SCHOOL_DAYS
     ]
-    toughest = max(
-        (day for day in weekdays if day.absences),
-        key=lambda day: (day.absences, day.absences / (day.absences + day.presences)),
-        default=None,
-    )
+    most_absences = max((day.absences for day in weekdays), default=0)
+    toughest = [
+        day.weekday
+        for day in weekdays
+        if most_absences and day.absences == most_absences
+    ]
     minutes = sum(
         _minutes(lesson.end_time) - _minutes(lesson.start_time)
         for lesson in attended
@@ -373,31 +377,18 @@ def _attendance(lessons: Sequence[Lesson]) -> _Attendance | None:
         lessons=len(registered),
         presences=presences,
         absences=absences,
-        cancelled=sum(lesson.status is LessonStatus.CANCELADA for lesson in lessons),
         hours=round(minutes / 60),
         percentage=round(100 * presences / (presences + absences)),
         morning=sum(bool(_presence(lesson)) for lesson in morning),
         night=sum(bool(_presence(lesson)) for lesson in night),
-        longest_streak=_longest_streak(registered),
         weekdays=weekdays,
-        toughest_weekday=toughest.weekday if toughest else None,
+        toughest_weekdays=toughest if len(toughest) <= TOUGHEST_WEEKDAYS_MAX else [],
     )
     return _Attendance(summary, len(morning), len(night))
 
 
 def _minutes(moment: time) -> int:
     return moment.hour * 60 + moment.minute
-
-
-def _longest_streak(lessons: Sequence[Lesson]) -> int:
-    best = current = 0
-    for lesson in sorted(
-        lessons,
-        key=lambda lesson: (lesson.occurred_on, lesson.start_time or time.min),
-    ):
-        current = current + 1 if lesson.status is LessonStatus.PRESENTE else 0
-        best = max(best, current)
-    return best
 
 
 def _rank(
@@ -446,30 +437,6 @@ def _classmates(
         ),
     )
     return ClassmatesSummary(total=len(ranked), top=ranked[:CLASSMATES_LIMIT])
-
-
-def _posts(classrooms: Sequence[YearClassroom]) -> PostsSummary | None:
-    posts = [post for item in classrooms for post in item.posts]
-    if not posts:
-        return None
-    types = Counter(post.type for post in posts)
-    news = [
-        SubjectCount(
-            name=item.subject.name,
-            count=sum(post.type is PostType.NEWS for post in item.posts),
-        )
-        for item in classrooms
-    ]
-    return PostsSummary(
-        materials=types[PostType.MATERIAL],
-        news=types[PostType.NEWS],
-        assessments=types[PostType.ASSESSMENT],
-        chattiest=max(
-            (item for item in news if item.count),
-            key=lambda item: item.count,
-            default=None,
-        ),
-    )
 
 
 def _grades(classrooms: Sequence[YearClassroom]) -> GradesSummary | None:
@@ -532,7 +499,6 @@ def _course_progress(
         start=round(max(0, completed - concluded) * 100 / workload.total, 1),
         end=round(min(workload.total, completed + forecast) * 100 / workload.total, 1),
         hours=concluded + forecast,
-        projected=forecast > 0,
     )
 
 

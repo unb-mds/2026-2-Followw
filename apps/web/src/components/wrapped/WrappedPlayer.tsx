@@ -44,9 +44,24 @@ interface Position {
     previousIntroFinished: boolean;
 }
 
-/** Feed vertical como o dos reels: cada story ocupa a tela e encaixa ao rolar. */
-export function WrappedPlayer({ stories }: { stories: Story[] }) {
+/**
+ * Feed vertical como o dos reels: cada story ocupa a tela e encaixa ao rolar.
+ * `startDelay` segura as animações do primeiro story enquanto o slide de entrada acontece.
+ */
+export function WrappedPlayer({
+    stories,
+    startDelay = 0
+}: {
+    stories: Story[];
+    startDelay?: number;
+}) {
     const navigate = useNavigate();
+    const [started, setStarted] = useState(startDelay <= 0);
+    useEffect(() => {
+        if (started) return undefined;
+        const timer = setTimeout(() => setStarted(true), startDelay);
+        return () => clearTimeout(timer);
+    }, [started, startDelay]);
     const feed = useRef<HTMLElement>(null);
     // índice de uma rolagem pedida por botão ou teclado, até a rolagem chegar lá
     const target = useRef<number | null>(null);
@@ -225,7 +240,7 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
                             index={index}
                             count={stories.length}
                             current={index === active}
-                            mounted={index === active || index === previous}
+                            mounted={started && (index === active || index === previous)}
                             visit={visits[index]}
                             introFinished={index === active ? introFinished : previousIntroFinished}
                             restart={restart}
@@ -313,7 +328,8 @@ function Slide({
                     />
                 </div>
             )}
-            {current &&
+            {mounted &&
+                current &&
                 (story.introMs == null || introFinished) &&
                 story.shareAfter != null &&
                 !story.shareDisabled && (
@@ -325,7 +341,7 @@ function Slide({
                         capture={() => content.current ?? undefined}
                     />
                 )}
-            {current && index === 0 && count > 1 && <ScrollHint light={!!story.light} />}
+            {mounted && current && index === 0 && count > 1 && <ScrollHint light={!!story.light} />}
         </article>
     );
 }

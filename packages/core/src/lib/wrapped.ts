@@ -6,12 +6,13 @@ import type { components } from '../queries/schema.gen.ts';
 
 import {
     isWrappedSynced,
+    wrappedCachedQueryOptions,
     wrappedProgressQueryOptions,
     wrappedQueryOptions,
     type WrappedProgress,
     type WrappedSummary
 } from '../queries/wrapped.ts';
-import { titleCase, unitLabel } from './profile.ts';
+import { titleCase } from './profile.ts';
 import { nowInBrasilia } from './schedule.ts';
 
 type Grade = components['schemas']['Grade'];
@@ -56,31 +57,23 @@ export interface Wrapped {
         count: number;
         hours: number;
         semesters: string[];
-        units: { name: string; count: number }[];
     };
     attendance: {
         lessons: number;
         presences: number;
         absences: number;
-        cancelled: number;
         hours: number;
         percentage: number;
         morning: number;
         night: number;
-        longestStreak: number;
         weekdays: WrappedWeekday[];
-        toughestWeekday: number | null;
+        // um ou dois dias empatados nas faltas
+        toughestWeekdays: number[];
     } | null;
     leastLoved: WrappedSubject[];
     mostLoved: WrappedSubject | null;
     professors: WrappedPerson[];
     classmates: { total: number; top: WrappedPerson[] } | null;
-    posts: {
-        materials: number;
-        news: number;
-        assessments: number;
-        chattiest: { name: string; count: number } | null;
-    } | null;
     grades: {
         counts: { grade: Grade; count: number }[];
         total: number;
@@ -88,7 +81,7 @@ export interface Wrapped {
         pending: number;
     } | null;
     // integralização antes e depois do ano, com as matérias em curso previstas
-    courseProgress: { start: number; end: number; hours: number; projected: boolean } | null;
+    courseProgress: { start: number; end: number; hours: number } | null;
     persona: { key: PersonaKey } & PersonaText;
     unlockedPersonas: Wrapped['persona'][];
 }
@@ -179,36 +172,22 @@ export function previewPersona(key: PersonaKey): Wrapped['persona'] {
 
 /** A retrospectiva da API com nomes legíveis e os textos da personalidade. */
 export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
-    const { attendance, classmates, posts, grades } = summary;
+    const { attendance, classmates, grades } = summary;
     return {
         year: summary.year,
         campusYear: summary.campus_year,
         firstName: titleCase(user.name.split(/\s+/)[0] ?? user.name),
         photo: user.photo,
         course: user.course ? titleCase(user.course.name) : null,
-        subjects: {
-            ...summary.subjects,
-            units: summary.subjects.units.map(({ unit, count }) => ({
-                name: unit.code ?? unitLabel(unit),
-                count
-            }))
-        },
+        subjects: summary.subjects,
         attendance: attendance && {
             ...attendance,
-            longestStreak: attendance.longest_streak,
-            toughestWeekday: attendance.toughest_weekday
+            toughestWeekdays: attendance.toughest_weekdays
         },
         leastLoved: summary.least_loved.map(subject),
         mostLoved: summary.most_loved ? subject(summary.most_loved) : null,
         professors: summary.professors.map(person),
         classmates: classmates && { total: classmates.total, top: classmates.top.map(person) },
-        posts: posts && {
-            ...posts,
-            chattiest: posts.chattiest && {
-                ...posts.chattiest,
-                name: titleCase(posts.chattiest.name)
-            }
-        },
         grades: grades && { ...grades, best: grades.best.map(titleCase) },
         courseProgress: summary.course_progress,
         persona: previewPersona(summary.persona),
@@ -235,12 +214,21 @@ export type WrappedSummaryState =
 
 export type WrappedState = Loading | { status: 'error' } | { status: 'success'; wrapped: Wrapped };
 
-/** Espera todas as turmas do ano no cache da API e então busca a retrospectiva, uma vez por aba. */
+/**
+ * A retrospectiva do ano, uma vez por aba. Tenta só o cache da API junto com o progresso;
+ * se faltar turma, espera todas sincronizarem e busca de novo.
+ */
 export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
     const queryClient = useQueryClient();
     const options = wrappedQueryOptions(year);
+    const cachedOptions = wrappedCachedQueryOptions(year);
     const progressOptions = wrappedProgressQueryOptions(year);
-    const cached = queryClient.getQueryData(options.queryKey) !== undefined;
+    const instant = useQuery({
+        ...cachedOptions,
+        enabled: queryClient.getQueryData(options.queryKey) === undefined
+    });
+    const cached =
+        instant.data !== undefined || queryClient.getQueryData(options.queryKey) !== undefined;
     // quantas turmas havia quando o sync parou de avançar
     const [stalledAt, setStalledAt] = useState<number>();
     const stalled =
@@ -253,7 +241,7 @@ export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
         refetchInterval: (query) => (isWrappedSynced(query.state.data) ? false : WRAPPED_POLL_MS)
     });
     const synced = isWrappedSynced(progress.data);
-    const summary = useQuery({ ...options, enabled: synced });
+    const summary = useQuery({ ...options, enabled: synced && !cached });
 
     const count = progress.data?.synced ?? -1;
     const waiting = !cached && !synced && !stalled;
@@ -263,7 +251,8 @@ export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
         return () => clearTimeout(timer);
     }, [waiting, count]);
 
-    if (summary.data) return { status: 'success', summary: summary.data };
+    const data = instant.data ?? summary.data;
+    if (data) return { status: 'success', summary: data };
     if (stalled || progress.isLoadingError || summary.isLoadingError) return { status: 'error' };
     return { status: 'loading', progress: progress.data ?? null };
 }

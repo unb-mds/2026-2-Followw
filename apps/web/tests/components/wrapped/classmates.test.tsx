@@ -24,7 +24,7 @@ const wrapped: Wrapped = {
     firstName: 'Maria',
     photo: null,
     course: null,
-    subjects: { count: 1, hours: 60, semesters: ['2026.2'], units: [] },
+    subjects: { count: 1, hours: 60, semesters: ['2026.2'] },
     attendance: null,
     leastLoved: [],
     mostLoved: null,

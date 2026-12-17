@@ -4,7 +4,6 @@ from functools import partial
 from api.db.enums import ClassroomStatus
 from api.db.models import OwnLink
 from api.modules.classrooms.frequency import sync_frequency
-from api.modules.classrooms.posts import sync_posts
 from api.modules.classrooms.service import find_link, sync_members
 from api.sync import Context
 from api.sync.engine import Task, run_task
@@ -31,8 +30,6 @@ def missing_tasks(link: OwnLink) -> list[Task[OwnLink]]:
         missing.append(sync_members)
     if link.row.frequency_synced_at is None:
         missing.append(sync_frequency)
-    if link.row.classroom.posts_synced_at is None:
-        missing.append(sync_posts)
     return missing
 
 

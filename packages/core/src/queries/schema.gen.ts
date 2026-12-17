@@ -987,8 +987,6 @@ export interface components {
             presences: number;
             /** Absences */
             absences: number;
-            /** Cancelled */
-            cancelled: number;
             /** Hours */
             hours: number;
             /** Percentage */
@@ -997,12 +995,10 @@ export interface components {
             morning: number;
             /** Night */
             night: number;
-            /** Longest Streak */
-            longest_streak: number;
             /** Weekdays */
             weekdays: components["schemas"]["WeekdayAttendance"][];
-            /** Toughest Weekday */
-            toughest_weekday: number | null;
+            /** Toughest Weekdays */
+            toughest_weekdays: number[];
         };
         /** AuthorizationCodeGrant */
         AuthorizationCodeGrant: {
@@ -1304,8 +1300,6 @@ export interface components {
             end: number;
             /** Hours */
             hours: number;
-            /** Projected */
-            projected: boolean;
         };
         /** CourseRef */
         CourseRef: {
@@ -1967,16 +1961,6 @@ export interface components {
             /** Updating */
             updating: boolean;
         };
-        /** PostsSummary */
-        PostsSummary: {
-            /** Materials */
-            materials: number;
-            /** News */
-            news: number;
-            /** Assessments */
-            assessments: number;
-            chattiest: components["schemas"]["SubjectCount"] | null;
-        };
         /** ProfessorDegree */
         ProfessorDegree: {
             /** Level */
@@ -2256,13 +2240,6 @@ export interface components {
             /** Room */
             room?: string | null;
         };
-        /** SubjectCount */
-        SubjectCount: {
-            /** Name */
-            name: string;
-            /** Count */
-            count: number;
-        };
         /** @enum {string} */
         SubjectKind: "mandatory" | "optional" | "free";
         /** SubjectPage */
@@ -2325,8 +2302,6 @@ export interface components {
             hours: number;
             /** Semesters */
             semesters: string[];
-            /** Units */
-            units: components["schemas"]["UnitCount"][];
         };
         /** TaughtDiscipline */
         TaughtDiscipline: {
@@ -2390,12 +2365,6 @@ export interface components {
             scope: string;
             /** Refresh Token */
             refresh_token?: string | null;
-        };
-        /** UnitCount */
-        UnitCount: {
-            unit: components["schemas"]["UnitRef"];
-            /** Count */
-            count: number;
         };
         /**
          * UnitRef
@@ -2574,7 +2543,6 @@ export interface components {
             /** Professors */
             professors: components["schemas"]["Person"][];
             classmates: components["schemas"]["ClassmatesSummary"] | null;
-            posts: components["schemas"]["PostsSummary"] | null;
             grades: components["schemas"]["GradesSummary"] | null;
             course_progress: components["schemas"]["CourseProgress"] | null;
             persona: components["schemas"]["Persona"];

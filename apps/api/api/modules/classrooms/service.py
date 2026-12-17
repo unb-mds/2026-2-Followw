@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 from uuid import UUID
 
 from fastapi import Depends
@@ -183,6 +183,12 @@ class ClassroomMembers(BaseModel):
     professors: list[ProfessorRef]
 
 
+class Student(NamedTuple):
+    registration: str
+    name: str
+    photo: str | None
+
+
 class ParticipantSubject(UserSubject):
     # Tipo na matriz gravada do aluno; nulo sem matriz.
     kind: Literal["mandatory", "optional", "free"] | None = None
@@ -288,6 +294,33 @@ class ClassroomService:
             )
 
         return await self._sync.resolve(sync_members, link, load)
+
+    async def students(self, links: Sequence[OwnLink]) -> list[list[Student]]:
+        """Os alunos de cada turma, com o cache e o sync de `list_members`."""
+
+        async def load(
+            session: AsyncSession, targets: Sequence[OwnLink]
+        ) -> list[Cached[list[Student]] | None]:
+            saved = await ClassroomRepository(session).students_by_classroom(
+                [link.row.classroom_id for link in targets]
+            )
+            cached: list[Cached[list[Student]] | None] = []
+            for link in targets:
+                found = saved.get(link.row.classroom_id)
+                if found is None:
+                    cached.append(None)
+                    continue
+                synced_at, rows = found
+                cached.append(
+                    Cached(
+                        [Student(*row) for row in rows],
+                        synced_at,
+                        members_freshness(link, synced_at),
+                    )
+                )
+            return cached
+
+        return await self._sync.resolve_many(sync_members, links, load)
 
     async def get_statistics(self, classroom_id: str) -> list[StatisticsShare]:
         link = await self.get_link(classroom_id)

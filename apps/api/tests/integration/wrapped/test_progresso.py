@@ -43,6 +43,7 @@ def test_turma_sincronizada_nao_e_buscada_de_novo(logado, conta, fila):
 
     assert logado.get("/me/wrapped/progress").json() == {"synced": 2, "total": 2}
     assert fila.jobs == []
+    conta.classrooms.list_classroom_members.assert_not_awaited()
     conta.classrooms.list_classroom_posts.assert_not_awaited()
 
 
@@ -50,8 +51,9 @@ def test_login_preaquece_as_turmas_do_ano(client, conta):
     assert client.post("/auth/sigaa", json=LOGIN).status_code == 200
 
     assert client.get("/me/wrapped/progress").json() == {"synced": 2, "total": 2}
-    lidos = conta.classrooms.list_classroom_posts.await_args_list
-    assert sorted(call.args for call in lidos) == [("HASH-ATUAL",), ("HASH-PASSADA",)]
+    lidas = conta.classrooms.get_classroom_frequency.await_args_list
+    assert sorted(call.args for call in lidas) == [("HASH-ATUAL",), ("HASH-PASSADA",)]
+    conta.classrooms.list_classroom_posts.assert_not_awaited()
 
 
 def test_progresso_sem_sessao_retorna_401(client):
