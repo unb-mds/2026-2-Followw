@@ -1,4 +1,4 @@
-import { animate, m, useMotionValue, useTransform } from 'motion/react';
+import { animate, m, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { proxiedImage } from '#/lib/image-proxy';
@@ -455,5 +455,78 @@ export function Portrait({
                 />
             )}
         </span>
+    );
+}
+
+const CALENDAR_CELLS = Array.from({ length: 49 }, (_, index) => ({
+    index,
+    weekday: index % 7,
+    day: (index % 31) + 1
+}));
+
+const NO_WEEKDAYS: readonly number[] = [];
+
+/** Folha quadriculada de calendário inclinada e em movimento suave no fundo do slide. */
+export function CalendarGrid({
+    highlightWeekdays = NO_WEEKDAYS
+}: {
+    highlightWeekdays?: readonly number[];
+}) {
+    const reduced = useReducedMotion();
+    const highlighted = new Set(highlightWeekdays);
+    return (
+        <div
+            aria-hidden
+            data-testid="wrapped-calendar-grid"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+            style={{
+                maskImage:
+                    'radial-gradient(ellipse 72% 48% at 50% 50%, rgb(0 0 0 / 0.08) 0%, rgb(0 0 0 / 0.16) 52%, rgb(0 0 0 / 0.85) 82%, black 100%)',
+                WebkitMaskImage:
+                    'radial-gradient(ellipse 72% 48% at 50% 50%, rgb(0 0 0 / 0.08) 0%, rgb(0 0 0 / 0.16) 52%, rgb(0 0 0 / 0.85) 82%, black 100%)'
+            }}
+        >
+            <m.div
+                className="absolute -inset-28 grid grid-cols-7 grid-rows-7 border-t border-l border-wrapped-ink/12"
+                style={{ rotate: -16 }}
+                initial={{ opacity: 0 }}
+                animate={
+                    reduced
+                        ? { opacity: 1 }
+                        : { opacity: 1, x: [0, -36, 18, 0], y: [0, -28, 14, 0] }
+                }
+                transition={
+                    reduced
+                        ? { duration: 0.6 }
+                        : {
+                              opacity: { duration: 0.8 },
+                              x: { duration: 24, repeat: Infinity, ease: 'easeInOut' },
+                              y: { duration: 28, repeat: Infinity, ease: 'easeInOut' }
+                          }
+                }
+            >
+                {CALENDAR_CELLS.map(({ index, weekday, day }) => {
+                    const active = highlighted.has(weekday);
+                    return (
+                        <div
+                            key={index}
+                            className={cn(
+                                'border-r border-b border-wrapped-ink/10 p-2',
+                                active && 'bg-wrapped-blue/5'
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    'text-xs font-medium tabular-nums',
+                                    active ? 'text-wrapped-blue/35' : 'text-wrapped-ink/25'
+                                )}
+                            >
+                                {day}
+                            </span>
+                        </div>
+                    );
+                })}
+            </m.div>
+        </div>
     );
 }

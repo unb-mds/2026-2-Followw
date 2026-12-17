@@ -15,6 +15,7 @@ import type { Story } from '#/components/wrapped/WrappedPlayer';
 
 import { FollowwLogo } from '#/components/FollowwLogo';
 import {
+    CalendarGrid,
     CampusPhoto,
     Confetti,
     CountUp,
@@ -500,73 +501,76 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
     const max = Math.max(...attendance.weekdays.map((day) => day.absences), 1);
     const absences = attendance.weekdays.find((day) => day.weekday === toughest[0])?.absences ?? 0;
     return (
-        <Page>
-            <Title
-                text={
-                    both
-                        ? 'Os dias mais difíceis de sair de casa:'
-                        : 'O dia mais difícil de sair de casa:'
-                }
-                className="text-3xl"
-            />
-            <Paper
-                delay={0.7}
-                rotate={-3}
-                tapes="corner"
-                className="w-fit"
-                paperClassName="bg-wrapped-blue px-4 py-2 text-4xl font-black tracking-tighter text-white"
-            >
-                {toughest.map((weekday) => WEEKDAYS[weekday]).join(' e ')}
-            </Paper>
-            <div className="flex h-56 items-end gap-2 pt-6" aria-hidden>
-                {attendance.weekdays.map((day, index) => (
-                    <div
-                        key={day.weekday}
-                        className="flex h-full flex-1 flex-col items-center justify-end gap-2"
-                    >
-                        {/* a barra mede só a área própria, sem contar o número e o rótulo */}
-                        <div className="flex w-full flex-1 flex-col justify-end">
-                            <div
-                                className="relative w-full"
-                                style={{
-                                    height: `${Math.max(4, (day.absences / max) * 100)}%`
-                                }}
-                            >
-                                <Rise
-                                    delay={1.4 + index * 0.08}
-                                    className="absolute inset-x-0 -top-6 text-center text-sm font-black"
-                                >
-                                    {day.absences}
-                                </Rise>
-                                <m.div
-                                    className={cn(
-                                        'h-full w-full origin-bottom wrapped-torn',
-                                        toughest.includes(day.weekday)
-                                            ? 'bg-wrapped-blue'
-                                            : 'bg-wrapped-ink/15'
-                                    )}
-                                    initial={{ scaleY: 0 }}
-                                    animate={{ scaleY: 1 }}
-                                    transition={{
-                                        type: 'spring',
-                                        bounce: 0.35,
-                                        visualDuration: 0.7,
-                                        delay: 1.1 + index * 0.08
+        <>
+            <CalendarGrid highlightWeekdays={toughest} />
+            <Page>
+                <Title
+                    text={
+                        both
+                            ? 'Os dias mais difíceis de sair de casa:'
+                            : 'O dia mais difícil de sair de casa:'
+                    }
+                    className="text-3xl"
+                />
+                <Paper
+                    delay={0.7}
+                    rotate={-3}
+                    tapes="corner"
+                    className="w-fit"
+                    paperClassName="bg-wrapped-blue px-4 py-2 text-4xl font-black tracking-tighter text-white"
+                >
+                    {toughest.map((weekday) => WEEKDAYS[weekday]).join(' e ')}
+                </Paper>
+                <div className="flex h-56 items-end gap-2 pt-6" aria-hidden>
+                    {attendance.weekdays.map((day, index) => (
+                        <div
+                            key={day.weekday}
+                            className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+                        >
+                            {/* a barra mede só a área própria, sem contar o número e o rótulo */}
+                            <div className="flex w-full flex-1 flex-col justify-end">
+                                <div
+                                    className="relative w-full"
+                                    style={{
+                                        height: `${Math.max(4, (day.absences / max) * 100)}%`
                                     }}
-                                />
+                                >
+                                    <Rise
+                                        delay={1.4 + index * 0.08}
+                                        className="absolute inset-x-0 -top-6 text-center text-sm font-black"
+                                    >
+                                        {day.absences}
+                                    </Rise>
+                                    <m.div
+                                        className={cn(
+                                            'h-full w-full origin-bottom wrapped-torn',
+                                            toughest.includes(day.weekday)
+                                                ? 'bg-wrapped-blue'
+                                                : 'bg-wrapped-ink/15'
+                                        )}
+                                        initial={{ scaleY: 0 }}
+                                        animate={{ scaleY: 1 }}
+                                        transition={{
+                                            type: 'spring',
+                                            bounce: 0.35,
+                                            visualDuration: 0.7,
+                                            delay: 1.1 + index * 0.08
+                                        }}
+                                    />
+                                </div>
                             </div>
+                            <span className="text-xs font-bold uppercase">
+                                {WEEKDAYS_SHORT[day.weekday]}
+                            </span>
                         </div>
-                        <span className="text-xs font-bold uppercase">
-                            {WEEKDAYS_SHORT[day.weekday]}
-                        </span>
-                    </div>
-                ))}
-            </div>
-            <Rise delay={2} className="text-xl font-medium">
-                {plural(absences, 'falta', 'faltas')}{' '}
-                {both ? 'em cada um desses dias' : 'só nesse dia'}. A cama venceu algumas vezes.
-            </Rise>
-        </Page>
+                    ))}
+                </div>
+                <Rise delay={2} className="text-xl font-medium">
+                    {plural(absences, 'falta', 'faltas')}{' '}
+                    {both ? 'em cada um desses dias' : 'só nesse dia'}. A cama venceu algumas vezes.
+                </Rise>
+            </Page>
+        </>
     );
 }
 
