@@ -261,9 +261,11 @@ def test_componente_traz_as_turmas_do_semestre_mais_recente(catalog):
             ],
             "corequisites": None,
             "equivalences": [[{"code": "CIC0004", "subject": None}]],
+            "specific_equivalences": None,
             "offered_prerequisites": [],
             "offered_corequisites": None,
             "offered_equivalences": [],
+            "offered_specific_equivalences": None,
             "classrooms": [
                 {
                     "sigaa_id": 10,

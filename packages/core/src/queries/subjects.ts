@@ -38,7 +38,7 @@ export function displayedRequirements(subject: RequirementFields) {
         prerequisites: subject.offered_prerequisites ?? subject.prerequisites,
         corequisites: subject.offered_corequisites ?? subject.corequisites,
         equivalences: subject.offered_equivalences ?? subject.equivalences,
-        specificEquivalences: subject.offered_specific_equivalences ?? subject.specific_equivalences
+        specificEquivalences: subject.specific_equivalences
     };
 }
 
