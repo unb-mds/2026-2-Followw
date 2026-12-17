@@ -12,18 +12,21 @@ from pydantic import BaseModel
 from sigaa_client import ClassroomPost, CurriculumWorkload, Grade, PostType
 
 from api.db.enums import LessonStatus
-from api.modules.classrooms.lessons import Lesson, lesson_length
+from api.modules.classrooms.lessons import Lesson, Timetable, lesson_length
 from api.modules.classrooms.service import ClassroomMember
 from api.schemas import ProfessorRef, UnitRef, UserSubject
 
 # Segunda a sábado, pela numeração ISO.
 SCHOOL_DAYS = range(1, 7)
-SATURDAY = 6
+SATURDAY = 5
 MORNING_BEFORE = time(8, 30)
 NIGHT_FROM = time(18)
+TIME_SLOT_ATTENDANCE_MIN = 60
 LEAST_LOVED_LIMIT = 3
 PROFESSORS_LIMIT = 3
 CLASSMATES_LIMIT = 5
+MULTITASK_SUBJECTS_MIN = 7
+MARATHON_HOURS_MIN = 600
 # Módulo livre não integraliza, como na previsão do perfil.
 INTEGRALIZING_KINDS = ("mandatory", "optional")
 
@@ -32,6 +35,7 @@ class Persona(StrEnum):
     QUASE_LA = "quase_la"
     MAJESTADE_SS = "majestade_ss"
     FOGUETE = "foguete"
+    MULTITAREFAS = "multitarefas"
     INABALAVEL = "inabalavel"
     SABADO = "sabado"
     MATINAL = "matinal"
@@ -54,6 +58,7 @@ class YearClassroom:
     # Tipo na matriz do aluno e se a turma ainda está em curso.
     kind: Literal["mandatory", "optional", "free"] | None = None
     current: bool = False
+    schedule: str | None = None
     lessons: Sequence[Lesson] = ()
     students: Sequence[ClassroomMember] = ()
     posts: Sequence[ClassroomPost] = ()
@@ -94,6 +99,13 @@ class AttendanceSummary(BaseModel):
     longest_streak: int
     weekdays: list[WeekdayAttendance]
     toughest_weekday: int | None
+
+
+@dataclass(frozen=True)
+class _Attendance:
+    summary: AttendanceSummary
+    morning_lessons: int
+    night_lessons: int
 
 
 class SubjectAttendance(BaseModel):
@@ -170,6 +182,7 @@ class Wrapped(BaseModel):
     grades: GradesSummary | None
     course_progress: CourseProgress | None
     persona: Persona
+    unlocked_personas: list[Persona]
 
 
 def build_wrapped(
@@ -178,7 +191,6 @@ def build_wrapped(
     registration: str,
     classrooms: Sequence[YearClassroom],
     *,
-    max_workload: int | None = None,
     entry_semester: str | None = None,
     workload: CurriculumWorkload | None = None,
     integralization: float | None = None,
@@ -197,11 +209,22 @@ def build_wrapped(
     classmates = _classmates(own, registration, presences, shared_classrooms or {})
     grades = _grades(own)
     progress = _course_progress(own, workload, integralization)
+    unlocked_personas = _unlocked_personas(
+        attendance,
+        grades=grades,
+        progress=progress,
+        semester_subjects=_max_subjects_in_semester(own),
+        has_saturday_class=any(
+            SATURDAY in Timetable.parse(item.schedule).sessions for item in own
+        ),
+        classmates=classmates.total if classmates else 0,
+        hours=subjects.hours,
+    )
     return Wrapped(
         year=year,
         campus_year=_campus_year(year, entry_semester),
         subjects=subjects,
-        attendance=attendance,
+        attendance=attendance.summary if attendance else None,
         least_loved=sorted(
             (subject for subject in per_subject if subject.absences),
             key=lambda subject: (-subject.absence_rate, -subject.absences),
@@ -231,22 +254,8 @@ def build_wrapped(
         posts=_posts(own),
         grades=grades,
         course_progress=progress,
-        persona=_persona(
-            attendance,
-            grades=grades,
-            progress=progress,
-            saturdays=sum(
-                1
-                for item in own
-                for lesson in lessons[item.id]
-                if _registered(lesson)
-                and _presence(lesson)
-                and lesson.occurred_on.isoweekday() == SATURDAY
-            ),
-            classmates=classmates.total if classmates else 0,
-            hours=subjects.hours,
-            max_workload=max_workload,
-        ),
+        persona=unlocked_personas[0],
+        unlocked_personas=unlocked_personas,
     )
 
 
@@ -276,6 +285,12 @@ def _subjects(classrooms: Sequence[YearClassroom]) -> SubjectsSummary:
             )
         ],
     )
+
+
+def _max_subjects_in_semester(classrooms: Sequence[YearClassroom]) -> int:
+    subjects = {(item.semester, item.subject.code) for item in classrooms}
+    counts = Counter(semester for semester, _ in subjects)
+    return max(counts.values(), default=0)
 
 
 def _subject_attendance(
@@ -309,11 +324,21 @@ def _registered(lesson: Lesson) -> bool:
     return lesson.status in (LessonStatus.PRESENTE, LessonStatus.FALTA)
 
 
-def _attendance(lessons: Sequence[Lesson]) -> AttendanceSummary | None:
+def _attendance(lessons: Sequence[Lesson]) -> _Attendance | None:
     """Presenças e faltas em horas-aula; aulas, sequência e horários em aulas."""
     registered = [lesson for lesson in lessons if _registered(lesson)]
     if not registered:
         return None
+    morning = [
+        lesson
+        for lesson in registered
+        if lesson.start_time is not None and lesson.start_time < MORNING_BEFORE
+    ]
+    night = [
+        lesson
+        for lesson in registered
+        if lesson.start_time is not None and lesson.start_time >= NIGHT_FROM
+    ]
     attended = [lesson for lesson in registered if _presence(lesson)]
     presences = sum(_presence(lesson) for lesson in registered)
     absences = sum(_absence(lesson) for lesson in registered)
@@ -344,25 +369,20 @@ def _attendance(lessons: Sequence[Lesson]) -> AttendanceSummary | None:
         for lesson in attended
         if lesson.start_time and lesson.end_time
     )
-    return AttendanceSummary(
+    summary = AttendanceSummary(
         lessons=len(registered),
         presences=presences,
         absences=absences,
         cancelled=sum(lesson.status is LessonStatus.CANCELADA for lesson in lessons),
         hours=round(minutes / 60),
         percentage=round(100 * presences / (presences + absences)),
-        morning=sum(
-            lesson.start_time is not None and lesson.start_time < MORNING_BEFORE
-            for lesson in attended
-        ),
-        night=sum(
-            lesson.start_time is not None and lesson.start_time >= NIGHT_FROM
-            for lesson in attended
-        ),
+        morning=sum(bool(_presence(lesson)) for lesson in morning),
+        night=sum(bool(_presence(lesson)) for lesson in night),
         longest_streak=_longest_streak(registered),
         weekdays=weekdays,
         toughest_weekday=toughest.weekday if toughest else None,
     )
+    return _Attendance(summary, len(morning), len(night))
 
 
 def _minutes(moment: time) -> int:
@@ -516,49 +536,62 @@ def _course_progress(
     )
 
 
-def _persona(
-    attendance: AttendanceSummary | None,
+def _reaches_time_slot_attendance(present: int, registered: int) -> bool:
+    return registered > 0 and present * 100 >= registered * TIME_SLOT_ATTENDANCE_MIN
+
+
+def _unlocked_personas(
+    attendance: _Attendance | None,
     *,
     grades: GradesSummary | None,
     progress: CourseProgress | None,
-    saturdays: int,
+    semester_subjects: int,
+    has_saturday_class: bool,
     classmates: int,
     hours: int,
-    max_workload: int | None,
-) -> Persona:
-    lessons = attendance.lessons if attendance else 0
-    morning = attendance.morning if attendance else 0
-    night = attendance.night if attendance else 0
-    # Carga máxima por período, somada nos dois semestres do ano.
-    marathon = bool(max_workload) and hours >= 0.8 * max_workload * 2
+) -> list[Persona]:
+    stats = attendance.summary if attendance else None
     ss = (
         next((item.count for item in grades.counts if item.grade is Grade.SS), 0)
         if grades
         else 0
     )
-    # A primeira regra que bater vence: as mais raras vêm antes.
+    # As personalidades mais raras vêm antes.
     rules = [
-        (Persona.QUASE_LA, progress is not None and progress.end >= 90),
         (
             Persona.MAJESTADE_SS,
-            grades is not None and grades.total >= 4 and ss / grades.total > 0.6,
+            grades is not None and grades.total > 0 and ss / grades.total > 0.6,
         ),
-        (Persona.FOGUETE, progress is not None and progress.end - progress.start >= 20),
+        (
+            Persona.FOGUETE,
+            progress is not None and round(progress.end - progress.start, 1) >= 20,
+        ),
+        (Persona.MULTITAREFAS, semester_subjects >= MULTITASK_SUBJECTS_MIN),
         (
             Persona.INABALAVEL,
-            attendance is not None
-            and attendance.lessons >= 20
-            and attendance.percentage >= 95,
+            stats is not None and stats.percentage >= 95,
         ),
-        # aulas de sábado, não horas-aula
-        (Persona.SABADO, saturdays >= 4),
-        (Persona.MATINAL, lessons >= 10 and morning / lessons >= 0.3),
-        (Persona.NOTURNA, lessons >= 10 and night / lessons >= 0.3),
+        (Persona.SABADO, has_saturday_class),
+        (Persona.QUASE_LA, progress is not None and progress.end >= 90),
+        (
+            Persona.MATINAL,
+            attendance is not None
+            and _reaches_time_slot_attendance(
+                attendance.summary.morning, attendance.morning_lessons
+            ),
+        ),
+        (
+            Persona.NOTURNA,
+            attendance is not None
+            and _reaches_time_slot_attendance(
+                attendance.summary.night, attendance.night_lessons
+            ),
+        ),
         (
             Persona.ESTRATEGISTA,
-            attendance is not None and attendance.percentage <= 80,
+            stats is not None and stats.percentage <= 80,
         ),
-        (Persona.MARATONA, marathon),
+        (Persona.MARATONA, hours >= MARATHON_HOURS_MIN),
         (Persona.SOCIAL, classmates >= 400),
     ]
-    return next((persona for persona, matches in rules if matches), Persona.CONSTANTE)
+    return [persona for persona, matches in rules if matches] or [Persona.CONSTANTE]

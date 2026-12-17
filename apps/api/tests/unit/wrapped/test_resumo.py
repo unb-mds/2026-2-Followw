@@ -77,7 +77,7 @@ def test_sem_mencoes_nao_ha_historia_de_mencoes():
 
 
 def test_quem_quase_nao_falta_tem_presenca_inabalavel():
-    assert wrapped(classroom("a", lessons=presences(25))).persona is Persona.INABALAVEL
+    assert wrapped(classroom("a", lessons=presences(1))).persona is Persona.INABALAVEL
 
 
 def test_quem_falta_bastante_vira_mestre_do_calculo_de_faltas():
@@ -90,14 +90,15 @@ def test_quem_falta_bastante_vira_mestre_do_calculo_de_faltas():
     assert result.persona is Persona.ESTRATEGISTA
 
 
-def test_carga_perto_da_maxima_nos_dois_semestres_e_maratona():
-    result = wrapped(
-        classroom("a", semester="2026.1", hours=400),
-        classroom("b", semester="2026.2", hours=400),
-        max_workload=480,
+def test_maratona_desbloqueia_a_partir_de_600_horas_no_ano():
+    primeiro_semestre = classroom("a", semester="2026.1", hours=300)
+    no_limite = wrapped(primeiro_semestre, classroom("b", semester="2026.2", hours=300))
+    abaixo_do_limite = wrapped(
+        primeiro_semestre, classroom("b", semester="2026.2", hours=299)
     )
 
-    assert result.persona is Persona.MARATONA
+    assert no_limite.persona is Persona.MARATONA
+    assert Persona.MARATONA not in abaixo_do_limite.unlocked_personas
 
 
 def test_sem_destaque_o_ritmo_e_constante():

@@ -1,23 +1,29 @@
-import { describe, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { PERSONAS, PersonaIcon, personaSvg } from '#/components/wrapped/PersonaArt';
 
-describe('desenhos das personalidades', () => {
-    test('toda personalidade tem desenho com degradê e brilhos', () => {
-        for (const persona of PERSONAS) {
-            const markup = renderToStaticMarkup(<PersonaIcon persona={persona} />);
+test('o card usa o símbolo preto com estrelas brancas', () => {
+    for (const persona of PERSONAS) {
+        const svg = personaSvg(persona);
+        expect(svg).toContain('fill="black" mask="url(#symbol)"');
+        expect(svg).toContain('<path fill="white" d="M');
+        const markup = renderToStaticMarkup(<PersonaIcon persona={persona} />);
+        expect(markup).toContain(encodeURIComponent(svg));
+    }
+});
 
-            expect(markup).toContain('linearGradient');
-            expect(markup.match(/<path/g)?.length).toBeGreaterThan(3);
-        }
-    });
+test('o ícone no resumo preserva o desenho com traço branco', () => {
+    const svg = personaSvg('foguete', 'white');
+    expect(svg).toContain('fill="white" mask="url(#symbol)"');
+    const markup = renderToStaticMarkup(<PersonaIcon persona="foguete" ink="white" />);
+    expect(markup).toContain(encodeURIComponent(svg));
+});
 
-    test('o SVG do canvas sai com as cores resolvidas, sem variáveis', () => {
-        const svg = personaSvg('foguete', (token) => `cor(${token})`);
+test('as duas pontas do ímã usam o mesmo contorno', () => {
+    const svg = personaSvg('social');
+    const poles = svg.match(/M42 27(.*?) M77 62([^"]*)/);
 
-        expect(svg).toContain('cor(--color-wrapped-lime)');
-        expect(svg).toContain('stop-color="cor(--color-wrapped-red)"');
-        expect(svg).not.toContain('var(');
-    });
+    expect(poles?.[1]).toBeDefined();
+    expect(poles?.[1]).toBe(poles?.[2]);
 });

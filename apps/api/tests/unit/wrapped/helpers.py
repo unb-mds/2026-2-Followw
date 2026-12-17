@@ -94,7 +94,6 @@ def post(kind: PostType, id: str) -> ClassroomPost:
 
 def wrapped(
     *classrooms: YearClassroom,
-    max_workload: int | None = None,
     entry_semester: str | None = None,
     workload: CurriculumWorkload | None = None,
     integralization: float | None = None,
@@ -105,7 +104,6 @@ def wrapped(
         TODAY,
         REGISTRATION,
         classrooms,
-        max_workload=max_workload,
         entry_semester=entry_semester,
         workload=workload,
         integralization=integralization,

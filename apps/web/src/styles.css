@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/dm-sans';
+@import '@fontsource/caveat/latin-700.css';
 
 @source './';
 @source not './routeTree.gen.ts';
@@ -57,6 +58,7 @@
     --text-meal-preview: 1.375rem;
     --text-meal-preview--line-height: 1.75rem;
     --font-heading: var(--font-sans);
+    --font-wrapped-note: 'Caveat', cursive;
     --font-sans: 'DM Sans Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -148,6 +150,21 @@
     --color-wrapped-cyan: oklch(0.84 0.1 205);
     --color-wrapped-violet: oklch(0.74 0.13 300);
     --color-wrapped-purple: oklch(0.45 0.22 295);
+}
+
+@theme static {
+    --color-wrapped-diamond: oklch(0.83 0.084 215);
+    --color-wrapped-gold: oklch(0.795 0.166 83);
+    --color-wrapped-ruby: oklch(0.63 0.241 18);
+    --color-wrapped-abyss: oklch(0.37 0.124 290);
+    --color-wrapped-emerald: oklch(0.715 0.165 162);
+    --color-wrapped-bronze: oklch(0.725 0.131 54);
+    --color-wrapped-amber: oklch(0.79 0.17 69);
+    --color-wrapped-amethyst: oklch(0.684 0.178 300);
+    --color-wrapped-garnet: oklch(0.64 0.215 25);
+    --color-wrapped-cobalt: oklch(0.68 0.16 255);
+    --color-wrapped-tourmaline: oklch(0.723 0.177 348);
+    --color-wrapped-silver: oklch(0.803 0 0);
 }
 
 :root,
@@ -454,6 +471,54 @@ body {
 }
 
 /* fita adesiva com as pontas picotadas */
+@utility wrapped-crumpled {
+    background-image:
+        linear-gradient(
+            var(--paper-fold-angle, 123deg),
+            transparent 17%,
+            rgb(255 255 255 / 38%) 24%,
+            rgb(0 0 0 / 13%) 27%,
+            transparent 34% 69%,
+            rgb(255 255 255 / 29%) 74%,
+            rgb(0 0 0 / 12%) 76%,
+            transparent 85%
+        ),
+        conic-gradient(
+            from var(--paper-fold-start, 35deg) at var(--paper-fold-origin, 25% 71%),
+            transparent 0deg 89deg,
+            rgb(0 0 0 / 11%) 111deg,
+            rgb(255 255 255 / 35%) 113deg,
+            transparent 148deg 286deg,
+            rgb(0 0 0 / 10%) 300deg,
+            transparent 337deg
+        ),
+        conic-gradient(
+            from var(--paper-corner-start, 164deg) at var(--paper-corner-origin, 72% 25%),
+            rgb(255 255 255 / 35%),
+            transparent 24deg 142deg,
+            rgb(0 0 0 / 12%) 166deg,
+            rgb(255 255 255 / 32%) 169deg,
+            transparent 215deg 335deg,
+            rgb(0 0 0 / 7%)
+        );
+
+    &[data-paper-crease='1'] {
+        --paper-fold-angle: 158deg;
+        --paper-fold-start: 298deg;
+        --paper-fold-origin: 67% 57%;
+        --paper-corner-start: 12deg;
+        --paper-corner-origin: 16% 25%;
+    }
+
+    &[data-paper-crease='2'] {
+        --paper-fold-angle: 56deg;
+        --paper-fold-start: 120deg;
+        --paper-fold-origin: 43% 81%;
+        --paper-corner-start: 247deg;
+        --paper-corner-origin: 83% 43%;
+    }
+}
+
 @utility wrapped-tape {
     clip-path: polygon(
         2% 0,
@@ -471,6 +536,42 @@ body {
         3% 32%,
         0 15%
     );
+}
+
+@utility wrapped-classmates-light {
+    background-image:
+        radial-gradient(
+            ellipse 60% 24% at 37% -3%,
+            color-mix(in oklab, var(--color-wrapped-amber) 48%, transparent),
+            transparent 92%
+        ),
+        radial-gradient(
+            ellipse 86% 36% at 86% -1%,
+            color-mix(in oklab, var(--color-wrapped-pink) 65%, transparent),
+            color-mix(in oklab, var(--color-wrapped-purple) 33%, transparent) 55%,
+            transparent 98%
+        ),
+        radial-gradient(
+            ellipse 89% 34% at 105% 17%,
+            color-mix(in oklab, var(--color-wrapped-teal) 38%, transparent),
+            transparent 95%
+        ),
+        radial-gradient(
+            ellipse 82% 30% at 35% 104%,
+            color-mix(in oklab, var(--color-wrapped-pink) 57%, transparent),
+            color-mix(in oklab, var(--color-wrapped-red) 26%, transparent) 47%,
+            transparent 98%
+        ),
+        radial-gradient(
+            ellipse 71% 39% at -9% 86%,
+            color-mix(in oklab, var(--color-wrapped-violet) 35%, transparent),
+            transparent 94%
+        ),
+        radial-gradient(
+            ellipse 79% 34% at 101% 100%,
+            color-mix(in oklab, var(--color-wrapped-cyan) 30%, transparent),
+            transparent 99%
+        );
 }
 
 /* granulado de fotocópia por cima das histórias */

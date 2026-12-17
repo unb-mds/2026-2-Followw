@@ -1,7 +1,7 @@
 import type { Wrapped } from '@followw/core/lib/wrapped.ts';
 
 import logo from '#/assets/followw.svg?raw';
-import { PERSONA_STYLES, personaSvg } from '#/components/wrapped/PersonaArt';
+import { personaSvg } from '#/components/wrapped/PersonaArt';
 import { canvasToPng, ellipsize, resolvedThemeColors } from '#/lib/canvas';
 import { saveFile } from '#/lib/download';
 import { proxiedImage } from '#/lib/image-proxy';
@@ -36,15 +36,25 @@ export function wrappedStats(wrapped: Wrapped) {
     ].filter((stat) => !!stat);
 }
 
+export function classmateName(name: string) {
+    const words = name.trim().split(/\s+/);
+    return words.length > 1 ? `${words[0]} ${words.at(-1)}` : words[0];
+}
+
 export function wrappedColumns(wrapped: Wrapped) {
     return [
-        { title: 'Menos gostou de ir', items: wrapped.leastLoved.map((subject) => subject.name) },
+        {
+            title: 'Parceiros de turma',
+            items:
+                wrapped.classmates?.top.slice(0, 3).map((person) => classmateName(person.name)) ??
+                []
+        },
         { title: 'Professores', items: wrapped.professors.map((person) => person.name) }
     ].filter((column) => column.items.length > 0);
 }
 
 /** PNG do resumo do Wrapped, com a marca d'água do Followw no rodapé. */
-export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
+export async function createWrappedPng(wrapped: Wrapped, persona = wrapped.persona): Promise<Blob> {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Não foi possível gerar a imagem do Wrapped.');
@@ -53,9 +63,7 @@ export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
     const [photo, mark, art] = await Promise.all([
         wrapped.photo ? loadImage(proxiedImage(wrapped.photo)) : null,
         loadImage(`data:image/svg+xml,${encodeURIComponent(logo)}`),
-        loadImage(
-            `data:image/svg+xml,${encodeURIComponent(personaSvg(wrapped.persona.key, color))}`
-        )
+        loadImage(`data:image/svg+xml,${encodeURIComponent(personaSvg(persona.key, 'white'))}`)
     ]);
 
     const ink = color('--color-wrapped-ink');
@@ -136,22 +144,21 @@ export async function createWrappedPng(wrapped: Wrapped): Promise<Blob> {
         text(stat.value, x - 4, top + 84, 380);
     });
 
-    // personalidade na cor e com o desenho dela
     const pill = { x: INNER, y: 1450, width: CARD.width - 120, height: 140 };
     const icon = 120;
-    ctx.fillStyle = color(`--color-wrapped-${PERSONA_STYLES[wrapped.persona.key].cardToken}`);
+    ctx.fillStyle = ink;
     ctx.beginPath();
     ctx.roundRect(pill.x, pill.y, pill.width, pill.height, 36);
     ctx.fill();
-    if (art) ctx.drawImage(art, pill.x + 20, pill.y + (pill.height - icon) / 2, icon, icon);
-    const label = pill.x + icon + 40;
-    ctx.fillStyle = ink;
-    ctx.globalAlpha = 0.7;
+    const iconX = pill.x + pill.width - icon - 16;
+    const iconY = pill.y + (pill.height - icon) / 2;
+    if (art) ctx.drawImage(art, iconX, iconY, icon, icon);
+    const label = pill.x + 32;
+    ctx.fillStyle = 'white';
     font(26, 700);
     text('Personalidade', label, pill.y + 50);
-    ctx.globalAlpha = 1;
     font(50, 900);
-    text(wrapped.persona.title, label, pill.y + 110, pill.x + pill.width - 40 - label);
+    text(persona.title, label, pill.y + 110, iconX - 16 - label);
 
     // marca d'água
     if (mark) ctx.drawImage(mark, WIDTH / 2 - 36, 1690, 72, 72);
@@ -302,6 +309,7 @@ export async function createStoryPng(node: HTMLElement, light: boolean): Promise
     const { toCanvas } = await import('html-to-image');
     const canvas = await toCanvas(node, {
         pixelRatio: WIDTH / node.offsetWidth,
+        filter: (element) => !element.hasAttribute?.('data-wrapped-control'),
         // as fotos só diferem na query do proxy: sem ela no cache, todas viram a primeira
         includeQueryParams: true
     });

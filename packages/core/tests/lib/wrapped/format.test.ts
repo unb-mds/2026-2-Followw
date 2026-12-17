@@ -71,7 +71,8 @@ const summary: WrappedSummary = {
     posts: { materials: 1, news: 2, assessments: 0, chattiest: { name: 'CÁLCULO 1', count: 2 } },
     grades: { counts: [{ grade: 'SS', count: 1 }], total: 1, best: ['CÁLCULO 1'], pending: 0 },
     course_progress: { start: 31.3, end: 35.3, hours: 120, projected: true },
-    persona: 'estrategista'
+    persona: 'estrategista',
+    unlocked_personas: ['estrategista']
 };
 
 describe('Wrapped da API', () => {
@@ -109,13 +110,24 @@ describe('Wrapped da API', () => {
         });
     });
 
-    test('o foguete conta quantos pontos o curso avançou', () => {
+    test('formata todas as personalidades desbloqueadas no ano', () => {
+        const wrapped = toWrapped(
+            { ...summary, persona: 'foguete', unlocked_personas: ['foguete', 'estrategista'] },
+            user
+        );
+
+        expect(wrapped.unlockedPersonas.map(({ key }) => key)).toEqual(['foguete', 'estrategista']);
+        expect(wrapped.unlockedPersonas[0].description).toBe('Você não tem ré');
+    });
+
+    test('separa o critério do texto do Foguete', () => {
         const foguete = toWrapped({ ...summary, persona: 'foguete' }, user).persona;
 
         expect(foguete).toEqual({
             key: 'foguete',
             title: 'Foguete da Integralização',
-            description: 'Você avançou 4 pontos percentuais no curso este ano.'
+            description: 'Você não tem ré',
+            criterion: 'Integralize pelo menos 20% no ano.'
         });
     });
 });

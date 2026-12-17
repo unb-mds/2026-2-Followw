@@ -1,7 +1,12 @@
+from unittest.mock import AsyncMock
+
+from sigaa_client import CurriculumWorkload
 from sqlalchemy import update
 
 from api.db.enums import ClassroomStatus
 from api.db.models import ClassroomParticipant
+from api.modules.classrooms.service import ClassroomService
+from api.modules.recommendations.ranking import Component
 
 from .helpers import ANTIGA, ATUAL, NUNCA_ABERTA, PASSADA, TRANCADA
 
@@ -19,6 +24,45 @@ def test_turmas_passadas_contam_colegas_frequencia_e_posts(logado, conta):
     ] == [("EDUARDO", 2), ("ANA", 1), ("CARLA", 1)]
     assert (body["attendance"]["presences"], body["attendance"]["absences"]) == (2, 4)
     assert body["posts"]["news"] == 2
+
+
+def test_turma_cursando_fora_da_lista_ativa_conta_para_o_foguete(
+    logado, conta, monkeypatch
+):
+    turma = ATUAL.model_copy(update={"current": False})
+    conta.classrooms.list_classrooms.return_value = [turma]
+    perfil = conta.profile.get_profile.return_value
+    conta.profile.get_profile.return_value = perfil.model_copy(
+        update={
+            "integralization": 13.3,
+            "workload": CurriculumWorkload(
+                total=300,
+                pending_mandatory=260,
+                pending_optional=0,
+                pending_complementary=0,
+            ),
+        }
+    )
+    code = turma.subject.code
+    monkeypatch.setattr(
+        ClassroomService,
+        "curriculum",
+        AsyncMock(
+            return_value={code: Component(subject_code=code, kind="required", period=1)}
+        ),
+    )
+
+    response = logado.get("/me/wrapped")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["course_progress"] == {
+        "start": 13.3,
+        "end": 33.3,
+        "hours": 60,
+        "projected": True,
+    }
+    assert body["unlocked_personas"][0] == "foguete"
 
 
 def test_turma_trancada_fica_fora(logado, conta, database):

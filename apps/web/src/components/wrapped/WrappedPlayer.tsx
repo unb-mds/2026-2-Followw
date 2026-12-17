@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, ChevronUp, Loader2, Share2 } from 'lucide-react';
 import { m } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type TouchEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { spring } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
@@ -9,6 +9,7 @@ import { createStoryPng, shareImage } from '#/lib/wrapped-image';
 
 export interface StoryControls {
     restart: () => void;
+    introFinished?: boolean;
 }
 
 export interface Story {
@@ -16,6 +17,8 @@ export interface Story {
     label: string;
     /** Nome do PNG compartilhado, sem extensão. */
     file: string;
+    /** Duração da introdução que o primeiro avanço pode pular, em milissegundos. */
+    introMs?: number;
     /** Segundos até as animações do story terminarem; sem valor, não há botão de compartilhar. */
     shareAfter?: number;
     /** Esconde o botão de compartilhar mesmo com `shareAfter`. */
@@ -27,6 +30,7 @@ export interface Story {
 }
 
 const SHARE_DELAY = 1;
+const WHEEL_GESTURE_GAP_MS = 160;
 const NEXT_KEYS = new Set(['ArrowDown', 'ArrowRight', 'PageDown']);
 const PREVIOUS_KEYS = new Set(['ArrowUp', 'ArrowLeft', 'PageUp']);
 
@@ -36,6 +40,8 @@ interface Position {
     previous: number | null;
     /** Quantas vezes cada story entrou: remonta o conteúdo para as animações tocarem de novo. */
     visits: number[];
+    introFinished: boolean;
+    previousIntroFinished: boolean;
 }
 
 /** Feed vertical como o dos reels: cada story ocupa a tela e encaixa ao rolar. */
@@ -44,13 +50,43 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
     const feed = useRef<HTMLElement>(null);
     // índice de uma rolagem pedida por botão ou teclado, até a rolagem chegar lá
     const target = useRef<number | null>(null);
-    const [{ active, previous, visits }, setPosition] = useState<Position>(() => ({
-        active: 0,
-        previous: null,
-        visits: stories.map(() => 0)
-    }));
+    const skippedWheelAt = useRef(-Infinity);
+    const touch = useRef<{ x: number; y: number; skipped: boolean } | null>(null);
+    const [{ active, previous, visits, introFinished, previousIntroFinished }, setPosition] =
+        useState<Position>(() => ({
+            active: 0,
+            previous: null,
+            introFinished: false,
+            previousIntroFinished: false,
+            visits: stories.map(() => 0)
+        }));
     const last = stories.length - 1;
     const story = stories[Math.min(active, last)];
+    const visit = visits[active];
+    const introPending = story.introMs != null && !introFinished;
+
+    const finishIntro = useCallback(() => {
+        setPosition((position) =>
+            position.active === active &&
+            position.visits[active] === visit &&
+            !position.introFinished
+                ? { ...position, introFinished: true }
+                : position
+        );
+    }, [active, visit]);
+
+    useEffect(() => {
+        if (!introPending) return;
+        const timer = setTimeout(finishIntro, story.introMs);
+        return () => clearTimeout(timer);
+    }, [finishIntro, introPending, story.introMs]);
+
+    const skipIntro = useCallback(() => {
+        finishIntro();
+        target.current = null;
+        const element = feed.current;
+        element?.scrollTo({ top: active * element.clientHeight, behavior: 'instant' });
+    }, [active, finishIntro]);
 
     const show = useCallback(
         (index: number) =>
@@ -60,6 +96,8 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
                     : {
                           active: index,
                           previous: position.active,
+                          introFinished: false,
+                          previousIntroFinished: position.introFinished,
                           visits: position.visits.map((count, item) =>
                               item === index ? count + 1 : count
                           )
@@ -78,13 +116,62 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
         },
         [last, show]
     );
-    const go = useCallback((delta: number) => scrollTo(active + delta), [active, scrollTo]);
+    const go = useCallback(
+        (delta: number) => {
+            if (delta > 0 && introPending) skipIntro();
+            else scrollTo(active + delta);
+        },
+        [active, introPending, scrollTo, skipIntro]
+    );
     const restart = useCallback(() => scrollTo(0), [scrollTo]);
 
     // a rolagem do usuário cancela a que foi pedida por botão ou teclado
     const cancelTarget = () => {
         target.current = null;
     };
+
+    const startTouch = (event: TouchEvent<HTMLElement>) => {
+        cancelTarget();
+        const point = event.touches[0];
+        touch.current = point ? { x: point.clientX, y: point.clientY, skipped: false } : null;
+    };
+
+    useEffect(() => {
+        const element = feed.current;
+        if (!element) return;
+
+        const onWheel = (event: WheelEvent) => {
+            if (event.deltaY <= 0 || event.ctrlKey) return;
+            const sameGesture = event.timeStamp - skippedWheelAt.current < WHEEL_GESTURE_GAP_MS;
+            if (!introPending && !sameGesture) return;
+            event.preventDefault();
+            skippedWheelAt.current = event.timeStamp;
+            if (introPending) skipIntro();
+        };
+
+        const onTouchMove = (event: globalThis.TouchEvent) => {
+            const start = touch.current;
+            const point = event.touches[0];
+            if (!start || !point || event.touches.length !== 1) return;
+            if (start.skipped) {
+                event.preventDefault();
+                return;
+            }
+            const vertical = start.y - point.clientY;
+            if (introPending && vertical > Math.max(8, Math.abs(start.x - point.clientX))) {
+                event.preventDefault();
+                start.skipped = true;
+                skipIntro();
+            }
+        };
+
+        element.addEventListener('wheel', onWheel, { passive: false });
+        element.addEventListener('touchmove', onTouchMove, { passive: false });
+        return () => {
+            element.removeEventListener('wheel', onWheel);
+            element.removeEventListener('touchmove', onTouchMove);
+        };
+    }, [introPending, skipIntro]);
 
     const onScroll = () => {
         const element = feed.current;
@@ -94,7 +181,8 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
             if (index === target.current) target.current = null;
             return;
         }
-        show(index);
+        if (index > active && introPending) skipIntro();
+        else show(index);
     };
 
     useEffect(() => {
@@ -126,7 +214,7 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
                     role="feed"
                     aria-label="Followw Wrapped"
                     onWheel={cancelTarget}
-                    onTouchStart={cancelTarget}
+                    onTouchStart={startTouch}
                     onScroll={onScroll}
                     className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
                 >
@@ -139,6 +227,7 @@ export function WrappedPlayer({ stories }: { stories: Story[] }) {
                             current={index === active}
                             mounted={index === active || index === previous}
                             visit={visits[index]}
+                            introFinished={index === active ? introFinished : previousIntroFinished}
                             restart={restart}
                         />
                     ))}
@@ -191,6 +280,7 @@ function Slide({
     current,
     mounted,
     visit,
+    introFinished,
     restart
 }: {
     story: Story;
@@ -199,6 +289,7 @@ function Slide({
     current: boolean;
     mounted: boolean;
     visit: number;
+    introFinished: boolean;
     restart: () => void;
 }) {
     const content = useRef<HTMLDivElement>(null);
@@ -215,22 +306,25 @@ function Slide({
         >
             {mounted && (
                 <div key={visit} ref={content} className={cn('absolute inset-0', story.className)}>
-                    {story.render({ restart })}
+                    {story.render({ restart, introFinished })}
                     <div
                         aria-hidden
                         className="pointer-events-none absolute inset-0 z-20 wrapped-grain opacity-25"
                     />
                 </div>
             )}
-            {current && story.shareAfter != null && !story.shareDisabled && (
-                <ShareStory
-                    key={visit}
-                    delay={story.shareAfter + SHARE_DELAY}
-                    light={!!story.light}
-                    filename={`${story.file}.png`}
-                    capture={() => content.current ?? undefined}
-                />
-            )}
+            {current &&
+                (story.introMs == null || introFinished) &&
+                story.shareAfter != null &&
+                !story.shareDisabled && (
+                    <ShareStory
+                        key={visit}
+                        delay={story.shareAfter + SHARE_DELAY}
+                        light={!!story.light}
+                        filename={`${story.file}.png`}
+                        capture={() => content.current ?? undefined}
+                    />
+                )}
             {current && index === 0 && count > 1 && <ScrollHint light={!!story.light} />}
         </article>
     );

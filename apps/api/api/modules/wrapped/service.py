@@ -62,7 +62,9 @@ class WrappedService:
                     professors=classroom.professors,
                     grade=classroom.grade,
                     kind=classroom.subject.kind,
-                    current=classroom.current,
+                    current=classroom.current
+                    or classroom.status is ClassroomStatus.CURSANDO,
+                    schedule=classroom.schedule,
                     lessons=view.lessons,
                     students=members.students,
                     posts=posts,
@@ -77,7 +79,6 @@ class WrappedService:
             academic_calendar.today(),
             profile.registration,
             classrooms,
-            max_workload=profile.period_max_workload,
             entry_semester=profile.entry_semester,
             workload=profile.workload,
             integralization=profile.integralization,

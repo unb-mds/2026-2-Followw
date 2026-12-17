@@ -1,5 +1,4 @@
-import type { Wrapped, WrappedPerson } from '@followw/core/lib/wrapped.ts';
-
+import { previewPersona, type Wrapped, type WrappedPerson } from '@followw/core/lib/wrapped.ts';
 import { expect, test } from 'bun:test';
 
 import { buildStories } from '#/components/wrapped/stories';
@@ -10,7 +9,9 @@ const dom = useDom();
 
 const person = (index: number): WrappedPerson => ({
     key: String(index),
-    name: `Pessoa ${index} da Silva`,
+    name: ['Ana da Silva', 'Caio de Souza', 'Lia Melo', 'João Santos', 'Rui Lima', 'Rita Alves'][
+        index - 1
+    ],
     photo: null,
     classrooms: 7 - index,
     hours: 0,
@@ -32,12 +33,13 @@ const wrapped: Wrapped = {
     posts: null,
     grades: null,
     courseProgress: null,
-    persona: { key: 'constante', title: 'Ritmo Constante', description: 'Sem alarde.' }
+    persona: previewPersona('constante'),
+    unlockedPersonas: [previewPersona('constante')]
 };
 
-function renderClassmates() {
+function renderClassmates(introFinished = false) {
     const story = buildStories(wrapped).find((item) => item.id === 'classmates')!;
-    return dom.testing.render(<>{story.render({ restart: () => {} })}</>);
+    return dom.testing.render(<>{story.render({ restart: () => {}, introFinished })}</>);
 }
 
 test('começa pelo total de colegas e chama para os parceiros de turma', () => {
@@ -48,19 +50,25 @@ test('começa pelo total de colegas e chama para os parceiros de turma', () => {
     expect(page.container.querySelector('ol')).toBeNull();
 });
 
-test('depois troca para o top 5 em lista, na ordem da API', async () => {
-    const page = renderClassmates();
+test('mostra o top 5 com nome e sobrenome após a introdução', () => {
+    const page = renderClassmates(true);
+    const items = page.container.querySelectorAll('ol li');
 
-    // a primeira cena fica uns 4 s na tela, como num vídeo
-    const items = await dom.testing.waitFor(
-        () => {
-            const list = page.container.querySelectorAll('ol li');
-            expect(list).toHaveLength(5);
-            return list;
-        },
-        { timeout: 7000 }
-    );
-    expect(items[0].textContent).toContain('Pessoa Silva');
+    expect(items).toHaveLength(5);
+    expect(items[0].textContent).toContain('Ana Silva');
     expect(items[0].textContent).toContain('6 turmas em comum');
     expect(page.container.textContent).not.toContain('Você dividiu sala com');
-}, 10_000);
+});
+
+test('o resumo mostra os três primeiros parceiros numerados com nome e sobrenome', () => {
+    const story = buildStories(wrapped).find((item) => item.id === 'summary')!;
+    const page = dom.testing.render(<>{story.render({ restart: () => {} })}</>);
+
+    expect(page.getByText('Parceiros de turma')).toBeDefined();
+    expect(page.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        '1 Ana Silva',
+        '2 Caio Souza',
+        '3 Lia Melo'
+    ]);
+    expect(page.queryByText('Menos gostou de ir')).toBeNull();
+});

@@ -1,125 +1,66 @@
 import type { PersonaKey } from '@followw/core/lib/wrapped.ts';
 
-import { useId } from 'react';
-
-import { type ArtFill, PERSONA_ART } from '#/components/wrapped/persona-art';
-
-// nome da cor da paleta do Wrapped, sem o prefixo `--color-wrapped-`
-type Token = string;
+import { PERSONA_ART } from '#/components/wrapped/persona-art';
 
 export interface PersonaStyle {
-    /** Fundo do story; `dark` pede texto branco. */
-    background: string;
-    dark?: boolean;
-    card: string;
-    /** As duas cartas atrás, à esquerda e à direita. */
-    stack: [string, string];
-    /** A cor do cartão como token, para desenhar fora do DOM. */
-    cardToken: Token;
-    gradient: [Token, Token];
-    spark: Token;
+    cardToken: string;
+    ambientToken?: string;
+    petals?: number;
 }
 
-// classes inteiras para o Tailwind encontrar
 export const PERSONA_STYLES: Record<PersonaKey, PersonaStyle> = {
     quase_la: {
-        background: 'bg-wrapped-cyan',
-        card: 'bg-wrapped-yellow',
-        cardToken: 'yellow',
-        stack: ['bg-wrapped-purple', 'bg-wrapped-pink'],
-        gradient: ['blue', 'purple'],
-        spark: 'red'
+        cardToken: 'diamond'
     },
     majestade_ss: {
-        background: 'bg-wrapped-orange',
-        card: 'bg-wrapped-pink',
-        cardToken: 'pink',
-        stack: ['bg-wrapped-purple', 'bg-wrapped-yellow'],
-        gradient: ['ipe', 'earth'],
-        spark: 'purple'
+        cardToken: 'gold',
+        petals: 16
     },
     foguete: {
-        background: 'bg-wrapped-violet',
-        card: 'bg-wrapped-lime',
-        cardToken: 'lime',
-        stack: ['bg-wrapped-blue', 'bg-wrapped-orange'],
-        gradient: ['red', 'purple'],
-        spark: 'blue'
+        cardToken: 'ruby',
+        petals: 6
+    },
+    multitarefas: {
+        cardToken: 'abyss',
+        ambientToken: 'amethyst',
+        petals: 12
     },
     inabalavel: {
-        background: 'bg-wrapped-mint',
-        card: 'bg-wrapped-paper',
-        cardToken: 'paper',
-        stack: ['bg-wrapped-teal', 'bg-wrapped-yellow'],
-        gradient: ['teal', 'blue'],
-        spark: 'red'
+        cardToken: 'emerald',
+        petals: 12
     },
     sabado: {
-        background: 'bg-wrapped-yellow',
-        card: 'bg-wrapped-orange',
-        cardToken: 'orange',
-        stack: ['bg-wrapped-purple', 'bg-wrapped-cyan'],
-        gradient: ['purple', 'red'],
-        spark: 'blue'
+        cardToken: 'silver',
+        petals: 10
     },
     matinal: {
-        background: 'bg-wrapped-ipe',
-        card: 'bg-wrapped-cyan',
-        cardToken: 'cyan',
-        stack: ['bg-wrapped-orange', 'bg-wrapped-pink'],
-        gradient: ['orange', 'red'],
-        spark: 'purple'
+        cardToken: 'amber'
     },
     noturna: {
-        background: 'bg-wrapped-purple',
-        dark: true,
-        card: 'bg-wrapped-violet',
-        cardToken: 'violet',
-        stack: ['bg-wrapped-blue', 'bg-wrapped-yellow'],
-        gradient: ['yellow', 'orange'],
-        spark: 'paper'
+        cardToken: 'amethyst'
     },
     estrategista: {
-        background: 'bg-wrapped-lime',
-        card: 'bg-wrapped-violet',
-        cardToken: 'violet',
-        stack: ['bg-wrapped-red', 'bg-wrapped-ink'],
-        gradient: ['tape', 'teal'],
-        spark: 'yellow'
+        cardToken: 'garnet'
     },
     maratona: {
-        background: 'bg-wrapped-pink',
-        card: 'bg-wrapped-yellow',
-        cardToken: 'yellow',
-        stack: ['bg-wrapped-blue', 'bg-wrapped-tape'],
-        gradient: ['blue', 'purple'],
-        spark: 'red'
+        cardToken: 'cobalt'
     },
     social: {
-        background: 'bg-wrapped-tape',
-        card: 'bg-wrapped-pink',
-        cardToken: 'pink',
-        stack: ['bg-wrapped-yellow', 'bg-wrapped-purple'],
-        gradient: ['red', 'earth'],
-        spark: 'blue'
+        cardToken: 'tourmaline'
     },
     constante: {
-        background: 'bg-wrapped-stone',
-        card: 'bg-wrapped-mint',
-        cardToken: 'mint',
-        stack: ['bg-wrapped-orange', 'bg-wrapped-blue'],
-        gradient: ['purple', 'blue'],
-        spark: 'red'
+        cardToken: 'bronze'
     }
 };
 
 /** Todas as personalidades, da mais rara à mais comum. */
 export const PERSONAS: PersonaKey[] = [
-    'quase_la',
     'majestade_ss',
     'foguete',
+    'multitarefas',
     'inabalavel',
     'sabado',
+    'quase_la',
     'matinal',
     'noturna',
     'estrategista',
@@ -131,51 +72,38 @@ export const PERSONAS: PersonaKey[] = [
 const sparkle = ([x, y, size]: [number, number, number]) =>
     `M${x} ${y - size} Q${x} ${y} ${x + size} ${y} Q${x} ${y} ${x} ${y + size} Q${x} ${y} ${x - size} ${y} Q${x} ${y} ${x} ${y - size} Z`;
 
-/** O desenho como texto SVG, com as cores já resolvidas; serve ao canvas. */
-export function personaSvg(persona: PersonaKey, color: (token: string) => string): string {
-    const style = PERSONA_STYLES[persona];
-    const token = (name: string) => color(`--color-wrapped-${name}`);
-    const colors: Record<ArtFill, string> = {
-        art: 'url(#arte)',
-        ink: token('ink'),
-        spark: token(style.spark),
-        card: token(style.cardToken)
-    };
+// A máscara deixa os recortes vazados sobre qualquer acabamento da carta.
+export function personaSvg(persona: PersonaKey, ink: 'black' | 'white' = 'black'): string {
     const { shapes, sparkles } = PERSONA_ART[persona];
-    const paths = [
-        ...shapes.map(([fill, d]) => `<path d="${d}" fill="${colors[fill]}"/>`),
-        ...sparkles.map((item) => `<path d="${sparkle(item)}" fill="${colors.spark}"/>`)
+    const stencil = shapes.map(
+        ([kind, d]) => `<path d="${d}" fill="${kind === 'ink' ? 'white' : 'black'}"/>`
+    );
+    const stars = [
+        ...shapes.filter(([kind]) => kind === 'star').map(([, d]) => d),
+        ...sparkles.map(sparkle)
     ];
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="arte" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${token(style.gradient[0])}"/><stop offset="1" stop-color="${token(style.gradient[1])}"/></linearGradient></defs>${paths.join('')}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <defs><mask id="symbol">${stencil.join('')}</mask></defs>
+        <rect width="120" height="120" fill="${ink}" mask="url(#symbol)"/>
+        <path fill="white" d="${stars.join(' ')}"/>
+    </svg>`;
 }
 
-const variable = (name: string) => `var(--color-wrapped-${name})`;
-
-/** Desenho da personalidade; também é a base da badge de perfil. */
-export function PersonaIcon({ persona, className }: { persona: PersonaKey; className?: string }) {
-    const id = useId();
-    const style = PERSONA_STYLES[persona];
-    const { shapes, sparkles } = PERSONA_ART[persona];
-    const fills: Record<ArtFill, string> = {
-        art: `url(#${id})`,
-        ink: variable('ink'),
-        spark: variable(style.spark),
-        card: variable(style.cardToken)
-    };
+export function PersonaIcon({
+    persona,
+    className,
+    ink
+}: {
+    persona: PersonaKey;
+    className?: string;
+    ink?: 'black' | 'white';
+}) {
     return (
-        <svg aria-hidden viewBox="0 0 120 120" className={className}>
-            <defs>
-                <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor={variable(style.gradient[0])} />
-                    <stop offset="1" stopColor={variable(style.gradient[1])} />
-                </linearGradient>
-            </defs>
-            {shapes.map(([kind, d]) => (
-                <path key={d} d={d} fill={fills[kind]} />
-            ))}
-            {sparkles.map((item) => (
-                <path key={item.join()} d={sparkle(item)} fill={fills.spark} />
-            ))}
-        </svg>
+        <img
+            alt=""
+            draggable={false}
+            className={className}
+            src={`data:image/svg+xml,${encodeURIComponent(personaSvg(persona, ink))}`}
+        />
     );
 }

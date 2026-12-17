@@ -5,4 +5,9 @@ import { api } from './api.ts';
 export type WrappedSummary = components['schemas']['Wrapped'];
 
 export const wrappedQueryOptions = (year: number) =>
-    api.queryOptions('get', '/me/wrapped', { params: { query: { year } } });
+    api.queryOptions(
+        'get',
+        '/me/wrapped',
+        { params: { query: { year } }, cache: 'no-store' },
+        { refetchOnMount: 'always' }
+    );

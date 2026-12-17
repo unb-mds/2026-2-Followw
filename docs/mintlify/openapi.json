@@ -7149,6 +7149,7 @@
           "quase_la",
           "majestade_ss",
           "foguete",
+          "multitarefas",
           "inabalavel",
           "sabado",
           "matinal",
@@ -9149,6 +9150,13 @@
           },
           "persona": {
             "$ref": "#/components/schemas/Persona"
+          },
+          "unlocked_personas": {
+            "items": {
+              "$ref": "#/components/schemas/Persona"
+            },
+            "type": "array",
+            "title": "Unlocked Personas"
           }
         },
         "type": "object",
@@ -9164,7 +9172,8 @@
           "posts",
           "grades",
           "course_progress",
-          "persona"
+          "persona",
+          "unlocked_personas"
         ],
         "title": "Wrapped"
       }

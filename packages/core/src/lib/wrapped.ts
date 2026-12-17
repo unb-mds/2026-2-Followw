@@ -83,56 +83,72 @@ export interface Wrapped {
     } | null;
     // integralização antes e depois do ano, com as matérias em curso previstas
     courseProgress: { start: number; end: number; hours: number; projected: boolean } | null;
-    persona: { key: PersonaKey; title: string; description: string };
+    persona: { key: PersonaKey } & PersonaText;
+    unlockedPersonas: Wrapped['persona'][];
 }
 
-type PersonaText = { title: string; description: string | ((summary: WrappedSummary) => string) };
+type PersonaText = { title: string; description: string; criterion: string };
 
 const PERSONAS: Record<PersonaKey, PersonaText> = {
-    quase_la: {
-        title: 'Quase Lá',
-        description: 'A formatura já dá pra ver daqui.'
-    },
     majestade_ss: {
         title: 'Majestade do SS',
-        description: '"6 pra eles é muito, 10 pra nós é pouco"'
+        description: '6 pra eles é muito, 10 pra gente é pouco',
+        criterion: 'Receba SS em mais de 60% das menções do ano.'
     },
     foguete: {
         title: 'Foguete da Integralização',
-        description: ({ course_progress: progress }) =>
-            `Você avançou ${Math.round(progress ? progress.end - progress.start : 0)} pontos percentuais no curso este ano.`
+        description: 'Você não tem ré',
+        criterion: 'Integralize pelo menos 20% no ano.'
     },
-    sabado: {
-        title: 'Lenda do Sábado',
-        description: 'Teve aula no sábado e foi.'
+    multitarefas: {
+        title: 'Multitarefas',
+        description: 'Descansa só quando formar',
+        criterion: 'Curse mais de 6 matérias diferentes no mesmo semestre.'
     },
     inabalavel: {
         title: 'Presença Inabalável',
-        description: 'Chuva, prova ou feriado emendado: nada tirou você da sala.'
+        description: 'Se a cadeira tivesse dono, teria seu nome.',
+        criterion: 'Tenha 95% ou mais de frequência no ano.'
+    },
+    sabado: {
+        title: 'Lenda do Sábado',
+        description: 'Ninguém te chama pra sair na sexta...',
+        criterion: 'Tenha pelo menos uma matéria aos sábados.'
+    },
+    quase_la: {
+        title: 'Quase Lá',
+        description: 'A formatura já dá pra ver daqui.',
+        criterion: 'Chegue a pelo menos 90% de integralização.'
     },
     matinal: {
         title: 'Alma Matinal',
-        description: 'O despertador das 7h já te chama pelo nome.'
+        description: 'O despertador das 7h já te chama pelo nome.',
+        criterion: 'Tenha presença contabilizada em pelo menos 60% das suas aulas antes das 8h30.'
     },
     noturna: {
         title: 'Alma Noturna',
-        description: 'Quando o campus esvazia, sua aula está só começando.'
-    },
-    social: {
-        title: 'Ímã de Gente',
-        description: 'Toda turma tem um rosto conhecido, e geralmente é o seu.'
+        description: 'Quando o campus esvazia, seu dia ganha um segundo turno.',
+        criterion: 'Tenha presença contabilizada em pelo menos 60% das suas aulas a partir das 18h.'
     },
     estrategista: {
         title: 'Mestre das Faltas',
-        description: 'Cada falta foi milimetricamente planejada.'
+        description: 'Cada falta foi milimetricamente planejada.',
+        criterion: 'Termine o ano com 80% de frequência ou menos.'
     },
     maratona: {
         title: 'Maratona Acadêmica',
-        description: 'Carga horária de quem não sabe o que é semestre leve.'
+        description: 'Correndo contra o tempo',
+        criterion: 'Some pelo menos 600 horas no ano.'
+    },
+    social: {
+        title: 'Ímã de Gente',
+        description: 'Toda turma tem um rosto conhecido, e geralmente é o seu.',
+        criterion: 'Divida turma com pelo menos 400 colegas diferentes no ano.'
     },
     constante: {
         title: 'Ritmo Constante',
-        description: 'Sem alarde, você foi lá e fez acontecer.'
+        description: 'Sem alarde, você foi lá e fez acontecer.',
+        criterion: 'Curse matérias no ano sem desbloquear outra personalidade.'
     }
 };
 
@@ -151,13 +167,8 @@ const person = (item: ApiPerson): WrappedPerson => ({
     subjects: item.subjects.map(titleCase)
 });
 
-function persona(summary: WrappedSummary): Wrapped['persona'] {
-    const { title, description } = PERSONAS[summary.persona];
-    return {
-        key: summary.persona,
-        title,
-        description: typeof description === 'function' ? description(summary) : description
-    };
+export function previewPersona(key: PersonaKey): Wrapped['persona'] {
+    return { key, ...PERSONAS[key] };
 }
 
 /** A retrospectiva da API com nomes legíveis e os textos da personalidade. */
@@ -194,7 +205,11 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
         },
         grades: grades && { ...grades, best: grades.best.map(titleCase) },
         courseProgress: summary.course_progress,
-        persona: persona(summary)
+        persona: previewPersona(summary.persona),
+        unlockedPersonas: (summary.unlocked_personas?.length
+            ? summary.unlocked_personas
+            : [summary.persona]
+        ).map(previewPersona)
     };
 }
 
@@ -209,8 +224,7 @@ export type WrappedState =
 export function useWrapped(user: UserProfile, today = nowInBrasilia().date): WrappedState {
     const query = useQuery(wrappedQueryOptions(wrappedYear(today)));
     return useMemo((): WrappedState => {
-        if (query.isError) return { status: 'error' };
-        if (!query.data) return { status: 'loading' };
+        if (!query.data) return { status: query.isError ? 'error' : 'loading' };
         return { status: 'success', wrapped: toWrapped(query.data, user) };
     }, [query.isError, query.data, user]);
 }

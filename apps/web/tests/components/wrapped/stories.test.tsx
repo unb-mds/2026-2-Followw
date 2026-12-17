@@ -1,5 +1,4 @@
-import type { Wrapped, WrappedSubject } from '@followw/core/lib/wrapped.ts';
-
+import { previewPersona, type Wrapped, type WrappedSubject } from '@followw/core/lib/wrapped.ts';
 import {
     createMemoryHistory,
     createRootRoute,
@@ -9,6 +8,7 @@ import {
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { personaSvg } from '#/components/wrapped/PersonaArt';
 import { buildStories } from '#/components/wrapped/stories';
 
 const EMPTY: Wrapped = {
@@ -26,7 +26,8 @@ const EMPTY: Wrapped = {
     posts: null,
     grades: null,
     courseProgress: null,
-    persona: { key: 'constante', title: 'Ritmo Constante', description: 'Sem alarde.' }
+    persona: previewPersona('constante'),
+    unlockedPersonas: [previewPersona('constante')]
 };
 
 const ONE_SUBJECT: Wrapped = {
@@ -121,6 +122,40 @@ describe('histórias do Wrapped', () => {
         expect(await renderStory(story?.render({ restart: () => {} }))).toContain('35,3%');
     });
 
+    test('só desenha o gráfico de avanço quando o curso progride', async () => {
+        async function renderCourse(end: number) {
+            const courseProgress = { start: 25, end, hours: 120, projected: false };
+            const course = buildStories({ ...ONE_SUBJECT, courseProgress }).find(
+                (story) => story.id === 'course'
+            );
+            return renderStory(course?.render({ restart: () => {} }));
+        }
+
+        const markup = await renderCourse(35);
+        expect(markup).toContain('<svg aria-hidden="true"');
+        expect(markup.match(/<path\b/g)).toHaveLength(1);
+        expect(markup).toContain('stroke-dasharray="1 2"');
+        expect(markup).toContain('stroke-dashoffset="1"');
+        expect(await renderCourse(25)).not.toContain('<svg');
+    });
+
+    test('mostra as menções antes dos parceiros de turma', () => {
+        const wrapped: Wrapped = {
+            ...ONE_SUBJECT,
+            grades: { counts: [{ grade: 'SS', count: 1 }], total: 1, best: [], pending: 0 },
+            classmates: { total: 1, top: [] }
+        };
+
+        expect(ids(wrapped)).toEqual([
+            'intro',
+            'subjects',
+            'grades',
+            'classmates',
+            'persona',
+            'summary'
+        ]);
+    });
+
     test('pula as histórias sem dados para contar', () => {
         expect(ids(ONE_SUBJECT)).toEqual(['intro', 'subjects', 'persona', 'summary']);
     });
@@ -132,6 +167,28 @@ describe('histórias do Wrapped', () => {
             expect.arrayContaining(['attendance', 'weekday', 'least-loved', 'most-loved'])
         );
         expect(ids(wrapped)).not.toContain('perfect');
+    });
+
+    test('separa letras e números no papel com o código da matéria', async () => {
+        const wrapped = {
+            ...attending(5),
+            leastLoved: [
+                { ...subject(5), code: 'FGA0142' },
+                { ...subject(2), id: 'b', code: 'SEM-CODIGO' },
+                { ...subject(1), id: 'c', code: 'MAT0123' }
+            ]
+        };
+        const story = buildStories(wrapped).find((item) => item.id === 'least-loved');
+        const markup = await renderStory(story?.render({ restart: () => {} }));
+
+        expect(markup).toContain('>FGA</span><span');
+        expect(markup).toContain('>0142</span>');
+        expect(markup).toContain('>SEM-CODIGO</span>');
+        expect(markup.match(/data-paper-crease="\d"/g)).toEqual([
+            'data-paper-crease="0"',
+            'data-paper-crease="1"',
+            'data-paper-crease="2"'
+        ]);
     });
 
     test('o dia mais difícil precisa de cinco horas-aula de falta', () => {
@@ -173,6 +230,40 @@ describe('histórias do Wrapped', () => {
                 .filter((story) => story.shareAfter == null || story.shareDisabled)
                 .map((story) => story.id)
         ).toEqual(['intro', 'summary']);
+    });
+
+    test('o resumo preto mostra a personalidade selecionada e seu ícone branco sem fundo', async () => {
+        const foguete = previewPersona('foguete');
+        const multitarefas = previewPersona('multitarefas');
+        const wrapped = {
+            ...ONE_SUBJECT,
+            persona: foguete,
+            unlockedPersonas: [foguete, multitarefas]
+        };
+
+        const summary = buildStories(wrapped, { selected: 'multitarefas' }).find(
+            (story) => story.id === 'summary'
+        );
+        const markup = await renderStory(summary?.render({ restart: () => {} }));
+
+        expect(markup).toContain('Multitarefas');
+        expect(markup).toMatch(/class="[^"]*bg-wrapped-ink[^"]*text-white"/);
+        expect(markup).toContain('class="size-14 shrink-0"');
+        expect(markup).toContain(encodeURIComponent(personaSvg('multitarefas', 'white')));
+    });
+
+    test('o resumo mostra a primeira conquista ao sair de uma personalidade bloqueada', async () => {
+        const foguete = previewPersona('foguete');
+        const wrapped = {
+            ...ONE_SUBJECT,
+            persona: foguete,
+            unlockedPersonas: [foguete, previewPersona('multitarefas')]
+        };
+        const summary = buildStories(wrapped, { selected: 'sabado' }).find(
+            (story) => story.id === 'summary'
+        );
+
+        expect(await renderStory(summary?.render({ restart: () => {} }))).toContain(foguete.title);
     });
 
     test('o resumo oferece compartilhar e baixar a imagem', async () => {

@@ -1931,7 +1931,7 @@ export interface components {
          * Persona
          * @enum {string}
          */
-        Persona: "quase_la" | "majestade_ss" | "foguete" | "inabalavel" | "sabado" | "matinal" | "noturna" | "estrategista" | "maratona" | "social" | "constante";
+        Persona: "quase_la" | "majestade_ss" | "foguete" | "multitarefas" | "inabalavel" | "sabado" | "matinal" | "noturna" | "estrategista" | "maratona" | "social" | "constante";
         /**
          * PostType
          * @enum {string}
@@ -2558,6 +2558,8 @@ export interface components {
             grades: components["schemas"]["GradesSummary"] | null;
             course_progress: components["schemas"]["CourseProgress"] | null;
             persona: components["schemas"]["Persona"];
+            /** Unlocked Personas */
+            unlocked_personas: components["schemas"]["Persona"][];
         };
     };
     responses: never;

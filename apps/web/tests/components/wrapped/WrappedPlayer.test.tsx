@@ -70,6 +70,49 @@ test('setas do teclado descem e sobem pelo feed', async () => {
     expect(current(page)).toBe('Segunda');
 });
 
+const storyWithIntro: Story = {
+    ...stories[1],
+    introMs: 4200,
+    render: ({ introFinished }) => <p>{introFinished ? 'Parceiros' : 'Introdução'}</p>
+};
+
+test('o primeiro avanço pula a introdução e o segundo muda de história', async () => {
+    const page = await renderPlayer([stories[0], storyWithIntro, stories[2]]);
+    await press('ArrowDown');
+    expect(page.getByText('Introdução')).toBeDefined();
+
+    await press('ArrowDown');
+    expect(current(page)).toBe('Segunda');
+    expect(page.getByText('Parceiros')).toBeDefined();
+
+    await press('ArrowDown');
+    expect(current(page)).toBe('Terceira');
+});
+
+test('a rolagem da roda pula a introdução sem avançar com o mesmo gesto', async () => {
+    const page = await renderPlayer([stories[0], storyWithIntro, stories[2]]);
+    await press('ArrowDown');
+    const feed = page.getByRole('feed');
+    const wheel = () => new window.WheelEvent('wheel', { deltaY: 180, cancelable: true });
+    const first = wheel();
+    const continued = wheel();
+
+    dom.testing.fireEvent(feed, first);
+    dom.testing.fireEvent(feed, continued);
+
+    expect(first.defaultPrevented).toBe(true);
+    expect(continued.defaultPrevented).toBe(true);
+    expect(current(page)).toBe('Segunda');
+    expect(page.getByText('Parceiros')).toBeDefined();
+});
+
+test('a lista aparece automaticamente ao terminar a introdução', async () => {
+    const page = await renderPlayer([{ ...storyWithIntro, introMs: 10 }, stories[2]]);
+
+    expect(await page.findByText('Parceiros')).toBeDefined();
+    expect(current(page)).toBe('Segunda');
+});
+
 test('recomeçar volta para o primeiro story', async () => {
     const page = await renderPlayer();
     await press('ArrowDown');
