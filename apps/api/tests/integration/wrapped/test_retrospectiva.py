@@ -1,6 +1,6 @@
 from unittest.mock import AsyncMock
 
-from sigaa_client import CurriculumWorkload
+from sigaa_client import ClassroomGrade, CurriculumWorkload, Grade
 from sqlalchemy import update
 
 from api.db.enums import ClassroomStatus
@@ -26,18 +26,24 @@ def test_turmas_passadas_contam_colegas_e_frequencia(logado, conta):
     assert "posts" not in body
 
 
-def test_turma_cursando_fora_da_lista_ativa_conta_para_o_foguete(
+def test_turma_consolidada_fora_da_lista_ativa_ja_esta_na_integralizacao(
     logado, conta, monkeypatch
 ):
+    # O SIGAA tira a turma da lista ativa ao consolidar, mas a situação segue "cursando".
     turma = ATUAL.model_copy(update={"current": False})
     conta.classrooms.list_classrooms.return_value = [turma]
+    conta.classrooms.list_grades.return_value = [
+        ClassroomGrade(
+            subject_code=turma.subject.code, semester="2026.2", grade=Grade.SS
+        )
+    ]
     perfil = conta.profile.get_profile.return_value
     conta.profile.get_profile.return_value = perfil.model_copy(
         update={
-            "integralization": 13.3,
+            "integralization": 33.3,
             "workload": CurriculumWorkload(
                 total=300,
-                pending_mandatory=260,
+                pending_mandatory=200,
                 pending_optional=0,
                 pending_complementary=0,
             ),
@@ -55,13 +61,11 @@ def test_turma_cursando_fora_da_lista_ativa_conta_para_o_foguete(
     response = logado.get("/me/wrapped")
 
     assert response.status_code == 200
-    body = response.json()
-    assert body["course_progress"] == {
+    assert response.json()["course_progress"] == {
         "start": 13.3,
         "end": 33.3,
         "hours": 60,
     }
-    assert body["unlocked_personas"][0] == "foguete"
 
 
 def test_turma_trancada_fica_fora(logado, conta, database):

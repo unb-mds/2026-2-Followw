@@ -4,7 +4,6 @@ from fastapi import Depends
 from pydantic import BaseModel
 
 from api import academic_calendar
-from api.db.enums import ClassroomStatus
 from api.modules.classrooms.frequency import FrequencyServiceDep
 from api.modules.classrooms.lessons import ClassroomFrequencyView
 from api.modules.classrooms.service import (
@@ -14,6 +13,7 @@ from api.modules.classrooms.service import (
     to_classroom,
 )
 from api.modules.me.profile import ProfileServiceDep, UserProfile
+from api.modules.me.subjects import resolve_grades
 from api.modules.oauth.scopes import insufficient_scope
 from api.modules.wrapped.summary import Wrapped, YearClassroom, build_wrapped
 from api.modules.wrapped.warmup import (
@@ -59,6 +59,10 @@ class WrappedService:
         profile = await self._profile.get_profile()
         assert isinstance(profile, UserProfile), "o Wrapped não é delegável"
         every_link = await self._classrooms.sync_links()
+        if every_link:
+            # as menções decidem a integralização: relê os vínculos se vierem agora
+            await resolve_grades(self._sync, every_link[0].row.user_id)
+            every_link = await self._classrooms.sync_links()
         links = [link for link in every_link if counts_in_year(link, year)]
         views = await self._frequency.views(links)
         curriculum = await self._classrooms.curriculum()
@@ -95,7 +99,8 @@ def _year_classroom(
         professors=classroom.professors,
         grade=classroom.grade,
         kind=classroom.subject.kind,
-        current=classroom.current or classroom.status is ClassroomStatus.CURSANDO,
+        # só a lista ativa do SIGAA: turma consolidada segue "cursando" na situação
+        current=bool(classroom.current),
         schedule=classroom.schedule,
         lessons=view.lessons,
         students=students,

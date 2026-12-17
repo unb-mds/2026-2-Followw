@@ -23,7 +23,6 @@ const EMPTY: Wrapped = {
     mostLoved: null,
     professors: [],
     classmates: null,
-    posts: null,
     grades: null,
     courseProgress: null,
     persona: previewPersona('constante'),
@@ -78,6 +77,11 @@ async function renderStory(node: React.ReactNode) {
     return renderToStaticMarkup(<RouterProvider router={router} />);
 }
 
+async function renderCampusYear(campusYear: number) {
+    const [, story] = buildStories({ ...ONE_SUBJECT, campusYear });
+    return renderStory(story.render({ restart: () => {} }));
+}
+
 describe('histórias do Wrapped', () => {
     test('sem turmas no ano mostra só a abertura e o aviso', () => {
         expect(ids(EMPTY)).toEqual(['intro', 'empty']);
@@ -96,6 +100,12 @@ describe('histórias do Wrapped', () => {
         const [, story] = buildStories({ ...ONE_SUBJECT, campusYear: 8 });
 
         expect(await renderStory(story.render({ restart: () => {} }))).toContain('Lenda do campus');
+    });
+
+    test('no 4º ano é veterania e no 5º a reta final', async () => {
+        expect(await renderCampusYear(4)).toContain('Veterania raiz');
+        expect(await renderCampusYear(5)).toContain('Reta final à vista');
+        expect(await renderCampusYear(6)).toContain('Reta final à vista');
     });
 
     test('o progresso no curso vem logo depois das matérias', async () => {
@@ -176,6 +186,13 @@ describe('histórias do Wrapped', () => {
             expect.arrayContaining(['attendance', 'weekday', 'least-loved', 'most-loved'])
         );
         expect(ids(wrapped)).not.toContain('perfect');
+    });
+
+    test('com faltas e sem matérias menos queridas não diz que o ano não teve faltas', () => {
+        const wrapped = { ...attending(70), leastLoved: [] };
+
+        expect(ids(wrapped)).not.toContain('perfect');
+        expect(ids(wrapped)).not.toContain('least-loved');
     });
 
     test('separa letras e números no papel com o código da matéria', async () => {

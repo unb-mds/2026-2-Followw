@@ -119,17 +119,16 @@ const CAMPUS_YEARS: [from: number, badge: string, message: string][] = [
         'A UnB já é praticamente sua segunda casa. Poucos conhecem cada canto daqui como você.'
     ],
     [
-        5,
+        4,
         'Veterania raiz',
         'Você já viu calouro virar veterano e prédio mudar de lugar. Experiência é o que não falta.'
     ],
-    [4, 'Reta final à vista', 'A formatura já aparece no horizonte. Segura firme que falta pouco.'],
     [3, 'Metade do caminho', 'Você já virou referência pra quem acabou de chegar.'],
     [2, 'Já é de casa', 'O caminho até o RU você já faz de olhos fechados.'],
     [
         1,
         'Ano de calourada',
-        'Boas-vindas à sua nova vida universitária! Sua história está só começando.'
+        'Boas-vindas à sua nova vida universitária! Sua trajetória está só começando.'
     ]
 ];
 
@@ -1290,24 +1289,25 @@ export function buildStories(
             className: 'bg-wrapped-paper text-wrapped-ink',
             render: () => <Weekday attendance={attendance} />
         },
-        wrapped.leastLoved.length > 0
-            ? {
-                  id: 'least-loved',
-                  file: file('menos-queridas'),
-                  shareAfter: 3.2,
-                  label: 'Matérias que você menos gostou de ir',
-                  className: 'bg-wrapped-red text-white',
-                  render: () => <LeastLoved subjects={wrapped.leastLoved} />
-              }
-            : attendance && {
-                  id: 'perfect',
-                  file: file('zero-faltas'),
-                  shareAfter: 2,
-                  label: 'Nenhuma falta',
-                  light: true,
-                  className: 'bg-wrapped-ipe text-wrapped-ink',
-                  render: () => <Perfect attendance={attendance} />
-              },
+        wrapped.leastLoved.length > 0 && {
+            id: 'least-loved',
+            file: file('menos-queridas'),
+            shareAfter: 3.2,
+            label: 'Matérias que você menos gostou de ir',
+            className: 'bg-wrapped-red text-white',
+            render: () => <LeastLoved subjects={wrapped.leastLoved} />
+        },
+        // só com zero faltas de fato: sem menos queridas não quer dizer ano sem faltas
+        attendance &&
+            attendance.absences === 0 && {
+                id: 'perfect',
+                file: file('zero-faltas'),
+                shareAfter: 2,
+                label: 'Nenhuma falta',
+                light: true,
+                className: 'bg-wrapped-ipe text-wrapped-ink',
+                render: () => <Perfect attendance={attendance} />
+            },
         wrapped.mostLoved && {
             id: 'most-loved',
             file: file('mais-querida'),

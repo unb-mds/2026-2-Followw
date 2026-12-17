@@ -30,7 +30,6 @@ const wrapped: Wrapped = {
     mostLoved: null,
     professors: [],
     classmates: { total: 42, top: [1, 2, 3, 4, 5, 6].map(person) },
-    posts: null,
     grades: null,
     courseProgress: null,
     persona: previewPersona('constante'),

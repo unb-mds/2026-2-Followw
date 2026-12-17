@@ -28,6 +28,22 @@ def test_soma_as_aprovadas_do_ano_e_preve_as_em_curso():
     }
 
 
+def test_turma_fora_da_lista_ativa_sem_mencao_nao_entra_na_previsao():
+    result = wrapped(
+        obrigatoria("a", semester="2026.1", grade=Grade.MS),
+        obrigatoria("b"),
+        workload=WORKLOAD,
+        integralization=33,
+    )
+
+    assert result.course_progress is not None
+    assert (
+        result.course_progress.start,
+        result.course_progress.end,
+        result.course_progress.hours,
+    ) == (31.3, 33.3, 60)
+
+
 def test_mencao_lancada_em_turma_atual_ainda_e_previsao():
     result = wrapped(
         obrigatoria("a", current=True, grade=Grade.SS),
