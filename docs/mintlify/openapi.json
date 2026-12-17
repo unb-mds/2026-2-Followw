@@ -4229,6 +4229,16 @@
               }
             ]
           },
+          "offered_specific_equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "code": {
             "type": "string",
             "title": "Code"
@@ -4279,6 +4289,16 @@
             ]
           },
           "equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "specific_equivalences": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRequirements"
@@ -5222,6 +5242,16 @@
               }
             ]
           },
+          "offered_specific_equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "code": {
             "type": "string",
             "title": "Code"
@@ -5279,6 +5309,16 @@
             ]
           },
           "equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "specific_equivalences": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRequirements"

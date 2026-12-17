@@ -34,7 +34,8 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
             else unmatched.push(subject);
         }
         for (const subject of unmatched) {
-            const group = subject.equivalences?.find(
+            const all = [...(subject.equivalences ?? []), ...(subject.specific_equivalences ?? [])];
+            const group = all.find(
                 (codes) => codes.length > 0 && codes.every(({ code }) => available.has(code))
             );
             if (!group || !subject.hours) continue;

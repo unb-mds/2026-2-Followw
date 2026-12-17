@@ -74,6 +74,7 @@ export function SubjectDetails({
         { label: 'Pré-requisitos', content: list(displayed.prerequisites) },
         { label: 'Correquisitos', content: list(displayed.corequisites) },
         { label: 'Equivalências', content: list(displayed.equivalences) },
+        { label: 'Equivalências específicas', content: list(displayed.specificEquivalences) },
         {
             label: 'Desbloqueia',
             content: unlocks?.length ? (

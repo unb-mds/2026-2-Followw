@@ -16,9 +16,11 @@ type RequirementFields = Pick<
     | 'prerequisites'
     | 'corequisites'
     | 'equivalences'
+    | 'specific_equivalences'
     | 'offered_prerequisites'
     | 'offered_corequisites'
     | 'offered_equivalences'
+    | 'offered_specific_equivalences'
 >;
 
 export const subjectKindLabels: Record<SubjectKind, string> = {
@@ -35,7 +37,8 @@ export function displayedRequirements(subject: RequirementFields) {
     return {
         prerequisites: subject.offered_prerequisites ?? subject.prerequisites,
         corequisites: subject.offered_corequisites ?? subject.corequisites,
-        equivalences: subject.offered_equivalences ?? subject.equivalences
+        equivalences: subject.offered_equivalences ?? subject.equivalences,
+        specificEquivalences: subject.offered_specific_equivalences ?? subject.specific_equivalences
     };
 }
 
@@ -67,13 +70,17 @@ export function takenCodes(history: Classroom[], approved: Set<string>): Set<str
 /** Feita pela própria matéria ou por um grupo inteiro de equivalências (grupo vazio não vale). */
 export function covered(
     codes: Set<string> | null | undefined,
-    { code, equivalences }: Pick<CatalogSubject, 'code' | 'equivalences'>
+    {
+        code,
+        equivalences,
+        specific_equivalences
+    }: Pick<CatalogSubject, 'code' | 'equivalences' | 'specific_equivalences'>
 ): boolean {
     if (!codes) return false;
+    const all = [...(equivalences ?? []), ...(specific_equivalences ?? [])];
     return (
         codes.has(code) ||
-        (equivalences?.some((group) => group.length > 0 && group.every((r) => codes.has(r.code))) ??
-            false)
+        all.some((group) => group.length > 0 && group.every((r) => codes.has(r.code)))
     );
 }
 

@@ -10,7 +10,7 @@ from api.academic_calendar import parse_semester
 from api.db.main import DatabaseDep
 from api.db.models import Course, Curriculum, Requirements, Subject
 from api.db.units import find_unit_id
-from api.equivalences import effective_equivalences, load_curriculum_equivalences
+from api.equivalences import load_curriculum_equivalences, specific_only_equivalences
 from api.modules.public_courses.repository import (
     PublicCourseRepository,
 )
@@ -78,6 +78,7 @@ class CurriculumSubject(DisplayedRequirements):
     prerequisites: CatalogRequirements | None = None
     corequisites: CatalogRequirements | None = None
     equivalences: CatalogRequirements | None = None
+    specific_equivalences: CatalogRequirements | None = None
 
 
 class CurriculumPeriod(BaseModel):
@@ -318,7 +319,7 @@ def _subject(
 ) -> CurriculumSubject:
     if subject is None:
         return CurriculumSubject(code=code)
-    resolved = effective_equivalences(subject, specific)
+    specific_only = specific_only_equivalences(subject, specific)
     return CurriculumSubject(
         code=code,
         name=subject.name,
@@ -326,8 +327,11 @@ def _subject(
         unit=unit_ref(subject.unit),
         prerequisites=named_requirements(subject.prerequisites, names),
         corequisites=named_requirements(subject.corequisites, names),
-        equivalences=named_requirements(resolved, names),
-        **displayed_requirements(subject, names, offered, equivalences=resolved),
+        equivalences=named_requirements(subject.equivalences, names),
+        specific_equivalences=named_requirements(specific_only, names),
+        **displayed_requirements(
+            subject, names, offered, specific_equivalences=specific_only
+        ),
     )
 
 

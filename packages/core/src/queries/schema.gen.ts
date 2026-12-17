@@ -1035,6 +1035,7 @@ export interface components {
             offered_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_corequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_equivalences?: components["schemas"]["CatalogRequirements"] | null;
+            offered_specific_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Code */
             code: string;
             /** Name */
@@ -1045,6 +1046,7 @@ export interface components {
             prerequisites?: components["schemas"]["CatalogRequirements"] | null;
             corequisites?: components["schemas"]["CatalogRequirements"] | null;
             equivalences?: components["schemas"]["CatalogRequirements"] | null;
+            specific_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Classrooms */
             classrooms: components["schemas"]["SubjectClassroom"][];
             kind?: components["schemas"]["SubjectKind"] | null;
@@ -1280,6 +1282,7 @@ export interface components {
             offered_prerequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_corequisites?: components["schemas"]["CatalogRequirements"] | null;
             offered_equivalences?: components["schemas"]["CatalogRequirements"] | null;
+            offered_specific_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Code */
             code: string;
             /** Name */
@@ -1290,6 +1293,7 @@ export interface components {
             prerequisites?: components["schemas"]["CatalogRequirements"] | null;
             corequisites?: components["schemas"]["CatalogRequirements"] | null;
             equivalences?: components["schemas"]["CatalogRequirements"] | null;
+            specific_equivalences?: components["schemas"]["CatalogRequirements"] | null;
         };
         /**
          * DailyMenu

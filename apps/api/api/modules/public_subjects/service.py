@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.db.main import DatabaseDep
 from api.db.models import Subject
 from api.db.units import find_unit_id
-from api.equivalences import effective_equivalences, load_curriculum_equivalences
+from api.equivalences import load_curriculum_equivalences, specific_only_equivalences
 from api.modules.me.repository import UserRepository
 from api.modules.public_subjects.filters import SubjectFilters
 from api.modules.public_subjects.repository import (
@@ -77,6 +77,7 @@ class CatalogSubject(UserSubject, DisplayedRequirements):
     prerequisites: CatalogRequirements | None = None
     corequisites: CatalogRequirements | None = None
     equivalences: CatalogRequirements | None = None
+    specific_equivalences: CatalogRequirements | None = None
     classrooms: list[SubjectClassroom]
     # Tipo na matriz estimada de quem está logado; nulo sem login ou sem matriz.
     kind: SubjectKind | None = None
@@ -260,10 +261,13 @@ async def catalog_subjects(
             unit=unit_ref(subject.unit),
             prerequisites=named_requirements(subject.prerequisites, names),
             corequisites=named_requirements(subject.corequisites, names),
-            equivalences=named_requirements(
-                (resolved := effective_equivalences(subject, specific)), names
+            equivalences=named_requirements(subject.equivalences, names),
+            specific_equivalences=named_requirements(
+                (specific_only := specific_only_equivalences(subject, specific)), names
             ),
-            **displayed_requirements(subject, names, offered, equivalences=resolved),
+            **displayed_requirements(
+                subject, names, offered, specific_equivalences=specific_only
+            ),
             classrooms=[
                 SubjectClassroom.model_validate(classroom)
                 for classroom in sorted(subject.classrooms, key=lambda c: c.number)

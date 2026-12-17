@@ -63,6 +63,27 @@ def effective_equivalences(
     )
 
 
+def specific_only_equivalences(
+    subject: Subject, specific: Mapping[str, Requirements]
+) -> Requirements | None:
+    """Equivalências específicas que não repetem grupos já presentes nas gerais."""
+    groups = specific.get(normalize(subject.code))
+    if not groups:
+        return None
+    general_keys = {
+        frozenset(normalize(code) for code in group)
+        for group in subject.equivalences or []
+    }
+    unique: list[list[str]] = []
+    seen = set(general_keys)
+    for group in groups:
+        key = frozenset(normalize(code) for code in group)
+        if key not in seen:
+            seen.add(key)
+            unique.append(list(group))
+    return unique or None
+
+
 def curriculum_equivalent_codes_expr() -> ColumnElement[list[str]]:
     return func.jsonb_path_query_array(
         CurriculumEquivalence.equivalences, literal_column("'$[*][*]'"), type_=JSONB
