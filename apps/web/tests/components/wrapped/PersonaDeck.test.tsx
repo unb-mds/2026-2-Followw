@@ -17,7 +17,7 @@ const foguete = previewPersona('foguete');
 const multitarefas = previewPersona('multitarefas');
 const lenda = previewPersona('sabado');
 
-test('esconde a seta anterior na primeira personalidade desbloqueada', () => {
+test('mostra a primeira personalidade desbloqueada com as duas setas', () => {
     const page = dom.testing.render(
         <PersonaDeck unlocked={[foguete, lenda]} selected="foguete" year={2026} />
     );
@@ -25,7 +25,8 @@ test('esconde a seta anterior na primeira personalidade desbloqueada', () => {
     expect(page.getByText(foguete.title)).toBeDefined();
     expect(page.getByText(foguete.description)).toBeDefined();
     expect(page.getByText(foguete.criterion)).toBeDefined();
-    expect(page.queryByLabelText('Personalidade anterior')).toBeNull();
+    expect(page.getByLabelText('Personalidade anterior')).toBeDefined();
+    expect(page.getByLabelText('Próxima personalidade')).toBeDefined();
     expect(page.container.querySelector('.persona-stack')?.hasAttribute('data-locked')).toBe(false);
 });
 
@@ -83,7 +84,28 @@ test('volta à primeira personalidade desbloqueada pela seta anterior', () => {
 
     dom.testing.fireEvent.click(page.getByLabelText('Personalidade anterior'));
     expect(page.getByText(foguete.title)).toBeDefined();
-    expect(page.queryByLabelText('Personalidade anterior')).toBeNull();
+});
+
+test('a seta anterior na primeira carta vai para a última do carrossel', () => {
+    const onSelect = mock();
+    const page = dom.testing.render(
+        <PersonaDeck unlocked={[foguete]} selected="foguete" year={2026} onSelect={onSelect} />
+    );
+
+    dom.testing.fireEvent.click(page.getByLabelText('Personalidade anterior'));
+    expect(page.getByText(previewPersona('constante').title)).toBeDefined();
+    expect(onSelect).toHaveBeenCalledWith('constante');
+});
+
+test('a seta próxima na última carta volta para a primeira do carrossel', () => {
+    const onSelect = mock();
+    const page = dom.testing.render(
+        <PersonaDeck unlocked={[foguete]} selected="constante" year={2026} onSelect={onSelect} />
+    );
+
+    dom.testing.fireEvent.click(page.getByLabelText('Próxima personalidade'));
+    expect(page.getByText(foguete.title)).toBeDefined();
+    expect(onSelect).toHaveBeenCalledWith('foguete');
 });
 
 test('mostra a primeira conquista atualizada se o usuário ainda não navegou', () => {
@@ -95,7 +117,6 @@ test('mostra a primeira conquista atualizada se o usuário ainda não navegou', 
     );
 
     expect(page.getByText(foguete.title)).toBeDefined();
-    expect(page.queryByLabelText('Personalidade anterior')).toBeNull();
 });
 
 test.each([

@@ -49,7 +49,7 @@ export function wrappedColumns(wrapped: Wrapped) {
                 wrapped.classmates?.top.slice(0, 3).map((person) => classmateName(person.name)) ??
                 []
         },
-        { title: 'Professores', items: wrapped.professors.map((person) => person.name) }
+        { title: 'Professores favoritos', items: wrapped.professors.map((person) => person.name) }
     ].filter((column) => column.items.length > 0);
 }
 

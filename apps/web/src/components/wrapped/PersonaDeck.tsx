@@ -39,8 +39,8 @@ export function PersonaDeck({
     const { cardToken, ambientToken = cardToken } = PERSONA_STYLES[currentKey];
 
     function turn(step: number) {
-        const next = order[index + step];
-        if (!next || leaving) return resetDrag();
+        const next = order[(index + step + order.length) % order.length];
+        if (order.length < 2 || leaving) return resetDrag();
 
         if (!reduced) setLeaving({ card: current, locked, side: -step, offset });
         setBrowsedKey(next);
@@ -98,7 +98,7 @@ export function PersonaDeck({
                                 const dx = event.clientX - start.x;
                                 if (Math.abs(event.clientY - start.y) > Math.max(8, Math.abs(dx)))
                                     return resetDrag();
-                                const limit = order[index + (dx < 0 ? 1 : -1)] ? 140 : 18;
+                                const limit = order.length > 1 ? 140 : 18;
                                 setOffset(Math.max(-limit, Math.min(limit, dx)));
                             }}
                             onPointerUp={(event) => {
@@ -172,7 +172,7 @@ export function PersonaDeck({
                         )}
                     </div>
                     {[-1, 1].map((step) => {
-                        if (!order[index + step]) return null;
+                        if (order.length < 2) return null;
                         const Arrow = step === 1 ? ChevronRight : ChevronLeft;
                         return (
                             <button
