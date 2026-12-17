@@ -2,13 +2,11 @@ import { type PersonaKey, useWrapped, wrappedYear } from '@followw/core/lib/wrap
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 
+import { WRAPPED_TRANSITION_MS } from '#/components/wrapped/card-transition';
 import { buildStories } from '#/components/wrapped/stories';
 import { WrappedError, WrappedLoading } from '#/components/wrapped/WrappedLoading';
 import { WrappedPlayer } from '#/components/wrapped/WrappedPlayer';
 import { requireUser } from '#/lib/require-user';
-
-// dá tempo do card terminar de crescer e ser visto antes da retrospectiva, mesmo com tudo em cache
-const MIN_LOADING_MS = 1500;
 
 export const Route = createFileRoute('/wrapped')({
     loader: ({ context: { queryClient }, location }) => requireUser(queryClient, location.href),
@@ -22,7 +20,7 @@ function WrappedPage() {
     const [selected, setSelected] = useState<PersonaKey>();
     const [waited, setWaited] = useState(false);
     useEffect(() => {
-        const timer = setTimeout(() => setWaited(true), MIN_LOADING_MS);
+        const timer = setTimeout(() => setWaited(true), WRAPPED_TRANSITION_MS);
         return () => clearTimeout(timer);
     }, []);
     const stories = useMemo(
@@ -34,6 +32,13 @@ function WrappedPage() {
     );
 
     if (state.status === 'error') return <WrappedError />;
-    if (!stories || !waited) return <WrappedLoading year={wrappedYear()} />;
+    // o slide de entrada termina antes da retrospectiva, mesmo com tudo em cache
+    if (!stories || !waited)
+        return (
+            <WrappedLoading
+                year={wrappedYear()}
+                progress={state.status === 'loading' ? state.progress : null}
+            />
+        );
     return <WrappedPlayer stories={stories} />;
 }

@@ -100,6 +100,13 @@ O login pré-aquece perfil, histórico, turmas, menções, participantes, estat�
 ensino atuais. Frequência e posts são sincronizados nas consultas que os utilizam, inclusive a
 agenda semanal e a verificação de novidades da home.
 
+O Wrapped é a exceção: login e refresh agendam `sync_wrapped` nas turmas do ano sem participantes,
+frequência ou posts no cache. É um passo só por turma, para a chave do job não mudar enquanto o
+cache enche. `GET /me/wrapped/progress` conta as turmas do ano já em cache e agenda o mesmo passo
+nas que faltam; o front consulta essa rota a cada segundo e só pede `/me/wrapped` quando todas
+estão prontas. A retrospectiva fica só na memória da aba (`staleTime: Infinity`, fora do
+IndexedDB), pré-carregada pelo layout do app para quem está logado.
+
 Um job por turma leva todas as tarefas vencidas dela; tarefas repetidas na mesma requisição entram
 uma vez. A tarefa de histórico confere novamente o TTL antes de baixar o PDF.
 

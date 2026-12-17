@@ -1,29 +1,28 @@
 from typing import Annotated
 
 from fastapi import Depends
+from pydantic import BaseModel
 
 from api import academic_calendar
 from api.db.enums import ClassroomStatus
-from api.db.models import OwnLink
 from api.modules.classrooms.frequency import FrequencyServiceDep
 from api.modules.classrooms.posts import ClassroomPostsServiceDep
 from api.modules.classrooms.service import ClassroomServiceDep, to_classroom
 from api.modules.me.profile import ProfileServiceDep, UserProfile
+from api.modules.oauth.scopes import insufficient_scope
 from api.modules.wrapped.summary import Wrapped, YearClassroom, build_wrapped
+from api.modules.wrapped.warmup import (
+    SKIPPED_STATUSES,
+    counts_in_year,
+    pending_links,
+    sync_wrapped,
+)
+from api.sync import SyncDep
 
-# Turmas que não chegaram a ser cursadas ficam fora da retrospectiva.
-SKIPPED_STATUSES = {
-    ClassroomStatus.TRANCADO,
-    ClassroomStatus.DENIED,
-    ClassroomStatus.PENDING_ENROLLMENT,
-}
 
-
-def counts_in_year(link: OwnLink, year: int) -> bool:
-    return (
-        link.row.classroom.semester.startswith(f"{year}.")
-        and link.row.status not in SKIPPED_STATUSES
-    )
+class WrappedProgress(BaseModel):
+    synced: int
+    total: int
 
 
 class WrappedService:
@@ -33,11 +32,24 @@ class WrappedService:
         classrooms: ClassroomServiceDep,
         frequency: FrequencyServiceDep,
         posts: ClassroomPostsServiceDep,
+        sync: SyncDep,
     ) -> None:
         self._profile = profile
         self._classrooms = classrooms
         self._frequency = frequency
         self._posts = posts
+        self._sync = sync
+
+    async def get_progress(self, year: int) -> WrappedProgress:
+        """Turmas do ano já no cache; agenda o que falta das outras."""
+        if self._sync.access.delegated:
+            raise insufficient_scope()
+        links = await self._classrooms.sync_links()
+        total = sum(counts_in_year(link, year) for link in links)
+        pending = pending_links(links, year)
+        for link in pending:
+            self._sync.schedule(sync_wrapped, link)
+        return WrappedProgress(synced=total - len(pending), total=total)
 
     async def get_wrapped(self, year: int) -> Wrapped:
         """Lê cada turma do ano pelos services dela, com o mesmo cache das telas."""

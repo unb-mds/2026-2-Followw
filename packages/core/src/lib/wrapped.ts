@@ -1,10 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { UserProfile } from '../queries/me.ts';
 import type { components } from '../queries/schema.gen.ts';
 
-import { wrappedQueryOptions, type WrappedSummary } from '../queries/wrapped.ts';
+import {
+    isWrappedSynced,
+    wrappedProgressQueryOptions,
+    wrappedQueryOptions,
+    type WrappedProgress,
+    type WrappedSummary
+} from '../queries/wrapped.ts';
 import { titleCase, unitLabel } from './profile.ts';
 import { nowInBrasilia } from './schedule.ts';
 
@@ -215,16 +221,58 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
 
 export const wrappedYear = (today = nowInBrasilia().date) => Number(today.slice(0, 4));
 
-export type WrappedState =
-    | { status: 'loading' }
+// consulta o progresso enquanto falta turma no cache da API
+export const WRAPPED_POLL_MS = 1000;
+// sem turma nova nesse tempo, o sync emperrou
+export const WRAPPED_STALL_MS = 60_000;
+
+type Loading = { status: 'loading'; progress: WrappedProgress | null };
+
+export type WrappedSummaryState =
+    | Loading
     | { status: 'error' }
-    | { status: 'success'; wrapped: Wrapped };
+    | { status: 'success'; summary: WrappedSummary };
+
+export type WrappedState = Loading | { status: 'error' } | { status: 'success'; wrapped: Wrapped };
+
+/** Espera todas as turmas do ano no cache da API e então busca a retrospectiva, uma vez por aba. */
+export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
+    const queryClient = useQueryClient();
+    const options = wrappedQueryOptions(year);
+    const progressOptions = wrappedProgressQueryOptions(year);
+    const cached = queryClient.getQueryData(options.queryKey) !== undefined;
+    // quantas turmas havia quando o sync parou de avançar
+    const [stalledAt, setStalledAt] = useState<number>();
+    const stalled =
+        stalledAt !== undefined &&
+        stalledAt ===
+            (queryClient.getQueryData<WrappedProgress>(progressOptions.queryKey)?.synced ?? -1);
+    const progress = useQuery({
+        ...progressOptions,
+        enabled: !cached && !stalled,
+        refetchInterval: (query) => (isWrappedSynced(query.state.data) ? false : WRAPPED_POLL_MS)
+    });
+    const synced = isWrappedSynced(progress.data);
+    const summary = useQuery({ ...options, enabled: synced });
+
+    const count = progress.data?.synced ?? -1;
+    const waiting = !cached && !synced && !stalled;
+    useEffect(() => {
+        if (!waiting) return undefined;
+        const timer = setTimeout(() => setStalledAt(count), WRAPPED_STALL_MS);
+        return () => clearTimeout(timer);
+    }, [waiting, count]);
+
+    if (summary.data) return { status: 'success', summary: summary.data };
+    if (stalled || progress.isLoadingError || summary.isLoadingError) return { status: 'error' };
+    return { status: 'loading', progress: progress.data ?? null };
+}
 
 /** A retrospectiva do ano, montada pela API a partir de todas as turmas do ano. */
 export function useWrapped(user: UserProfile, today = nowInBrasilia().date): WrappedState {
-    const query = useQuery(wrappedQueryOptions(wrappedYear(today)));
-    return useMemo((): WrappedState => {
-        if (!query.data) return { status: query.isError ? 'error' : 'loading' };
-        return { status: 'success', wrapped: toWrapped(query.data, user) };
-    }, [query.isError, query.data, user]);
+    const state = useWrappedSummary(wrappedYear(today));
+    const summary = state.status === 'success' ? state.summary : null;
+    const wrapped = useMemo(() => summary && toWrapped(summary, user), [summary, user]);
+    if (wrapped) return { status: 'success', wrapped };
+    return state.status === 'success' ? { status: 'loading', progress: null } : state;
 }

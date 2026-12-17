@@ -827,6 +827,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/wrapped/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Progresso da retrospectiva
+         * @description Quantas turmas do ano já estão no cache; agenda o sync das que faltam. Só na sessão web.
+         */
+        get: operations["get_wrapped_progress_me_wrapped_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/wrapped": {
         parameters: {
             query?: never;
@@ -2560,6 +2580,13 @@ export interface components {
             persona: components["schemas"]["Persona"];
             /** Unlocked Personas */
             unlocked_personas: components["schemas"]["Persona"][];
+        };
+        /** WrappedProgress */
+        WrappedProgress: {
+            /** Synced */
+            synced: number;
+            /** Total */
+            total: number;
         };
     };
     responses: never;
@@ -4962,6 +4989,55 @@ export interface operations {
             };
             /** @description Oferta de estágio não encontrada ou mural alterado. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_wrapped_progress_me_wrapped_progress_get: {
+        parameters: {
+            query?: {
+                /** @description Ano da retrospectiva; o atual, se omitido. */
+                year?: number | null;
+            };
+            header?: {
+                /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
+                "Cache-Control"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrappedProgress"];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -26,6 +26,7 @@ from api.modules.classrooms.service import (
 )
 from api.modules.me.profile import sync_profile
 from api.modules.me.transcript_sync import sync_transcript, sync_transcript_with_grades
+from api.modules.wrapped.warmup import sync_wrapped
 from api.sigaa import SigaaConnection
 from api.sync import Sync
 from api.sync.engine import (
@@ -56,6 +57,7 @@ TASKS: dict[str, Task] = {
         sync_dashboard_posts,
         sync_calendar_posts,
         sync_news_content,
+        sync_wrapped,
     )
 }
 # A primeira tentativa e uma retentativa só com as tarefas que falharam.

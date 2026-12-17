@@ -342,7 +342,13 @@ def stub_sigaa(monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock, Mock
 
-    from sigaa_client import DocumentUnavailable, UserLevel, UserProfile
+    from sigaa_client import (
+        ClassroomFrequency,
+        ClassroomProgress,
+        DocumentUnavailable,
+        UserLevel,
+        UserProfile,
+    )
 
     client = SimpleNamespace(
         authenticate=AsyncMock(return_value="app14~STUB"),
@@ -376,6 +382,12 @@ def stub_sigaa(monkeypatch):
             list_classroom_members=AsyncMock(return_value=[]),
             get_classroom_statistics=AsyncMock(return_value=()),
             get_classroom_teaching_plan=AsyncMock(return_value=None),
+            get_classroom_frequency=AsyncMock(
+                return_value=ClassroomFrequency(
+                    progress=ClassroomProgress(taught=0, total=0, percentage=0)
+                )
+            ),
+            list_classroom_posts=AsyncMock(return_value=[]),
             list_grades=AsyncMock(return_value=[]),
         ),
     )

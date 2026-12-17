@@ -1,0 +1,58 @@
+from api.modules.wrapped.warmup import sync_wrapped
+from api.sync.engine import Step
+
+from .helpers import ANTIGA, ATUAL, LOGIN, PASSADA
+
+
+def test_progresso_conta_as_turmas_do_ano_ja_no_cache(logado, conta):
+    # Os jobs agendados pela primeira consulta rodam antes da segunda.
+    assert logado.get("/me/wrapped/progress").json() == {"synced": 0, "total": 2}
+    assert logado.get("/me/wrapped/progress").json() == {"synced": 2, "total": 2}
+
+
+def test_progresso_agenda_um_passo_por_turma_que_falta(
+    logado, conta, fila, id_da_turma
+):
+    logado.get("/me/wrapped/progress")
+
+    assert {job.classroom_id: job.steps for job in fila.jobs} == {
+        id_da_turma("HASH-ATUAL"): (Step.of(sync_wrapped),),
+        id_da_turma("HASH-PASSADA"): (Step.of(sync_wrapped),),
+    }
+    lidas = conta.classrooms.get_classroom_frequency.await_args_list
+    assert sorted(call.args for call in lidas) == [("HASH-ATUAL",), ("HASH-PASSADA",)]
+
+
+def test_progresso_ignora_turmas_de_outro_ano(logado, conta):
+    conta.classrooms.list_classrooms.return_value = [ATUAL, PASSADA, ANTIGA]
+
+    assert logado.get("/me/wrapped/progress").json()["total"] == 2
+    conta.classrooms.list_classroom_members.reset_mock()
+    logado.get("/me/wrapped/progress")
+
+    assert all(
+        call.args != ("HASH-ANTIGA",)
+        for call in conta.classrooms.list_classroom_members.await_args_list
+    )
+
+
+def test_turma_sincronizada_nao_e_buscada_de_novo(logado, conta, fila):
+    logado.get("/me/wrapped/progress")
+    fila.jobs.clear()
+    conta.reset()
+
+    assert logado.get("/me/wrapped/progress").json() == {"synced": 2, "total": 2}
+    assert fila.jobs == []
+    conta.classrooms.list_classroom_posts.assert_not_awaited()
+
+
+def test_login_preaquece_as_turmas_do_ano(client, conta):
+    assert client.post("/auth/sigaa", json=LOGIN).status_code == 200
+
+    assert client.get("/me/wrapped/progress").json() == {"synced": 2, "total": 2}
+    lidos = conta.classrooms.list_classroom_posts.await_args_list
+    assert sorted(call.args for call in lidos) == [("HASH-ATUAL",), ("HASH-PASSADA",)]
+
+
+def test_progresso_sem_sessao_retorna_401(client):
+    assert client.get("/me/wrapped/progress").status_code == 401

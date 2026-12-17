@@ -3577,6 +3577,84 @@
         ]
       }
     },
+    "/me/wrapped/progress": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Progresso da retrospectiva",
+        "description": "Quantas turmas do ano já estão no cache; agenda o sync das que faltam. Só na sessão web.",
+        "operationId": "get_wrapped_progress_me_wrapped_progress_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ano da retrospectiva; o atual, se omitido.",
+              "title": "Year"
+            },
+            "description": "Ano da retrospectiva; o atual, se omitido."
+          },
+          {
+            "name": "Cache-Control",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
+              "title": "Cache-Control"
+            },
+            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WrappedProgress"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/wrapped": {
       "get": {
         "tags": [
@@ -9176,6 +9254,24 @@
           "unlocked_personas"
         ],
         "title": "Wrapped"
+      },
+      "WrappedProgress": {
+        "properties": {
+          "synced": {
+            "type": "integer",
+            "title": "Synced"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "synced",
+          "total"
+        ],
+        "title": "WrappedProgress"
       }
     },
     "securitySchemes": {

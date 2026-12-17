@@ -90,3 +90,6 @@ def participantes(front_end_id: str) -> list[ClassroomMember]:
     if front_end_id == "HASH-NUNCA-ABERTA":
         colegas.append(aluno("ANA", "2"))
     return colegas
+
+
+LOGIN = {"registration": "251000000", "password": "senha123"}

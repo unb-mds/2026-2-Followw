@@ -24,6 +24,7 @@ from api.modules.classrooms.service import (
     sync_teaching_plan,
 )
 from api.modules.me.transcript_sync import sync_transcript
+from api.modules.wrapped.warmup import sync_wrapped
 from api.sync.engine import Step
 
 from .helpers import (
@@ -124,11 +125,12 @@ def test_turma_com_falha_nao_impede_o_sync_das_outras(
     assert [c.args for c in estatisticas] == [("BBB",)]
 
 
-def test_login_sincroniza_cada_turma_em_um_job(client, conta, fila, id_da_turma):
+def test_login_sincroniza_cada_turma_em_um_job(client, conta, fila, id_da_turma, hoje):
     client.post("/auth/sigaa", json=LOGIN)
 
     conta_job, *turmas = fila.jobs
-    atual = (Step.of(sync_members), Step.of(sync_teaching_plan))
+    # A turma do ano leva os participantes no passo do Wrapped.
+    atual = (Step.of(sync_teaching_plan), Step.of(sync_wrapped))
     antiga = (Step.of(sync_members), Step.of(sync_statistics))
     assert (conta_job.classroom_id, conta_job.steps) == (
         None,

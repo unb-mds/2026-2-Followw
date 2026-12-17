@@ -381,27 +381,57 @@ body {
     mix-blend-mode: normal;
 }
 
-/* o card do Wrapped cresce até virar a tela de loading, levando os textos junto */
+/* o Wrapped entra pela direita cobrindo a home e, ao voltar, sai por ela */
 @media (prefers-reduced-motion: no-preference) {
-    :root:active-view-transition-type(wrapped-card)::view-transition-group(*) {
-        animation-duration: 700ms;
+    :root:active-view-transition-type(wrapped-open)::view-transition-old(root),
+    :root:active-view-transition-type(wrapped-open)::view-transition-new(root),
+    :root:active-view-transition-type(wrapped-close)::view-transition-old(root),
+    :root:active-view-transition-type(wrapped-close)::view-transition-new(root) {
+        /* = WRAPPED_TRANSITION_MS */
+        animation-duration: 500ms;
         animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+        animation-fill-mode: both;
     }
 
-    :root:active-view-transition-type(wrapped-card)::view-transition-new(root) {
-        animation: wrapped-fade-in 500ms ease-out;
+    :root:active-view-transition-type(wrapped-open)::view-transition-old(root) {
+        animation-name: wrapped-to-left;
     }
 
-    /* o card muda de proporção: os snapshots preenchem o grupo em vez de vazar dele */
-    :root:active-view-transition-type(wrapped-card)::view-transition-old(wrapped-card),
-    :root:active-view-transition-type(wrapped-card)::view-transition-new(wrapped-card) {
-        height: 100%;
+    :root:active-view-transition-type(wrapped-open)::view-transition-new(root) {
+        animation-name: wrapped-from-right;
+    }
+
+    :root:active-view-transition-type(wrapped-close)::view-transition-old(root) {
+        z-index: 1;
+        animation-name: wrapped-to-right;
+    }
+
+    :root:active-view-transition-type(wrapped-close)::view-transition-new(root) {
+        animation-name: wrapped-from-left;
     }
 }
 
-@keyframes wrapped-fade-in {
+@keyframes wrapped-from-right {
     from {
-        opacity: 0;
+        translate: 100%;
+    }
+}
+
+@keyframes wrapped-to-right {
+    to {
+        translate: 100%;
+    }
+}
+
+@keyframes wrapped-from-left {
+    from {
+        translate: -25%;
+    }
+}
+
+@keyframes wrapped-to-left {
+    to {
+        translate: -25%;
     }
 }
 

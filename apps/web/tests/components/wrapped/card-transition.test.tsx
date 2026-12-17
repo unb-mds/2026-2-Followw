@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
 
-import { useCardTransition } from '#/components/wrapped/card-transition';
+import { useCardTransition, WRAPPED_TRANSITION_MS } from '#/components/wrapped/card-transition';
 
 import { useDom } from '../../helpers/dom';
 
@@ -20,16 +20,31 @@ afterEach(() => {
     spyOn(window, 'matchMedia').mockRestore();
 });
 
-test('o card e o loading navegam com a transição do card', () => {
+test('abrir o Wrapped usa o slide de entrada', () => {
     stubReducedMotion(false);
-    const { result } = dom.testing.renderHook(() => useCardTransition());
+    const { result } = dom.testing.renderHook(() => useCardTransition('open'));
 
-    expect(result.current).toEqual({ types: ['wrapped-card'] });
+    expect(result.current).toEqual({ types: ['wrapped-open'] });
+});
+
+test('voltar para a home usa o slide inverso', () => {
+    stubReducedMotion(false);
+    const { result } = dom.testing.renderHook(() => useCardTransition('close'));
+
+    expect(result.current).toEqual({ types: ['wrapped-close'] });
 });
 
 test('com movimento reduzido a navegação não tem transição', () => {
     stubReducedMotion(true);
-    const { result } = dom.testing.renderHook(() => useCardTransition());
+    const { result } = dom.testing.renderHook(() => useCardTransition('open'));
 
     expect(result.current).toBe(false);
+});
+
+test('cada tipo de transição tem a animação no CSS', async () => {
+    const css = await Bun.file(new URL('../../../src/styles.css', import.meta.url)).text();
+
+    for (const type of ['wrapped-open', 'wrapped-close'])
+        expect(css).toContain(`:active-view-transition-type(${type})`);
+    expect(css).toContain(`animation-duration: ${WRAPPED_TRANSITION_MS}ms`);
 });

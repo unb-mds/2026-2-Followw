@@ -1,17 +1,14 @@
-import type { CSSProperties } from 'react';
-
 import { useReducedMotionPreference } from '#/lib/motion';
 
-/** Navegação do card da home para a tela de loading: o CSS anima os elementos de mesmo nome. */
-export const WRAPPED_TRANSITION = { types: ['wrapped-card'] };
+/** Duração do slide entre a home e o Wrapped; o mesmo valor está em `styles.css`. */
+export const WRAPPED_TRANSITION_MS = 500;
 
-/** Para o `viewTransition` dos links entre o card e o loading (nas duas direções). */
-export function useCardTransition() {
-    return useReducedMotionPreference() ? false : WRAPPED_TRANSITION;
+const TRANSITIONS = {
+    open: { types: ['wrapped-open'] },
+    close: { types: ['wrapped-close'] }
+};
+
+/** `viewTransition` dos links: `open` desliza o Wrapped da direita, `close` o devolve. */
+export function useCardTransition(direction: keyof typeof TRANSITIONS) {
+    return useReducedMotionPreference() ? false : TRANSITIONS[direction];
 }
-
-export type SharedPart = 'card' | 'year' | 'title' | 'subtitle' | 'cta';
-
-export const shared = (part: SharedPart): CSSProperties => ({
-    viewTransitionName: `wrapped-${part}`
-});

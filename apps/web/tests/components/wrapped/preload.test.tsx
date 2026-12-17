@@ -1,0 +1,89 @@
+import type { Middleware } from 'openapi-fetch';
+
+import { useWrappedSummary } from '@followw/core/lib/wrapped.ts';
+import { apiClient } from '@followw/core/queries/client.ts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+
+import { useDom } from '../../helpers/dom';
+
+const dom = useDom();
+let client: QueryClient;
+let middleware: Middleware;
+let requests: string[];
+let progress: { synced: number; total: number }[];
+
+beforeEach(() => {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    requests = [];
+    progress = [
+        { synced: 0, total: 2 },
+        { synced: 2, total: 2 }
+    ];
+    middleware = {
+        onRequest: ({ request }) => {
+            const { pathname } = new URL(request.url);
+            requests.push(pathname);
+            if (pathname.endsWith('/progress'))
+                return Response.json(progress.length > 1 ? progress.shift() : progress[0]);
+            return Response.json({ year: 2026 });
+        }
+    };
+    apiClient.use(middleware);
+});
+
+afterEach(() => {
+    dom.testing.cleanup();
+    client.clear();
+    apiClient.eject(middleware);
+});
+
+function Probe() {
+    const state = useWrappedSummary(2026);
+    if (state.status !== 'loading') return <p>{state.status}</p>;
+    return (
+        <p>{state.progress ? `${state.progress.synced}/${state.progress.total}` : 'contando'}</p>
+    );
+}
+
+const render = () =>
+    dom.testing.render(
+        <QueryClientProvider client={client}>
+            <Probe />
+        </QueryClientProvider>
+    );
+
+const wrappedRequests = () => requests.filter((path) => path.endsWith('/me/wrapped'));
+
+test('só busca o wrapped depois que todas as turmas sincronizam', async () => {
+    const page = render();
+
+    expect(await page.findByText('0/2')).toBeTruthy();
+    expect(wrappedRequests()).toEqual([]);
+    expect(await page.findByText('success', {}, { timeout: 3000 })).toBeTruthy();
+    expect(wrappedRequests()).toHaveLength(1);
+});
+
+test('o wrapped pré-carregado vale na aba sem consultar a API de novo', async () => {
+    const first = render();
+    expect(await first.findByText('success', {}, { timeout: 3000 })).toBeTruthy();
+    first.unmount();
+    requests = [];
+
+    const second = render();
+
+    expect(second.getByText('success')).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(requests).toEqual([]);
+});
+
+test('wrapped não vai para o cache persistido', async () => {
+    const page = render();
+    expect(await page.findByText('success', {}, { timeout: 3000 })).toBeTruthy();
+
+    const metas = client
+        .getQueryCache()
+        .getAll()
+        .map((query) => query.meta?.persist);
+    expect(metas).toEqual([false, false]);
+});

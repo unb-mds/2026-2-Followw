@@ -1,9 +1,11 @@
+import type { WrappedProgress } from '@followw/core/queries/wrapped.ts';
+
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useState } from 'react';
 
-import { shared, useCardTransition } from '#/components/wrapped/card-transition';
+import { useCardTransition } from '#/components/wrapped/card-transition';
 import { RansomYear } from '#/components/wrapped/RansomYear';
 import { WrappedBackdrop } from '#/components/wrapped/WrappedBackdrop';
 
@@ -15,8 +17,21 @@ const MESSAGES = [
     'Conferindo as menções'
 ];
 
-export function WrappedLoading({ year }: { year: number }) {
-    const transition = useCardTransition();
+interface WrappedLoadingProps {
+    year: number;
+    // `null` até a API contar as turmas do ano
+    progress?: WrappedProgress | null;
+}
+
+function progressLabel(progress: WrappedProgress | null) {
+    if (!progress) return 'Procurando suas turmas';
+    const noun = progress.total === 1 ? 'turma sincronizada' : 'turmas sincronizadas';
+    return `${progress.synced} de ${progress.total} ${noun}`;
+}
+
+export function WrappedLoading({ year, progress = null }: WrappedLoadingProps) {
+    const transition = useCardTransition('close');
+    const ratio = progress ? (progress.total ? progress.synced / progress.total : 1) : 0;
     const [message, setMessage] = useState(0);
     useEffect(() => {
         const timer = window.setInterval(
@@ -27,10 +42,7 @@ export function WrappedLoading({ year }: { year: number }) {
     }, []);
 
     return (
-        <main
-            style={shared('card')}
-            className="fixed inset-0 isolate flex flex-col items-center justify-center gap-10 overflow-hidden bg-wrapped-blue px-8 text-center text-white"
-        >
+        <main className="fixed inset-0 isolate flex flex-col items-center justify-center gap-10 overflow-hidden bg-wrapped-blue px-8 text-center text-white">
             <WrappedBackdrop />
             <Link
                 to="/"
@@ -41,34 +53,36 @@ export function WrappedLoading({ year }: { year: number }) {
                 <ChevronLeft className="size-6" />
             </Link>
             <div className="flex flex-col items-center gap-5">
-                <div style={shared('year')} className="w-fit">
+                <div className="w-fit">
                     <RansomYear year={year} size="card" />
                 </div>
                 <div className="flex flex-col items-center gap-2">
-                    <h1
-                        style={shared('title')}
-                        className="w-fit text-3xl leading-tight font-black tracking-tighter text-balance"
-                    >
+                    <h1 className="w-fit text-3xl leading-tight font-black tracking-tighter text-balance">
                         Seu ano na UnB virou história
                     </h1>
-                    <p
-                        style={shared('subtitle')}
-                        className="w-fit max-w-xs text-balance text-white/80"
-                    >
+                    <p className="w-fit max-w-xs text-balance text-white/80">
                         Relembre os números que marcaram seu ano
                     </p>
                 </div>
             </div>
             <div className="relative flex w-full max-w-xs flex-col items-center gap-4">
-                <progress className="sr-only" aria-label={`Preparando seu Wrapped ${year}`} />
+                <progress
+                    className="sr-only"
+                    aria-label={`Preparando seu Wrapped ${year}`}
+                    max={progress?.total || 1}
+                    value={progress ? progress.synced : undefined}
+                />
                 <div aria-hidden className="h-3 w-full overflow-hidden bg-white/20 wrapped-tape">
                     <m.div
-                        className="h-full w-2/5 bg-white"
-                        initial={{ x: '-100%' }}
-                        animate={{ x: '250%' }}
-                        transition={{ duration: 1.4, ease: 'easeInOut', repeat: Infinity }}
+                        className="h-full bg-white"
+                        initial={false}
+                        animate={{ width: `${ratio * 100}%` }}
+                        transition={{ duration: 0.4, ease: 'easeOut' }}
                     />
                 </div>
+                <p className="text-sm font-bold text-white tabular-nums">
+                    {progressLabel(progress)}
+                </p>
                 <div className="h-6" aria-live="polite">
                     <AnimatePresence mode="wait">
                         <m.p
