@@ -13,7 +13,6 @@ import {
     type WrappedSummary
 } from '../queries/wrapped.ts';
 import { titleCase } from './profile.ts';
-import { nowInBrasilia } from './schedule.ts';
 
 type Grade = components['schemas']['Grade'];
 type ApiPerson = components['schemas']['Person'];
@@ -198,12 +197,17 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
     };
 }
 
-export const wrappedYear = (today = nowInBrasilia().date) => Number(today.slice(0, 4));
+// retrospectiva fixa em 2026 (2026.1 e 2026.2), independente da data
+export const WRAPPED_YEAR = 2026;
+export const wrappedYear = () => WRAPPED_YEAR;
 
 // consulta o progresso enquanto falta turma no cache da API
 export const WRAPPED_POLL_MS = 1000;
 // sem turma nova nesse tempo, o sync emperrou
 export const WRAPPED_STALL_MS = 60_000;
+
+const progressMarker = (progress: WrappedProgress | undefined) =>
+    progress ? `${progress.synced}:${progress.grades_synced}` : '-1';
 
 type Loading = { status: 'loading'; progress: WrappedProgress | null };
 
@@ -216,7 +220,7 @@ export type WrappedState = Loading | { status: 'error' } | { status: 'success'; 
 
 /**
  * A retrospectiva do ano, uma vez por aba. Tenta só o cache da API junto com o progresso;
- * se faltar turma, espera todas sincronizarem e busca de novo.
+ * se faltar turma ou menção, espera sincronizar e busca de novo.
  */
 export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
     const queryClient = useQueryClient();
@@ -229,12 +233,12 @@ export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
     });
     const cached =
         instant.data !== undefined || queryClient.getQueryData(options.queryKey) !== undefined;
-    // quantas turmas havia quando o sync parou de avançar
-    const [stalledAt, setStalledAt] = useState<number>();
+    // estado do progresso quando o sync parou de avançar
+    const [stalledAt, setStalledAt] = useState<string>();
     const stalled =
         stalledAt !== undefined &&
         stalledAt ===
-            (queryClient.getQueryData<WrappedProgress>(progressOptions.queryKey)?.synced ?? -1);
+            progressMarker(queryClient.getQueryData<WrappedProgress>(progressOptions.queryKey));
     const progress = useQuery({
         ...progressOptions,
         enabled: !cached && !stalled,
@@ -243,13 +247,13 @@ export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
     const synced = isWrappedSynced(progress.data);
     const summary = useQuery({ ...options, enabled: synced && !cached });
 
-    const count = progress.data?.synced ?? -1;
+    const marker = progressMarker(progress.data);
     const waiting = !cached && !synced && !stalled;
     useEffect(() => {
         if (!waiting) return undefined;
-        const timer = setTimeout(() => setStalledAt(count), WRAPPED_STALL_MS);
+        const timer = setTimeout(() => setStalledAt(marker), WRAPPED_STALL_MS);
         return () => clearTimeout(timer);
-    }, [waiting, count]);
+    }, [waiting, marker]);
 
     const data = instant.data ?? summary.data;
     if (data) return { status: 'success', summary: data };
@@ -258,8 +262,8 @@ export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
 }
 
 /** A retrospectiva do ano, montada pela API a partir de todas as turmas do ano. */
-export function useWrapped(user: UserProfile, today = nowInBrasilia().date): WrappedState {
-    const state = useWrappedSummary(wrappedYear(today));
+export function useWrapped(user: UserProfile): WrappedState {
+    const state = useWrappedSummary(wrappedYear());
     const summary = state.status === 'success' ? state.summary : null;
     const wrapped = useMemo(() => summary && toWrapped(summary, user), [summary, user]);
     if (wrapped) return { status: 'success', wrapped };

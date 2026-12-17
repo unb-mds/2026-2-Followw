@@ -10,6 +10,7 @@ def test_considera_so_as_turmas_do_ano():
     result = wrapped(
         classroom("a", semester="2026.1", hours=60),
         classroom("b", semester="2026.2", hours=30),
+        classroom("c", semester="2026.4", hours=30),
         classroom("d", semester="2025.2"),
     )
 
@@ -74,4 +75,6 @@ def test_conta_o_ano_na_unb_a_partir_do_ingresso():
     assert wrapped(entry_semester="2026.1").campus_year == 1
     assert wrapped(entry_semester="2023.2").campus_year == 4
     assert wrapped(entry_semester=None).campus_year is None
+    assert wrapped(entry_semester="").campus_year is None
+    assert wrapped(entry_semester="invalido").campus_year is None
     assert wrapped(entry_semester="2027.1").campus_year is None

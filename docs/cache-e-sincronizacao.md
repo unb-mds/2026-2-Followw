@@ -105,7 +105,7 @@ ou frequência no cache. É um passo só por turma, para a chave do job não mud
 enche. `GET /me/wrapped` lê o cache de todas as turmas de uma vez (`Sync.resolve_many`) e só vai ao
 SIGAA pelas que faltam. O front pede `/me/wrapped` com `only-if-cached` junto com
 `GET /me/wrapped/progress`: com tudo em cache, abre na hora; com um 504, consulta o progresso a cada
-segundo e pede de novo quando todas as turmas estão prontas. A retrospectiva fica só na memória da aba (`staleTime: Infinity`, fora do
+segundo e pede de novo quando todas as turmas e as menções estão prontas. A retrospectiva fica só na memória da aba (`staleTime: Infinity`, fora do
 IndexedDB), pré-carregada pelo layout do app para quem está logado.
 
 Um job por turma leva todas as tarefas vencidas dela; tarefas repetidas na mesma requisição entram

@@ -238,3 +238,16 @@ def test_presencas_e_faltas_sao_contadas_em_horas_aula():
         result.attendance.absences,
         result.attendance.percentage,
     ) == (3, 3, 2, 60)
+
+
+def test_falta_sem_horas_aula_nao_divide_por_zero():
+    falta_zerada = lesson("2026-03-04", FALTA).model_copy(update={"absences": 0})
+    result = wrapped(classroom("a", lessons=(falta_zerada,)))
+
+    assert result.attendance is not None
+    assert (
+        result.attendance.lessons,
+        result.attendance.presences,
+        result.attendance.absences,
+        result.attendance.percentage,
+    ) == (1, 0, 0, 0)

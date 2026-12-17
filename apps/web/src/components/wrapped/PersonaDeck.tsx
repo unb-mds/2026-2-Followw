@@ -1,11 +1,17 @@
 import { type PersonaKey, previewPersona, type Wrapped } from '@followw/core/lib/wrapped.ts';
 import { ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import { type CSSProperties, memo, useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 
 import { PERSONAS, PERSONA_STYLES, PersonaIcon } from '#/components/wrapped/PersonaArt';
 import { cn } from '#/lib/shadcn';
-import '#/components/wrapped/persona-card.css';
+
+declare module 'react' {
+    interface CSSProperties {
+        '--persona-light'?: string;
+        '--persona-metal'?: string;
+    }
+}
 
 type Personality = Wrapped['persona'];
 
@@ -68,9 +74,7 @@ export function PersonaDeck({
                         key={token}
                         className="persona-light"
                         data-active={token === ambientToken || undefined}
-                        style={
-                            { '--persona-light': `var(--color-wrapped-${token})` } as CSSProperties
-                        }
+                        style={{ '--persona-light': `var(--color-wrapped-${token})` }}
                     />
                 ))}
             </div>
@@ -85,11 +89,7 @@ export function PersonaDeck({
                         data-material={cardToken}
                         data-locked={locked || undefined}
                         className="persona-stack relative h-full w-3/4 max-w-84 touch-pan-y select-none"
-                        style={
-                            {
-                                '--persona-metal': `var(--color-wrapped-${cardToken})`
-                            } as CSSProperties
-                        }
+                        style={{ '--persona-metal': `var(--color-wrapped-${cardToken})` }}
                     >
                         <div
                             className="absolute inset-0 z-10 cursor-grab will-change-transform active:cursor-grabbing"
@@ -230,7 +230,7 @@ const Card = memo(function Card({
         <div
             data-material={cardToken}
             className="persona-foil relative flex size-full flex-col overflow-hidden rounded-3xl px-6 py-5 text-black"
-            style={{ '--persona-metal': `var(--color-wrapped-${cardToken})` } as CSSProperties}
+            style={{ '--persona-metal': `var(--color-wrapped-${cardToken})` }}
         >
             <div
                 aria-hidden

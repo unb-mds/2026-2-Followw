@@ -1,3 +1,4 @@
+from datetime import date
 from unittest.mock import AsyncMock
 
 from sigaa_client import ClassroomGrade, CurriculumWorkload, Grade
@@ -86,6 +87,15 @@ def test_turma_trancada_fica_fora(logado, conta, database):
         call.args != ("HASH-TRANCADA",)
         for call in conta.classrooms.list_classroom_members.await_args_list
     )
+
+
+def test_ano_padrao_segue_2026_independente_da_data(logado, conta, hoje):
+    hoje(date(2027, 2, 10))
+
+    body = logado.get("/me/wrapped").json()
+
+    assert body["year"] == 2026
+    assert body["subjects"]["semesters"] == ["2026.1", "2026.2"]
 
 
 def test_ano_sem_turmas_tem_retrospectiva_vazia(logado, conta):

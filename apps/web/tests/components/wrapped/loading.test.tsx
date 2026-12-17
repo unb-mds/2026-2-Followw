@@ -31,11 +31,19 @@ test('o loading mostra o ano e a barra branca de progresso', () => {
 
 test('o loading conta as turmas sincronizadas', () => {
     const html = renderWithRouter(
-        <WrappedLoading year={2026} progress={{ synced: 3, total: 5 }} />
+        <WrappedLoading year={2026} progress={{ synced: 3, total: 5, grades_synced: false }} />
     );
 
     expect(html).toContain('3 de 5 turmas sincronizadas');
     expect(html).toMatch(/<progress[^>]*max="5"[^>]*value="3"|<progress[^>]*value="3"[^>]*max="5"/);
+});
+
+test('o loading avisa quando as turmas terminaram mas faltam as menções', () => {
+    const html = renderWithRouter(
+        <WrappedLoading year={2026} progress={{ synced: 5, total: 5, grades_synced: false }} />
+    );
+
+    expect(html).toContain('Conferindo as menções');
 });
 
 test('o loading avisa enquanto ainda procura as turmas', () => {

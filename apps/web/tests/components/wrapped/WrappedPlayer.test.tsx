@@ -99,13 +99,14 @@ test('o primeiro avanço pula a introdução e o segundo muda de história', asy
     expect(current(page)).toBe('Terceira');
 });
 
+const wheelDown = () => new window.WheelEvent('wheel', { deltaY: 180, cancelable: true });
+
 test('a rolagem da roda pula a introdução sem avançar com o mesmo gesto', async () => {
     const page = await renderPlayer([stories[0], storyWithIntro, stories[2]]);
     await press('ArrowDown');
     const feed = page.getByRole('feed');
-    const wheel = () => new window.WheelEvent('wheel', { deltaY: 180, cancelable: true });
-    const first = wheel();
-    const continued = wheel();
+    const first = wheelDown();
+    const continued = wheelDown();
 
     dom.testing.fireEvent(feed, first);
     dom.testing.fireEvent(feed, continued);

@@ -3,6 +3,7 @@
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource/caveat/latin-700.css';
+@import './components/wrapped/persona-card.css';
 
 @source './';
 @source not './routeTree.gen.ts';

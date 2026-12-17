@@ -179,7 +179,7 @@ def build_wrapped(
     shared_classrooms: Mapping[str, int] | None = None,
 ) -> Wrapped:
     """Junta as turmas do ano numa retrospectiva; só conta a chamada do SIGAA até `today`."""
-    own = [item for item in classrooms if item.semester.startswith(f"{year}.")]
+    own = [item for item in classrooms if item.semester in (f"{year}.1", f"{year}.2")]
     lessons = {item.id: _counted(item.lessons, today) for item in own}
     per_subject = [
         _subject_attendance(item, lessons[item.id]) for item in own if item.lessons
@@ -238,7 +238,11 @@ def build_wrapped(
 
 
 def _campus_year(year: int, entry_semester: str | None) -> int | None:
-    if entry_semester is None:
+    if (
+        not entry_semester
+        or len(entry_semester) < 4
+        or not entry_semester[:4].isdigit()
+    ):
         return None
     campus_year = year - int(entry_semester[:4]) + 1
     return campus_year if campus_year >= 1 else None
@@ -373,12 +377,13 @@ def _attendance(lessons: Sequence[Lesson]) -> _Attendance | None:
         for lesson in attended
         if lesson.start_time and lesson.end_time
     )
+    total = presences + absences
     summary = AttendanceSummary(
         lessons=len(registered),
         presences=presences,
         absences=absences,
         hours=round(minutes / 60),
-        percentage=round(100 * presences / (presences + absences)),
+        percentage=round(100 * presences / total) if total else 0,
         morning=sum(bool(_presence(lesson)) for lesson in morning),
         night=sum(bool(_presence(lesson)) for lesson in night),
         weekdays=weekdays,
@@ -497,7 +502,9 @@ def _course_progress(
     )
     return CourseProgress(
         start=round(max(0, completed - concluded) * 100 / workload.total, 1),
-        end=round(min(workload.total, completed + forecast) * 100 / workload.total, 1),
+        end=round(
+            min(workload.total, max(0, completed + forecast)) * 100 / workload.total, 1
+        ),
         hours=concluded + forecast,
     )
 

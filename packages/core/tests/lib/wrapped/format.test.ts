@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { UserProfile } from '../../../src/queries/me.ts';
 import type { WrappedSummary } from '../../../src/queries/wrapped.ts';
 
-import { toWrapped } from '../../../src/lib/wrapped.ts';
+import { toWrapped, wrappedYear } from '../../../src/lib/wrapped.ts';
 
 const user: UserProfile = {
     name: 'MARIA DA SILVA',
@@ -114,5 +114,9 @@ describe('Wrapped da API', () => {
             description: 'Você não tem ré',
             criterion: 'Integralize pelo menos 20% no ano.'
         });
+    });
+
+    test('mantém o ano fixo em 2026', () => {
+        expect(wrappedYear()).toBe(2026);
     });
 });

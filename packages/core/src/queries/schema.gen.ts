@@ -836,7 +836,7 @@ export interface paths {
         };
         /**
          * Progresso da retrospectiva
-         * @description Quantas turmas do ano já estão no cache; agenda o sync das que faltam. Só na sessão web.
+         * @description Quantas turmas do ano já estão no cache e se as menções já foram sincronizadas; agenda o que falta. Só na sessão web.
          */
         get: operations["get_wrapped_progress_me_wrapped_progress_get"];
         put?: never;
@@ -856,7 +856,7 @@ export interface paths {
         };
         /**
          * Retrospectiva do ano
-         * @description Matérias, presença, professores, colegas, posts e menções das turmas cursadas no ano. Só na sessão web.
+         * @description Matérias, presença, professores, colegas e menções das turmas cursadas no ano. Só na sessão web.
          */
         get: operations["get_wrapped_me_wrapped_get"];
         put?: never;
@@ -2555,6 +2555,8 @@ export interface components {
             synced: number;
             /** Total */
             total: number;
+            /** Grades Synced */
+            grades_synced: boolean;
         };
     };
     responses: never;
@@ -4983,7 +4985,7 @@ export interface operations {
     get_wrapped_progress_me_wrapped_progress_get: {
         parameters: {
             query?: {
-                /** @description Ano da retrospectiva; o atual, se omitido. */
+                /** @description Ano da retrospectiva; 2026, se omitido. */
                 year?: number | null;
             };
             header?: {
@@ -5032,7 +5034,7 @@ export interface operations {
     get_wrapped_me_wrapped_get: {
         parameters: {
             query?: {
-                /** @description Ano da retrospectiva; o atual, se omitido. */
+                /** @description Ano da retrospectiva; 2026, se omitido. */
                 year?: number | null;
             };
             header?: {
@@ -5076,8 +5078,8 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Cache em atualização. */
-            503: {
+            /** @description Cache incompleto com `Cache-Control: only-if-cached`. */
+            504: {
                 headers: {
                     [name: string]: unknown;
                 };

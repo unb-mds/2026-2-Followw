@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronUp, Loader2, Share2 } from 'lucide-rea
 import { m } from 'motion/react';
 import { type TouchEvent, useCallback, useEffect, useRef, useState } from 'react';
 
+import { useCardTransition } from '#/components/wrapped/card-transition';
 import { spring } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 import { createStoryPng, shareImage } from '#/lib/wrapped-image';
@@ -56,6 +57,7 @@ export function WrappedPlayer({
     startDelay?: number;
 }) {
     const navigate = useNavigate();
+    const closeTransition = useCardTransition('close');
     const [started, setStarted] = useState(startDelay <= 0);
     useEffect(() => {
         if (started) return undefined;
@@ -91,7 +93,7 @@ export function WrappedPlayer({
     }, [active, visit]);
 
     useEffect(() => {
-        if (!introPending) return;
+        if (!introPending) return undefined;
         const timer = setTimeout(finishIntro, story.introMs);
         return () => clearTimeout(timer);
     }, [finishIntro, introPending, story.introMs]);
@@ -153,7 +155,7 @@ export function WrappedPlayer({
 
     useEffect(() => {
         const element = feed.current;
-        if (!element) return;
+        if (!element) return undefined;
 
         const onWheel = (event: WheelEvent) => {
             if (event.deltaY <= 0 || event.ctrlKey) return;
@@ -204,13 +206,14 @@ export function WrappedPlayer({
         const onKey = (event: KeyboardEvent) => {
             if (NEXT_KEYS.has(event.key)) go(1);
             else if (PREVIOUS_KEYS.has(event.key)) go(-1);
-            else if (event.key === 'Escape') void navigate({ to: '/' });
+            else if (event.key === 'Escape')
+                void navigate({ to: '/', viewTransition: closeTransition });
             else return;
             event.preventDefault();
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [go, navigate]);
+    }, [closeTransition, go, navigate]);
 
     const tone = story.light ? 'text-wrapped-ink' : 'text-white';
 
@@ -256,6 +259,7 @@ export function WrappedPlayer({
                 >
                     <Link
                         to="/"
+                        viewTransition={closeTransition}
                         aria-label="Voltar"
                         className="pointer-events-auto flex size-10 items-center justify-center rounded-full hover:bg-current/10 focus-visible:focus-ring"
                     >
@@ -320,7 +324,11 @@ function Slide({
             )}
         >
             {mounted && (
-                <div key={visit} ref={content} className={cn('absolute inset-0', story.className)}>
+                <div
+                    key={`content-${visit}`}
+                    ref={content}
+                    className={cn('absolute inset-0', story.className)}
+                >
                     {story.render({ restart, introFinished })}
                     <div
                         aria-hidden
@@ -334,7 +342,7 @@ function Slide({
                 story.shareAfter != null &&
                 !story.shareDisabled && (
                     <ShareStory
-                        key={visit}
+                        key={`share-${visit}`}
                         delay={story.shareAfter + SHARE_DELAY}
                         light={!!story.light}
                         filename={`${story.file}.png`}

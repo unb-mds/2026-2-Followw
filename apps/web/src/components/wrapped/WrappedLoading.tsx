@@ -13,7 +13,6 @@ const MESSAGES = [
     'Contando suas presenças',
     'Fingindo não ver as faltas',
     'Chamando seus colegas',
-    'Lendo os murais das turmas',
     'Conferindo as menções'
 ];
 
@@ -25,6 +24,9 @@ interface WrappedLoadingProps {
 
 function progressLabel(progress: WrappedProgress | null) {
     if (!progress) return 'Procurando suas turmas';
+    if (progress.synced >= progress.total && !progress.grades_synced) {
+        return 'Conferindo as menções';
+    }
     const noun = progress.total === 1 ? 'turma sincronizada' : 'turmas sincronizadas';
     return `${progress.synced} de ${progress.total} ${noun}`;
 }

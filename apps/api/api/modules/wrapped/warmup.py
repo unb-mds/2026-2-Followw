@@ -8,6 +8,9 @@ from api.modules.classrooms.service import find_link, sync_members
 from api.sync import Context
 from api.sync.engine import Task, run_task
 
+# Ano fixo da retrospectiva (semestres 2026.1 e 2026.2).
+WRAPPED_YEAR = 2026
+
 # Turmas que não chegaram a ser cursadas ficam fora da retrospectiva.
 SKIPPED_STATUSES = {
     ClassroomStatus.TRANCADO,
@@ -16,9 +19,13 @@ SKIPPED_STATUSES = {
 }
 
 
-def counts_in_year(link: OwnLink, year: int) -> bool:
+def wrapped_semesters(year: int = WRAPPED_YEAR) -> tuple[str, str]:
+    return (f"{year}.1", f"{year}.2")
+
+
+def counts_in_year(link: OwnLink, year: int = WRAPPED_YEAR) -> bool:
     return (
-        link.row.classroom.semester.startswith(f"{year}.")
+        link.row.classroom.semester in wrapped_semesters(year)
         and link.row.status not in SKIPPED_STATUSES
     )
 

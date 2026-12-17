@@ -1,15 +1,21 @@
+from functools import partial
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api import academic_calendar
+from api.db.models import User
 from api.modules.classrooms.frequency import FrequencyServiceDep
 from api.modules.classrooms.lessons import ClassroomFrequencyView
+from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.classrooms.service import (
     ClassroomServiceDep,
     ParticipantClassroom,
     Student,
+    sync_grades,
     to_classroom,
 )
 from api.modules.me.profile import ProfileServiceDep, UserProfile
@@ -28,6 +34,7 @@ from api.sync import SyncDep
 class WrappedProgress(BaseModel):
     synced: int
     total: int
+    grades_synced: bool
 
 
 class WrappedService:
@@ -44,7 +51,7 @@ class WrappedService:
         self._sync = sync
 
     async def get_progress(self, year: int) -> WrappedProgress:
-        """Turmas do ano já no cache; agenda o que falta das outras."""
+        """Turmas do ano já no cache; agenda o que falta das outras e das menções."""
         if self._sync.access.delegated:
             raise insufficient_scope()
         links = await self._classrooms.sync_links()
@@ -52,7 +59,16 @@ class WrappedService:
         pending = pending_links(links, year)
         for link in pending:
             self._sync.schedule(sync_wrapped, link)
-        return WrappedProgress(synced=total - len(pending), total=total)
+        grades_pending = bool(links) and await self._sync.db.read(
+            partial(_needs_grades, links[0].row.user_id)
+        )
+        if grades_pending:
+            self._sync.schedule(sync_grades, None)
+        return WrappedProgress(
+            synced=total - len(pending),
+            total=total,
+            grades_synced=not grades_pending,
+        )
 
     async def get_wrapped(self, year: int) -> Wrapped:
         """Lê cada turma do ano pelos services dela, com o mesmo cache das telas."""
@@ -85,6 +101,16 @@ class WrappedService:
             integralization=profile.integralization,
             shared_classrooms=shared,
         )
+
+
+async def _needs_grades(user_id: UUID, session: AsyncSession) -> bool:
+    user = await session.get(User, user_id)
+    if user is None or user.grades_synced_at is not None:
+        return False
+    classrooms = ClassroomRepository(session)
+    return bool(
+        await classrooms.list_student_links(user_id, await classrooms.offer_semester())
+    )
 
 
 def _year_classroom(

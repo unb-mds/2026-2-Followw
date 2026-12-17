@@ -6,15 +6,14 @@ import { useDom } from '../../helpers/dom';
 
 const dom = useDom();
 
-const stubReducedMotion = (matches: boolean) =>
-    spyOn(window, 'matchMedia').mockImplementation(
-        () =>
-            ({
-                matches,
-                addEventListener: () => {},
-                removeEventListener: () => {}
-            }) as unknown as MediaQueryList
-    );
+const stubReducedMotion = (matches: boolean) => {
+    const original = window.matchMedia;
+    return spyOn(window, 'matchMedia').mockImplementation((query: string) => {
+        const media = original.call(window, query);
+        Object.defineProperty(media, 'matches', { get: () => matches });
+        return media;
+    });
+};
 
 afterEach(() => {
     spyOn(window, 'matchMedia').mockRestore();

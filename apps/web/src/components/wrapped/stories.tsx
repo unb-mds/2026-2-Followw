@@ -118,6 +118,7 @@ const CAMPUS_YEARS: [from: number, badge: string, message: string][] = [
         'Lenda do campus',
         'A UnB já é praticamente sua segunda casa. Poucos conhecem cada canto daqui como você.'
     ],
+    [5, 'Reta final à vista', 'A formatura já aparece no horizonte. Segura firme que falta pouco.'],
     [
         4,
         'Veterania raiz',
@@ -1049,8 +1050,8 @@ function Summary({
                                     </span>
                                     <ol className="flex flex-col text-sm font-black">
                                         {column.items.map((item, index) => (
-                                            <li key={`${index}-${item}`} className="line-clamp-1">
-                                                {index + 1} {item}
+                                            <li key={item.key} className="line-clamp-1">
+                                                {index + 1} {item.label}
                                             </li>
                                         ))}
                                     </ol>

@@ -11,7 +11,7 @@ const dom = useDom();
 let client: QueryClient;
 let middleware: Middleware;
 let requests: string[];
-let progress: { synced: number; total: number }[];
+let progress: { synced: number; total: number; grades_synced: boolean }[];
 // o cache da API já tem todas as turmas: `only-if-cached` não dá 504
 let cachedInApi: boolean;
 
@@ -19,8 +19,8 @@ beforeEach(() => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     requests = [];
     progress = [
-        { synced: 0, total: 2 },
-        { synced: 2, total: 2 }
+        { synced: 0, total: 2, grades_synced: false },
+        { synced: 2, total: 2, grades_synced: true }
     ];
     cachedInApi = false;
     middleware = {
@@ -89,6 +89,19 @@ test('só busca o wrapped depois que todas as turmas sincronizam', async () => {
     const page = render();
 
     expect(await page.findByText('0/2')).toBeTruthy();
+    expect(wrappedRequests()).toEqual([]);
+    expect(await page.findByText('success', {}, { timeout: 3000 })).toBeTruthy();
+    expect(wrappedRequests()).toHaveLength(1);
+});
+
+test('espera as menções sincronizarem mesmo com todas as turmas no cache', async () => {
+    progress = [
+        { synced: 2, total: 2, grades_synced: false },
+        { synced: 2, total: 2, grades_synced: true }
+    ];
+    const page = render();
+
+    expect(await page.findByText('2/2')).toBeTruthy();
     expect(wrappedRequests()).toEqual([]);
     expect(await page.findByText('success', {}, { timeout: 3000 })).toBeTruthy();
     expect(wrappedRequests()).toHaveLength(1);

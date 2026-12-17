@@ -82,6 +82,31 @@ async function renderCampusYear(campusYear: number) {
     return renderStory(story.render({ restart: () => {} }));
 }
 
+async function renderCourse(end: number) {
+    const courseProgress = { start: 25, end, hours: 120 };
+    const course = buildStories({ ...ONE_SUBJECT, courseProgress }).find(
+        (story) => story.id === 'course'
+    );
+    return renderStory(course?.render({ restart: () => {} }));
+}
+
+async function renderGrades(names: string[]) {
+    const story = buildStories({
+        ...ONE_SUBJECT,
+        grades: { counts: [{ grade: 'SS', count: 1 }], total: 1, best: names, pending: 0 }
+    }).find((item) => item.id === 'grades');
+    return renderStory(story?.render({ restart: () => {} }));
+}
+
+async function renderClock(morning: number, night: number) {
+    const wrapped = attending(0);
+    const story = buildStories({
+        ...wrapped,
+        attendance: { ...wrapped.attendance!, morning, night }
+    }).find((item) => item.id === 'clock');
+    return renderStory(story?.render({ restart: () => {} }));
+}
+
 describe('histórias do Wrapped', () => {
     test('sem turmas no ano mostra só a abertura e o aviso', () => {
         expect(ids(EMPTY)).toEqual(['intro', 'empty']);
@@ -123,14 +148,6 @@ describe('histórias do Wrapped', () => {
     });
 
     test('só desenha o gráfico de avanço quando o curso progride', async () => {
-        async function renderCourse(end: number) {
-            const courseProgress = { start: 25, end, hours: 120 };
-            const course = buildStories({ ...ONE_SUBJECT, courseProgress }).find(
-                (story) => story.id === 'course'
-            );
-            return renderStory(course?.render({ restart: () => {} }));
-        }
-
         const markup = await renderCourse(35);
         expect(markup).toContain('<svg aria-hidden="true"');
         expect(markup.match(/<path\b/g)).toHaveLength(1);
@@ -158,21 +175,13 @@ describe('histórias do Wrapped', () => {
 
     test('as melhores menções mostram até 4 turmas e resumem o resto', async () => {
         const best = ['A', 'B', 'C', 'D', 'E', 'F'].map((name) => `Disciplina ${name}`);
-        const grades = (names: string[]): Wrapped => ({
-            ...ONE_SUBJECT,
-            grades: { counts: [{ grade: 'SS', count: 1 }], total: 1, best: names, pending: 0 }
-        });
-        const render = async (names: string[]) => {
-            const story = buildStories(grades(names)).find((item) => item.id === 'grades');
-            return renderStory(story?.render({ restart: () => {} }));
-        };
 
-        const many = await render(best);
+        const many = await renderGrades(best);
         expect(many).toContain('Disciplina D');
         expect(many).not.toContain('Disciplina E');
         expect(many).toContain('e outras 2 turmas');
-        expect(await render(best.slice(0, 5))).toContain('e outra turma');
-        expect(await render(best.slice(0, 4))).not.toContain('e outra');
+        expect(await renderGrades(best.slice(0, 5))).toContain('e outra turma');
+        expect(await renderGrades(best.slice(0, 4))).not.toContain('e outra');
     });
 
     test('pula as histórias sem dados para contar', () => {
@@ -237,11 +246,14 @@ describe('histórias do Wrapped', () => {
 
     test('dois dias empatados nas faltas aparecem juntos, no plural', async () => {
         const wrapped = attending(6);
+        const weekdays = wrapped.attendance!.weekdays.map((day) => ({
+            weekday: day.weekday,
+            presences: day.presences,
+            absences: day.weekday === 3 ? 6 : day.absences
+        }));
         const attendance = {
             ...wrapped.attendance!,
-            weekdays: wrapped.attendance!.weekdays.map((day) =>
-                day.weekday === 3 ? { ...day, absences: 6 } : day
-            ),
+            weekdays,
             toughestWeekdays: [1, 3]
         };
         const story = buildStories({ ...wrapped, attendance }).find(
@@ -315,17 +327,8 @@ describe('histórias do Wrapped', () => {
     });
 
     test('o horário das 8h escurece o céu longe do sol; o da noite não', async () => {
-        const clock = async (morning: number, night: number) => {
-            const wrapped = attending(0);
-            const story = buildStories({
-                ...wrapped,
-                attendance: { ...wrapped.attendance!, morning, night }
-            }).find((item) => item.id === 'clock');
-            return renderStory(story?.render({ restart: () => {} }));
-        };
-
-        expect(await clock(33, 2)).toContain('wrapped-sun-shade');
-        expect(await clock(2, 33)).not.toContain('wrapped-sun-shade');
+        expect(await renderClock(33, 2)).toContain('wrapped-sun-shade');
+        expect(await renderClock(2, 33)).not.toContain('wrapped-sun-shade');
     });
 
     test('o resumo oferece compartilhar e baixar a imagem', async () => {

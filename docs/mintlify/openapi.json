@@ -3583,7 +3583,7 @@
           "Me"
         ],
         "summary": "Progresso da retrospectiva",
-        "description": "Quantas turmas do ano já estão no cache; agenda o sync das que faltam. Só na sessão web.",
+        "description": "Quantas turmas do ano já estão no cache e se as menções já foram sincronizadas; agenda o que falta. Só na sessão web.",
         "operationId": "get_wrapped_progress_me_wrapped_progress_get",
         "parameters": [
           {
@@ -3601,10 +3601,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Ano da retrospectiva; o atual, se omitido.",
+              "description": "Ano da retrospectiva; 2026, se omitido.",
               "title": "Year"
             },
-            "description": "Ano da retrospectiva; o atual, se omitido."
+            "description": "Ano da retrospectiva; 2026, se omitido."
           },
           {
             "name": "Cache-Control",
@@ -3661,7 +3661,7 @@
           "Me"
         ],
         "summary": "Retrospectiva do ano",
-        "description": "Matérias, presença, professores, colegas, posts e menções das turmas cursadas no ano. Só na sessão web.",
+        "description": "Matérias, presença, professores, colegas e menções das turmas cursadas no ano. Só na sessão web.",
         "operationId": "get_wrapped_me_wrapped_get",
         "parameters": [
           {
@@ -3679,10 +3679,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Ano da retrospectiva; o atual, se omitido.",
+              "description": "Ano da retrospectiva; 2026, se omitido.",
               "title": "Year"
             },
-            "description": "Ano da retrospectiva; o atual, se omitido."
+            "description": "Ano da retrospectiva; 2026, se omitido."
           },
           {
             "name": "Cache-Control",
@@ -3720,8 +3720,8 @@
           "502": {
             "description": "SIGAA indisponível."
           },
-          "503": {
-            "description": "Cache em atualização."
+          "504": {
+            "description": "Cache incompleto com `Cache-Control: only-if-cached`."
           },
           "422": {
             "description": "Validation Error",
@@ -9157,12 +9157,17 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "grades_synced": {
+            "type": "boolean",
+            "title": "Grades Synced"
           }
         },
         "type": "object",
         "required": [
           "synced",
-          "total"
+          "total",
+          "grades_synced"
         ],
         "title": "WrappedProgress"
       }

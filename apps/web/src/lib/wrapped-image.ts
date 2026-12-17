@@ -46,10 +46,18 @@ export function wrappedColumns(wrapped: Wrapped) {
         {
             title: 'Parceiros de turma',
             items:
-                wrapped.classmates?.top.slice(0, 3).map((person) => classmateName(person.name)) ??
-                []
+                wrapped.classmates?.top.slice(0, 3).map((person) => ({
+                    key: person.key,
+                    label: classmateName(person.name)
+                })) ?? []
         },
-        { title: 'Professores favoritos', items: wrapped.professors.map((person) => person.name) }
+        {
+            title: 'Professores favoritos',
+            items: wrapped.professors.map((person) => ({
+                key: person.key,
+                label: person.name
+            }))
+        }
     ].filter((column) => column.items.length > 0);
 }
 
@@ -127,7 +135,7 @@ export async function createWrappedPng(wrapped: Wrapped, persona = wrapped.perso
             ctx.globalAlpha = 1;
             font(36, 900);
             column.items.forEach((item, position) =>
-                text(`${position + 1}  ${item}`, x, y + 60 + position * 54, 380)
+                text(`${position + 1}  ${item.label}`, x, y + 60 + position * 54, 380)
             );
         });
         y += 270;

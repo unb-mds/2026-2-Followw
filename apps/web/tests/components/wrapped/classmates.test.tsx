@@ -51,21 +51,21 @@ test('começa pelo total de colegas e chama para os parceiros de turma', () => {
     expect(page.container.querySelector('ol')).toBeNull();
 });
 
-test('total de 4 ou 5 dígitos encolhe e deixa "pessoas" quebrar para caber em 360px', () => {
-    const size = (total: number) => {
-        const page = renderClassmates(false, total);
-        const number = page.container.querySelector('.text-wrapped-ipe')!;
-        expect(number.parentElement?.classList.contains('flex-wrap')).toBe(true);
-        const found = ['text-9xl', 'text-8xl', 'text-7xl'].find((name) =>
-            number.classList.contains(name)
-        );
-        page.unmount();
-        return found;
-    };
+function classmateTotalSize(total: number) {
+    const page = renderClassmates(false, total);
+    const number = page.container.querySelector('.text-wrapped-ipe')!;
+    expect(number.parentElement?.classList.contains('flex-wrap')).toBe(true);
+    const found = ['text-9xl', 'text-8xl', 'text-7xl'].find((name) =>
+        number.classList.contains(name)
+    );
+    page.unmount();
+    return found;
+}
 
-    expect(size(999)).toBe('text-9xl');
-    expect(size(1234)).toBe('text-8xl');
-    expect(size(12345)).toBe('text-7xl');
+test('total de 4 ou 5 dígitos encolhe e deixa "pessoas" quebrar para caber em 360px', () => {
+    expect(classmateTotalSize(999)).toBe('text-9xl');
+    expect(classmateTotalSize(1234)).toBe('text-8xl');
+    expect(classmateTotalSize(12345)).toBe('text-7xl');
 });
 
 test('mostra o top 5 com nome e sobrenome após a introdução', () => {

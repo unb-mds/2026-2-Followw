@@ -38,4 +38,4 @@ export const wrappedProgressQueryOptions = (year: number) =>
     );
 
 export const isWrappedSynced = (progress: WrappedProgress | undefined) =>
-    progress !== undefined && progress.synced >= progress.total;
+    progress !== undefined && progress.synced >= progress.total && progress.grades_synced;
