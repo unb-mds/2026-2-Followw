@@ -9,7 +9,7 @@ from sigaa_client import (
 from sigaa_client import Subject as SigaaSubject
 
 from api.db.enums import ClassroomRole, ClassroomStatus, CompletedSubjectStatus
-from api.db.models import Curriculum, UserCompletedSubject
+from api.db.models import Curriculum, CurriculumEquivalence, UserCompletedSubject
 
 from ..recommendations.helpers import NOW, Scenario
 from .helpers import CREDENCIAIS
@@ -430,3 +430,33 @@ def test_perfil_e_fluxograma_so_desmembram_grupo_reciproco_com_mesma_carga(
     assert data.get("equivalence_splits", {}) == (
         {"CIC": ["PRA", "TEO"]} if ganho == 90 else {}
     )
+
+
+def test_projecao_considera_equivalencia_especifica_apenas_da_matriz_do_aluno(aluno):
+    outra = aluno.curriculum(code="200/1", valid_from="2025.1")
+    aluno.subject("ESP", kind=None, hours=60)
+    aluno.subject("OUTRA", kind=None, hours=60)
+    with aluno.db.begin() as session:
+        session.get(Curriculum, aluno.matrix).elective_max_workload = 60
+        session.add_all(
+            [
+                CurriculumEquivalence(
+                    curriculum_id=aluno.matrix,
+                    subject_code="OBR",
+                    equivalences=[["ESP"]],
+                ),
+                CurriculumEquivalence(
+                    curriculum_id=outra,
+                    subject_code="OPT",
+                    equivalences=[["OUTRA"]],
+                ),
+            ]
+        )
+    # Em curso, ESP conta como obrigatória (OBR) e não consome o teto eletivo.
+    aluno.history("ESP", enrolled=True)
+    aluno.history("ELET", enrolled=True)
+    assert projecao(aluno) == {"mandatory": 60, "optional": 60, "complementary": 0}
+
+    # Equivalência específica de outra matriz não conta como optativa fora do teto.
+    aluno.history("OUTRA", grade=Grade.MM)
+    assert projecao(aluno) == {"mandatory": 60, "optional": 0, "complementary": 0}

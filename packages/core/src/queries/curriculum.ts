@@ -16,7 +16,6 @@ export function curriculumOptionsQuery(courseId: number) {
     });
 }
 
-/** Sem semestre a consulta fica desligada. */
 export function curriculumQueryOptions(
     courseId: number,
     entrySemester?: string | null,
@@ -27,11 +26,11 @@ export function curriculumQueryOptions(
             params: {
                 path: { course_id: courseId },
                 query: {
-                    entry_semester: entrySemester ?? '',
+                    entry_semester: entrySemester,
                     ...(matrixId && { curriculum_sigaa_id: matrixId })
                 }
             }
         }),
-        enabled: Boolean(entrySemester)
+        enabled: entrySemester !== null
     };
 }

@@ -2,10 +2,14 @@ from api.db.models import Subject
 from api.equivalences import (
     effective_equivalences,
     merge_equivalences,
-    specific_only_equivalences,
 )
 from api.modules.recommendations.ranking import CatalogSubject, Component, rank
-from api.schemas import displayed_requirements, requirement_codes
+from api.schemas import (
+    RequirementOffers,
+    SubjectReference,
+    displayed_requirements,
+    requirement_codes,
+)
 
 
 def test_combina_equivalencias_gerais_e_especificas_com_e_ou_sem_duplicar():
@@ -44,13 +48,11 @@ def test_md2_varia_entre_curriculos_ausencia_de_curriculo_e_equivalencia_geral()
     assert codes == {"CIC0999", "MAT0038"}
 
     names = {"CIC0999": "GERAL", "MAT0038": "TEORIA DOS NÚMEROS"}
-    specific_only = specific_only_equivalences(md2, software_2024)
-    assert specific_only == [["MAT0038"]]
     displayed = displayed_requirements(
         md2,
-        names,
-        {"MAT0038"},
-        specific_equivalences=specific_only,
+        {code: SubjectReference(code=code, name=name) for code, name in names.items()},
+        RequirementOffers(recent=set(), semester={"MAT0038"}),
+        specific_equivalences=software_2024["FGA0108"],
     )
     assert displayed["offered_specific_equivalences"] is not None
     assert [

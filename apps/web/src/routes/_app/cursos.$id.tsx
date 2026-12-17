@@ -49,17 +49,11 @@ export const Route = createFileRoute('/_app/cursos/$id')({
             ownCourse
                 ? user?.course
                 : loadQuery(queryClient, courseQueryOptions(courseId)).catch(noop),
-            entrySemester &&
-                loadQuery(
-                    queryClient,
-                    curriculumQueryOptions(courseId, entrySemester, matrixId)
-                ).catch(noop),
-            loggedIn &&
-                entrySemester &&
-                loadQuery(queryClient, allClassroomsQueryOptions).catch(noop),
-            loggedIn &&
-                entrySemester &&
-                loadQuery(queryClient, completedSubjectsQueryOptions).catch(noop)
+            loadQuery(queryClient, curriculumQueryOptions(courseId, entrySemester, matrixId)).catch(
+                noop
+            ),
+            loggedIn && loadQuery(queryClient, allClassroomsQueryOptions).catch(noop),
+            loggedIn && loadQuery(queryClient, completedSubjectsQueryOptions).catch(noop)
         ]);
         return {
             courseName:
@@ -111,7 +105,7 @@ function FlowContent({
     ownCourse: boolean;
     loggedIn: boolean;
     course: UserProfile['course'] | undefined;
-    entrySemester?: string | null;
+    entrySemester?: string;
     matrixId?: number;
     currentPeriod: number | null;
     subject?: string | null;
@@ -131,17 +125,6 @@ function FlowContent({
         );
     }
     if (!course) return <p className="p-4">Curso não encontrado no catálogo.</p>;
-    if (!entrySemester) {
-        return (
-            <>
-                {renderSummary()}
-                <p className="p-4">
-                    Semestre de referência indisponível. Não foi possível identificar a matriz deste
-                    curso.
-                </p>
-            </>
-        );
-    }
     return (
         <CurriculumView
             key={`${course.id}:${matrixId ?? ''}`}

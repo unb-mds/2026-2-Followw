@@ -1,7 +1,8 @@
-import type { Requirements } from '../../queries/subjects.ts';
+import type { DisplayRequirements } from '../subject-display.ts';
 import type { FlowEdge, FlowSubject } from './types.ts';
 
 import { titleCase } from '../profile.ts';
+import { subjectLabel } from '../subject-display.ts';
 
 const numbers = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 10 });
 
@@ -16,14 +17,15 @@ export function hoursText(hours: number | null | undefined) {
 }
 
 /** Alternativas (OU) de matérias (E), com o código quando falta o nome no catálogo. */
-export function requirementGroups(requirements: Requirements | null | undefined) {
+export function requirementGroups(requirements: DisplayRequirements | null | undefined) {
     const groups = new Map<string, { code: string; name: string }[]>();
     for (const group of requirements ?? []) {
         const items = new Map<string, { code: string; name: string }>();
-        for (const { code, subject } of group) {
+        for (const { code, subject, showCode } of group) {
             if (items.has(code)) continue;
             const name = subject?.name.trim();
-            items.set(code, { code, name: name ? titleCase(name) : code });
+            const label = name ? titleCase(name) : code;
+            items.set(code, { code, name: subjectLabel(label, { code, showCode }) });
         }
         if (!items.size) continue;
         const subjects = [...items.values()];
