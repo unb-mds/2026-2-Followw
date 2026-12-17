@@ -1,5 +1,7 @@
 import type { Wrapped } from '@followw/core/lib/wrapped.ts';
 
+import { wrappedCourseLabel } from '@followw/core/lib/wrapped.ts';
+
 import logo from '#/assets/followw.svg?raw';
 import { personaSvg } from '#/components/wrapped/PersonaArt';
 import { canvasToPng, ellipsize, resolvedThemeColors } from '#/lib/canvas';
@@ -119,9 +121,10 @@ export async function createWrappedPng(wrapped: Wrapped, persona = wrapped.perso
     text(`WRAPPED ${wrapped.year}`, 370, 600);
     font(84, 900, -2);
     text(wrapped.firstName, 366, 690, 560);
-    if (wrapped.course) {
+    const courseLabel = wrappedCourseLabel(wrapped);
+    if (courseLabel) {
         font(32, 500);
-        text(wrapped.course, 370, 745, 560);
+        text(courseLabel, 370, 745, 560);
     }
 
     let y = 870;

@@ -15,6 +15,14 @@ declare module 'react' {
 
 type Personality = Wrapped['persona'];
 
+interface Leaving {
+    card: Personality;
+    locked: boolean;
+    side: number;
+    offset: number;
+    distance: number;
+}
+
 const ambientOf = (key: PersonaKey) => {
     const { cardToken, ambientToken = cardToken } = PERSONA_STYLES[key];
     return ambientToken;
@@ -34,12 +42,8 @@ export function PersonaDeck({
 }) {
     const [browsedKey, setBrowsedKey] = useState<PersonaKey>();
     const currentKey = browsedKey ?? selected;
-    const [leaving, setLeaving] = useState<{
-        card: Personality;
-        locked: boolean;
-        side: number;
-        offset: number;
-    } | null>(null);
+    const [leaving, setLeaving] = useState<Leaving | null>(null);
+    const stack = useRef<HTMLDivElement>(null);
     const drag = useRef<{ id: number; x: number; y: number } | null>(null);
     const [offset, setOffset] = useState(0);
     const reduced = useReducedMotion();
@@ -48,14 +52,16 @@ export function PersonaDeck({
     const index = order.indexOf(currentKey);
     const current = earned.get(currentKey) ?? previewPersona(currentKey);
     const locked = !earned.has(currentKey);
-    const { cardToken } = PERSONA_STYLES[currentKey];
     const ambientToken = ambientOf(currentKey);
 
     function turn(step: number) {
         const next = order[(index + step + order.length) % order.length];
         if (order.length < 2 || leaving) return resetDrag();
 
-        if (!reduced) setLeaving({ card: current, locked, side: -step, offset });
+        if (!reduced) {
+            const distance = stack.current?.offsetWidth ?? 260;
+            setLeaving({ card: current, locked, side: -step, offset, distance });
+        }
         setBrowsedKey(next);
         onSelect?.(next);
         resetDrag();
@@ -78,19 +84,33 @@ export function PersonaDeck({
                     />
                 ))}
             </div>
-            <h2 className="relative px-7 text-3xl leading-none font-black tracking-tighter text-balance">
-                {locked
-                    ? `Personalidades acadêmicas de ${year}`
-                    : `Sua personalidade acadêmica de ${year}`}
-            </h2>
-            <div className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-7">
+            {/* título, carta e critério centralizados juntos na altura que sobra */}
+            <div className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-9">
+                <h2 className="relative px-7 text-3xl leading-none font-black tracking-tighter text-balance">
+                    {locked
+                        ? `Personalidades acadêmicas de ${year}`
+                        : `Sua personalidade acadêmica de ${year}`}
+                </h2>
                 <div className="relative flex max-h-104 min-h-0 w-full max-w-112 flex-1 items-center justify-center">
                     <div
-                        data-material={cardToken}
+                        ref={stack}
                         data-locked={locked || undefined}
                         className="persona-stack relative h-full w-3/4 max-w-84 touch-pan-y select-none"
-                        style={{ '--persona-metal': `var(--color-wrapped-${cardToken})` }}
                     >
+                        {/* as cartas de trás trocam de cor num fade, sem corte */}
+                        {leaving && (
+                            <Backs
+                                key={`out-${leaving.card.key}`}
+                                cardKey={leaving.card.key}
+                                locked={leaving.locked}
+                            />
+                        )}
+                        <Backs
+                            key={currentKey}
+                            cardKey={currentKey}
+                            locked={locked}
+                            fadeIn={!!leaving}
+                        />
                         <div
                             className="absolute inset-0 z-10 cursor-grab will-change-transform active:cursor-grabbing"
                             aria-live="polite"
@@ -110,8 +130,8 @@ export function PersonaDeck({
                                 const dx = event.clientX - start.x;
                                 if (Math.abs(event.clientY - start.y) > Math.max(8, Math.abs(dx)))
                                     return resetDrag();
-                                const limit = order.length > 1 ? 140 : 18;
-                                setOffset(Math.max(-limit, Math.min(limit, dx)));
+                                // com uma carta só, o arrasto resiste; com mais, segue o dedo
+                                setOffset(order.length > 1 ? dx : Math.max(-18, Math.min(18, dx)));
                             }}
                             onPointerUp={(event) => {
                                 const start = drag.current;
@@ -137,50 +157,37 @@ export function PersonaDeck({
                             <m.div
                                 key={currentKey}
                                 className="size-full will-change-transform"
+                                // a nova carta sobe da posição da carta de trás
                                 initial={
                                     reduced
                                         ? false
-                                        : { scale: 0.94, rotate: leaving ? leaving.side * 5 : -5 }
+                                        : leaving
+                                          ? {
+                                                scale: 0.94,
+                                                x: -leaving.side * 9,
+                                                y: 4,
+                                                rotate: -leaving.side * 6,
+                                                opacity: 0
+                                            }
+                                          : { scale: 0.94, rotate: -5 }
                                 }
-                                animate={{ scale: 1, rotate: 0 }}
-                                transition={{ type: 'spring', duration: 0.55, bounce: 0.22 }}
+                                animate={{ scale: 1, x: 0, y: 0, rotate: 0, opacity: 1 }}
+                                transition={{
+                                    type: 'spring',
+                                    duration: 0.55,
+                                    bounce: 0.22,
+                                    opacity: { duration: 0.2 }
+                                }}
                             >
                                 <Card card={current} locked={locked} year={year} />
                             </m.div>
                         </div>
                         {leaving && (
-                            <m.div
-                                aria-hidden
-                                data-wrapped-control=""
-                                className="pointer-events-none absolute inset-0 will-change-transform"
-                                initial={{
-                                    x: leaving.offset,
-                                    rotate: leaving.offset / 12,
-                                    zIndex: 15
-                                }}
-                                animate={{
-                                    x: [leaving.offset, leaving.side * 205, leaving.side * 8],
-                                    y: [0, -22, 0],
-                                    rotate: [
-                                        leaving.offset / 12,
-                                        leaving.side * 18,
-                                        leaving.side * 6
-                                    ],
-                                    scale: [1, 0.98, 0.94],
-                                    zIndex: [15, 15, 2, 2],
-                                    opacity: [1, 1, 1, 0]
-                                }}
-                                transition={{
-                                    duration: 0.58,
-                                    ease: 'easeInOut',
-                                    times: [0, 0.45, 1],
-                                    zIndex: { times: [0, 0.44, 0.46, 1], duration: 0.58 },
-                                    opacity: { times: [0, 0.5, 0.85, 1], duration: 0.58 }
-                                }}
-                                onAnimationComplete={() => setLeaving(null)}
-                            >
-                                <Card card={leaving.card} locked={leaving.locked} year={year} />
-                            </m.div>
+                            <LeavingCard
+                                leaving={leaving}
+                                year={year}
+                                onDone={() => setLeaving(null)}
+                            />
                         )}
                     </div>
                     {[-1, 1].map((step) => {
@@ -213,6 +220,81 @@ export function PersonaDeck({
                 </p>
             </div>
         </>
+    );
+}
+
+// posição das cartas de fundo da pilha (`.persona-backs::before` e `::after`)
+const BACK_LEFT = { x: -9, y: 3, rotate: -7 };
+const BACK_RIGHT = { x: 9, y: 4, rotate: 6 };
+
+/** A carta que sai pela lateral e volta para o fundo da pilha. */
+function LeavingCard({
+    leaving,
+    year,
+    onDone
+}: {
+    leaving: Leaving;
+    year: number;
+    onDone: () => void;
+}) {
+    const [tucked, setTucked] = useState(false);
+    const back = leaving.side < 0 ? BACK_LEFT : BACK_RIGHT;
+    return (
+        <m.div
+            aria-hidden
+            data-wrapped-control=""
+            // só passa para trás da nova carta quando já está fora dela
+            className={cn(
+                'pointer-events-none absolute inset-0 will-change-transform',
+                tucked ? 'z-0' : 'z-10'
+            )}
+            initial={{ x: leaving.offset, rotate: leaving.offset / 12 }}
+            animate={
+                tucked
+                    ? { ...back, scale: 1, opacity: 0 }
+                    : {
+                          // arrastada além do ponto de saída, segue de onde foi solta
+                          x:
+                              leaving.side *
+                              Math.max(leaving.distance * 1.1, Math.abs(leaving.offset)),
+                          y: -18,
+                          rotate: leaving.side * 10,
+                          scale: 0.98
+                      }
+            }
+            transition={
+                tucked
+                    ? { duration: 0.4, ease: 'easeInOut', opacity: { delay: 0.3, duration: 0.2 } }
+                    : { duration: 0.3, ease: [0.32, 0.72, 0, 1] }
+            }
+            onAnimationComplete={() => (tucked ? onDone() : setTucked(true))}
+        >
+            <Card card={leaving.card} locked={leaving.locked} year={year} />
+        </m.div>
+    );
+}
+
+function Backs({
+    cardKey,
+    locked,
+    fadeIn = false
+}: {
+    cardKey: PersonaKey;
+    locked: boolean;
+    fadeIn?: boolean;
+}) {
+    const { cardToken } = PERSONA_STYLES[cardKey];
+    return (
+        <m.div
+            aria-hidden
+            data-material={cardToken}
+            data-locked={locked || undefined}
+            className="persona-backs pointer-events-none absolute inset-0"
+            style={{ '--persona-metal': `var(--color-wrapped-${cardToken})` }}
+            initial={fadeIn ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+        />
     );
 }
 

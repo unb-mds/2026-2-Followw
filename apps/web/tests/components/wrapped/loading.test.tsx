@@ -26,7 +26,7 @@ test('o loading mostra o ano e a barra branca de progresso', () => {
 
     expect(html).toContain('aria-label="Preparando seu Wrapped 2026"');
     expect(html).toContain('bg-white');
-    expect(html).toContain('Seu ano na UnB virou história');
+    expect(html).toContain('Seu ano na UnB');
 });
 
 test('o loading conta as turmas sincronizadas', () => {

@@ -17,6 +17,7 @@ import { Label } from '#/components/ui/label';
 import { isStorageBlocked } from '#/lib/local-storage';
 import { DEFAULT_LOGIN_RETURN, loginParsers, validateLoginSearch } from '#/lib/login-return';
 import { cn } from '#/lib/shadcn';
+import { isWrappedReturn, wrappedPageHead } from '#/lib/wrapped-share';
 import { SessionNotStoredError, useLogin } from '#/queries/auth';
 import { meQueryOptions } from '#/queries/me';
 
@@ -32,7 +33,15 @@ export const Route = createFileRoute('/login')({
             throw error;
         }
     },
-    head: () => ({ meta: [{ title: 'Entrar | Followw' }] }),
+    // o link do Wrapped compartilhado mantém a prévia dele, mas sem canonical no login
+    head: ({ match }) => ({
+        meta: [
+            ...(isWrappedReturn(match.search.returnTo)
+                ? wrappedPageHead().meta.filter((tag) => !('title' in tag))
+                : []),
+            { title: 'Entrar | Followw' }
+        ]
+    }),
     errorComponent: ErrorState,
     component: LoginPage
 });

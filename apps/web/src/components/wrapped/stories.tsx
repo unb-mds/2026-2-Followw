@@ -8,6 +8,7 @@ import type { Classroom } from '@followw/core/queries/classrooms.ts';
 
 import { plural } from '@followw/core/lib/plural.ts';
 import { describeSchedule } from '@followw/core/lib/schedule.ts';
+import { wrappedCourseLabel } from '@followw/core/lib/wrapped.ts';
 import { Link } from '@tanstack/react-router';
 import { Download, Heart, Info, Loader2, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
@@ -20,9 +21,12 @@ import {
     type BackdropSubjectCard,
     CalendarGrid,
     CampusPhoto,
+    ChalkboardBackdrop,
     Confetti,
     CountUp,
+    FloatingHearts,
     ICC_CORRIDOR,
+    ICC_GARDEN,
     Minhocao,
     Paper,
     Pop,
@@ -323,6 +327,12 @@ const BUS_DEPARTURE = 2.6;
 function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendance']> }) {
     return (
         <>
+            <CampusPhoto
+                src={ICC_GARDEN}
+                className="-top-6 -right-10 h-2/5 w-4/5 rotate-6 mask-b-from-20% mask-b-to-90% mix-blend-luminosity"
+                opacity={0.35}
+                delay={0.2}
+            />
             <m.div
                 aria-hidden
                 className="pointer-events-none absolute inset-x-0 bottom-4 h-0.5 origin-left rounded-full bg-white opacity-30"
@@ -521,7 +531,7 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                     rotate={-3}
                     tapes="corner"
                     className="w-fit"
-                    paperClassName="bg-wrapped-blue px-4 py-2 text-4xl font-black tracking-tighter text-white"
+                    paperClassName="bg-wrapped-red px-4 py-2 text-4xl font-black tracking-tighter text-white"
                 >
                     {toughest.map((weekday) => WEEKDAYS[weekday]).join(' e ')}
                 </Paper>
@@ -549,7 +559,7 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                                         className={cn(
                                             'h-full w-full origin-bottom wrapped-torn',
                                             toughest.includes(day.weekday)
-                                                ? 'bg-wrapped-blue'
+                                                ? 'bg-wrapped-red'
                                                 : 'bg-wrapped-ink/15'
                                         )}
                                         initial={{ scaleY: 0 }}
@@ -607,7 +617,7 @@ function RankedList<T>({
                         delay: delay + index * 0.3
                     }}
                 >
-                    <span className="w-8 shrink-0 text-6xl leading-none font-black tracking-tighter">
+                    <span className="w-8 shrink-0 text-center text-6xl leading-none font-black tracking-tighter">
                         {index + 1}
                     </span>
                     {render(item, index)}
@@ -720,6 +730,7 @@ function MostLoved({ subject }: { subject: WrappedSubject }) {
     const percentage = Math.round((1 - subject.absenceRate) * 100);
     return (
         <>
+            <FloatingHearts />
             <m.div
                 aria-hidden
                 className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
@@ -731,7 +742,7 @@ function MostLoved({ subject }: { subject: WrappedSubject }) {
                 }}
             >
                 <Heart className="absolute inset-0 size-96 translate-y-4 fill-wrapped-black/30 text-transparent blur-lg" />
-                <Heart className="relative size-96 fill-wrapped-paper/15 text-transparent" />
+                <Heart className="relative size-96 fill-wrapped-red/40 text-transparent" />
             </m.div>
             <Page>
                 <Title text="E a que você nunca deixou na mão:" className="text-3xl" />
@@ -796,17 +807,20 @@ function People({
 
 function Professors({ professors }: { professors: WrappedPerson[] }) {
     return (
-        <Page>
-            <Title text="Seus professores do ano" />
-            <People
-                people={professors}
-                detail={(person) =>
-                    person.hours > 0
-                        ? `${plural(person.hours, 'presença', 'presenças')} nas aulas · ${person.subjects.join(', ')}`
-                        : person.subjects.join(', ')
-                }
-            />
-        </Page>
+        <>
+            <ChalkboardBackdrop />
+            <Page>
+                <Title text="Seus professores do ano" />
+                <People
+                    people={professors}
+                    detail={(person) =>
+                        person.hours > 0
+                            ? `${plural(person.hours, 'presença', 'presenças')} nas aulas · ${person.subjects.join(', ')}`
+                            : person.subjects.join(', ')
+                    }
+                />
+            </Page>
+        </>
     );
 }
 
@@ -850,8 +864,9 @@ function Classmates({
                                 className="size-20 rounded-full bg-white/15 text-xl ring-4 ring-white"
                             />
                         </Pop>
-                        <Title text="Você dividiu sala com" className="text-4xl" />
-                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+                        <Title text="Este ano, você dividiu sala com" className="text-4xl" />
+                        {/* até 390px fica sempre embaixo, senão a contagem o faz pular de linha */}
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2 max-xs:flex-col max-xs:items-start">
                             <span
                                 className={cn(
                                     'leading-none font-black tracking-tighter text-wrapped-ipe',
@@ -860,9 +875,7 @@ function Classmates({
                             >
                                 <CountUp value={classmates.total} delay={0.5} duration={1.8} />
                             </span>
-                            <Rise delay={0.8} className="text-3xl leading-none font-black">
-                                pessoas
-                            </Rise>
+                            <span className="text-2xl leading-none font-black">pessoas</span>
                         </div>
                         <Rise delay={2.2} className="max-w-xs text-2xl leading-tight font-bold">
                             Mas teve gente que virou parceira de turma de verdade…
@@ -1029,6 +1042,7 @@ function Summary({
 }) {
     const stats = wrappedStats(wrapped);
     const columns = wrappedColumns(wrapped);
+    const courseLabel = wrappedCourseLabel(wrapped);
 
     return (
         <>
@@ -1051,9 +1065,9 @@ function Summary({
                             <span className="text-3xl leading-none font-black tracking-tighter">
                                 {wrapped.firstName}
                             </span>
-                            {wrapped.course && (
+                            {courseLabel && (
                                 <span className="line-clamp-1 text-sm font-medium">
-                                    {wrapped.course}
+                                    {courseLabel}
                                 </span>
                             )}
                         </div>
@@ -1179,7 +1193,8 @@ function Empty({ wrapped }: { wrapped: Wrapped }) {
         <>
             <CampusPhoto
                 src={ICC_CORRIDOR}
-                className="-top-4 -left-16 h-64 w-3/5 -rotate-6 opacity-30"
+                className="-top-4 -left-16 h-64 w-3/5 -rotate-6"
+                opacity={0.3}
             />
             <Page className="items-center text-center">
                 <Paper rotate={-4} paperClassName="p-6">
@@ -1366,7 +1381,7 @@ export function buildStories(
             file: file('mais-querida'),
             shareAfter: 2.2,
             label: 'Matéria mais frequentada',
-            className: 'bg-wrapped-lilac text-white',
+            className: 'bg-wrapped-hot-pink text-white',
             render: () => <MostLoved subject={wrapped.mostLoved!} />
         },
         wrapped.professors.length > 0 && {
@@ -1374,8 +1389,7 @@ export function buildStories(
             file: file('professores'),
             shareAfter: 2.4,
             label: 'Professores do ano',
-            light: true,
-            className: 'bg-wrapped-stone text-wrapped-ink',
+            className: 'bg-wrapped-chalkboard text-white',
             render: () => <Professors professors={wrapped.professors} />
         },
         wrapped.grades && {

@@ -56,6 +56,8 @@
 }
 
 @theme inline {
+    /* breakpoint temporário para o wrapped */
+    --breakpoint-xs: 24.4375rem;
     --spacing-sidebar: 16rem;
     --text-meal-preview: 1.375rem;
     --text-meal-preview--line-height: 1.75rem;
@@ -144,11 +146,13 @@
     --color-wrapped-yellow: oklch(0.88 0.19 98);
     --color-wrapped-red: oklch(0.58 0.24 27);
     --color-wrapped-wine: oklch(0.32 0.11 16);
+    --color-wrapped-chalkboard: oklch(0.3 0.04 165);
     --color-wrapped-lilac: oklch(0.52 0.15 330);
     --color-wrapped-blue: oklch(0.55 0.24 262);
     --color-wrapped-lime: oklch(0.87 0.2 130);
     --color-wrapped-earth: oklch(0.52 0.15 40);
     --color-wrapped-pink: oklch(0.76 0.15 350);
+    --color-wrapped-hot-pink: oklch(0.66 0.24 355);
     --color-wrapped-orange: oklch(0.76 0.16 55);
     --color-wrapped-cyan: oklch(0.84 0.1 205);
     --color-wrapped-violet: oklch(0.74 0.13 300);

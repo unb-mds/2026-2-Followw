@@ -9,7 +9,7 @@ test('leva ao Wrapped do ano com o ano em destaque', () => {
 
     expect(html).toContain('href="/wrapped"');
     expect(html).toContain('aria-label="Ver meu Wrapped 2026"');
-    expect(html).toContain('Relembre os números que marcaram seu ano');
+    expect(html).toContain('Relembre os números que marcaram suas aulas no campus');
 });
 
 test('desenha cada dígito do ano em SVG, sem depender de fontes', () => {

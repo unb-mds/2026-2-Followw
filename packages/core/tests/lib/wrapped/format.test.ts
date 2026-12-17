@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { UserProfile } from '../../../src/queries/me.ts';
 import type { WrappedSummary } from '../../../src/queries/wrapped.ts';
 
-import { toWrapped, wrappedYear } from '../../../src/lib/wrapped.ts';
+import { toWrapped, wrappedCourseLabel, wrappedYear } from '../../../src/lib/wrapped.ts';
 
 const user: UserProfile = {
     name: 'MARIA DA SILVA',
@@ -69,6 +69,15 @@ const summary: WrappedSummary = {
 };
 
 describe('Wrapped da API', () => {
+    test('junta curso e semestre como no perfil', () => {
+        expect(wrappedCourseLabel({ course: 'Engenharia de Software', period: 5 })).toBe(
+            'Engenharia de Software · 5º semestre'
+        );
+        expect(wrappedCourseLabel({ course: null, period: 3 })).toBe('3º semestre');
+        expect(wrappedCourseLabel({ course: 'Direito', period: null })).toBe('Direito');
+        expect(wrappedCourseLabel({ course: null, period: null })).toBeNull();
+    });
+
     test('deixa nomes de pessoas, matérias e curso legíveis', () => {
         const wrapped = toWrapped(summary, user);
 

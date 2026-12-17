@@ -1,4 +1,4 @@
-import { MapPin } from 'lucide-react';
+import { Heart, MapPin } from 'lucide-react';
 import { animate, m, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
@@ -315,15 +315,18 @@ export function Minhocao({ className, delay = 0 }: { className?: string; delay?:
 
 export const ICC_EXTERIOR = '/images/not-found/icc-exterior.webp';
 export const ICC_CORRIDOR = '/images/not-found/icc-corredor.webp';
+export const ICC_GARDEN = '/images/wrapped/icc-jardim.webp';
 
 /** Foto do ICC em preto e branco com a borda rasgada, como na página 404. */
 export function CampusPhoto({
     src,
     className,
+    opacity = 1,
     delay = 0
 }: {
     src: string;
     className?: string;
+    opacity?: number;
     delay?: number;
 }) {
     return (
@@ -336,7 +339,7 @@ export function CampusPhoto({
                 className
             )}
             initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
+            animate={{ opacity, y: 0 }}
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay }}
         />
     );
@@ -414,6 +417,54 @@ export function Confetti({ count = 28 }: { count?: number }) {
                             delay: (index % 9) * 0.35
                         }}
                     />
+                );
+            })}
+        </div>
+    );
+}
+
+const HEARTS = ['fill-wrapped-red', 'fill-wrapped-red/70', 'fill-wrapped-red/45'];
+
+export function FloatingHearts({ count = 18 }: { count?: number }) {
+    const reduced = useReducedMotion();
+    if (reduced) return null;
+    return (
+        <div
+            aria-hidden
+            data-testid="wrapped-floating-hearts"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+            {Array.from({ length: count }, (_, index) => {
+                // posições pseudoaleatórias e estáveis entre renderizações
+                const left = (index * 41) % 100;
+                const size = 14 + ((index * 11) % 22);
+                const sway = 10 + (index % 4) * 6;
+                return (
+                    <m.span
+                        key={index}
+                        className="absolute -bottom-12"
+                        style={{ left: `${left}%`, width: size, height: size }}
+                        initial={{ y: 0, opacity: 0 }}
+                        animate={{
+                            y: '-115vh',
+                            opacity: [0, 1, 1, 0],
+                            x: index % 2 ? [0, sway, -sway, 0] : [0, -sway, sway, 0],
+                            rotate: index % 2 ? [-12, 12, -12] : [12, -12, 12]
+                        }}
+                        transition={{
+                            duration: 6 + (index % 5) * 1.2,
+                            repeat: Infinity,
+                            ease: 'linear',
+                            delay: (index % 9) * 0.7
+                        }}
+                    >
+                        <Heart
+                            className={cn(
+                                'size-full text-transparent',
+                                HEARTS[index % HEARTS.length]
+                            )}
+                        />
+                    </m.span>
                 );
             })}
         </div>
@@ -513,13 +564,13 @@ export function CalendarGrid({
                             key={index}
                             className={cn(
                                 'border-r border-b border-wrapped-ink/10 p-2',
-                                active && 'bg-wrapped-blue/5'
+                                active && 'bg-wrapped-red/5'
                             )}
                         >
                             <span
                                 className={cn(
                                     'text-xs font-medium tabular-nums',
-                                    active ? 'text-wrapped-blue/35' : 'text-wrapped-ink/25'
+                                    active ? 'text-wrapped-red/35' : 'text-wrapped-ink/25'
                                 )}
                             >
                                 {day}
@@ -531,6 +582,11 @@ export function CalendarGrid({
         </div>
     );
 }
+
+// some com o fundo no centro, onde fica o conteúdo do story
+const FADE =
+    'radial-gradient(ellipse 88% 46% at 50% 50%, rgb(0 0 0 / 0.03) 0%, rgb(0 0 0 / 0.08) 50%, rgb(0 0 0 / 0.6) 84%, rgb(0 0 0 / 0.85) 100%)';
+const CENTER_FADE = { maskImage: FADE, WebkitMaskImage: FADE };
 
 export interface BackdropSubjectCard {
     key: string;
@@ -561,12 +617,7 @@ export function SubjectCardsBackdrop({ items }: { items: readonly BackdropSubjec
             aria-hidden
             data-testid="wrapped-subject-cards-backdrop"
             className="pointer-events-none absolute inset-0 overflow-hidden opacity-75"
-            style={{
-                maskImage:
-                    'radial-gradient(ellipse 88% 46% at 50% 50%, rgb(0 0 0 / 0.03) 0%, rgb(0 0 0 / 0.08) 50%, rgb(0 0 0 / 0.6) 84%, rgb(0 0 0 / 0.85) 100%)',
-                WebkitMaskImage:
-                    'radial-gradient(ellipse 88% 46% at 50% 50%, rgb(0 0 0 / 0.03) 0%, rgb(0 0 0 / 0.08) 50%, rgb(0 0 0 / 0.6) 84%, rgb(0 0 0 / 0.85) 100%)'
-            }}
+            style={CENTER_FADE}
         >
             <div
                 className="absolute -inset-32 flex flex-col justify-center gap-4"
@@ -615,6 +666,102 @@ export function SubjectCardsBackdrop({ items }: { items: readonly BackdropSubjec
                                             </span>
                                         )}
                                     </div>
+                                ))
+                            )}
+                        </m.div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+const CHALK_NOTES = [
+    'a² + b² = c²',
+    'Prova dia 12!',
+    '∫ f(x) dx',
+    'Δ = b² − 4ac',
+    'não cai na prova',
+    'lim x→∞ 1/x = 0',
+    'Trabalho em dupla',
+    'sen²x + cos²x = 1',
+    'O(n log n)',
+    'Lista 3 → Moodle',
+    'E = mc²',
+    'chamada ✓',
+    'P(A ∩ B)',
+    'dúvidas? monitoria',
+    'F = m · a',
+    '∑ 1/n²'
+];
+
+/** Quadro negro com anotações em giz passando, apagadas no centro. */
+const CHALK_SIZES = ['text-lg', 'text-2xl', 'text-xl', 'text-3xl', 'text-xl'];
+const CHALK_TONES = ['text-white/45', 'text-white/30', 'text-white/55', 'text-white/25'];
+
+export function ChalkboardBackdrop() {
+    const reduced = useReducedMotion();
+    const rows = Array.from({ length: 13 }, (_, rowIndex) => {
+        const offset = (rowIndex * 7) % CHALK_NOTES.length;
+        const notes = [...CHALK_NOTES.slice(offset), ...CHALK_NOTES.slice(0, offset)];
+        return {
+            rowIndex,
+            notes: notes.slice(0, 9).map((note, index) => {
+                // desordem pseudoaleatória e estável entre renderizações
+                const seed = rowIndex * 31 + index * 17;
+                return {
+                    note,
+                    size: CHALK_SIZES[seed % CHALK_SIZES.length],
+                    tone: CHALK_TONES[(seed >> 1) % CHALK_TONES.length],
+                    gap: 8 + ((seed * 13) % 56)
+                };
+            })
+        };
+    });
+
+    return (
+        <div
+            aria-hidden
+            data-testid="wrapped-chalkboard-backdrop"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+            style={CENTER_FADE}
+        >
+            <div
+                className="absolute -inset-64 flex flex-col justify-center gap-2"
+                style={{ transform: 'rotate(-15deg)' }}
+            >
+                {rows.map(({ rowIndex, notes }) => (
+                    <div key={rowIndex} className="flex overflow-hidden py-3">
+                        <m.div
+                            className="flex w-max shrink-0 items-baseline"
+                            animate={
+                                reduced
+                                    ? undefined
+                                    : { x: rowIndex % 2 ? ['-50%', '0%'] : ['0%', '-50%'] }
+                            }
+                            transition={
+                                reduced
+                                    ? undefined
+                                    : {
+                                          duration: 45 + ((rowIndex * 7) % 5) * 9,
+                                          repeat: Infinity,
+                                          ease: 'linear'
+                                      }
+                            }
+                        >
+                            {[0, 1].flatMap((copy) =>
+                                notes.map(({ note, size, tone, gap }) => (
+                                    <span
+                                        key={`${copy}:${note}`}
+                                        className={cn(
+                                            'shrink-0 font-wrapped-note whitespace-nowrap',
+                                            size,
+                                            tone
+                                        )}
+                                        style={{ marginRight: gap }}
+                                    >
+                                        {note}
+                                    </span>
                                 ))
                             )}
                         </m.div>

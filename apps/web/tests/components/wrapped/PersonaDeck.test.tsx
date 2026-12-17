@@ -1,7 +1,7 @@
 import { previewPersona } from '@followw/core/lib/wrapped.ts';
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test';
 
-import { PERSONAS } from '#/components/wrapped/PersonaArt';
+import { PERSONAS, PERSONA_STYLES } from '#/components/wrapped/PersonaArt';
 import { PersonaDeck } from '#/components/wrapped/PersonaDeck';
 
 import { useDom } from '../../helpers/dom';
@@ -128,13 +128,64 @@ test.each([
     );
 
     expect(
-        page.container.querySelector(`.persona-stack[data-material="${material}"]`)
+        page.container.querySelector(`.persona-backs[data-material="${material}"]`)
     ).not.toBeNull();
     expect(
         page.container.querySelector(`.persona-foil[data-material="${material}"]`)
     ).not.toBeNull();
 });
 
+test('ao trocar de carta, as cartas de fundo antigas ficam até a nova aparecer', () => {
+    const page = dom.testing.render(
+        <PersonaDeck unlocked={[foguete, lenda]} selected="foguete" year={2026} />
+    );
+
+    dom.testing.fireEvent.click(page.getByLabelText('Próxima personalidade'));
+    const backs = [...page.container.querySelectorAll('.persona-backs')];
+
+    expect(backs.map((back) => back.getAttribute('data-material'))).toEqual([
+        PERSONA_STYLES.foguete.cardToken,
+        PERSONA_STYLES.sabado.cardToken
+    ]);
+});
+
 test('Quase Lá fica logo depois de Lenda do Sábado no carrossel', () => {
     expect(PERSONAS[PERSONAS.indexOf('sabado') + 1]).toBe('quase_la');
+});
+
+function swipe(page: ReturnType<typeof dom.testing.render>, dx: number, release = true) {
+    const target = page.container.querySelector('.persona-stack > .z-10');
+    if (!(target instanceof HTMLElement)) throw new Error('carta não encontrada');
+    target.setPointerCapture = () => {};
+    const { fireEvent } = dom.testing;
+    fireEvent.pointerDown(target, {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        clientX: 200,
+        clientY: 0
+    });
+    fireEvent.pointerMove(target, { pointerId: 1, clientX: 200 + dx, clientY: 0 });
+    if (release) fireEvent.pointerUp(target, { pointerId: 1, clientX: 200 + dx, clientY: 0 });
+    return target;
+}
+
+test('o arrasto segue o dedo além do antigo limite de 140px', () => {
+    const page = dom.testing.render(
+        <PersonaDeck unlocked={[foguete, lenda]} selected="foguete" year={2026} />
+    );
+
+    expect(swipe(page, -260, false).style.transform).toContain('translateX(-260px)');
+});
+
+test('arrastar pouco volta a carta para o lugar e arrastar o bastante troca de carta', () => {
+    const page = dom.testing.render(
+        <PersonaDeck unlocked={[foguete, lenda]} selected="foguete" year={2026} />
+    );
+
+    expect(swipe(page, -20).style.transform).toContain('translateX(0px)');
+    expect(page.getByText(foguete.description)).toBeDefined();
+
+    swipe(page, -300);
+    expect(page.getByText(lenda.description)).toBeDefined();
 });

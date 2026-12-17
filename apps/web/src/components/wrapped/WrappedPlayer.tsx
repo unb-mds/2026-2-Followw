@@ -438,7 +438,7 @@ function ShareStory({
                     onClick={() => void share()}
                     disabled={busy}
                     className={cn(
-                        'flex items-center gap-2 rounded-full px-6 py-3 font-bold shadow-xl transition-transform focus-visible:focus-ring active:scale-95 disabled:opacity-80 short:size-10 short:justify-center short:bg-transparent short:p-0 short:shadow-none short:transition-none short:active:scale-100',
+                        'flex items-center gap-2 rounded-full px-6 py-3 font-bold shadow-xl transition-transform focus-visible:focus-ring active:scale-95 disabled:opacity-80 max-xs:gap-1.5 max-xs:px-4 max-xs:py-2 max-xs:text-sm short:size-10 short:justify-center short:bg-transparent short:p-0 short:shadow-none short:transition-none short:active:scale-100',
                         !ready && 'short:invisible',
                         light
                             ? 'bg-wrapped-ink text-white short:text-wrapped-ink'
@@ -446,9 +446,9 @@ function ShareStory({
                     )}
                 >
                     {busy ? (
-                        <Loader2 className="size-4 animate-spin short:size-6" />
+                        <Loader2 className="size-4 animate-spin short:size-5" />
                     ) : (
-                        <Share2 className="size-4 short:size-6" />
+                        <Share2 className="size-4 short:size-5" />
                     )}
                     <span className="short:sr-only">
                         {busy

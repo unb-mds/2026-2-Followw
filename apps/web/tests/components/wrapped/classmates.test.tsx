@@ -24,6 +24,7 @@ const wrapped: Wrapped = {
     firstName: 'Maria',
     photo: null,
     course: null,
+    period: null,
     subjects: { count: 1, hours: 60, semesters: ['2026.2'] },
     attendance: null,
     leastLoved: [],
@@ -75,7 +76,7 @@ test('mostra o top 5 com nome e sobrenome após a introdução', () => {
     expect(items).toHaveLength(5);
     expect(items[0].textContent).toContain('Ana Silva');
     expect(items[0].textContent).toContain('6 turmas em comum');
-    expect(page.container.textContent).not.toContain('Você dividiu sala com');
+    expect(page.container.textContent).not.toContain('dividiu sala com');
 });
 
 test('o resumo mostra os três primeiros parceiros numerados com nome e sobrenome', () => {

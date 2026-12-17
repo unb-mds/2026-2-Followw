@@ -27,6 +27,7 @@ import { Route as AppPerfilRouteImport } from './routes/_app/perfil'
 import { Route as AppRuRouteImport } from './routes/_app/ru'
 import { Route as AppTurmasRouteImport } from './routes/_app/turmas'
 import { Route as ShareRuDotpngRouteImport } from './routes/share.ru[.]png'
+import { Route as ShareWrappedDotpngRouteImport } from './routes/share.wrapped[.]png'
 import { Route as AppAvaliacaoInstitucionalIdRouteImport } from './routes/_app/avaliacao-institucional_.$id'
 import { Route as AppCursosIdRouteImport } from './routes/_app/cursos.$id'
 import { Route as AppPerfilSimuladorRouteImport } from './routes/_app/perfil_.simulador'
@@ -124,6 +125,11 @@ const ShareRuDotpngRoute = ShareRuDotpngRouteImport.update({
   path: '/share/ru.png',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShareWrappedDotpngRoute = ShareWrappedDotpngRouteImport.update({
+  id: '/share/wrapped.png',
+  path: '/share/wrapped.png',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAvaliacaoInstitucionalIdRoute =
   AppAvaliacaoInstitucionalIdRouteImport.update({
     id: '/avaliacao-institucional_/$id',
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/ru': typeof AppRuRoute
   '/turmas': typeof AppTurmasRoute
   '/share/ru.png': typeof ShareRuDotpngRoute
+  '/share/wrapped.png': typeof ShareWrappedDotpngRoute
   '/avaliacao-institucional/$id': typeof AppAvaliacaoInstitucionalIdRoute
   '/cursos/$id': typeof AppCursosIdRoute
   '/perfil/simulador': typeof AppPerfilSimuladorRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/ru': typeof AppRuRoute
   '/turmas': typeof AppTurmasRoute
   '/share/ru.png': typeof ShareRuDotpngRoute
+  '/share/wrapped.png': typeof ShareWrappedDotpngRoute
   '/': typeof AppIndexRoute
   '/avaliacao-institucional/$id': typeof AppAvaliacaoInstitucionalIdRoute
   '/cursos/$id': typeof AppCursosIdRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/_app/ru': typeof AppRuRoute
   '/_app/turmas': typeof AppTurmasRoute
   '/share/ru.png': typeof ShareRuDotpngRoute
+  '/share/wrapped.png': typeof ShareWrappedDotpngRoute
   '/_app/': typeof AppIndexRoute
   '/_app/avaliacao-institucional_/$id': typeof AppAvaliacaoInstitucionalIdRoute
   '/_app/cursos/$id': typeof AppCursosIdRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/ru'
     | '/turmas'
     | '/share/ru.png'
+    | '/share/wrapped.png'
     | '/avaliacao-institucional/$id'
     | '/cursos/$id'
     | '/perfil/simulador'
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/ru'
     | '/turmas'
     | '/share/ru.png'
+    | '/share/wrapped.png'
     | '/'
     | '/avaliacao-institucional/$id'
     | '/cursos/$id'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/_app/ru'
     | '/_app/turmas'
     | '/share/ru.png'
+    | '/share/wrapped.png'
     | '/_app/'
     | '/_app/avaliacao-institucional_/$id'
     | '/_app/cursos/$id'
@@ -323,6 +335,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   WrappedRoute: typeof WrappedRoute
   ShareRuDotpngRoute: typeof ShareRuDotpngRoute
+  ShareWrappedDotpngRoute: typeof ShareWrappedDotpngRoute
   TurmasIdPlanoDeEnsinoRoute: typeof TurmasIdPlanoDeEnsinoRoute
 }
 
@@ -454,6 +467,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareRuDotpngRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/share/wrapped.png': {
+      id: '/share/wrapped.png'
+      path: '/share/wrapped.png'
+      fullPath: '/share/wrapped.png'
+      preLoaderRoute: typeof ShareWrappedDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/avaliacao-institucional_/$id': {
       id: '/_app/avaliacao-institucional_/$id'
       path: '/avaliacao-institucional/$id'
@@ -544,17 +564,9 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   WrappedRoute: WrappedRoute,
   ShareRuDotpngRoute: ShareRuDotpngRoute,
+  ShareWrappedDotpngRoute: ShareWrappedDotpngRoute,
   TurmasIdPlanoDeEnsinoRoute: TurmasIdPlanoDeEnsinoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

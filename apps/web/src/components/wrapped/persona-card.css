@@ -45,8 +45,8 @@
     }
 }
 
-.persona-stack::before,
-.persona-stack::after {
+.persona-backs::before,
+.persona-backs::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -63,8 +63,8 @@
         0 12px 22px rgb(0 0 0 / 45%);
 }
 
-.persona-stack:is([data-material='silver'], [data-material='bronze'])::before,
-.persona-stack:is([data-material='silver'], [data-material='bronze'])::after {
+.persona-backs:is([data-material='silver'], [data-material='bronze'])::before,
+.persona-backs:is([data-material='silver'], [data-material='bronze'])::after {
     background:
         repeating-linear-gradient(0deg, transparent 0 1px, rgb(0 0 0 / 8%) 2px, transparent 3px),
         linear-gradient(
@@ -76,16 +76,16 @@
         );
 }
 
-.persona-stack[data-locked='true']::before,
-.persona-stack[data-locked='true']::after {
+.persona-backs[data-locked='true']::before,
+.persona-backs[data-locked='true']::after {
     filter: brightness(0.48);
 }
 
-.persona-stack::before {
+.persona-backs::before {
     transform: translate(-9px, 3px) rotate(-7deg);
 }
 
-.persona-stack::after {
+.persona-backs::after {
     transform: translate(9px, 4px) rotate(6deg);
 }
 

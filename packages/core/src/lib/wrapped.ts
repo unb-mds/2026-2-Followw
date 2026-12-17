@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { UserProfile } from '../queries/me.ts';
 import type { components } from '../queries/schema.gen.ts';
 
+import { getCurrentSemester } from '../calendar.ts';
 import {
     isWrappedSynced,
     wrappedCachedQueryOptions,
@@ -12,7 +13,7 @@ import {
     type WrappedProgress,
     type WrappedSummary
 } from '../queries/wrapped.ts';
-import { titleCase } from './profile.ts';
+import { coursePeriod, titleCase } from './profile.ts';
 
 type Grade = components['schemas']['Grade'];
 type ApiPerson = components['schemas']['Person'];
@@ -52,6 +53,8 @@ export interface Wrapped {
     firstName: string;
     photo: string | null;
     course: string | null;
+    // semestre atual do curso, como no perfil
+    period: number | null;
     subjects: {
         count: number;
         hours: number;
@@ -165,6 +168,12 @@ const person = (item: ApiPerson): WrappedPerson => ({
     subjects: item.subjects.map(titleCase)
 });
 
+/** Curso e semestre como no perfil: "Engenharia de Software · 5º semestre". */
+export function wrappedCourseLabel({ course, period }: Pick<Wrapped, 'course' | 'period'>) {
+    const parts = [course, period != null && `${period}º semestre`].filter(Boolean);
+    return parts.length ? parts.join(' · ') : null;
+}
+
 export function previewPersona(key: PersonaKey): Wrapped['persona'] {
     return { key, ...PERSONAS[key] };
 }
@@ -178,6 +187,7 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
         firstName: titleCase(user.name.split(/\s+/)[0] ?? user.name),
         photo: user.photo,
         course: user.course ? titleCase(user.course.name) : null,
+        period: coursePeriod(user.entry_semester, getCurrentSemester()?.semester),
         subjects: summary.subjects,
         attendance: attendance && {
             ...attendance,

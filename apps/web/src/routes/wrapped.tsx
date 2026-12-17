@@ -9,10 +9,11 @@ import { buildStories } from '#/components/wrapped/stories';
 import { WrappedError, WrappedLoading } from '#/components/wrapped/WrappedLoading';
 import { WrappedPlayer } from '#/components/wrapped/WrappedPlayer';
 import { requireUser } from '#/lib/require-user';
+import { wrappedPageHead } from '#/lib/wrapped-share';
 
 export const Route = createFileRoute('/wrapped')({
     loader: ({ context: { queryClient }, location }) => requireUser(queryClient, location.href),
-    head: () => ({ meta: [{ title: `Wrapped ${wrappedYear()} | Followw` }] }),
+    head: wrappedPageHead,
     component: WrappedPage
 });
 

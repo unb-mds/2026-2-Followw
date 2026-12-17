@@ -1,5 +1,5 @@
 interface PublicPage {
-    path: '/' | '/ru';
+    path: '/' | '/ru' | '/wrapped';
     title: string;
     description: string;
     search?: string;

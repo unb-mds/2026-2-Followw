@@ -17,6 +17,7 @@ const EMPTY: Wrapped = {
     firstName: 'Maria',
     photo: null,
     course: 'Engenharia de Software',
+    period: null,
     subjects: { count: 0, hours: 0, semesters: [] },
     attendance: null,
     leastLoved: [],
@@ -274,6 +275,39 @@ describe('histórias do Wrapped', () => {
         ).not.toContain('weekday');
     });
 
+    test('as presenças mostram a foto do jardim do ICC no topo', async () => {
+        const story = buildStories(attending(1)).find((item) => item.id === 'attendance');
+        const markup = await renderStory(story?.render({ restart: () => {} }));
+
+        expect(markup).toContain('/images/wrapped/icc-jardim.webp');
+    });
+
+    test('a matéria mais querida tem corações subindo no fundo', async () => {
+        const story = buildStories(attending(1)).find((item) => item.id === 'most-loved');
+        const markup = await renderStory(story?.render({ restart: () => {} }));
+
+        expect(markup).toContain('data-testid="wrapped-floating-hearts"');
+    });
+
+    test('os professores do ano aparecem num quadro negro com anotações em giz', async () => {
+        const professor = {
+            key: 'p',
+            name: 'Ana',
+            photo: null,
+            classrooms: 1,
+            hours: 2,
+            subjects: ['A1']
+        };
+        const story = buildStories({ ...ONE_SUBJECT, professors: [professor] }).find(
+            (item) => item.id === 'professors'
+        );
+        const markup = await renderStory(story?.render({ restart: () => {} }));
+
+        expect(story?.className).toContain('bg-wrapped-chalkboard');
+        expect(markup).toContain('data-testid="wrapped-chalkboard-backdrop"');
+        expect(markup).toContain('Ana');
+    });
+
     test('sem nenhuma falta celebra a presença perfeita', () => {
         const wrapped = attending(0);
 
@@ -310,6 +344,16 @@ describe('histórias do Wrapped', () => {
         expect(markup).toMatch(/class="[^"]*bg-wrapped-ink[^"]*text-white"/);
         expect(markup).toContain('class="size-14 shrink-0"');
         expect(markup).toContain(encodeURIComponent(personaSvg('multitarefas', 'white')));
+    });
+
+    test('o resumo mostra o semestre depois do curso, como no perfil', async () => {
+        const summary = buildStories({ ...ONE_SUBJECT, period: 5 }).find(
+            (story) => story.id === 'summary'
+        );
+
+        expect(await renderStory(summary?.render({ restart: () => {} }))).toContain(
+            'Engenharia de Software · 5º semestre'
+        );
     });
 
     test('o resumo mostra a primeira conquista ao sair de uma personalidade bloqueada', async () => {

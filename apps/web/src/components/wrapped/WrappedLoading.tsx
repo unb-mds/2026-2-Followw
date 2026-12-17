@@ -60,10 +60,10 @@ export function WrappedLoading({ year, progress = null }: WrappedLoadingProps) {
                 </div>
                 <div className="flex flex-col items-center gap-2">
                     <h1 className="w-fit text-3xl leading-tight font-black tracking-tighter text-balance">
-                        Seu ano na UnB virou história
+                        Seu ano na UnB
                     </h1>
                     <p className="w-fit max-w-xs text-balance text-white/80">
-                        Relembre os números que marcaram seu ano
+                        Relembre os números que marcaram suas aulas no campus
                     </p>
                 </div>
             </div>
