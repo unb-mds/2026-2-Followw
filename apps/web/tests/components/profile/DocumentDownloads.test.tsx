@@ -36,22 +36,21 @@ function stubApi(handler: (request: Request) => Response) {
 }
 
 describe('DocumentDownloads', () => {
-    test('oferece carteirinha, histórico e relatórios para download direto antes do diploma', () => {
+    test('oferece apenas os quatro documentos com download direto', () => {
         const queryClient = new QueryClient();
         const markup = renderToStaticMarkup(
             <QueryClientProvider client={queryClient}>
                 <Downloads />
             </QueryClientProvider>
         );
-        expect(markup.match(/<button\b/g)).toHaveLength(5);
+        expect(markup.match(/<button\b/g)).toHaveLength(4);
         expect(markup).toContain('aria-label="Baixar atestado de matrícula"');
         expect(markup).toContain('aria-label="Baixar minhas notas"');
         expect(markup).toContain('aria-label="Baixar carteirinha estudantil"');
         expect(markup).toContain('aria-label="Baixar histórico acadêmico"');
         expect(markup).not.toContain('Visualizar');
-        expect(markup).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Baixar diploma"/);
+        expect(markup).not.toContain('Diploma');
         expect(markup.indexOf('>Carteirinha<')).toBeLessThan(markup.indexOf('>Histórico<'));
-        expect(markup.indexOf('>Histórico<')).toBeLessThan(markup.indexOf('>Diploma<'));
         queryClient.clear();
     });
 
