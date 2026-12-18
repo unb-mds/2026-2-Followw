@@ -94,9 +94,8 @@ const Title = ({
 
 const CAMPUS_YEARS: [from: number, message: string][] = [
     [7, 'A UnB já é praticamente sua segunda casa. Poucos conhecem cada canto daqui como você.'],
-    [5, 'A formatura já aparece no horizonte. Segura firme que falta pouco.'],
     [
-        4,
+        5,
         'Você já viu calouro virar veterano e prédio mudar de lugar. Experiência é o que não falta.'
     ],
     [3, 'Você já virou referência pra quem acabou de chegar.'],
@@ -1272,7 +1271,7 @@ function ShareActions({
             )}
 
             <p className="mt-2 text-center text-sm text-white">
-                Marque a gente no Instagram,{' '}
+                Marque a gente no Instagram:{' '}
                 <a
                     href={FOLLOWW_INSTAGRAM_URL}
                     target="_blank"
