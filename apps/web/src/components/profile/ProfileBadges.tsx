@@ -28,7 +28,7 @@ export function ProfileBadges({ badges }: { badges: OwnedBadge[] }) {
                         <PopoverTrigger
                             aria-label={`Ver o emblema ${badge.name}`}
                             style={{ '--badge-color': badge.color ?? undefined }}
-                            className="block rounded-sm text-muted-foreground transition-colors outline-none hover:text-(--badge-color,var(--color-foreground)) focus-visible:focus-ring active:scale-95 active:text-(--badge-color,var(--color-foreground)) data-[popup-open]:text-(--badge-color,var(--color-foreground))"
+                            className="block rounded-sm text-muted-foreground transition-colors outline-none hover:text-(--badge-color,var(--color-foreground)) focus-visible:focus-ring active:scale-95 active:text-(--badge-color,var(--color-foreground)) data-popup-open:text-(--badge-color,var(--color-foreground))"
                         >
                             {/* o SVG vira máscara para o ícone seguir a cor do emblema */}
                             <span

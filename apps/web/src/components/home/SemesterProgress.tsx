@@ -91,7 +91,7 @@ export function SemesterProgress({
                     ) : (
                         <span
                             aria-hidden="true"
-                            className="absolute top-3 right-4 z-10 text-sm leading-none font-medium text-primary tabular-nums opacity-0 transition-opacity duration-300 group-has-[:focus-visible]/semester:opacity-100 group-data-[preview-progress=true]/semester:opacity-100 motion-reduce:transition-none"
+                            className="absolute top-3 right-4 z-10 text-sm leading-none font-medium text-primary tabular-nums opacity-0 transition-opacity duration-300 group-has-focus-visible/semester:opacity-100 group-data-[preview-progress=true]/semester:opacity-100 motion-reduce:transition-none"
                         >
                             {progressValue}%
                         </span>

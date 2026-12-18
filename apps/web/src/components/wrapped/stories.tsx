@@ -232,7 +232,7 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
     return (
         <Page className={gain > 0 ? 'justify-end gap-5 pt-16 pb-24' : undefined}>
             <Title text="E o seu curso andou" />
-            <p className="flex items-baseline gap-1 text-8xl leading-none font-black tracking-tighter">
+            <p className="flex items-baseline gap-1 text-7xl leading-none font-black tracking-tighter">
                 +<CountUp value={gain} delay={0.6} duration={1.6} format={decimal} />
                 <span className="text-5xl">%</span>
             </p>
@@ -835,10 +835,6 @@ function Professors({ professors }: { professors: WrappedPerson[] }) {
 const CLASSMATES_INTRO_MS = 4200;
 const CLASSMATES_TOP = 5;
 
-// encolhe com os dígitos para caber em 360px
-const totalSize = (total: number) =>
-    total >= 10_000 ? 'text-7xl' : total >= 1_000 ? 'text-8xl' : 'text-9xl';
-
 /** Duas cenas no mesmo story, como um vídeo: o total de colegas e depois o top 5. */
 function Classmates({
     classmates,
@@ -874,12 +870,7 @@ function Classmates({
                         <Title text="Este ano, você dividiu sala com" className="text-4xl" />
                         {/* até 390px fica sempre embaixo, senão a contagem o faz pular de linha */}
                         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2 max-xs:flex-col max-xs:items-start">
-                            <span
-                                className={cn(
-                                    'leading-none font-black tracking-tighter text-wrapped-ipe',
-                                    totalSize(classmates.total)
-                                )}
-                            >
+                            <span className="text-7xl leading-none font-black tracking-tighter text-wrapped-ipe">
                                 <CountUp value={classmates.total} delay={0.5} duration={1.8} />
                             </span>
                             <span className="text-2xl leading-none font-black">pessoas</span>
