@@ -35,7 +35,6 @@ import {
     Portrait,
     Rise,
     Scribble,
-    Stamp,
     SubjectCardsBackdrop,
     Tape,
     Words
@@ -93,25 +92,16 @@ const Title = ({
     </h2>
 );
 
-const CAMPUS_YEARS: [from: number, badge: string, message: string][] = [
-    [
-        7,
-        'Lenda do campus',
-        'A UnB já é praticamente sua segunda casa. Poucos conhecem cada canto daqui como você.'
-    ],
-    [5, 'Reta final à vista', 'A formatura já aparece no horizonte. Segura firme que falta pouco.'],
+const CAMPUS_YEARS: [from: number, message: string][] = [
+    [7, 'A UnB já é praticamente sua segunda casa. Poucos conhecem cada canto daqui como você.'],
+    [5, 'A formatura já aparece no horizonte. Segura firme que falta pouco.'],
     [
         4,
-        'Veterania raiz',
         'Você já viu calouro virar veterano e prédio mudar de lugar. Experiência é o que não falta.'
     ],
-    [3, 'Metade do caminho', 'Você já virou referência pra quem acabou de chegar.'],
-    [2, 'Já é de casa', 'O caminho até o RU você já faz de olhos fechados.'],
-    [
-        1,
-        'Ano de calourada',
-        'Boas-vindas à sua nova vida universitária! Sua trajetória está só começando.'
-    ]
+    [3, 'Você já virou referência pra quem acabou de chegar.'],
+    [2, 'O caminho até o RU você já faz de olhos fechados.'],
+    [1, 'Boas-vindas à sua nova vida universitária! Sua trajetória está só começando.']
 ];
 
 // o ano repetido de cima para baixo, sumindo como um degradê
@@ -123,7 +113,7 @@ const YEAR_ECHOES = [
 ];
 
 function CampusYear({ year, campusYear }: { year: number; campusYear: number }) {
-    const [, badge, message] = CAMPUS_YEARS.find(([from]) => campusYear >= from)!;
+    const [, message] = CAMPUS_YEARS.find(([from]) => campusYear >= from)!;
     return (
         <>
             <div aria-hidden className="absolute top-12 -right-2 flex flex-col items-end">
@@ -140,7 +130,6 @@ function CampusYear({ year, campusYear }: { year: number; campusYear: number }) 
                 ))}
             </div>
             <Page>
-                <Stamp delay={0.3}>{badge}</Stamp>
                 <Title text="Este ano foi o seu" delay={0.5} className="text-4xl" />
                 <Pop delay={1.1} rotate={8} className="w-fit">
                     <span className="block text-9xl leading-none font-black tracking-tighter">
@@ -198,22 +187,22 @@ function PortalSparks() {
     );
 }
 
-function Diploma({ className }: { className?: string }) {
+/** Canudo de formatura: tubo com tampas douradas e laço no meio. */
+function GraduationTube({ className }: { className?: string }) {
     return (
-        <svg aria-hidden viewBox="0 0 240 120" className={cn('drop-shadow-lg', className)}>
-            <rect x="24" y="30" width="192" height="60" className="fill-wrapped-paper" />
-            <rect x="24" y="80" width="192" height="10" className="fill-wrapped-stone" />
-            <ellipse cx="24" cy="60" rx="14" ry="30" className="fill-wrapped-stone" />
-            <ellipse cx="24" cy="60" rx="7" ry="20" className="fill-wrapped-paper" />
-            <ellipse cx="24" cy="60" rx="2" ry="9" className="fill-wrapped-stone" />
-            <ellipse cx="216" cy="60" rx="14" ry="30" className="fill-wrapped-paper" />
-            <ellipse cx="216" cy="60" rx="8" ry="22" className="fill-wrapped-stone" />
-            <ellipse cx="216" cy="60" rx="3" ry="12" className="fill-wrapped-paper" />
-            <rect x="96" y="28" width="28" height="64" className="fill-wrapped-red" />
-            <path d="M110 60L80 40V80Z" className="fill-wrapped-red" />
-            <path d="M110 60L140 40V80Z" className="fill-wrapped-red" />
-            <circle cx="110" cy="60" r="8" className="fill-wrapped-garnet" />
-            <path d="M104 66L96 100M116 66L124 100" className="stroke-wrapped-red stroke-6" />
+        <svg aria-hidden viewBox="0 0 240 80" className={cn('drop-shadow-lg', className)}>
+            <rect x="30" y="26" width="180" height="28" className="fill-wrapped-black" />
+            <rect x="30" y="31" width="180" height="5" className="fill-white/20" />
+            <rect x="24" y="23" width="16" height="34" rx="3" className="fill-wrapped-gold" />
+            <rect x="200" y="23" width="16" height="34" rx="3" className="fill-wrapped-gold" />
+            <rect x="24" y="27" width="16" height="4" className="fill-white/35" />
+            <rect x="200" y="27" width="16" height="4" className="fill-white/35" />
+            <ellipse cx="216" cy="40" rx="6" ry="17" className="fill-wrapped-amber" />
+            <rect x="112" y="26" width="12" height="28" className="fill-wrapped-red" />
+            <path d="M116 30L106 72M120 30L132 70" className="stroke-wrapped-red stroke-5" />
+            <path d="M118 26C104 6 90 12 100 26Z" className="fill-wrapped-red" />
+            <path d="M118 26C132 6 146 12 136 26Z" className="fill-wrapped-red" />
+            <circle cx="118" cy="26" r="5" className="fill-wrapped-garnet" />
         </svg>
     );
 }
@@ -223,9 +212,6 @@ function Graduated({ wrapped }: { wrapped: Wrapped }) {
         <>
             <PortalSparks />
             <Page className="items-center text-center">
-                <Stamp delay={0.3} className="text-wrapped-amethyst">
-                    Formatura {wrapped.year}
-                </Stamp>
                 <Pop delay={0.6} rotate={-14} className="w-full">
                     <m.div
                         animate={{ y: [0, -8, 0], rotate: [-4, 2, -4] }}
@@ -236,7 +222,7 @@ function Graduated({ wrapped }: { wrapped: Wrapped }) {
                             delay: 1.4
                         }}
                     >
-                        <Diploma className="w-full" />
+                        <GraduationTube className="w-full" />
                     </m.div>
                 </Pop>
                 <Title text="Você se formou este ano!" delay={1.2} className="text-5xl" />
@@ -1109,81 +1095,88 @@ function Summary({
                 <div className="flex flex-1 flex-col justify-center gap-5">
                     <div
                         className={cn(
-                        'flex flex-col gap-4 rounded-3xl p-5',
-                        dark ? 'bg-wrapped-ink text-white' : 'bg-white text-wrapped-ink'
-                    )}
-                >
-                    <div className="flex items-center gap-4">
-                        <Portrait
-                            name={wrapped.firstName}
-                            photo={wrapped.photo}
-                            className="aspect-3/4 w-20 rounded-xl text-2xl"
-                        />
-                        <div className="flex min-w-0 flex-col">
-                            <span className="text-xs font-black tracking-widest uppercase">
-                                Wrapped {wrapped.year}
-                            </span>
-                            <span className="text-3xl leading-none font-black tracking-tighter">
-                                {wrapped.firstName}
-                            </span>
-                            {courseLabel && (
-                                <span className="line-clamp-1 text-sm font-medium">
-                                    {courseLabel}
+                            'flex flex-col gap-4 rounded-3xl p-5',
+                            dark ? 'bg-wrapped-ink text-white' : 'bg-white text-wrapped-ink'
+                        )}
+                    >
+                        <div className="flex items-center gap-4">
+                            <Portrait
+                                name={wrapped.firstName}
+                                photo={wrapped.photo}
+                                className="aspect-3/4 w-20 rounded-xl text-2xl"
+                            />
+                            <div className="flex min-w-0 flex-col">
+                                <span className="text-xs font-black tracking-widest uppercase">
+                                    Wrapped {wrapped.year}
                                 </span>
-                            )}
-                        </div>
-                    </div>
-                    {columns.length > 0 && (
-                        <div className="grid grid-cols-2 gap-3">
-                            {columns.map((column) => (
-                                <div key={column.title} className="flex min-w-0 flex-col gap-1">
-                                    <span className="text-xs font-bold opacity-70">
-                                        {column.title}
+                                <span className="text-3xl leading-none font-black tracking-tighter">
+                                    {wrapped.firstName}
+                                </span>
+                                {courseLabel && (
+                                    <span className="line-clamp-1 text-sm font-medium">
+                                        {courseLabel}
                                     </span>
-                                    <ol className="flex flex-col text-sm font-black">
-                                        {column.items.map((item, index) => (
-                                            <li key={item.key} className="line-clamp-1">
-                                                {index + 1} {item.label}
-                                            </li>
-                                        ))}
-                                    </ol>
+                                )}
+                            </div>
+                        </div>
+                        {columns.length > 0 && (
+                            <div className="grid grid-cols-2 gap-3">
+                                {columns.map((column) => (
+                                    <div key={column.title} className="flex min-w-0 flex-col gap-1">
+                                        <span className="text-xs font-bold opacity-70">
+                                            {column.title}
+                                        </span>
+                                        <ol className="flex flex-col text-sm font-black">
+                                            {column.items.map((item, index) => (
+                                                <li key={item.key} className="line-clamp-1">
+                                                    {index + 1} {item.label}
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        <div className="grid grid-cols-2 gap-3">
+                            {stats.map((stat) => (
+                                <div key={stat.label} className="flex flex-col">
+                                    <span className="text-xs font-bold opacity-70">
+                                        {stat.label}
+                                    </span>
+                                    <span className="text-2xl font-black tracking-tighter">
+                                        {stat.value}
+                                    </span>
                                 </div>
                             ))}
                         </div>
-                    )}
-                    <div className="grid grid-cols-2 gap-3">
-                        {stats.map((stat) => (
-                            <div key={stat.label} className="flex flex-col">
-                                <span className="text-xs font-bold opacity-70">{stat.label}</span>
-                                <span className="text-2xl font-black tracking-tighter">
-                                    {stat.value}
+                        <div
+                            className={cn(
+                                'flex items-center justify-between gap-3 rounded-2xl px-4 py-2',
+                                dark ? 'bg-white/10' : 'bg-wrapped-ink text-white'
+                            )}
+                        >
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <span className="text-xs font-bold">Personalidade</span>
+                                <span className="text-lg leading-tight font-black">
+                                    {persona.title}
                                 </span>
                             </div>
-                        ))}
-                    </div>
-                    <div
-                        className={cn(
-                            'flex items-center justify-between gap-3 rounded-2xl px-4 py-2',
-                            dark ? 'bg-white/10' : 'bg-wrapped-ink text-white'
-                        )}
-                    >
-                        <div className="flex min-w-0 flex-col gap-1">
-                            <span className="text-xs font-bold">Personalidade</span>
-                            <span className="text-lg leading-tight font-black">
-                                {persona.title}
-                            </span>
+                            <PersonaIcon
+                                persona={persona.key}
+                                ink="white"
+                                className="size-14 shrink-0"
+                            />
                         </div>
-                        <PersonaIcon
-                            persona={persona.key}
-                            ink="white"
-                            className="size-14 shrink-0"
-                        />
-                    </div>
                     </div>
                     <ThemeSwitch theme={theme} onChange={setTheme} />
                 </div>
                 <Rise delay={0.6}>
-                    <ShareActions wrapped={wrapped} persona={persona} theme={theme} restart={restart} />
+                    <ShareActions
+                        wrapped={wrapped}
+                        persona={persona}
+                        theme={theme}
+                        restart={restart}
+                    />
                 </Rise>
             </Page>
         </>
@@ -1412,12 +1405,12 @@ export function buildStories(
             render: () => <CampusYear year={wrapped.year} campusYear={wrapped.campusYear!} />
         },
         subjects.count > 0 &&
-            (wrapped.courseProgress?.end ?? 0) >= 100 && {
+            (wrapped.integralization ?? 0) >= 100 && {
                 id: 'graduated',
                 file: file('formatura'),
                 shareAfter: 2.8,
                 label: 'Você se formou!',
-                className: 'wrapped-obsidian text-white',
+                className: 'bg-wrapped-obsidian text-white',
                 render: () => <Graduated wrapped={wrapped} />
             }
     ];

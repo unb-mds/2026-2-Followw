@@ -3,11 +3,10 @@ import type { ReactNode } from 'react';
 import { m } from 'motion/react';
 
 import { Rise, Words } from '#/components/wrapped/effects';
+import { WrappedCoverPattern } from '#/components/wrapped/WrappedCoverPattern';
 import { useReducedMotionPreference } from '#/lib/motion';
 
 const INTRO_MESSAGE = 'Seu ano na UnB foi intenso. Bora relembrar como ele foi?';
-const ROWS = Array.from({ length: 15 }, (_, index) => index);
-const REPEATS = [0, 1, 2];
 
 export function WrappedOpening({
     year,
@@ -23,18 +22,7 @@ export function WrappedOpening({
 
     return (
         <div className="@container absolute inset-0 isolate grid place-items-center overflow-hidden bg-wrapped-cover px-6 text-center text-white">
-            <div aria-hidden className="wrapped-cover-pattern pointer-events-none">
-                {ROWS.map((row) => (
-                    <div key={row} className="wrapped-cover-row">
-                        {REPEATS.map((repeat) => (
-                            <span key={repeat} className="flex items-center gap-4">
-                                WRAPPED<span className="font-medium">{year}</span>
-                                <i className="wrapped-cover-mark block shrink-0" />
-                            </span>
-                        ))}
-                    </div>
-                ))}
-            </div>
+            <WrappedCoverPattern year={year} />
             <div className="relative flex w-full max-w-xs flex-col items-center gap-5">
                 <div className="wrapped-cover-year">
                     <span className="sr-only">{year}</span>

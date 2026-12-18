@@ -647,32 +647,10 @@ body {
     );
 }
 
-/* obsidiana: base quase preta com pixels roxos, cada camada num ladrilho de período diferente */
-@utility wrapped-obsidian {
-    --pixel-dim: color-mix(in oklab, var(--color-wrapped-abyss) 55%, transparent);
-    --pixel-glow: color-mix(in oklab, var(--color-wrapped-purple) 75%, transparent);
-    background-color: var(--color-wrapped-obsidian);
-    background-image:
-        conic-gradient(at 8px 8px, transparent 270deg, var(--color-wrapped-amethyst) 270deg),
-        conic-gradient(at 16px 16px, transparent 270deg, var(--pixel-glow) 270deg),
-        conic-gradient(at 8px 8px, transparent 270deg, var(--pixel-glow) 270deg),
-        conic-gradient(at 24px 24px, transparent 270deg, var(--pixel-dim) 270deg),
-        conic-gradient(at 16px 16px, transparent 270deg, var(--pixel-dim) 270deg),
-        conic-gradient(at 8px 8px, transparent 270deg, var(--pixel-dim) 270deg);
-    background-size:
-        104px 104px,
-        88px 88px,
-        120px 120px,
-        64px 64px,
-        72px 72px,
-        56px 56px;
-    background-position:
-        30px 70px,
-        10px 40px,
-        70px 10px,
-        0 0,
-        40px 20px,
-        20px 30px;
+/* fundo azul do card da home; o padrão WRAPPED fica branco por cima */
+@utility wrapped-home-blue {
+    --wrapped-pattern-color: white;
+    background-color: var(--color-wrapped-blue);
 }
 
 /* Textura pré-renderizada para evitar emendas durante a rolagem. */
@@ -686,7 +664,7 @@ body {
     inset: -18% -40%;
     display: grid;
     align-content: center;
-    color: var(--color-wrapped-olive);
+    color: var(--wrapped-pattern-color, var(--color-wrapped-olive));
     opacity: 0.19;
     transform: rotate(-7deg);
     mask-image: linear-gradient(180deg, black 12% 24%, transparent 37% 64%, black 78% 88%);

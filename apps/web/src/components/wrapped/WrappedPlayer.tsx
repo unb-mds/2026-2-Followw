@@ -31,7 +31,7 @@ export interface Story {
     render: (controls: StoryControls) => React.ReactNode;
 }
 
-const SHARE_DELAY = 1;
+const SHARE_DELAY = 0.5;
 const WHEEL_GESTURE_GAP_MS = 160;
 const SCROLL_SETTLE_MS = 600;
 const NEXT_KEYS = new Set(['ArrowDown', 'ArrowRight', 'PageDown']);

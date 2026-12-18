@@ -173,33 +173,6 @@ export function Paper({
     );
 }
 
-/** Carimbo que bate no papel. */
-export function Stamp({
-    className,
-    delay = 0,
-    rotate = -8,
-    children
-}: {
-    className?: string;
-    delay?: number;
-    rotate?: number;
-    children: React.ReactNode;
-}) {
-    return (
-        <m.span
-            className={cn(
-                'inline-block w-fit rounded-lg border-4 border-current px-3 py-1 text-sm font-black tracking-widest uppercase',
-                className
-            )}
-            initial={{ opacity: 0, scale: 2.2, rotate: rotate - 12 }}
-            animate={{ opacity: 1, scale: 1, rotate }}
-            transition={{ type: 'spring', bounce: 0.2, visualDuration: 0.35, delay }}
-        >
-            {children}
-        </m.span>
-    );
-}
-
 const SCRIBBLES = {
     underline: { viewBox: '0 0 200 20', d: 'M3 12C40 4 88 16 132 8S190 6 197 10' },
     circle: {

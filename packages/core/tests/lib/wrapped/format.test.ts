@@ -100,6 +100,7 @@ describe('Wrapped da API', () => {
 
         expect(wrapped.attendance).toMatchObject({ toughestWeekdays: [3] });
         expect(wrapped.campusYear).toBe(2);
+        expect(wrapped.integralization).toBe(40);
         expect(wrapped.persona).toMatchObject({
             key: 'estrategista',
             title: 'Mestre das Faltas'

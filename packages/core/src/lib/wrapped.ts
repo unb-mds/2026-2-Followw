@@ -82,6 +82,8 @@ export interface Wrapped {
         best: string[];
         pending: number;
     } | null;
+    // integralização atual do curso no perfil
+    integralization: number | null;
     // integralização antes e depois do ano, com as matérias em curso previstas
     courseProgress: { start: number; end: number; hours: number } | null;
     persona: { key: PersonaKey } & PersonaText;
@@ -203,6 +205,7 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
         professors: summary.professors.map(person),
         classmates: classmates && { total: classmates.total, top: classmates.top.map(person) },
         grades: grades && { ...grades, best: grades.best.map(titleCase) },
+        integralization: user.integralization,
         courseProgress: summary.course_progress,
         persona: previewPersona(summary.persona),
         unlockedPersonas: (summary.unlocked_personas?.length

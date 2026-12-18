@@ -25,6 +25,7 @@ const EMPTY: Wrapped = {
     professors: [],
     classmates: null,
     grades: null,
+    integralization: null,
     courseProgress: null,
     persona: previewPersona('constante'),
     unlockedPersonas: [previewPersona('constante')],
@@ -121,19 +122,19 @@ describe('histórias do Wrapped', () => {
 
         expect(stories.map((story) => story.id).slice(0, 2)).toEqual(['intro', 'campus-year']);
         expect(markup).toContain('1º');
-        expect(markup).toContain('calourada');
+        expect(markup).toContain('Boas-vindas à sua nova vida universitária');
     });
 
-    test('quem está há muitos anos na UnB vira lenda do campus', async () => {
+    test('quem está há muitos anos na UnB recebe a mensagem de veterano antigo', async () => {
         const [, story] = buildStories({ ...ONE_SUBJECT, campusYear: 8 });
 
-        expect(await renderStory(story.render({ restart: () => {} }))).toContain('Lenda do campus');
+        expect(await renderStory(story.render({ restart: () => {} }))).toContain('segunda casa');
     });
 
-    test('no 4º ano é veterania e no 5º a reta final', async () => {
-        expect(await renderCampusYear(4)).toContain('Veterania raiz');
-        expect(await renderCampusYear(5)).toContain('Reta final à vista');
-        expect(await renderCampusYear(6)).toContain('Reta final à vista');
+    test('no 4º ano destaca a experiência e a partir do 5º a reta final', async () => {
+        expect(await renderCampusYear(4)).toContain('Experiência é o que não falta');
+        expect(await renderCampusYear(5)).toContain('formatura já aparece no horizonte');
+        expect(await renderCampusYear(6)).toContain('formatura já aparece no horizonte');
     });
 
     test('o progresso no curso vem logo depois das matérias', async () => {
@@ -154,7 +155,7 @@ describe('histórias do Wrapped', () => {
         const graduated = {
             ...ONE_SUBJECT,
             campusYear: 4,
-            courseProgress: { start: 90, end: 100, hours: 0 }
+            integralization: 100
         };
         const stories = buildStories(graduated);
         const story = stories[2];
@@ -172,11 +173,13 @@ describe('histórias do Wrapped', () => {
 
     test('sem 100% de integralização ou sem turma no ano não há formatura', () => {
         expect(
-            ids({ ...ONE_SUBJECT, courseProgress: { start: 80, end: 99.9, hours: 60 } })
+            ids({
+                ...ONE_SUBJECT,
+                integralization: 99.9,
+                courseProgress: { start: 80, end: 100, hours: 60 }
+            })
         ).not.toContain('graduated');
-        expect(ids({ ...EMPTY, courseProgress: { start: 80, end: 100, hours: 0 } })).not.toContain(
-            'graduated'
-        );
+        expect(ids({ ...EMPTY, integralization: 100 })).not.toContain('graduated');
     });
 
     test('só desenha o gráfico de avanço quando o curso progride', async () => {

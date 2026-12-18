@@ -52,6 +52,7 @@ const WRAPPED: Wrapped = {
     professors: [],
     classmates: null,
     grades: null,
+    integralization: null,
     courseProgress: null,
     persona: previewPersona('foguete'),
     unlockedPersonas: [previewPersona('foguete'), previewPersona('sabado')],

@@ -32,6 +32,7 @@ const wrapped: Wrapped = {
     professors: [],
     classmates: { total: 42, top: [1, 2, 3, 4, 5, 6].map(person) },
     grades: null,
+    integralization: null,
     courseProgress: null,
     persona: previewPersona('constante'),
     unlockedPersonas: [previewPersona('constante')],
