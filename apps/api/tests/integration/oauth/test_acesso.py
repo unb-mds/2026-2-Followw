@@ -77,7 +77,7 @@ def test_bearer_invalido_ou_sem_permissao_nao_recai_nos_cookies(
             == 401
         )
     headers = {"Authorization": f"Bearer {pair.access_token}"}
-    for path in ("/me/settings", "/me/ru-token", "/classrooms"):
+    for path in ("/me/profile", "/me/ru-token", "/classrooms"):
         assert client.get(path, headers=headers).status_code == 403
     assert client.post("/auth/sigaa/refresh", headers=headers).status_code == 403
     assert client.post("/me/student-card", headers=headers).status_code == 403

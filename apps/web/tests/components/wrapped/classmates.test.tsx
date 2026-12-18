@@ -34,7 +34,9 @@ const wrapped: Wrapped = {
     grades: null,
     courseProgress: null,
     persona: previewPersona('constante'),
-    unlockedPersonas: [previewPersona('constante')]
+    unlockedPersonas: [previewPersona('constante')],
+    badges: [],
+    badgeClaimed: false
 };
 
 function renderClassmates(introFinished = false, total = 42) {

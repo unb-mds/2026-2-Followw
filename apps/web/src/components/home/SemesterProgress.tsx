@@ -50,7 +50,7 @@ export function SemesterProgress({
                     : undefined
             }
             onPointerLeave={hasProgress ? () => setPointerOverProgress(false) : undefined}
-            className="group/semester relative isolate col-span-2 min-h-24 justify-center px-5 py-4 sm:px-6"
+            className="group/semester relative isolate col-span-2 min-h-24 justify-center border border-transparent bg-clip-padding px-5 py-4 sm:px-6"
         >
             {hasProgress && (
                 <>

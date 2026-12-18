@@ -1,18 +1,18 @@
-import type { UserSettings } from '@followw/core/queries/settings.ts';
+import type { FollowwProfile } from '@followw/core/queries/followw-profile.ts';
 import type { Middleware } from 'openapi-fetch';
 
 import { apiClient } from '@followw/core/queries/client.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
-import { settingsQueryOptions } from '@followw/core/queries/settings.ts';
+import { followwProfileQueryOptions } from '@followw/core/queries/followw-profile.ts';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 import { clearSession } from '#/queries/auth';
 
 const registration = '251000000';
-const settings: UserSettings = { displayName: 'Ana' };
+const profile: FollowwProfile = { displayName: 'Ana', badges: [] };
 
-describe('configurações do usuário', () => {
+describe('perfil no Followw', () => {
     let middleware: Middleware;
     let requests: Request[];
     let response: () => Response;
@@ -20,7 +20,7 @@ describe('configurações do usuário', () => {
 
     beforeEach(() => {
         requests = [];
-        response = () => Response.json(settings);
+        response = () => Response.json(profile);
         middleware = {
             onRequest: ({ request }) => {
                 requests.push(request);
@@ -37,17 +37,17 @@ describe('configurações do usuário', () => {
     });
 
     test('busca na API com escopo da matrícula', async () => {
-        expect(await client.query(settingsQueryOptions(registration))).toEqual(settings);
-        expect(settingsQueryOptions(registration).queryKey).not.toEqual(
-            settingsQueryOptions('outra-matricula').queryKey
+        expect(await client.query(followwProfileQueryOptions(registration))).toEqual(profile);
+        expect(followwProfileQueryOptions(registration).queryKey).not.toEqual(
+            followwProfileQueryOptions('outra-matricula').queryKey
         );
         expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
-            '/api/me/settings'
+            '/api/me/profile'
         ]);
     });
 
     test('sem login resolve vazio sem ir à API', async () => {
-        expect(await client.query(settingsQueryOptions(null))).toEqual({});
+        expect(await client.query(followwProfileQueryOptions(null))).toEqual({ badges: [] });
         expect(requests).toHaveLength(0);
     });
 
@@ -56,14 +56,18 @@ describe('configurações do usuário', () => {
             throw new ApiError(401, 'expirada');
         };
 
-        expect(await client.query(settingsQueryOptions(registration))).toEqual({});
+        expect(await client.query(followwProfileQueryOptions(registration))).toEqual({
+            badges: []
+        });
     });
 
-    test('logout apaga as configurações do cache', async () => {
-        await client.query(settingsQueryOptions(registration));
+    test('logout apaga o perfil do cache', async () => {
+        await client.query(followwProfileQueryOptions(registration));
 
         await clearSession(client);
 
-        expect(client.getQueryData(settingsQueryOptions(registration).queryKey)).toBeUndefined();
+        expect(
+            client.getQueryData(followwProfileQueryOptions(registration).queryKey)
+        ).toBeUndefined();
     });
 });

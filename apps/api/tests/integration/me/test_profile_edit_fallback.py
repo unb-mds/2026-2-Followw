@@ -53,7 +53,7 @@ def test_painel_fora_apos_confirmacao_usa_dados_academicos_disponiveis(
 
     monkeypatch.setattr(sigaa, "_sigaa", handle)
     response = client.patch(
-        "/me/profile",
+        "/me",
         data=(
             {"photo_action": "remove"}
             if cached
@@ -97,7 +97,7 @@ def test_falha_ao_ler_painel_sem_cache_interrompe_antes_do_post(
 
     monkeypatch.setattr(sigaa, "_sigaa", handle)
     response = client.patch(
-        "/me/profile",
+        "/me",
         data={"photo_action": "keep", "bio": "Bio nova"},
         headers={"origin": "https://followw.app"},
     )

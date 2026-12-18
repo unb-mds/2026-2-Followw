@@ -655,7 +655,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Atualizar foto ou bio no SIGAA
+         * @description Omita a bio para preservá-la ou envie uma string vazia para limpá-la. A remoção da foto deve ser feita em uma requisição separada. Para substituir, envie um único JPEG ou PNG de até 4 MB. Com OAuth, a resposta segue os escopos de leitura do perfil.
+         */
+        patch: operations["update_profile_me_patch"];
         trace?: never;
     };
     "/me/subjects": {
@@ -749,24 +753,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Consultar configurações do usuário */
-        get: operations["get_settings_me_settings_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Atualizar configurações do usuário */
-        patch: operations["update_settings_me_settings_patch"];
-        trace?: never;
-    };
     "/me/profile": {
         parameters: {
             query?: never;
@@ -774,17 +760,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Consultar o perfil no Followw
+         * @description Nome de exibição e emblemas resgatados, do mais recente ao mais antigo.
+         */
+        get: operations["get_followw_profile_me_profile_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Atualizar foto ou bio no SIGAA
-         * @description Omita a bio para preservá-la ou envie uma string vazia para limpá-la. A remoção da foto deve ser feita em uma requisição separada. Para substituir, envie um único JPEG ou PNG de até 4 MB. Com OAuth, a resposta segue os escopos de leitura do perfil.
-         */
-        patch: operations["update_profile_me_profile_patch"];
+        /** Atualizar o perfil no Followw */
+        patch: operations["update_followw_profile_me_profile_patch"];
         trace?: never;
     };
     "/me/internships": {
@@ -861,6 +848,26 @@ export interface paths {
         get: operations["get_wrapped_me_wrapped_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/wrapped/badge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resgatar o emblema do Wrapped
+         * @description Resgata um dos emblemas das personalidades desbloqueadas no Wrapped 2026. O resgate é único e não pode ser trocado. Só na sessão web.
+         */
+        post: operations["claim_wrapped_badge_me_wrapped_badge_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1050,8 +1057,24 @@ export interface components {
             /** Redirect Uri */
             redirect_uri: string;
         };
-        /** Body_update_profile_me_profile_patch */
-        Body_update_profile_me_profile_patch: {
+        /** BadgeClaim */
+        BadgeClaim: {
+            /** Badge */
+            badge: string;
+        };
+        /** BadgeView */
+        BadgeView: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Imageurl */
+            imageUrl: string;
+        };
+        /** Body_update_profile_me_patch */
+        Body_update_profile_me_patch: {
             /**
              * Photo Action
              * @enum {string}
@@ -1404,6 +1427,24 @@ export interface components {
         FeedPost: {
             classroom: components["schemas"]["ParticipantClassroom"];
             post: components["schemas"]["ClassroomPost"];
+        };
+        /**
+         * FollowwProfile
+         * @description O perfil que existe só no Followw: nome de exibição e emblemas.
+         */
+        FollowwProfile: {
+            /** Displayname */
+            displayName?: string | null;
+            /**
+             * Badges
+             * @default []
+             */
+            badges: components["schemas"]["OwnedBadge"][];
+        };
+        /** FollowwProfilePatch */
+        FollowwProfilePatch: {
+            /** Displayname */
+            displayName?: string | null;
         };
         /**
          * FrequencyStatus
@@ -1853,6 +1894,22 @@ export interface components {
         OAuthProblem: {
             /** Error */
             error: string;
+        };
+        /** OwnedBadge */
+        OwnedBadge: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Imageurl */
+            imageUrl: string;
+            /**
+             * Claimedat
+             * Format: date-time
+             */
+            claimedAt: string;
         };
         /**
          * ParticipantClassroom
@@ -2426,16 +2483,6 @@ export interface components {
             mp: number | null;
             level: components["schemas"]["UserLevel"];
         };
-        /** UserSettings */
-        UserSettings: {
-            /** Displayname */
-            displayName?: string | null;
-        };
-        /** UserSettingsPatch */
-        UserSettingsPatch: {
-            /** Displayname */
-            displayName?: string | null;
-        };
         /**
          * UserSubject
          * @description Matéria identificada pelo código.
@@ -2548,6 +2595,16 @@ export interface components {
             persona: components["schemas"]["Persona"];
             /** Unlocked Personas */
             unlocked_personas: components["schemas"]["Persona"][];
+            /**
+             * Badges
+             * @default []
+             */
+            badges: components["schemas"]["BadgeView"][];
+            /**
+             * Badge Claimed
+             * @default false
+             */
+            badge_claimed: boolean;
         };
         /** WrappedProgress */
         WrappedProgress: {
@@ -4502,6 +4559,67 @@ export interface operations {
             };
         };
     };
+    update_profile_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_update_profile_me_patch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfile"];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O aplicativo não possui a permissão exigida. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A foto enviada deve ter até 4 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_subjects_me_subjects_get: {
         parameters: {
             query?: never;
@@ -4728,7 +4846,7 @@ export interface operations {
             };
         };
     };
-    get_settings_me_settings_get: {
+    get_followw_profile_me_profile_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4743,7 +4861,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserSettings"];
+                    "application/json": components["schemas"]["FollowwProfile"];
                 };
             };
             /** @description Credenciais ausentes ou inválidas. */
@@ -4762,7 +4880,7 @@ export interface operations {
             };
         };
     };
-    update_settings_me_settings_patch: {
+    update_followw_profile_me_profile_patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -4771,7 +4889,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserSettingsPatch"];
+                "application/json": components["schemas"]["FollowwProfilePatch"];
             };
         };
         responses: {
@@ -4781,72 +4899,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserSettings"];
+                    "application/json": components["schemas"]["FollowwProfile"];
                 };
             };
             /** @description Credenciais ausentes ou inválidas. */
             401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description SIGAA indisponível. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    update_profile_me_profile_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_update_profile_me_profile_patch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserProfile"];
-                };
-            };
-            /** @description Credenciais ausentes ou inválidas. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description O aplicativo não possui a permissão exigida. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description A foto enviada deve ter até 4 MB. */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5080,6 +5137,61 @@ export interface operations {
             };
             /** @description Cache incompleto com `Cache-Control: only-if-cached`. */
             504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    claim_wrapped_badge_me_wrapped_badge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
+                "Cache-Control"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeClaim"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnedBadge"];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O emblema deste Wrapped já foi resgatado. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Emblema fora das personalidades desbloqueadas. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

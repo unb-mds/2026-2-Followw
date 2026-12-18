@@ -1,6 +1,6 @@
 import type { components } from '@followw/core/queries/schema.gen.ts';
 
-import { settingsQueryOptions } from '@followw/core/queries/settings.ts';
+import { followwProfileQueryOptions } from '@followw/core/queries/followw-profile.ts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
     RouterProvider,
@@ -18,7 +18,7 @@ import { Route } from '#/routes/_app/perfil';
 
 import { fakeQueryClient, runLoader } from '../helpers/route';
 
-test('abre o Perfil sem esperar pelas preferências', async () => {
+test('pré-carrega as preferências para o nome de exibição', async () => {
     const paths: unknown[] = [];
     const queryClient = fakeQueryClient((queryKey) => {
         const path = queryKey[1];
@@ -33,7 +33,19 @@ test('abre o Perfil sem esperar pelas preferências', async () => {
         location: { href: '/perfil' }
     });
     expect(user?.registration).toBe('202600001');
-    expect(paths).toEqual(['/me']);
+    expect(paths).toEqual(['/me', '/me/profile']);
+});
+
+test('abre o Perfil mesmo se as preferências falharem', async () => {
+    const queryClient = fakeQueryClient((queryKey) => {
+        if (queryKey[1] === '/me') return { registration: '202600001' };
+        throw new Error('offline');
+    });
+    const user = await runLoader(Route, {
+        context: { queryClient },
+        location: { href: '/perfil' }
+    });
+    expect(user?.registration).toBe('202600001');
 });
 
 test.each([42, null])(
@@ -56,7 +68,10 @@ test.each([42, null])(
             level: 'Graduação'
         };
         client.setQueryData(meQueryOptions.queryKey, user);
-        client.setQueryData(settingsQueryOptions('202600001').queryKey, { displayName: 'Renan' });
+        client.setQueryData(followwProfileQueryOptions('202600001').queryKey, {
+            displayName: 'Renan',
+            badges: []
+        });
         const router = createRouter({
             routeTree: createRootRoute({ component: Route.options.component }),
             history: createMemoryHistory({ initialEntries: ['/'] })

@@ -1,6 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
+
 import type { components } from './schema.gen.ts';
 
 import { api } from './api.ts';
+import { followwProfileQueryOptions } from './followw-profile.ts';
+import { meQueryOptions } from './me.ts';
 
 export type WrappedSummary = components['schemas']['Wrapped'];
 export type WrappedProgress = components['schemas']['WrappedProgress'];
@@ -39,3 +43,25 @@ export const wrappedProgressQueryOptions = (year: number) =>
 
 export const isWrappedSynced = (progress: WrappedProgress | undefined) =>
     progress !== undefined && progress.synced >= progress.total && progress.grades_synced;
+
+/**
+ * Resgata o emblema do Wrapped. A retrospectiva no cache passa a dizer que já houve resgate,
+ * e o perfil busca os emblemas de novo.
+ */
+export function useClaimWrappedBadge(year: number) {
+    const queryClient = useQueryClient();
+    return api.useMutation('post', '/me/wrapped/badge', {
+        onSuccess: () => {
+            for (const { queryKey } of [wrappedQueryOptions(year), wrappedCachedQueryOptions(year)])
+                queryClient.setQueryData(
+                    queryKey,
+                    (data) => data && { ...data, badge_claimed: true }
+                );
+            const user = queryClient.getQueryData(meQueryOptions.queryKey);
+            if (!user) return;
+            void queryClient.invalidateQueries({
+                queryKey: followwProfileQueryOptions(user.registration).queryKey
+            });
+        }
+    });
+}

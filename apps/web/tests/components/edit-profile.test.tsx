@@ -57,7 +57,7 @@ beforeEach(async () => {
                 await refreshGate;
                 return Response.json({ ...user, bio: freshBio });
             }
-            if (request.url.endsWith('/settings')) {
+            if (request.url.endsWith('/me/profile')) {
                 if (failName) throw new ApiError(502, 'falha');
                 return Response.json({ displayName: null });
             }
@@ -98,7 +98,7 @@ test('bio antiga longa abre limitada sem ser sobrescrita ao salvar', async () =>
     expect(page.container.querySelector('textarea')?.value).toHaveLength(1024);
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
     await dom.testing.waitFor(() => expect(requests).toHaveLength(1));
-    expect(requests[0].url).toEndWith('/settings');
+    expect(requests[0].url).toEndWith('/me/profile');
 });
 
 test('limita a bio a 1024 caracteres e envia só o texto dentro do limite', async () => {
@@ -190,7 +190,7 @@ test('falha do nome após sucesso remoto repete somente o nome', async () => {
     failName = false;
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
     await dom.testing.waitFor(() => expect(requests).toHaveLength(3));
-    expect(requests[2].url).toEndWith('/settings');
+    expect(requests[2].url).toEndWith('/me/profile');
 });
 
 test('ajuste produz recorte 4 por 5 somente após confirmação', async () => {

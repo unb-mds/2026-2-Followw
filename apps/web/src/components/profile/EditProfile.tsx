@@ -4,7 +4,7 @@ import {
     profileEditRefusal,
     truncateProfileBio
 } from '@followw/core/lib/profile.ts';
-import { useUpdateSettings } from '@followw/core/queries/settings.ts';
+import { useUpdateFollowwProfile } from '@followw/core/queries/followw-profile.ts';
 import { ChevronRight, ImagePlus, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -91,7 +91,7 @@ export function ProfileForm({
     const fileInput = useRef<HTMLInputElement>(null);
     const online = useOnline();
     const remote = useEditProfile();
-    const settings = useUpdateSettings();
+    const followw = useUpdateFollowwProfile();
     const [name, setName] = useState(displayName ?? '');
     const [savedBio, setSavedBio] = useState(() => truncateProfileBio(user.bio ?? ''));
     const [bio, setBio] = useState(savedBio);
@@ -101,7 +101,7 @@ export function ProfileForm({
     const preview = action === 'replace' ? photo.preview : null;
     const [error, setError] = useState('');
     const remoteSaved = useRef(false);
-    const pending = remote.isPending || settings.isPending;
+    const pending = remote.isPending || followw.isPending;
     useEffect(
         () => () => {
             if (preview) URL.revokeObjectURL(preview);
@@ -140,7 +140,7 @@ export function ProfileForm({
             }
             done = saved ? 'Alterações salvas no SIGAA. ' : '';
             failure = 'Não foi possível salvar o nome. Tente novamente.';
-            await settings.mutateAsync({ body: { displayName: name.trim() || null } });
+            await followw.mutateAsync({ body: { displayName: name.trim() || null } });
             toast.add({
                 type: 'success',
                 title: 'Perfil atualizado',

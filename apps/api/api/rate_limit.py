@@ -62,7 +62,7 @@ class RateLimitMiddleware:
 
 def _quota(method: str, path: str) -> tuple[str, int]:
     return {
-        ("PATCH", "/me/profile"): ("profile-edit", 10),
+        ("PATCH", "/me"): ("profile-edit", 10),
         ("POST", "/auth/sigaa"): ("login", settings.rate_limit_login_requests),
         ("DELETE", "/me/data"): ("login", settings.rate_limit_login_requests),
         ("POST", "/oauth/token"): (

@@ -21,6 +21,12 @@ from api.errors import SIGAA_ERRORS
 from api.modules.auth.session import WebSessionDep, end_web_session
 from api.modules.me.deletion import delete_account_data
 from api.modules.me.edit import edit_profile
+from api.modules.me.followw_profile import (
+    FollowwProfile,
+    FollowwProfilePatch,
+    read_followw_profile,
+    save_followw_profile,
+)
 from api.modules.me.internships import (
     InternshipDetail,
     InternshipItem,
@@ -29,12 +35,6 @@ from api.modules.me.internships import (
 from api.modules.me.photo import MAX_PHOTO_BYTES, normalize_photo
 from api.modules.me.profile import ProfileServiceDep, UserProfile
 from api.modules.me.repository import MAX_PROFILE_BIO_LENGTH
-from api.modules.me.settings import (
-    UserSettings,
-    UserSettingsPatch,
-    read_settings,
-    save_settings,
-)
 from api.modules.me.subjects import SubjectsServiceDep
 from api.modules.me.subjects_repository import CompletedSubject, CompletedSubjects
 from api.modules.oauth.redaction import json_response
@@ -165,32 +165,35 @@ async def get_transcript(client: SigaaClientDep, response: Response) -> Response
 
 
 @router.get(
-    "/settings",
-    response_model=UserSettings,
-    summary="Consultar configurações do usuário",
+    "/profile",
+    response_model=FollowwProfile,
+    summary="Consultar o perfil no Followw",
+    description="Nome de exibição e emblemas resgatados, do mais recente ao mais antigo.",
     responses=SIGAA_ERRORS,
     dependencies=[NoStore],
 )
-async def get_settings(connection: SigaaConnectionDep, db: DatabaseDep) -> UserSettings:
-    return await read_settings(db, connection.registration)
-
-
-@router.patch(
-    "/settings",
-    response_model=UserSettings,
-    summary="Atualizar configurações do usuário",
-    responses=SIGAA_ERRORS,
-)
-async def update_settings(
-    body: UserSettingsPatch,
-    connection: SigaaConnectionDep,
-    db: DatabaseDep,
-) -> UserSettings:
-    return await save_settings(db, connection.registration, body)
+async def get_followw_profile(
+    connection: SigaaConnectionDep, db: DatabaseDep
+) -> FollowwProfile:
+    return await read_followw_profile(db, connection.registration)
 
 
 @router.patch(
     "/profile",
+    response_model=FollowwProfile,
+    summary="Atualizar o perfil no Followw",
+    responses=SIGAA_ERRORS,
+)
+async def update_followw_profile(
+    body: FollowwProfilePatch,
+    connection: SigaaConnectionDep,
+    db: DatabaseDep,
+) -> FollowwProfile:
+    return await save_followw_profile(db, connection.registration, body)
+
+
+@router.patch(
+    "",
     openapi_extra=oauth(Scope.PROFILE_WRITE),
     response_model=UserProfile,
     summary="Atualizar foto ou bio no SIGAA",

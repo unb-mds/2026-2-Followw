@@ -27,7 +27,9 @@ const EMPTY: Wrapped = {
     grades: null,
     courseProgress: null,
     persona: previewPersona('constante'),
-    unlockedPersonas: [previewPersona('constante')]
+    unlockedPersonas: [previewPersona('constante')],
+    badges: [],
+    badgeClaimed: false
 };
 
 const ONE_SUBJECT: Wrapped = {

@@ -86,7 +86,12 @@ export interface Wrapped {
     courseProgress: { start: number; end: number; hours: number } | null;
     persona: { key: PersonaKey } & PersonaText;
     unlockedPersonas: Wrapped['persona'][];
+    // emblemas das personas desbloqueadas que ainda dá para resgatar
+    badges: WrappedBadge[];
+    badgeClaimed: boolean;
 }
+
+export type WrappedBadge = components['schemas']['BadgeView'];
 
 type PersonaText = { title: string; description: string; criterion: string };
 
@@ -203,7 +208,9 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
         unlockedPersonas: (summary.unlocked_personas?.length
             ? summary.unlocked_personas
             : [summary.persona]
-        ).map(previewPersona)
+        ).map(previewPersona),
+        badges: summary.badges,
+        badgeClaimed: summary.badge_claimed
     };
 }
 

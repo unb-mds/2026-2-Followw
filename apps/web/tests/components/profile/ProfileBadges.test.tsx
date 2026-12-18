@@ -1,0 +1,47 @@
+import type { OwnedBadge } from '@followw/core/queries/followw-profile.ts';
+
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+
+import { mockBrowserLayoutEffect } from '../../helpers/base-ui';
+import { useDom } from '../../helpers/dom';
+
+const dom = useDom();
+
+let ProfileBadges: typeof import('#/components/profile/ProfileBadges').ProfileBadges;
+let restoreLayoutEffect: (() => Promise<void>) | undefined;
+
+beforeAll(async () => {
+    restoreLayoutEffect = await mockBrowserLayoutEffect();
+    ({ ProfileBadges } = await import('#/components/profile/ProfileBadges'));
+});
+
+afterAll(async () => {
+    await restoreLayoutEffect?.();
+});
+
+const FOGUETE: OwnedBadge = {
+    key: 'foguete',
+    name: 'Foguete',
+    description: 'Integralizou 20% no ano.',
+    imageUrl: 'https://cdn.followw.app/badges/foguete.svg',
+    claimedAt: '2026-12-17T15:00:00Z'
+};
+
+test('sem emblemas, a seção não aparece', () => {
+    const page = dom.testing.render(<ProfileBadges badges={[]} />);
+
+    expect(page.container.innerHTML).toBe('');
+});
+
+test('mostra os emblemas e abre os detalhes com a data do resgate', async () => {
+    const { fireEvent, waitFor } = dom.testing;
+    const page = dom.testing.render(<ProfileBadges badges={[FOGUETE]} />);
+
+    expect(page.getByRole('region', { name: 'Emblemas' })).toBeDefined();
+    expect(page.container.querySelector('img')?.getAttribute('src')).toBe(FOGUETE.imageUrl);
+    fireEvent.click(page.getByRole('button', { name: 'Ver o emblema Foguete' }));
+
+    const details = await waitFor(() => page.getByRole('dialog'));
+    expect(details.textContent).toContain('Integralizou 20% no ano.');
+    expect(details.textContent).toContain('Resgatado em 17 de dezembro de 2026');
+});

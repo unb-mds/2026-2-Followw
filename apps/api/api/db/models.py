@@ -230,6 +230,31 @@ class UserDataDeletion(Base):
     deleted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class Badge(Base, TimestampMixin):
+    """Emblema do catálogo, cadastrado à mão; o SVG fica no CDN em `image_path`."""
+
+    __tablename__ = "badges"
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column()
+    description: Mapped[str] = mapped_column(Text)
+    image_path: Mapped[str] = mapped_column()
+
+
+class UserBadge(Base, TimestampMixin):
+    """Emblema resgatado; `source` diz de onde veio (ex.: `wrapped-2026`)."""
+
+    __tablename__ = "user_badges"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    badge_key: Mapped[str] = mapped_column(ForeignKey("badges.key"), primary_key=True)
+    source: Mapped[str] = mapped_column(index=True)
+
+    badge: Mapped[Badge] = relationship(lazy="joined")
+
+
 class Professor(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Docente do catálogo (pelo `siape`) ou, sem ele, visto só numa turma."""
 

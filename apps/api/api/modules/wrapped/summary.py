@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from sigaa_client import CurriculumWorkload, Grade
 
 from api.db.enums import LessonStatus
+from api.modules.badges.service import BadgeView
 from api.modules.classrooms.lessons import Lesson, Timetable, lesson_length
 from api.modules.classrooms.service import Student
 from api.schemas import ProfessorRef, UserSubject
@@ -165,6 +166,10 @@ class Wrapped(BaseModel):
     course_progress: CourseProgress | None
     persona: Persona
     unlocked_personas: list[Persona]
+    # Emblemas das personas desbloqueadas que estão no catálogo e o usuário ainda não tem.
+    badges: list[BadgeView] = []
+    # Se o emblema deste Wrapped já foi resgatado.
+    badge_claimed: bool = False
 
 
 def build_wrapped(

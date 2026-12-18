@@ -84,11 +84,11 @@ def test_troca_de_curso_loga_com_a_matricula_antiga_e_me_responde_o_perfil(
     assert login.status_code == 200
 
     response = client.get("/me")
-    client.patch("/me/settings", json={"displayName": "Ana"})
+    client.patch("/me/profile", json={"displayName": "Ana"})
 
     assert response.status_code == 200
     assert response.json()["registration"] == "252000000"
-    assert client.get("/me/settings").json() == {"displayName": "Ana"}
+    assert client.get("/me/profile").json() == {"displayName": "Ana", "badges": []}
 
     with database() as session:
         users = [

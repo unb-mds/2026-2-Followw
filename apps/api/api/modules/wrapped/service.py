@@ -2,12 +2,14 @@ from functools import partial
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api import academic_calendar
 from api.db.models import User
+from api.modules.badges.repository import BadgeRepository
+from api.modules.badges.service import OwnedBadge, badge_view, owned_badge
 from api.modules.classrooms.frequency import FrequencyServiceDep
 from api.modules.classrooms.lessons import ClassroomFrequencyView
 from api.modules.classrooms.repository import ClassroomRepository
@@ -19,6 +21,7 @@ from api.modules.classrooms.service import (
     to_classroom,
 )
 from api.modules.me.profile import ProfileServiceDep, UserProfile
+from api.modules.me.repository import UserRepository
 from api.modules.me.subjects import resolve_grades
 from api.modules.oauth.scopes import insufficient_scope
 from api.modules.wrapped.summary import Wrapped, YearClassroom, build_wrapped
@@ -91,7 +94,7 @@ class WrappedService:
         shared = await self._classrooms.shared_classrooms(
             [link for link in every_link if link.row.status not in SKIPPED_STATUSES]
         )
-        return build_wrapped(
+        wrapped = build_wrapped(
             year,
             academic_calendar.today(),
             profile.registration,
@@ -101,6 +104,61 @@ class WrappedService:
             integralization=profile.integralization,
             shared_classrooms=shared,
         )
+        return await self._sync.db.read(
+            partial(_with_badges, profile.registration, wrapped)
+        )
+
+    async def claim_badge(self, year: int, key: str) -> OwnedBadge:
+        """Resgata um emblema das personas desbloqueadas, uma vez por Wrapped."""
+        if self._sync.access.delegated:
+            raise insufficient_scope()
+        wrapped = await self.get_wrapped(year)
+        if wrapped.badge_claimed:
+            raise HTTPException(409, "O emblema deste Wrapped já foi resgatado.")
+        if key not in {badge.key for badge in wrapped.badges}:
+            raise HTTPException(422, "Emblema indisponível para resgate.")
+        profile = await self._profile.get_profile()
+        assert isinstance(profile, UserProfile), "o Wrapped não é delegável"
+        return await self._sync.db.write(
+            partial(_claim, profile.registration, key, wrapped_badge_source(year))
+        )
+
+
+def wrapped_badge_source(year: int) -> str:
+    return f"wrapped-{year}"
+
+
+async def _with_badges(
+    registration: str, wrapped: Wrapped, session: AsyncSession
+) -> Wrapped:
+    user = await UserRepository(session).get_by_registration(registration)
+    if user is None:
+        return wrapped
+    badges = BadgeRepository(session)
+    owned = {badge.badge_key for badge in await badges.owned(user.id)}
+    catalog = await badges.catalog(wrapped.unlocked_personas)
+    return wrapped.model_copy(
+        update={
+            "badges": [
+                badge_view(badge) for badge in catalog if badge.key not in owned
+            ],
+            "badge_claimed": await badges.has_source(
+                user.id, wrapped_badge_source(wrapped.year)
+            ),
+        }
+    )
+
+
+async def _claim(
+    registration: str, key: str, source: str, session: AsyncSession
+) -> OwnedBadge:
+    user = await UserRepository(session).get_by_registration(registration)
+    assert user is not None, "o Wrapped só existe para quem já sincronizou"
+    badges = BadgeRepository(session)
+    # Outra requisição pode ter resgatado entre a leitura e a escrita.
+    if await badges.has_source(user.id, source):
+        raise HTTPException(409, "O emblema deste Wrapped já foi resgatado.")
+    return owned_badge(await badges.claim(user.id, key, source))
 
 
 async def _needs_grades(user_id: UUID, session: AsyncSession) -> bool:

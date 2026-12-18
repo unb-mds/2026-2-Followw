@@ -204,6 +204,9 @@ export function WrappedPlayer({
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
+            // dentro de um diálogo, as teclas são dele (ex.: Esc fecha a confirmação)
+            if (event.target instanceof Element && event.target.closest('[role="alertdialog"]'))
+                return;
             if (NEXT_KEYS.has(event.key)) go(1);
             else if (PREVIOUS_KEYS.has(event.key)) go(-1);
             else if (event.key === 'Escape')

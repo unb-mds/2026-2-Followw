@@ -1,3 +1,5 @@
+import type { OwnedBadge } from '@followw/core/queries/followw-profile.ts';
+
 import { type PersonaKey, useWrapped, wrappedYear } from '@followw/core/lib/wrapped.ts';
 import { allClassroomsQueryOptions, countsInSemester } from '@followw/core/queries/classrooms.ts';
 import { useQuery } from '@tanstack/react-query';
@@ -22,6 +24,7 @@ function WrappedPage() {
     const state = useWrapped(user);
     const { data: allClassrooms } = useQuery(allClassroomsQueryOptions);
     const [selected, setSelected] = useState<PersonaKey>();
+    const [claimedBadge, setClaimedBadge] = useState<OwnedBadge>();
     // pronta na abertura: o player entra pelo slide, sem passar pelo loading
     const [readyOnOpen] = useState(state.status === 'success');
     const [waited, setWaited] = useState(readyOnOpen);
@@ -45,10 +48,12 @@ function WrappedPage() {
                 ? buildStories(state.wrapped, {
                       selected,
                       onSelect: setSelected,
-                      yearClassrooms
+                      yearClassrooms,
+                      claimedBadge,
+                      onBadgeClaimed: setClaimedBadge
                   })
                 : null,
-        [selected, state, yearClassrooms]
+        [claimedBadge, selected, state, yearClassrooms]
     );
 
     if (state.status === 'error') return <WrappedError />;

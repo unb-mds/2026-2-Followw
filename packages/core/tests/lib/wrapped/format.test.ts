@@ -65,7 +65,9 @@ const summary: WrappedSummary = {
     grades: { counts: [{ grade: 'SS', count: 1 }], total: 1, best: ['CÁLCULO 1'], pending: 0 },
     course_progress: { start: 31.3, end: 35.3, hours: 120 },
     persona: 'estrategista',
-    unlocked_personas: ['estrategista']
+    unlocked_personas: ['estrategista'],
+    badges: [],
+    badge_claimed: false
 };
 
 describe('Wrapped da API', () => {

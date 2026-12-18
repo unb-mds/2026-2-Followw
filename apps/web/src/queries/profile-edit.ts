@@ -25,7 +25,7 @@ export function useEditProfile() {
             action: 'keep' | 'replace' | 'remove';
             photo: File | null;
         }) => {
-            const { data } = await apiClient.PATCH('/me/profile', {
+            const { data } = await apiClient.PATCH('/me', {
                 body: { bio, photo_action: action },
                 bodySerializer: () => {
                     const form = new FormData();

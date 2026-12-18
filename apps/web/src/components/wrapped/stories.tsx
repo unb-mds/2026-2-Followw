@@ -5,6 +5,7 @@ import type {
     WrappedSubject
 } from '@followw/core/lib/wrapped.ts';
 import type { Classroom } from '@followw/core/queries/classrooms.ts';
+import type { OwnedBadge } from '@followw/core/queries/followw-profile.ts';
 
 import { plural } from '@followw/core/lib/plural.ts';
 import { describeSchedule } from '@followw/core/lib/schedule.ts';
@@ -17,6 +18,7 @@ import { useState } from 'react';
 import type { Story } from '#/components/wrapped/WrappedPlayer';
 
 import { FollowwLogo } from '#/components/FollowwLogo';
+import { BadgePicker } from '#/components/wrapped/BadgePicker';
 import {
     type BackdropSubjectCard,
     CalendarGrid,
@@ -1267,11 +1269,16 @@ export function buildStories(
     {
         selected,
         onSelect,
-        yearClassrooms
+        yearClassrooms,
+        claimedBadge,
+        onBadgeClaimed = () => {}
     }: {
         selected?: PersonaKey;
         onSelect?: (key: PersonaKey) => void;
         yearClassrooms?: readonly Classroom[];
+        /** Emblema resgatado nesta visita: o story segue até fechar o Wrapped. */
+        claimedBadge?: OwnedBadge;
+        onBadgeClaimed?: (badge: OwnedBadge) => void;
     } = {}
 ): Story[] {
     const persona =
@@ -1433,6 +1440,23 @@ export function buildStories(
                 </Page>
             )
         },
+        wrapped.badges.length > 0 &&
+            (!wrapped.badgeClaimed || claimedBadge !== undefined) && {
+                id: 'badges',
+                file: file('emblema'),
+                label: 'Emblema',
+                className: 'bg-wrapped-black text-white',
+                render: () => (
+                    <Page className="pt-20">
+                        <BadgePicker
+                            badges={wrapped.badges}
+                            year={wrapped.year}
+                            claimed={claimedBadge}
+                            onClaimed={onBadgeClaimed}
+                        />
+                    </Page>
+                )
+            },
         {
             id: 'summary',
             file: file('resumo'),

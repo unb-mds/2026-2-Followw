@@ -3083,6 +3083,67 @@
             "OAuthBearer": []
           }
         ]
+      },
+      "patch": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Atualizar foto ou bio no SIGAA",
+        "description": "Omita a bio para preservá-la ou envie uma string vazia para limpá-la. A remoção da foto deve ser feita em uma requisição separada. Para substituir, envie um único JPEG ou PNG de até 4 MB. Com OAuth, a resposta segue os escopos de leitura do perfil.",
+        "operationId": "update_profile_me_patch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_update_profile_me_patch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "413": {
+            "description": "A foto enviada deve ter até 4 MB."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O aplicativo não possui a permissão exigida."
+          }
+        },
+        "x-oauth-scope": "profile:write",
+        "security": [
+          {
+            "FollowwCookie": []
+          },
+          {
+            "OAuthBearer": []
+          }
+        ]
       }
     },
     "/me/subjects": {
@@ -3303,20 +3364,21 @@
         "x-oauth-scope": "transcript:read"
       }
     },
-    "/me/settings": {
+    "/me/profile": {
       "get": {
         "tags": [
           "Me"
         ],
-        "summary": "Consultar configurações do usuário",
-        "operationId": "get_settings_me_settings_get",
+        "summary": "Consultar o perfil no Followw",
+        "description": "Nome de exibição e emblemas resgatados, do mais recente ao mais antigo.",
+        "operationId": "get_followw_profile_me_profile_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserSettings"
+                  "$ref": "#/components/schemas/FollowwProfile"
                 }
               }
             }
@@ -3333,13 +3395,13 @@
         "tags": [
           "Me"
         ],
-        "summary": "Atualizar configurações do usuário",
-        "operationId": "update_settings_me_settings_patch",
+        "summary": "Atualizar o perfil no Followw",
+        "operationId": "update_followw_profile_me_profile_patch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UserSettingsPatch"
+                "$ref": "#/components/schemas/FollowwProfilePatch"
               }
             }
           },
@@ -3351,7 +3413,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserSettings"
+                  "$ref": "#/components/schemas/FollowwProfile"
                 }
               }
             }
@@ -3373,69 +3435,6 @@
             }
           }
         }
-      }
-    },
-    "/me/profile": {
-      "patch": {
-        "tags": [
-          "Me"
-        ],
-        "summary": "Atualizar foto ou bio no SIGAA",
-        "description": "Omita a bio para preservá-la ou envie uma string vazia para limpá-la. A remoção da foto deve ser feita em uma requisição separada. Para substituir, envie um único JPEG ou PNG de até 4 MB. Com OAuth, a resposta segue os escopos de leitura do perfil.",
-        "operationId": "update_profile_me_profile_patch",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_update_profile_me_profile_patch"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserProfile"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Credenciais ausentes ou inválidas."
-          },
-          "502": {
-            "description": "SIGAA indisponível."
-          },
-          "413": {
-            "description": "A foto enviada deve ter até 4 MB."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "O aplicativo não possui a permissão exigida."
-          }
-        },
-        "security": [
-          {
-            "FollowwCookie": []
-          },
-          {
-            "OAuthBearer": []
-          }
-        ],
-        "x-oauth-scope": "profile:write"
       }
     },
     "/me/internships": {
@@ -3732,6 +3731,70 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/me/wrapped/badge": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Resgatar o emblema do Wrapped",
+        "description": "Resgata um dos emblemas das personalidades desbloqueadas no Wrapped 2026. O resgate é único e não pode ser trocado. Só na sessão web.",
+        "operationId": "claim_wrapped_badge_me_wrapped_badge_post",
+        "parameters": [
+          {
+            "name": "Cache-Control",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
+              "title": "Cache-Control"
+            },
+            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeClaim"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedBadge"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "409": {
+            "description": "O emblema deste Wrapped já foi resgatado."
+          },
+          "422": {
+            "description": "Emblema fora das personalidades desbloqueadas."
           }
         }
       }
@@ -4280,7 +4343,48 @@
         ],
         "title": "AuthorizationRedirect"
       },
-      "Body_update_profile_me_profile_patch": {
+      "BadgeClaim": {
+        "properties": {
+          "badge": {
+            "type": "string",
+            "title": "Badge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "badge"
+        ],
+        "title": "BadgeClaim"
+      },
+      "BadgeView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "imageUrl": {
+            "type": "string",
+            "title": "Imageurl"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "imageUrl"
+        ],
+        "title": "BadgeView"
+      },
+      "Body_update_profile_me_patch": {
         "properties": {
           "photo_action": {
             "type": "string",
@@ -4320,7 +4424,7 @@
         "required": [
           "photo_action"
         ],
-        "title": "Body_update_profile_me_profile_patch"
+        "title": "Body_update_profile_me_patch"
       },
       "CalendarPost": {
         "properties": {
@@ -5668,6 +5772,52 @@
         ],
         "title": "FeedPost"
       },
+      "FollowwProfile": {
+        "properties": {
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/OwnedBadge"
+            },
+            "type": "array",
+            "title": "Badges",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "FollowwProfile",
+        "description": "O perfil que existe só no Followw: nome de exibição e emblemas."
+      },
+      "FollowwProfilePatch": {
+        "properties": {
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FollowwProfilePatch"
+      },
       "FrequencyStatus": {
         "type": "string",
         "enum": [
@@ -6928,6 +7078,40 @@
           "error"
         ],
         "title": "OAuthProblem"
+      },
+      "OwnedBadge": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "imageUrl": {
+            "type": "string",
+            "title": "Imageurl"
+          },
+          "claimedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Claimedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "imageUrl",
+          "claimedAt"
+        ],
+        "title": "OwnedBadge"
       },
       "ParticipantClassroom": {
         "properties": {
@@ -8740,43 +8924,6 @@
         "title": "UserProfile",
         "description": "Perfil acadêmico do usuário."
       },
-      "UserSettings": {
-        "properties": {
-          "displayName": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Displayname"
-          }
-        },
-        "type": "object",
-        "title": "UserSettings"
-      },
-      "UserSettingsPatch": {
-        "properties": {
-          "displayName": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 24,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Displayname"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "UserSettingsPatch"
-      },
       "UserSubject": {
         "properties": {
           "code": {
@@ -9129,6 +9276,19 @@
             },
             "type": "array",
             "title": "Unlocked Personas"
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeView"
+            },
+            "type": "array",
+            "title": "Badges",
+            "default": []
+          },
+          "badge_claimed": {
+            "type": "boolean",
+            "title": "Badge Claimed",
+            "default": false
           }
         },
         "type": "object",
