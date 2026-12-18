@@ -41,8 +41,8 @@ test('ao escolher outro dia da semana mostra o atalho e volta para hoje', async 
     const other = fullDay.format(new Date(`${otherDate}T00:00:00Z`));
     dom.testing.fireEvent.click(view.getByTitle('Mostrar dias da semana'));
     const picker = view.getByLabelText('Escolher dia');
-    const classes = view.getByRole('heading', { name: 'Aulas do dia' }).closest('section');
-    expect(picker.nextElementSibling).toBe(classes);
+    const wrapped = view.getByRole('link', { name: /Entrar para ver meu Wrapped/ });
+    expect(picker.nextElementSibling).toBe(wrapped);
     dom.testing.fireEvent.click(view.getByRole('button', { name: other }));
     expect(view.getByRole('button', { name: other }).getAttribute('aria-pressed')).toBe('true');
     dom.testing.fireEvent.click(await view.findByRole('button', { name: 'Voltar para hoje' }));

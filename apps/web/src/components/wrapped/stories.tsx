@@ -14,6 +14,7 @@ import { Link } from '@tanstack/react-router';
 import { Download, Heart, Info, Loader2, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
+import { preload } from 'react-dom';
 
 import type { Story } from '#/components/wrapped/WrappedPlayer';
 
@@ -44,6 +45,7 @@ import { PERSONAS, PersonaIcon } from '#/components/wrapped/PersonaArt';
 import { PersonaDeck } from '#/components/wrapped/PersonaDeck';
 import { WrappedOpening } from '#/components/wrapped/WrappedOpening';
 import { saveFile } from '#/lib/download';
+import { proxiedImage } from '#/lib/image-proxy';
 import { cn } from '#/lib/shadcn';
 import {
     classmateName,
@@ -896,6 +898,19 @@ function Professors({ professors }: { professors: WrappedPerson[] }) {
 
 const CLASSMATES_TOP = 5;
 
+function Intro({ wrapped }: { wrapped: Wrapped }) {
+    const classmates = wrapped.classmates?.top.slice(0, CLASSMATES_TOP) ?? [];
+    const photos = [
+        wrapped.photo,
+        ...wrapped.professors.map((p) => p.photo),
+        ...classmates.map((p) => p.photo)
+    ];
+    for (const photo of photos) {
+        if (photo) preload(proxiedImage(photo), { as: 'image' });
+    }
+    return <WrappedOpening year={wrapped.year} firstName={wrapped.firstName} />;
+}
+
 function ClassmatesBackdrop() {
     return (
         <>
@@ -1399,7 +1414,7 @@ export function buildStories(
             shareDisabled: true,
             label: `Seu ${wrapped.year} na UnB`,
             className: 'bg-wrapped-cover text-white',
-            render: () => <WrappedOpening year={wrapped.year} firstName={wrapped.firstName} />
+            render: () => <Intro wrapped={wrapped} />
         },
         wrapped.campusYear != null && {
             id: 'campus-year',

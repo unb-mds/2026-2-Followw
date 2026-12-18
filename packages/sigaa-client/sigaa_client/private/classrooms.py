@@ -110,16 +110,18 @@ OpenScreen = Callable[[Session, bool, str], Awaitable[str]]
 _SCREEN_ATTEMPTS = 3
 
 _SEMESTER_RE = re.compile(r"^\d{4}\.\d$")
+_MONTH_YEAR_RE = re.compile(r"^(\d{1,2})/(\d{4})$")
 _ROW_ID_RE = re.compile(r"^linha_(\d+)$")
 _HOURS_RE = re.compile(r"(\d+)")
 _PERSON_ID_RE = re.compile(r"'idPessoa'\s*:\s*(\d+)")
 _CONTEXT_RE = re.compile(r'var nomeTurma\s*=\s*"(.*?)";')
-# `Turma: FGA0146 - ESTRUTURAS DE DADOS 1 (2026.2 - T01)`, dentro de um `<div>`.
+# `Turma: FGA0146 - ESTRUTURAS DE DADOS 1 (2026.2 - T01)` ou anual `(2020 - TA)`.
 _CONTEXT_CLASSROOM_RE = re.compile(
-    r"Turma:\s*(?P<code>\w+).*\((?P<semester>\d{4}\.\d)\s*-\s*T?(?P<number>[\w-]+)\)"
+    r"Turma:\s*(?P<code>\w+).*\((?P<semester>\d{4}(?:\.\d)?)\s*-\s*T?(?P<number>[\w-]+)\)"
 )
 _NO_GRADE = ("", "-", "--")
 _NUMBER_RE = re.compile(r"(\d+)")
+_LEADING_NUMBER_RE = re.compile(r"^\s*(\d+)")
 _COUNTS_RE = re.compile(r"(\d+)\s*/\s*(\d+)")
 _ABSENCES_RE = re.compile(r"(\d+)\s*Falta", re.IGNORECASE)
 _NOT_LAUNCHED_RE = re.compile(r"frequência ainda não foi lançada", re.IGNORECASE)
@@ -534,8 +536,16 @@ def _parse_attendance(soup: BeautifulSoup) -> ClassroomAttendance | None:
     if not (isinstance(table, Tag) and isinstance(totals, Tag)):
         raise SigaaParseError("Mapa de frequências sem tabela ou totais.")
 
+    entries = _parse_entries(table)
+    if "total de faltas" in lookup_key(clean_text(totals)):
+        return ClassroomAttendance(
+            entries=entries,
+            absences=_total(totals, "Total de Faltas"),
+            max_absences=_total(totals, "Máximo de Faltas Permitido"),
+        )
+
     return ClassroomAttendance(
-        entries=_parse_entries(table),
+        entries=entries,
         attended=_total(totals, "Presenças Registradas"),
         registered=_total(totals, "Número de Aulas com Registro"),
         registered_percentage=_total(
@@ -575,12 +585,15 @@ def _entry(day: str, situation: str) -> AttendanceEntry:
 
 
 def _total(totals: Tag, label: str) -> int:
-    """O valor vem solto depois do `<b>` do rótulo, sem elemento próprio."""
+    """O valor vem solto após `<b>` ou dentro de `<span>` quando a frequência está baixa."""
     key = lookup_key(label)
-    for field in totals.find_all("b"):
-        if not lookup_key(clean_text(field)).startswith(key):
+    for field in totals.find_all(["b", "span"]):
+        text = clean_text(field)
+        if not lookup_key(text).startswith(key):
             continue
-        value = _NUMBER_RE.search(str(field.next_sibling or ""))
+        _, _, tail = text.partition(":")
+        candidate = tail.strip() or str(field.next_sibling or "")
+        value = _LEADING_NUMBER_RE.match(candidate)
         if value is not None:
             return int(value.group(1))
     raise SigaaParseError(f"`{label}` não encontrado no mapa de frequências.")
@@ -597,11 +610,44 @@ def _parse_grades(soup: BeautifulSoup) -> list[ClassroomGrade]:
     seen: set[tuple[str, str]] = set()
     for table in soup.select("table.tabelaRelatorio"):
         caption = table.find("caption")
+        header = table.find("tr")
+        labels = [clean_text(cell) for cell in header.find_all("th")] if header else []
+        if caption is None and [lookup_key(label) for label in labels[:4]] == [
+            "inicio",
+            "fim",
+            "codigo",
+            "disciplina",
+        ]:
+            if GRADES_RESULT_LABEL not in labels:
+                raise SigaaParseError(
+                    "Colunas de código, disciplina ou resultado ausentes nas notas."
+                )
+            from_end = len(labels) - labels.index(GRADES_RESULT_LABEL)
+            for row in table.select("tbody tr"):
+                cells = row.find_all("td", recursive=False)
+                if len(cells) < 4 + from_end:
+                    raise SigaaParseError(
+                        "Linha de notas incompleta no relatório de pós-graduação."
+                    )
+                semester = _month_year_semester(clean_text(cells[0]))
+                code = clean_text(cells[2])
+                if not code or (code, semester) in seen:
+                    raise SigaaParseError(
+                        f"Código ausente ou duplicado nas notas de `{semester}`."
+                    )
+                seen.add((code, semester))
+                grades.append(
+                    ClassroomGrade(
+                        subject_code=code,
+                        semester=semester,
+                        grade=_grade(clean_text(cells[-from_end])),
+                    )
+                )
+            continue
+
         semester = clean_text(caption) if caption else ""
         if not _SEMESTER_RE.fullmatch(semester):
             raise SigaaParseError("Semestre ausente ou inválido no relatório de notas.")
-        header = table.find("tr")
-        labels = [clean_text(cell) for cell in header.find_all("th")] if header else []
         if labels[:2] != ["Código", "Disciplina"] or GRADES_RESULT_LABEL not in labels:
             raise SigaaParseError(
                 "Colunas de código, disciplina ou resultado ausentes nas notas."
@@ -630,6 +676,21 @@ def _parse_grades(soup: BeautifulSoup) -> list[ClassroomGrade]:
     return grades
 
 
+def _month_year_semester(value: str) -> str:
+    """`8/2026` -> `2026.2`; usado pelo relatório de notas da pós-graduação."""
+    match = _MONTH_YEAR_RE.fullmatch(value)
+    if match is None:
+        raise SigaaParseError(
+            f"Período inicial `{value}` inválido no relatório de notas."
+        )
+    month, year = int(match.group(1)), match.group(2)
+    if not 1 <= month <= 12:
+        raise SigaaParseError(
+            f"Período inicial `{value}` inválido no relatório de notas."
+        )
+    return f"{year}.{1 if month <= 6 else 2}"
+
+
 def _grade(value: str) -> Grade | None:
     if value in _NO_GRADE:
         return None
@@ -649,8 +710,12 @@ def _assert_context(page: str, expected: Classroom) -> None:
     if (
         current.group("code"),
         current.group("number"),
-        current.group("semester"),
-    ) != (expected.subject.code, expected.number, expected.semester):
+        current.group("semester").removesuffix(".0"),
+    ) != (
+        expected.subject.code,
+        expected.number,
+        expected.semester.removesuffix(".0"),
+    ):
         raise _ContextSwitched(
             f"A sessão está na turma `{current.group(0)}`, não em `{expected.id}`."
         )

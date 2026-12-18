@@ -11,14 +11,12 @@ import { Fragment } from 'react';
 import { ErrorCard, SIGAA_DOWN_MESSAGE } from '#/components/ErrorState';
 import { ClassProgress } from '#/components/home/ClassProgress';
 import { LessonCard } from '#/components/home/LessonCard';
-import { LoginPromptCard } from '#/components/home/LoginPromptCard';
 import { SectionHeader } from '#/components/SectionHeader';
 import { Card } from '#/components/ui/card';
 import { rise, useEntrance } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 
 interface TodayClassesSectionProps {
-    loggedIn: boolean;
     noClassReason?: string;
     isLoadingError: boolean;
     onRetry: () => void;
@@ -29,8 +27,8 @@ interface TodayClassesSectionProps {
 }
 
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = (props) => {
-    const { className, loggedIn, noClassReason, isLoadingError, classes } = props;
-    const emptyDay = loggedIn && (noClassReason || (!isLoadingError && !classes.length));
+    const { className, noClassReason, isLoadingError, classes } = props;
+    const emptyDay = noClassReason || (!isLoadingError && !classes.length);
     return (
         <section className={className}>
             {!emptyDay && <SectionHeader title="Aulas do dia" />}
@@ -40,7 +38,6 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = (props) =
 };
 
 function TodayClassesContent({
-    loggedIn,
     noClassReason,
     isLoadingError,
     onRetry,
@@ -51,7 +48,6 @@ function TodayClassesContent({
     const navigate = useNavigate();
     const entrance = useEntrance();
 
-    if (!loggedIn) return <LoginPromptCard />;
     if (noClassReason) return <EmptyDay description={noClassReason} />;
     if (isLoadingError) return <ErrorCard message={SIGAA_DOWN_MESSAGE} onRetry={onRetry} />;
     const day = date ?? now.date;

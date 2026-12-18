@@ -76,7 +76,8 @@ def _read_materials(topic_id: str, topic: Tag) -> Iterator[TopicMaterial]:
             continue
         params = link_params(anchor)
         url = _external_url(anchor)
-        source_id = params.get("id") or url
+        kind = _kind(anchor, url)
+        source_id = params.get("id") or url or _action_id(anchor, params, kind)
         material_id = None
         if source_id is not None:
             occurrence = seen[source_id]
@@ -89,8 +90,22 @@ def _read_materials(topic_id: str, topic: Tag) -> Iterator[TopicMaterial]:
             anchor=anchor,
             params=params,
             url=url,
-            kind=_kind(anchor, url),
+            kind=kind,
         )
+
+
+def _action_id(anchor: Tag, params: dict[str, str], kind: MaterialKind) -> str | None:
+    """Fóruns e ações sem `id` nos params usam o nome da ação JSF + título, sem índices."""
+    anchor_id = str(anchor.get("id") or "")
+    title = clean_text(anchor)
+    if (
+        kind is not MaterialKind.ACTION
+        or not anchor_id
+        or anchor_id not in params
+        or not title
+    ):
+        return None
+    return f"action:{anchor_id.rsplit(':', 1)[-1]}:{title}"
 
 
 def _external_url(anchor: Tag) -> str | None:

@@ -102,8 +102,8 @@ test('avaliação respondida continua visível com sua situação', () => {
     expect(html).toContain('Ver confirmação de');
 });
 
-test('mostra as aulas do dia durante o período de aulas', () => {
-    expect(dashboard(null)).toContain('Aulas do dia');
+test('mostra o estado sem aulas para usuário logado durante o período de aulas', () => {
+    expect(dashboard(user)).toContain('Sem aulas por hoje');
 });
 
 test('oculta as aulas do dia e colapsa para uma coluna fora do período de aulas com login', () => {
@@ -114,10 +114,15 @@ test('oculta as aulas do dia e colapsa para uma coluna fora do período de aulas
     expect(html).not.toContain('lg:col-start-2');
 });
 
-test('mantém o convite de login sem o título de aulas fora do período de aulas para visitante', () => {
-    const html = dashboard(null, [], '2026-12-20');
-    expect(html).not.toContain('Aulas do dia');
-    expect(html).toContain('Acesse com sua matrícula UnB');
-    expect(html).toContain('home-columns');
-    expect(html).toContain('lg:col-start-2');
-});
+test.each(['2026-11-28', '2026-12-20'])(
+    'mostra o Wrapped no lugar do convite de login para visitante em %s',
+    (date) => {
+        const html = dashboard(null, [], date);
+        expect(html).toMatch(/href="\/login\?returnTo=%2Fwrapped"[^>]*>/);
+        expect(html).toContain('Entrar para ver meu Wrapped');
+        expect(html).not.toContain('Aulas do dia');
+        expect(html).not.toContain('Acesse com sua matrícula UnB');
+        expect(html).toContain('home-columns');
+        expect(html).toContain('lg:col-start-2');
+    }
+);

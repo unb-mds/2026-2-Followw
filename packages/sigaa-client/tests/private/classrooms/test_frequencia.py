@@ -45,6 +45,36 @@ FREQUENCY = """
 </body></html>
 """
 
+LOW_FREQUENCY = """
+<html><body>
+<div id="barraDireita">
+  <div class="rich-stglpanel-header">Andamento das Aulas </div>
+  <div class="rich-stglpanel-body">
+    <div>Aulas (Ministradas/Total): <i>66 / 68</i></div>
+    <div class="progress"><div class="progress-bar" style="width: 97%;">97%</div></div>
+    <div>% de Carga Horária Ministrada</div>
+  </div>
+</div>
+<div id="conteudo"><fieldset><legend> Mapa de Frequências </legend>
+<table class="listing">
+  <thead><tr><th>Data</th><th>Situação</th></tr></thead>
+  <tbody>
+    <tr><td class="first">10/08/2026</td><td> Presente </td></tr>
+    <tr><td class="first">12/08/2026</td><td> 2 Falta(s) </td></tr>
+  </tbody>
+</table>
+<div class="botoes-show">
+  <b>Presenças Registradas:</b> 29<br/>
+  <span><b>Número de Aulas com Registro de Frequência:</b> 65</span><br/>
+  <span style="color:#C00;text-align:center;display:block;font-weight:bold;">Porcentagem de Frequência em relação as Aulas com Registro de Frequência: 44%</span>
+  <br/>
+  <b>Número de Aulas definidas pela CH do Componente:</b> 65<br/>
+  <span style="color:#C00;text-align:center;display:block;font-weight:bold;">Porcentagem de Frequência em relação a CH: 44%</span>
+</div>
+</fieldset></div>
+</body></html>
+"""
+
 NOT_LAUNCHED = """
 <html><body>
 <div class="rich-stglpanel-header">Andamento das Aulas </div>
@@ -174,6 +204,70 @@ def test_andamento_ausente_e_barulhento():
 
     with pytest.raises(SigaaParseError):
         _parse_frequency(BeautifulSoup(pagina, "lxml"))
+
+
+def test_frequencia_abaixo_do_minimo_le_porcentagens_em_span():
+    frequencia = _parse_frequency(BeautifulSoup(LOW_FREQUENCY, "lxml"))
+
+    assert frequencia.progress == ClassroomProgress(taught=66, total=68, percentage=97)
+    assert frequencia.frequency is not None
+    assert (frequencia.frequency.attended, frequencia.frequency.registered) == (29, 65)
+    assert frequencia.frequency.registered_percentage == 44
+    assert (frequencia.frequency.total, frequencia.frequency.total_percentage) == (
+        65,
+        44,
+    )
+
+
+def test_total_sem_numero_e_barulhento():
+    pagina = LOW_FREQUENCY.replace(
+        "Porcentagem de Frequência em relação a CH: 44%",
+        "Porcentagem de Frequência em relação a CH:",
+    )
+
+    with pytest.raises(SigaaParseError):
+        _parse_frequency(BeautifulSoup(pagina, "lxml"))
+
+
+def test_frequencia_pos_graduacao_le_total_e_maximo_de_faltas():
+    pagina = """
+    <html><body>
+    <div class="rich-stglpanel-header">Andamento das Aulas </div>
+    <div class="rich-stglpanel-body">
+      <div>Aulas (Ministradas/Total): <i>68 / 68</i></div>
+      <div class="progress"><div class="progress-bar">100%</div></div>
+    </div>
+    <div id="conteudo"><fieldset><legend> Mapa de Frequências </legend>
+    <table class="listing">
+      <thead><tr><th>Data</th><th>Situação</th></tr></thead>
+      <tbody>
+        <tr><td class="first">24/03/2026</td><td> Presente </td></tr>
+        <tr><td class="first">31/03/2026</td><td> 5 Falta(s) </td></tr>
+      </tbody>
+    </table>
+    <div class="botoes-show">
+      <div class="botoes-show">
+        <b>Total de Faltas:</b> 5<br/>
+        <b>Máximo de Faltas Permitido:</b> 16
+      </div>
+    </div>
+    </fieldset></div>
+    </body></html>
+    """
+    frequencia = _parse_frequency(BeautifulSoup(pagina, "lxml"))
+
+    assert frequencia.frequency is not None
+    assert (frequencia.frequency.absences, frequencia.frequency.max_absences) == (5, 16)
+    assert frequencia.frequency.attended is None
+    assert frequencia.frequency.registered_percentage is None
+    assert frequencia.frequency.total_percentage is None
+
+    with pytest.raises(SigaaParseError):
+        _parse_frequency(
+            BeautifulSoup(
+                pagina.replace("Máximo de Faltas Permitido", "Outro Campo"), "lxml"
+            )
+        )
 
 
 async def test_frequencia_abre_pelo_postback_do_menu():

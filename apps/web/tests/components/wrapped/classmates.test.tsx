@@ -1,5 +1,6 @@
 import { previewPersona, type Wrapped, type WrappedPerson } from '@followw/core/lib/wrapped.ts';
 import { expect, test } from 'bun:test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 import { buildStories } from '#/components/wrapped/stories';
 
@@ -81,4 +82,27 @@ test('o resumo mostra os três primeiros parceiros numerados com nome e sobrenom
         '3 Lia Melo'
     ]);
     expect(page.queryByText('Menos gostou de ir')).toBeNull();
+});
+
+test('a abertura antecipa as fotos do perfil, dos professores e apenas dos cinco colegas exibidos', () => {
+    const top = [1, 2, 3, 4, 5, 6].map(person);
+    for (const item of top) item.photo = `/colega-${item.key}`;
+    const [intro] = buildStories({
+        ...wrapped,
+        photo: '/perfil',
+        professors: [{ ...person(1), photo: 'https://example.org/docente' }, person(2)],
+        classmates: { total: 42, top }
+    });
+    const html = renderToStaticMarkup(<>{intro.render({ restart: () => {} })}</>);
+    const doc = new window.DOMParser().parseFromString(html, 'text/html');
+    const links = doc.querySelectorAll('link[rel="preload"][as="image"]');
+    expect(Array.from(links, (link) => link.getAttribute('href'))).toEqual(
+        expect.arrayContaining([
+            '/perfil',
+            '/imagem?url=https%3A%2F%2Fexample.org%2Fdocente',
+            '/colega-1',
+            '/colega-5'
+        ])
+    );
+    expect(html).not.toContain('/colega-6');
 });

@@ -459,18 +459,21 @@ class ClassroomAttendance(BaseModel):
     """Mapa de frequências da turma, com os totais que o próprio SIGAA calcula.
 
     Totais e porcentagens são os valores exibidos pelo SIGAA; eles podem
-    incluir aulas ainda não registradas. `summary` conta apenas as entradas
+    incluir aulas ainda não registradas. Turmas de pós-graduação exibem
+    apenas `absences` e `max_absences`. `summary` conta apenas as entradas
     publicadas, sem confundir quantidade de datas com carga horária.
     """
 
     model_config = ConfigDict(frozen=True)
 
     entries: tuple[AttendanceEntry, ...] = ()
-    attended: int
-    registered: int
-    registered_percentage: int
-    total: int
-    total_percentage: int
+    attended: int | None = None
+    registered: int | None = None
+    registered_percentage: int | None = None
+    total: int | None = None
+    total_percentage: int | None = None
+    absences: int | None = None
+    max_absences: int | None = None
 
     @computed_field
     @cached_property

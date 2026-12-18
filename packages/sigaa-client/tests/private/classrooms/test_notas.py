@@ -130,6 +130,42 @@ def test_notas_fora_do_formato_sao_barulhentas(pagina):
         _parse_grades(BeautifulSoup(pagina, "lxml"))
 
 
+def test_notas_pos_graduacao_derivam_semestre_do_mes_inicial():
+    pagina = """
+    <html><body><div id="relatorio">
+    <h3>Relatório de Notas do(a) Aluno(a)</h3>
+    <table class="tabelaRelatorio">
+    <thead><tr>
+      <th>Inicio</th><th>Fim</th><th>Código</th><th>Disciplina</th>
+      <th>Resultado</th><th>Faltas</th><th>Situação</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>8/2026</td><td>12/2026</td><td>PPGSA2903</td><td>BIOLOGIA</td>
+        <td>SS</td><td>0</td><td>APROVADO(A)</td>
+      </tr>
+      <tr>
+        <td>3/2026</td><td>7/2026</td><td>PPGCDC0128</td><td>NEURO</td>
+        <td>MS</td><td>5</td><td>APROVADO(A)</td>
+      </tr>
+      <tr>
+        <td>8/2026</td><td>--</td><td>PPGDSGN0055</td><td>EXAME</td>
+        <td>-</td><td>0</td><td>MATRICULADO(A)</td>
+      </tr>
+    </tbody>
+    </table>
+    </div></body></html>
+    """
+    assert _parse_grades(BeautifulSoup(pagina, "lxml")) == [
+        ClassroomGrade(subject_code="PPGSA2903", semester="2026.2", grade=Grade.SS),
+        ClassroomGrade(subject_code="PPGCDC0128", semester="2026.1", grade=Grade.MS),
+        ClassroomGrade(subject_code="PPGDSGN0055", semester="2026.2"),
+    ]
+
+    with pytest.raises(SigaaParseError):
+        _parse_grades(BeautifulSoup(pagina.replace("8/2026", "13/2026"), "lxml"))
+
+
 class GradesSigaa:
     """Simula o CAS e expira a sessão entre o portal e o postback de notas."""
 
