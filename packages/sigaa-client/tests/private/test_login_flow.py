@@ -159,6 +159,46 @@ async def test_portal_confirma_a_sessao_do_no_fixado(destino):
         assert await c.authenticate() == "app7~NO.sigaa07"
 
 
+async def test_aviso_de_logon_avanca_pelo_botao_continuar_ate_o_portal():
+    requests: list[httpx.Request] = []
+    sigaa = FakeSigaa()
+    aviso = """
+    <form action="/sigaa/telaAvisoLogon.jsf" id="j_id_jsp_1" name="j_id_jsp_1" method="post">
+      <input type="hidden" name="j_id_jsp_1" value="j_id_jsp_1"/>
+      <input type="submit" name="j_id_jsp_1:continuar" value="Continuar &gt;&gt;"/>
+      <input type="submit" name="j_id_jsp_1:nao_mostrar" value="Não visualizar mais essa mensagem"/>
+      <input type="hidden" name="javax.faces.ViewState" value="j_id5"/>
+    </form>
+    """
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path == "/sigaa/login/cas":
+            response = sigaa(request)
+            response.headers["location"] = "/sigaa/telaAvisoLogon.jsf"
+            return response
+        if request.url.path == "/sigaa/telaAvisoLogon.jsf":
+            if request.method == "GET":
+                return httpx.Response(200, text=aviso)
+            return httpx.Response(302, headers={"location": PORTAL_PATH})
+        return sigaa(request)
+
+    async with SigaaClient(CREDENTIALS, transport=httpx.MockTransport(handle)) as c:
+        assert await c.authenticate() == "app14~TOKEN1"
+
+    post = next(
+        r
+        for r in requests
+        if r.url.path == "/sigaa/telaAvisoLogon.jsf" and r.method == "POST"
+    )
+    payload = dict(httpx.QueryParams(post.content.decode("iso-8859-1")))
+    assert payload == {
+        "j_id_jsp_1": "j_id_jsp_1",
+        "j_id_jsp_1:continuar": "Continuar >>",
+        "javax.faces.ViewState": "j_id5",
+    }
+
+
 @pytest.mark.parametrize("destino", ["/sigaa/manutencao.jsf", DASHBOARD_PATH])
 async def test_redirecionamento_sem_sessao_aberta_e_barulhento(destino):
     transport = _parando_em(FakeSigaa(), destino, autentica=False)

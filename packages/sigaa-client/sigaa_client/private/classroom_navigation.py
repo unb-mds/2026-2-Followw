@@ -2,34 +2,57 @@ from bs4 import BeautifulSoup, Tag
 
 from ..config import CLASSROOM_HOME_PATH
 from ..exceptions import SigaaParseError
-from ..utils.jsf import build_postback, link_params, read_form, read_viewstate
+from ..utils.jsf import build_postback, link_params, read_viewstate
 from ..utils.parse_context import capture_parse_error, html_page
 from ..utils.parsing import clean_text
 from .session import Session
 from .topics import TOPICS_FORM_ID
 
 MENU_FORM_ID = "formMenu"
+DROPDOWN_MENU_FORM_ID = "formMenuDrop"
 CLASSROOM_MAIN_MENU_LABEL = "Principal"
 TOPICS_LIST_BUTTON = "formAcoesTurma:visualizarAulasEmLista"
 TOPICS_LIST_LINK = "formAcoesTurma:linkExibirEmLista"
 
 
+def _find_menu_item(
+    soup: BeautifulSoup, label: str
+) -> tuple[Tag, dict[str, str]] | None:
+    """Menu lateral (`formMenu`) ou menu horizontal dropdown (`formMenuDrop`)."""
+    if isinstance(form := soup.find("form", id=MENU_FORM_ID), Tag):
+        anchor = next(
+            (link for link in form.find_all("a") if clean_text(link) == label), None
+        )
+        return (form, link_params(anchor)) if isinstance(anchor, Tag) else None
+    if isinstance(form := soup.find("form", id=DROPDOWN_MENU_FORM_ID), Tag):
+        item = next(
+            (
+                div
+                for div in form.select(".rich-menu-item")
+                if clean_text(div) == label and div.get("id")
+            ),
+            None,
+        )
+        if not isinstance(item, Tag):
+            return None
+        item_id = str(item["id"])
+        # RichFaces.Menu.submitForm envia `<id>:hidden=<id>` ao submeter o item.
+        return form, {f"{item_id}:hidden": item_id}
+    return None
+
+
 def _menu_postback(
     soup: BeautifulSoup, label: str
 ) -> tuple[str, dict[str, str]] | None:
-    form = soup.find("form", id=MENU_FORM_ID)
-    if not isinstance(form, Tag):
+    found = _find_menu_item(soup, label)
+    if found is None:
         return None
-    anchor = next(
-        (link for link in soup.find_all("a") if clean_text(link) == label), None
-    )
-    if not isinstance(anchor, Tag):
-        return None
+    form, params = found
     try:
         viewstate = read_viewstate(soup)
     except SigaaParseError:
         return None
-    return build_postback(form, link_params(anchor), viewstate)
+    return build_postback(form, params, viewstate)
 
 
 async def open_menu(
@@ -50,16 +73,13 @@ async def open_menu(
         )
         with capture_parse_error(response):
             soup = BeautifulSoup(response.text, "lxml")
-            anchor = next(
-                (link for link in soup.find_all("a") if clean_text(link) == label), None
-            )
-            if not isinstance(anchor, Tag):
+            found = _find_menu_item(soup, label)
+            if found is None:
                 raise SigaaParseError(
                     f"Item `{label}` não encontrado no menu da turma."
                 )
-            postback = build_postback(
-                read_form(soup, MENU_FORM_ID), link_params(anchor), read_viewstate(soup)
-            )
+            form, params = found
+            postback = build_postback(form, params, read_viewstate(soup))
     action, payload = postback
     response = await session.post(action, data=payload, allow_renewal=allow_renewal)
     return html_page(response)

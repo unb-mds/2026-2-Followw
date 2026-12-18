@@ -118,6 +118,60 @@ def test_tarefa_no_topico_extrai_periodo_sem_afetar_outros_materiais():
     assert file.ends_on is None
 
 
+def test_forum_no_topico_sem_parametro_id_gera_id_estavel():
+    html = """
+    <form id="formAva">
+      <div class="topico-aula">
+        <div class="titulo">Unidade 1 (10/08/2026 - 14/08/2026)</div>
+        <div class="conteudotopico">
+          <div class="item">
+            <img src="/sigaa/ava/img/forumava.png"/>
+            <a href="#" id="formAva:j_id_1:0:listaMateriais:5:idMostrarForum"
+               onclick="jsfcljs(document.getElementById('formAva'),{'formAva:j_id_1:0:listaMateriais:5:idMostrarForum':'formAva:j_id_1:0:listaMateriais:5:idMostrarForum'},'')">
+              TAREFA 4 - AULA INVERTIDA
+            </a>
+          </div>
+        </div>
+      </div>
+    </form>
+    """
+    _, forum = _parse_topics(BeautifulSoup(html, "lxml"))
+    _, reindexed = _parse_topics(
+        BeautifulSoup(html.replace("listaMateriais:5", "listaMateriais:12"), "lxml")
+    )
+    assert forum.type == PostType.MATERIAL
+    assert forum.material_kind == MaterialKind.ACTION
+    assert forum.title == "TAREFA 4 - AULA INVERTIDA"
+    assert forum.sigaa_id is None
+    assert forum.id == reindexed.id
+
+
+async def test_menu_horizontal_dropdown_abre_tela_por_postback_richfaces():
+    dropdown = """
+    <form id="formMenuDrop" name="formMenuDrop" action="/sigaa/ava/index.jsf">
+      <div class="rich-menu-item" id="formMenuDrop:menuFrequencia"
+           onclick="RichFaces.Menu.submitForm(event,this)">
+        <span class="rich-menu-item-label">Frequência</span>
+      </div>
+      <div class="rich-menu-item" id="formMenuDrop:menuSituacaoDiscentes"
+           onclick="RichFaces.Menu.submitForm(event,this)">
+        <span class="rich-menu-item-label">Situação dos Discentes</span>
+      </div>
+      <input name="javax.faces.ViewState" value="estado-drop"/>
+    </form>
+    """
+    session = AsyncMock()
+    session.get.return_value = httpx.Response(200, text=dropdown)
+    session.post.return_value = httpx.Response(200, text="<html>ok</html>")
+
+    assert await open_menu(session, "Situação dos Discentes", True) == "<html>ok</html>"
+    assert session.post.call_args.kwargs["data"] == {
+        "formMenuDrop": "formMenuDrop",
+        "formMenuDrop:menuSituacaoDiscentes:hidden": "formMenuDrop:menuSituacaoDiscentes",
+        "javax.faces.ViewState": "estado-drop",
+    }
+
+
 def test_agenda_preserva_horario_sem_inventar_hora_nem_data_publicacao():
     first, second = _parse_assessments(BeautifulSoup(ASSESSMENTS, "lxml"))
     assert first.id == "assessment:22089705"

@@ -6,7 +6,7 @@ from typing import Any
 from urllib.parse import urlencode, urljoin
 
 import httpx
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from ..config import (
     CAS_BASE_URL,
@@ -14,6 +14,7 @@ from ..config import (
     CAS_SERVICE_URL,
     DASHBOARD_PATH,
     LOGIN_LANDING_PATH,
+    LOGON_NOTICE_PATH,
     LOGOUT_PATH,
     PIN_NODE_TIMEOUT,
     PORTAL_PATH,
@@ -29,6 +30,7 @@ from ..exceptions import (
     SigaaParseError,
 )
 from ..models import Credentials
+from ..utils.jsf import build_submit
 from ..utils.parse_context import attach_parse_context, capture_parse_error
 from ..utils.parsing import clean_text, lookup_key
 
@@ -37,6 +39,7 @@ OnSessionRenewed = Callable[[str], None | Awaitable[None]]
 # Só esta mensagem do CAS é senha errada; bloqueio, manutenção etc. são da origem.
 _CAS_ERROR_SELECTOR = "#errors"
 _CAS_INVALID_CREDENTIALS = "credenciais invalidas"
+_LOGON_NOTICE_CONTINUE = "Continuar >>"
 
 # Telas para onde o SIGAA joga quem chega sem sessão válida.
 _CAS_LOGIN = httpx.URL(CAS_LOGIN_URL)
@@ -251,6 +254,9 @@ class Session:
                     if isinstance(error, SigaaParseError):
                         attach_parse_context(error, response)
                     raise error
+                if (notice := _logon_notice_request(self._http, response)) is not None:
+                    request = notice
+                    continue
                 break
             with capture_parse_error(response):
                 target = _redirect(response, _LOGIN_HOSTS)
@@ -377,6 +383,25 @@ def _bare_path(url: httpx.URL) -> str:
 
 def _is_sigaa_page(url: httpx.URL, path: str) -> bool:
     return url.host == _SIGAA.host and _bare_path(url) == path
+
+
+def _logon_notice_request(
+    http: httpx.AsyncClient, response: httpx.Response
+) -> httpx.Request | None:
+    """Se o SIGAA parou num aviso de logon, avança clicando em `Continuar >>`."""
+    if not _is_sigaa_page(response.url, LOGON_NOTICE_PATH):
+        return None
+    soup = BeautifulSoup(response.text, "lxml")
+    button = soup.find(
+        "input", attrs={"type": "submit", "value": _LOGON_NOTICE_CONTINUE}
+    )
+    form = button.find_parent("form") if isinstance(button, Tag) else None
+    if not isinstance(form, Tag):
+        return None
+    action, payload = build_submit(form, {}, _LOGON_NOTICE_CONTINUE)
+    if not _is_sigaa_page(httpx.URL(action), LOGON_NOTICE_PATH):
+        return None
+    return http.build_request("POST", action, **_encode_form({"data": payload}))
 
 
 def _cas_error(html: str) -> AuthenticationFailed | SigaaParseError:
