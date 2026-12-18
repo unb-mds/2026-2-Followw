@@ -5,7 +5,8 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { proxiedImage } from '#/lib/image-proxy';
 import { cn } from '#/lib/shadcn';
 
-const integer = (value: number) => Math.round(value).toLocaleString('pt-BR');
+const integerFormatter = new Intl.NumberFormat('pt-BR');
+const integer = (value: number) => integerFormatter.format(Math.round(value));
 const pop = { type: 'spring', bounce: 0.45, visualDuration: 0.5 } as const;
 
 /** Número que conta do zero até `value` depois de `delay` segundos. */

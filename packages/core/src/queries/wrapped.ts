@@ -13,8 +13,14 @@ export type WrappedProgress = components['schemas']['WrappedProgress'];
 // a retrospectiva não muda durante a visita: vale até fechar a aba, sem ir ao disco
 const SESSION_ONLY = { staleTime: Infinity, meta: { persist: false } } as const;
 
+// O Safari pode enviar no-cache sem um cabeçalho explícito, forçando revalidação no SIGAA.
+const NO_HTTP_CACHE = {
+    cache: 'no-store',
+    headers: { 'Cache-Control': 'no-store' }
+} as const;
+
 export const wrappedQueryOptions = () =>
-    api.queryOptions('get', '/me/wrapped', { cache: 'no-store' }, SESSION_ONLY);
+    api.queryOptions('get', '/me/wrapped', NO_HTTP_CACHE, SESSION_ONLY);
 
 // tentativa que não vai ao SIGAA: com alguma turma fora do cache, a API devolve 504
 export const wrappedCachedQueryOptions = () =>
@@ -29,12 +35,7 @@ export const wrappedCachedQueryOptions = () =>
     );
 
 export const wrappedProgressQueryOptions = () =>
-    api.queryOptions(
-        'get',
-        '/me/wrapped/progress',
-        { cache: 'no-store' },
-        { meta: { persist: false } }
-    );
+    api.queryOptions('get', '/me/wrapped/progress', NO_HTTP_CACHE, { meta: { persist: false } });
 
 export const isWrappedSynced = (progress: WrappedProgress | undefined) =>
     progress !== undefined && progress.synced >= progress.total && progress.grades_synced;

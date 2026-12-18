@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronDown, ChevronUp, Loader2, Share2 } from 'lucide-react';
 import { m } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useCardTransition } from '#/components/wrapped/card-transition';
 import { WrappedFrame } from '#/components/wrapped/WrappedFrame';
@@ -241,7 +241,7 @@ export function WrappedPlayer({
 }
 
 /** Um story do feed: o conteúdo só fica montado enquanto está na tela. */
-function Slide({
+const Slide = memo(function Slide({
     story,
     index,
     count,
@@ -303,7 +303,7 @@ function Slide({
             )}
         </article>
     );
-}
+});
 
 /** Posição no feed, na lateral direita: o story atual vira um traço mais longo. */
 function Dots({ count, active, tone }: { count: number; active: number; tone: string }) {

@@ -235,8 +235,11 @@ function Graduated({ wrapped }: { wrapped: Wrapped }) {
     );
 }
 
-const decimal = (value: number) =>
-    value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const decimalFormatter = new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+});
+const decimal = (value: number) => decimalFormatter.format(value);
 
 function CourseGraph() {
     const reducedMotion = useReducedMotion();

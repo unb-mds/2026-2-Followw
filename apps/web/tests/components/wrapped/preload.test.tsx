@@ -136,7 +136,31 @@ test('wrapped não vai para o cache persistido', async () => {
     expect(metas).toEqual([false, false, false]);
 });
 
-test('sai do carregamento se a consulta final travar após a sincronização', async () => {
+test('continua consultando o progresso durante uma sincronização lenta', async () => {
+    const initial = { synced: 0, total: 2, grades_synced: false };
+    progress = [initial];
+    client.setQueryData(wrappedProgressQueryOptions().queryKey, initial);
+    await ssrRequest();
+    jest.useFakeTimers();
+    try {
+        const page = render();
+        expect(page.getByText('0/2')).toBeTruthy();
+        await dom.testing.act(async () => jest.advanceTimersByTime(60_000));
+        expect(page.getByText('0/2')).toBeTruthy();
+        expect(wrappedRequests()).toEqual([]);
+
+        progress = [{ synced: 2, total: 2, grades_synced: true }];
+        await dom.testing.act(async () => jest.advanceTimersByTime(1_000));
+        await dom.testing.act(async () => jest.advanceTimersByTime(1));
+        await dom.testing.act(async () => jest.advanceTimersByTime(1));
+        expect(page.getByText('success')).toBeTruthy();
+        expect(wrappedRequests()).toHaveLength(1);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+test('abre o wrapped mesmo quando a busca final demora depois da sincronização', async () => {
     const synced = { synced: 2, total: 2, grades_synced: true };
     progress = [synced];
     client.setQueryData(wrappedProgressQueryOptions().queryKey, synced);
@@ -147,13 +171,23 @@ test('sai do carregamento se a consulta final travar após a sincronização', a
     try {
         const page = render();
         expect(page.getByText('2/2')).toBeTruthy();
-        await dom.testing.act(async () => jest.advanceTimersByTime(14_999));
+        await dom.testing.act(async () => jest.advanceTimersByTime(60_000));
         expect(page.getByText('2/2')).toBeTruthy();
-        await dom.testing.act(async () => jest.advanceTimersByTime(1));
         expect(wrappedRequests()).toHaveLength(1);
-        expect(page.getByText('error')).toBeTruthy();
+        await dom.testing.act(async () => pending.resolve(Response.json({ year: 2026 })));
+        await dom.testing.act(async () => jest.advanceTimersByTime(1));
+        expect(page.getByText('success')).toBeTruthy();
     } finally {
         pending.resolve(Response.json({ year: 2026 }));
         jest.useRealTimers();
     }
+});
+
+test('mostra erro quando a consulta final falha', async () => {
+    progress = [{ synced: 2, total: 2, grades_synced: true }];
+    pendingSummary = Promise.resolve(Response.json({ detail: 'Falha no resumo' }, { status: 502 }));
+    const page = render();
+
+    expect(await page.findByText('error')).toBeTruthy();
+    expect(wrappedRequests()).toHaveLength(1);
 });

@@ -201,6 +201,30 @@ test('desmonta o story anterior após a rolagem assentar e ignora atalhos com mo
     expect(current(page)).toBe('Segunda');
 });
 
+test('ao encerrar a rolagem preserva o conteúdo ativo e ao voltar anima de novo', async () => {
+    let renders = 0;
+    const second: Story = {
+        ...stories[1],
+        render: (controls) => {
+            renders++;
+            return stories[1].render(controls);
+        }
+    };
+    const page = await renderPlayer([stories[0], second, stories[2]]);
+    await press('ArrowDown');
+    const initial = renders;
+    expect(initial).toBeGreaterThan(0);
+
+    dom.testing.fireEvent(page.getByRole('feed'), new window.Event('scrollend'));
+    await dom.testing.waitFor(() => expect(page.queryByText('Recomeçar Primeira')).toBeNull());
+    expect(renders).toBe(initial);
+
+    await press('ArrowUp');
+    const beforeReturn = renders;
+    await press('ArrowDown');
+    expect(renders).toBeGreaterThan(beforeReturn);
+});
+
 test('não intercepta setas horizontais no story de personalidades', async () => {
     const personaStory: Story = { ...stories[1], id: 'persona' };
     const page = await renderPlayer([stories[0], personaStory, stories[2]]);

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import type { OwnedBadge } from '../queries/followw-profile.ts';
 import type { UserProfile } from '../queries/me.ts';
@@ -242,11 +242,6 @@ export const wrappedYear = () => WRAPPED_YEAR;
 
 // consulta o progresso enquanto falta turma no cache da API
 export const WRAPPED_POLL_MS = 1000;
-// Limite sem avanço, inclusive na busca final da retrospectiva.
-export const WRAPPED_STALL_MS = 15_000;
-
-const progressMarker = (progress: WrappedProgress | undefined) =>
-    progress ? `${progress.synced}:${progress.grades_synced}` : '-1';
 
 type Loading = { status: 'loading'; progress: WrappedProgress | null };
 
@@ -272,32 +267,17 @@ export function useWrappedSummary(): WrappedSummaryState {
     });
     const cached =
         instant.data !== undefined || queryClient.getQueryData(options.queryKey) !== undefined;
-    // estado do progresso quando o sync parou de avançar
-    const [stalledAt, setStalledAt] = useState<string>();
-    const stalled =
-        stalledAt !== undefined &&
-        stalledAt ===
-            progressMarker(queryClient.getQueryData<WrappedProgress>(progressOptions.queryKey));
     const progress = useQuery({
         ...progressOptions,
-        enabled: !cached && !stalled,
+        enabled: !cached,
         refetchInterval: (query) => (isWrappedSynced(query.state.data) ? false : WRAPPED_POLL_MS)
     });
     const synced = isWrappedSynced(progress.data);
     const summary = useQuery({ ...options, enabled: synced && !cached });
 
-    const marker = progressMarker(progress.data);
-    const failed = stalled || progress.isLoadingError || summary.isLoadingError;
-    const waiting = !cached && !failed;
-    useEffect(() => {
-        if (!waiting) return undefined;
-        const timer = setTimeout(() => setStalledAt(marker), WRAPPED_STALL_MS);
-        return () => clearTimeout(timer);
-    }, [waiting, marker]);
-
     const data = instant.data ?? summary.data;
     if (data) return { status: 'success', summary: data };
-    if (failed) return { status: 'error' };
+    if (progress.isLoadingError || summary.isLoadingError) return { status: 'error' };
     return { status: 'loading', progress: progress.data ?? null };
 }
 

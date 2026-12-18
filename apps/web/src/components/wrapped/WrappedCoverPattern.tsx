@@ -1,8 +1,10 @@
+import { memo } from 'react';
+
 const ROWS = Array.from({ length: 15 }, (_, index) => index);
 const REPEATS = [0, 1, 2, 3];
 
 /** Faixas inclinadas de "WRAPPED 2026" ao fundo da capa. Exige um pai `isolate` e `@container`. */
-export function WrappedCoverPattern({
+export const WrappedCoverPattern = memo(function WrappedCoverPattern({
     year,
     animated = false
 }: {
@@ -27,4 +29,4 @@ export function WrappedCoverPattern({
             ))}
         </div>
     );
-}
+});

@@ -48,10 +48,11 @@ function WrappedContent({ user }: { user: UserProfile }) {
         (key: PersonaKey) => startTransition(() => setSelected(key)),
         []
     );
+    const wrapped = state.status === 'success' ? state.wrapped : null;
     const stories = useMemo(
         () =>
-            state.status === 'success'
-                ? buildStories(state.wrapped, {
+            wrapped
+                ? buildStories(wrapped, {
                       selected,
                       onSelect: selectPersona,
                       yearClassrooms,
@@ -59,7 +60,7 @@ function WrappedContent({ user }: { user: UserProfile }) {
                       onBadgeClaimed: setClaimedBadge
                   })
                 : null,
-        [claimedBadge, selectPersona, selected, state, yearClassrooms]
+        [claimedBadge, selectPersona, selected, wrapped, yearClassrooms]
     );
 
     if (state.status === 'error') return <WrappedError />;
