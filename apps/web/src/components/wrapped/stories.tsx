@@ -263,7 +263,13 @@ function CourseGraph() {
     );
 }
 
-function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) {
+function Course({
+    course,
+    percentile
+}: {
+    course: NonNullable<Wrapped['courseProgress']>;
+    percentile?: number | null;
+}) {
     const gain = Math.max(0, course.end - course.start);
     return (
         <Page className={gain > 0 ? 'justify-end gap-5 pt-16 pb-24' : undefined}>
@@ -310,6 +316,13 @@ function Course({ course }: { course: NonNullable<Wrapped['courseProgress']> }) 
             <Rise delay={2.6} className="max-w-xs text-lg font-medium">
                 São {course.hours.toLocaleString('pt-BR')}h a menos até o diploma.
             </Rise>
+            {percentile != null && (
+                <Rise delay={2.9} className="max-w-xs text-base font-medium text-wrapped-ink/85">
+                    Você integralizou mais que{' '}
+                    <strong className="font-black text-wrapped-ink">{percentile}%</strong> dos
+                    alunos do seu curso.
+                </Rise>
+            )}
             {gain > 0 && <CourseGraph />}
         </Page>
     );
@@ -366,10 +379,12 @@ const BUS_DEPARTURE = 2;
 
 function Attendance({
     attendance,
-    subjectsHours
+    subjectsHours,
+    hoursPercentile
 }: {
     attendance: NonNullable<Wrapped['attendance']>;
     subjectsHours: number;
+    hoursPercentile?: number | null;
 }) {
     const estimatedHours = Math.round((subjectsHours * attendance.percentage) / 100);
     return (
@@ -406,13 +421,25 @@ function Attendance({
                     <Title text="Sua frequência no ano" />
                     <Ring value={attendance.percentage} />
                     {estimatedHours > 0 && (
-                        <Rise delay={1.8} className="max-w-xs text-xl text-white/80">
-                            Isso dá umas{' '}
-                            <strong className="font-black text-white">
-                                {number(estimatedHours)} {estimatedHours === 1 ? 'hora' : 'horas'}
-                            </strong>{' '}
-                            em sala.
-                        </Rise>
+                        <div className="flex max-w-xs flex-col gap-2">
+                            <Rise delay={1.8} className="text-xl text-white/80">
+                                Isso dá umas{' '}
+                                <strong className="font-black text-white">
+                                    {number(estimatedHours)}{' '}
+                                    {estimatedHours === 1 ? 'hora' : 'horas'}
+                                </strong>{' '}
+                                em sala.
+                            </Rise>
+                            {hoursPercentile != null && (
+                                <Rise delay={2.1} className="text-base font-medium text-white/80">
+                                    Você ficou mais tempo que{' '}
+                                    <strong className="font-black text-white">
+                                        {hoursPercentile}%
+                                    </strong>{' '}
+                                    dos alunos do seu semestre.
+                                </Rise>
+                            )}
+                        </div>
                     )}
                 </div>
                 <Rise
@@ -420,7 +447,7 @@ function Attendance({
                     className="flex items-start gap-2 rounded-2xl bg-white/10 p-3 text-left text-sm text-white/80"
                 >
                     <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-                    <span>Frequência estimada com base nas turmas registradas</span>
+                    <span>Frequência estimada com base nas turmas que registraram presença.</span>
                 </Rise>
             </Page>
         </>
@@ -981,9 +1008,16 @@ const GRADE_COLORS: Record<string, string> = {
 
 const GRADES_BEST_MAX = 4;
 
-function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
+function Grades({
+    grades,
+    ssPercentile
+}: {
+    grades: NonNullable<Wrapped['grades']>;
+    ssPercentile?: number | null;
+}) {
     const max = Math.max(...grades.counts.map((item) => item.count));
     const [top] = grades.counts;
+    const hasSs = grades.counts.some((item) => item.grade === 'SS');
     return (
         <>
             <Page>
@@ -1049,6 +1083,13 @@ function Grades({ grades }: { grades: NonNullable<Wrapped['grades']> }) {
                         )}
                     </span>
                 </Rise>
+                {hasSs && ssPercentile != null && (
+                    <Rise delay={2.1} className="max-w-xs text-base font-medium text-white/85">
+                        Mais <strong className="font-black text-white">SS</strong> do que{' '}
+                        <strong className="font-black text-white">{ssPercentile}%</strong> dos
+                        alunos do seu curso.
+                    </Rise>
+                )}
                 {grades.pending > 0 && (
                     <Rise
                         delay={2.4}
@@ -1410,7 +1451,12 @@ export function buildStories(
             label: 'Progresso no curso',
             light: true,
             className: 'bg-wrapped-mint text-wrapped-ink',
-            render: () => <Course course={wrapped.courseProgress!} />
+            render: () => (
+                <Course
+                    course={wrapped.courseProgress!}
+                    percentile={wrapped.comparisons?.integralizationPercentile}
+                />
+            )
         },
         attendance && {
             id: 'attendance',
@@ -1418,7 +1464,13 @@ export function buildStories(
             shareAfter: 3,
             label: 'Presença',
             className: 'bg-wrapped-teal text-white',
-            render: () => <Attendance attendance={attendance} subjectsHours={subjects.hours} />
+            render: () => (
+                <Attendance
+                    attendance={attendance}
+                    subjectsHours={subjects.hours}
+                    hoursPercentile={wrapped.comparisons?.attendanceHoursPercentile}
+                />
+            )
         },
         attendance &&
             Math.max(attendance.morning, attendance.night) >= MIN_CLOCK_LESSONS && {
@@ -1485,7 +1537,9 @@ export function buildStories(
             shareAfter: 2.4,
             label: 'Menções',
             className: 'bg-wrapped-ink text-white',
-            render: () => <Grades grades={wrapped.grades!} />
+            render: () => (
+                <Grades grades={wrapped.grades!} ssPercentile={wrapped.comparisons?.ssPercentile} />
+            )
         },
         wrapped.classmates && {
             id: 'classmates-count',

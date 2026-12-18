@@ -25,6 +25,7 @@ from api.modules.me.repository import UserRepository
 from api.modules.me.subjects import resolve_grades
 from api.modules.me.transcript_sync import stale_transcript, sync_transcript
 from api.modules.oauth.scopes import insufficient_scope
+from api.modules.wrapped.comparisons import compute_comparisons, load_benchmarks
 from api.modules.wrapped.summary import Wrapped, YearClassroom, build_wrapped
 from api.modules.wrapped.warmup import (
     SKIPPED_STATUSES,
@@ -114,8 +115,13 @@ class WrappedService:
             integralization=profile.integralization,
             shared_classrooms=shared,
         )
-        return await self._sync.db.read(
+        wrapped = await self._sync.db.read(
             partial(_with_badges, profile.registration, wrapped)
+        )
+        return await _with_comparisons(
+            wrapped,
+            course_name=profile.course.name if profile.course else None,
+            entry_semester=profile.entry_semester,
         )
 
     async def claim_badge(self, year: int, key: str) -> OwnedBadge:
@@ -139,6 +145,21 @@ class WrappedService:
 
 def wrapped_badge_source(year: int) -> str:
     return f"wrapped-{year}"
+
+
+async def _with_comparisons(
+    wrapped: Wrapped, *, course_name: str | None, entry_semester: str | None
+) -> Wrapped:
+    benchmarks = await load_benchmarks(wrapped.year)
+    if benchmarks is None:
+        return wrapped
+    comparisons = compute_comparisons(
+        wrapped,
+        benchmarks,
+        course_name=course_name,
+        entry_semester=entry_semester,
+    )
+    return wrapped.model_copy(update={"comparisons": comparisons})
 
 
 async def _with_badges(

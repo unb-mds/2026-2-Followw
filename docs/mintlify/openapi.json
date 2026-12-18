@@ -9268,6 +9268,16 @@
               }
             ]
           },
+          "comparisons": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WrappedComparisons"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "persona": {
             "$ref": "#/components/schemas/Persona"
           },
@@ -9318,6 +9328,46 @@
           "unlocked_personas"
         ],
         "title": "Wrapped"
+      },
+      "WrappedComparisons": {
+        "properties": {
+          "integralization_percentile": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integralization Percentile"
+          },
+          "attendance_hours_percentile": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attendance Hours Percentile"
+          },
+          "ss_percentile": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ss Percentile"
+          }
+        },
+        "type": "object",
+        "title": "WrappedComparisons",
+        "description": "Percentis do aluno frente a colegas do mesmo curso ou semestre no ano."
       },
       "WrappedProgress": {
         "properties": {

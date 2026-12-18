@@ -87,6 +87,12 @@ export interface Wrapped {
     integralization: number | null;
     // integralização antes e depois do ano, com as matérias em curso previstas
     courseProgress: { start: number; end: number; hours: number } | null;
+    // percentis frente aos colegas do mesmo curso ou semestre
+    comparisons?: {
+        integralizationPercentile: number | null;
+        attendanceHoursPercentile: number | null;
+        ssPercentile: number | null;
+    } | null;
     persona: { key: PersonaKey } & PersonaText;
     unlockedPersonas: Wrapped['persona'][];
     // emblemas das personas desbloqueadas que ainda dá para resgatar
@@ -211,6 +217,14 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
         grades: grades && { ...grades, best: grades.best.map(titleCase) },
         integralization: user.integralization,
         courseProgress: summary.course_progress,
+        comparisons: summary.comparisons
+            ? {
+                  integralizationPercentile: summary.comparisons.integralization_percentile ?? null,
+                  attendanceHoursPercentile:
+                      summary.comparisons.attendance_hours_percentile ?? null,
+                  ssPercentile: summary.comparisons.ss_percentile ?? null
+              }
+            : null,
         persona: previewPersona(summary.persona),
         unlockedPersonas: (summary.unlocked_personas?.length
             ? summary.unlocked_personas

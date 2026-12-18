@@ -131,4 +131,25 @@ describe('Wrapped da API', () => {
     test('mantém o ano fixo em 2026', () => {
         expect(wrappedYear()).toBe(2026);
     });
+
+    test('traduz os percentis comparativos da API', () => {
+        const wrapped = toWrapped(
+            {
+                ...summary,
+                comparisons: {
+                    integralization_percentile: 90,
+                    attendance_hours_percentile: 68,
+                    ss_percentile: 47
+                }
+            },
+            user
+        );
+
+        expect(wrapped.comparisons).toEqual({
+            integralizationPercentile: 90,
+            attendanceHoursPercentile: 68,
+            ssPercentile: 47
+        });
+        expect(toWrapped(summary, user).comparisons).toBeNull();
+    });
 });

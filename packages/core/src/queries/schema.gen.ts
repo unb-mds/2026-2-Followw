@@ -2607,6 +2607,7 @@ export interface components {
             classmates: components["schemas"]["ClassmatesSummary"] | null;
             grades: components["schemas"]["GradesSummary"] | null;
             course_progress: components["schemas"]["CourseProgress"] | null;
+            comparisons?: components["schemas"]["WrappedComparisons"] | null;
             persona: components["schemas"]["Persona"];
             /** Unlocked Personas */
             unlocked_personas: components["schemas"]["Persona"][];
@@ -2621,6 +2622,18 @@ export interface components {
              */
             badge_claimed: boolean;
             claimed_badge?: components["schemas"]["OwnedBadge"] | null;
+        };
+        /**
+         * WrappedComparisons
+         * @description Percentis do aluno frente a colegas do mesmo curso ou semestre no ano.
+         */
+        WrappedComparisons: {
+            /** Integralization Percentile */
+            integralization_percentile?: number | null;
+            /** Attendance Hours Percentile */
+            attendance_hours_percentile?: number | null;
+            /** Ss Percentile */
+            ss_percentile?: number | null;
         };
         /** WrappedProgress */
         WrappedProgress: {

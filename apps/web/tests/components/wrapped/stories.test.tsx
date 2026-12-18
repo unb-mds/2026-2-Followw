@@ -323,9 +323,6 @@ describe('histórias do Wrapped', () => {
         expect(markup).toContain('/images/wrapped/icc-jardim.webp');
         expect(markup).toContain('87');
         expect(markup).toContain('313 horas');
-        expect(markup).toContain('Frequência estimada com base nas turmas registradas');
-        expect(markup).not.toContain('presenças');
-        expect(markup).not.toContain('37 horas');
     });
 
     test('a matéria mais querida tem corações subindo no fundo', async () => {

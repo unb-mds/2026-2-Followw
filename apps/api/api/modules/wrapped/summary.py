@@ -158,6 +158,17 @@ class CourseProgress(BaseModel):
     hours: int
 
 
+class WrappedComparisons(BaseModel):
+    """Percentis do aluno frente a colegas do mesmo curso ou semestre no ano."""
+
+    # Porcentagem de alunos do mesmo curso com avanço de integralização menor no ano.
+    integralization_percentile: int | None = None
+    # Porcentagem de alunos do mesmo semestre (todos os cursos) com menos horas estimadas em sala.
+    attendance_hours_percentile: int | None = None
+    # Porcentagem de alunos do mesmo curso com menos menções SS no ano.
+    ss_percentile: int | None = None
+
+
 class Wrapped(BaseModel):
     year: int
     # Ano do aluno na UnB contando o de ingresso; nulo sem semestre de ingresso.
@@ -170,6 +181,7 @@ class Wrapped(BaseModel):
     classmates: ClassmatesSummary | None
     grades: GradesSummary | None
     course_progress: CourseProgress | None
+    comparisons: WrappedComparisons | None = None
     persona: Persona
     unlocked_personas: list[Persona]
     # Emblemas das personas desbloqueadas que estão no catálogo e o usuário ainda não tem.
