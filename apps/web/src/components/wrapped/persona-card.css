@@ -275,33 +275,49 @@
 }
 
 .persona-foil[data-material='abyss'] {
-    color: white;
     background-image:
         radial-gradient(
+            ellipse 48% 23% at 51% 0%,
+            color-mix(in oklab, var(--color-wrapped-violet) 78%, white),
+            transparent 88%
+        ),
+        radial-gradient(
+            ellipse 62% 23% at 51% 92%,
+            color-mix(in oklab, var(--color-wrapped-violet) 57%, transparent),
+            transparent 95%
+        ),
+        radial-gradient(
             ellipse 51% 36% at 50% 44%,
-            color-mix(in oklab, var(--color-wrapped-violet) 76%, transparent),
+            color-mix(in oklab, var(--color-wrapped-violet) 34%, transparent),
             transparent 93%
         ),
         conic-gradient(
             from 143deg at 48% -12%,
             transparent 0deg,
-            color-mix(in oklab, var(--color-wrapped-violet) 24%, transparent) 13deg,
-            color-mix(in oklab, var(--color-wrapped-cyan) 31%, transparent) 30deg,
-            color-mix(in oklab, var(--color-wrapped-violet) 36%, transparent) 40deg,
+            color-mix(in oklab, var(--color-wrapped-violet) 17%, transparent) 13deg,
+            color-mix(in oklab, var(--color-wrapped-cyan) 20%, transparent) 30deg,
+            color-mix(in oklab, var(--color-wrapped-violet) 23%, transparent) 40deg,
             transparent 69deg
         ),
         linear-gradient(
             180deg,
             var(--persona-metal) 12%,
-            color-mix(in oklab, var(--persona-metal) 37%, var(--color-wrapped-black)) 97%
+            color-mix(in oklab, var(--persona-metal) 44%, var(--color-wrapped-black)) 100%
         );
 }
 
 .persona-foil[data-material='abyss'] .persona-symbol {
     width: 70%;
     height: 67%;
-    filter: drop-shadow(-1px -1px 0 color-mix(in oklab, var(--color-wrapped-cyan) 38%, white))
-        drop-shadow(2px 5px 7px rgb(0 0 0 / 47%));
+    filter: drop-shadow(-1px -1px 0 white) drop-shadow(2px 5px 7px rgb(0 0 0 / 47%));
+}
+
+.persona-foil[data-material='emerald'] .persona-symbol {
+    filter: drop-shadow(-1px -1px 0 white) drop-shadow(2px 5px 7px rgb(0 0 0 / 47%));
+}
+
+.persona-foil:is([data-material='abyss'], [data-material='emerald']) ellipse {
+    stroke: white;
 }
 
 .persona-foil[data-material='silver'] {
@@ -399,4 +415,33 @@
 .persona-foil[data-material='bronze'] .persona-symbol {
     filter: drop-shadow(-1px -1px 0 var(--bronze-light))
         drop-shadow(3px 6px 5px color-mix(in oklab, var(--bronze-shadow) 65%, transparent));
+}
+
+.persona-foil[data-compact] {
+    padding: 7cqw;
+    border-radius: 10cqw;
+    text-align: center;
+}
+
+.persona-foil[data-compact]::before {
+    inset: 4cqw;
+    border-radius: 7cqw;
+}
+
+.persona-foil[data-compact] .persona-brand {
+    font-size: 5.5cqw;
+    line-height: 1;
+}
+
+.persona-foil[data-compact] .persona-caption {
+    gap: 2cqw;
+    padding-bottom: 1cqw;
+}
+
+.persona-foil[data-compact] .persona-title {
+    font-size: 8.5cqw;
+}
+
+.persona-foil[data-compact] .persona-description {
+    font-size: 6cqw;
 }

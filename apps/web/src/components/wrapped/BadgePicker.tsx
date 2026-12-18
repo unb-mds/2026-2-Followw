@@ -2,12 +2,15 @@ import type { WrappedBadge } from '@followw/core/lib/wrapped.ts';
 import type { OwnedBadge } from '@followw/core/queries/followw-profile.ts';
 
 import { AlertDialog } from '@base-ui/react/alert-dialog';
+import { previewPersona } from '@followw/core/lib/wrapped.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { useClaimWrappedBadge } from '@followw/core/queries/wrapped.ts';
 import { Check, Loader2 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 
+import { PERSONAS } from '#/components/wrapped/PersonaArt';
+import { PersonaCard } from '#/components/wrapped/PersonaCard';
 import { cn } from '#/lib/shadcn';
 
 const SPRING = { type: 'spring', bounce: 0.3, visualDuration: 0.5 } as const;
@@ -64,7 +67,7 @@ export function BadgePicker({
     const error: unknown = claim.error;
     const layout = arrangement(badges.length);
 
-    if (claimed) return <ClaimedBadge badge={claimed} />;
+    if (claimed) return <ClaimedBadge badge={claimed} year={year} />;
 
     const redeem = async () => {
         if (!choice) return;
@@ -139,12 +142,7 @@ export function BadgePicker({
                                                     'rotate-x-0 rotate-y-0 ring-2 ring-white ring-offset-2 ring-offset-wrapped-black'
                                             )}
                                         >
-                                            <img
-                                                src={badge.imageUrl}
-                                                alt=""
-                                                draggable={false}
-                                                className="aspect-5/7 w-full rounded-3xl object-contain shadow-2xl"
-                                            />
+                                            <BadgeCard badge={badge} year={year} />
                                             {active && (
                                                 <m.span
                                                     aria-hidden
@@ -197,6 +195,7 @@ export function BadgePicker({
             </m.div>
             <ConfirmClaim
                 badge={choice}
+                year={year}
                 open={confirming}
                 onOpenChange={setConfirming}
                 onConfirm={() => void redeem()}
@@ -205,14 +204,35 @@ export function BadgePicker({
     );
 }
 
+function BadgeCard({ badge, year }: { badge: WrappedBadge; year: number }) {
+    const persona = PERSONAS.find((key) => key === badge.key);
+
+    return (
+        <div aria-hidden className="@container aspect-5/7 w-full">
+            {persona ? (
+                <PersonaCard card={previewPersona(persona)} year={year} compact />
+            ) : (
+                <img
+                    src={badge.imageUrl}
+                    alt=""
+                    draggable={false}
+                    className="size-full rounded-3xl object-contain shadow-2xl"
+                />
+            )}
+        </div>
+    );
+}
+
 /** Confirmação no visual do Wrapped: fundo escuro, a carta escolhida e botões em pílula. */
 function ConfirmClaim({
     badge,
+    year,
     open,
     onOpenChange,
     onConfirm
 }: {
     badge?: WrappedBadge;
+    year: number;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onConfirm: () => void;
@@ -223,18 +243,17 @@ function ConfirmClaim({
                 <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
                 <AlertDialog.Popup className="fixed inset-x-6 top-1/2 z-50 mx-auto flex max-w-80 -translate-y-1/2 flex-col items-center gap-5 rounded-4xl bg-wrapped-black p-6 text-center text-white shadow-2xl ring-1 ring-white/12 transition duration-200 outline-none data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0">
                     {badge && (
-                        <img
-                            src={badge.imageUrl}
-                            alt=""
-                            className="aspect-5/7 w-32 -rotate-3 rounded-2xl object-contain shadow-2xl"
-                        />
+                        <div className="w-32 -rotate-3">
+                            <BadgeCard badge={badge} year={year} />
+                        </div>
                     )}
                     <div className="flex flex-col gap-2">
                         <AlertDialog.Title className="text-2xl leading-none font-black tracking-tighter text-balance">
                             Resgatar {badge?.name ?? 'o emblema'}?
                         </AlertDialog.Title>
                         <AlertDialog.Description className="text-sm text-balance text-white/70">
-                            Depois de resgatar, não dá para trocar por outro emblema deste Wrapped.
+                            Após resgatar, é exibido no perfil e não pode ser alterado por outro
+                            emblema deste Wrapped.
                         </AlertDialog.Description>
                     </div>
                     <div className="flex w-full flex-col gap-2">
@@ -255,18 +274,18 @@ function ConfirmClaim({
     );
 }
 
-function ClaimedBadge({ badge }: { badge: OwnedBadge }) {
+function ClaimedBadge({ badge, year }: { badge: OwnedBadge; year: number }) {
     const reduce = useReducedMotion();
     return (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-            <m.img
-                src={badge.imageUrl}
-                alt=""
-                className="aspect-5/7 w-56 rounded-3xl object-contain shadow-2xl"
+            <m.div
+                className="w-56"
                 initial={reduce ? false : { scale: 0.6, opacity: 0, rotate: -8 }}
                 animate={{ scale: 1, opacity: 1, rotate: 0 }}
                 transition={{ type: 'spring', bounce: 0.4, visualDuration: 0.6 }}
-            />
+            >
+                <BadgeCard badge={badge} year={year} />
+            </m.div>
             <m.div
                 className="flex flex-col gap-2"
                 initial={reduce ? false : { opacity: 0, y: 12 }}

@@ -118,6 +118,33 @@ function renderPicker(
     );
 }
 
+test('mostra as cartas de personalidade na ordem recebida sem depender das imagens do catálogo', () => {
+    const multitarefas = badge('multitarefas', 'Multitarefas');
+    const page = dom.testing.render(
+        <QueryClientProvider client={client}>
+            <BadgePicker
+                badges={[FOGUETE, multitarefas, SABADO]}
+                year={2026}
+                onClaimed={() => {}}
+            />
+        </QueryClientProvider>
+    );
+
+    const list = page.getByRole('list', { name: 'Emblemas desbloqueados' });
+    const cards = dom.testing.within(list).getAllByRole('button');
+    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual(
+        [FOGUETE, multitarefas, SABADO].map(({ name }) => name)
+    );
+    expect(cards[0].textContent).toContain('Foguete da Integralização');
+    expect(cards[0].querySelector('.persona-foil[data-material="ruby"]')).not.toBeNull();
+    expect(
+        cards[1].querySelector('.persona-foil[data-material="abyss"].text-black')
+    ).not.toBeNull();
+    expect(Array.from(list.querySelectorAll('img')).map((image) => image.src)).toEqual(
+        cards.map(() => expect.stringMatching(/^data:image\/svg\+xml/))
+    );
+});
+
 test('o resgate só acontece depois de escolher e confirmar', async () => {
     const { fireEvent, waitFor } = dom.testing;
     const claimed: OwnedBadge[] = [];
@@ -130,7 +157,10 @@ test('o resgate só acontece depois de escolher e confirmar', async () => {
     fireEvent.click(redeem);
     const dialog = await waitFor(() => page.getByRole('alertdialog'));
     expect(dialog.textContent).toContain('Resgatar Foguete?');
-    expect(dialog.textContent).toContain('não dá para trocar');
+    expect(dialog.querySelector('.persona-foil[data-material="ruby"]')).not.toBeNull();
+    expect(dialog.textContent).toContain(
+        'Após resgatar, é exibido no perfil e não pode ser alterado por outro emblema deste Wrapped.'
+    );
     expect(requests).toHaveLength(0);
 
     fireEvent.click(page.getByRole('button', { name: 'Resgatar' }));
@@ -250,5 +280,5 @@ test('selecionar um emblema atualiza a personalidade do resumo mesmo sem resgata
             {summaryStory.render({ restart: () => {} })}
         </QueryClientProvider>
     );
-    expect(summary.getByText('Lenda do Sábado')).toBeDefined();
+    expect(dom.testing.within(summary.container).getByText('Lenda do Sábado')).toBeDefined();
 });
