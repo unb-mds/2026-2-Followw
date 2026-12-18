@@ -4,7 +4,6 @@ from sigaa_client import Grade
 from api.db.enums import ClassroomRole, ClassroomStatus, CompletedSubjectStatus
 from api.db.models import (
     Curriculum,
-    TranscriptApproval,
     UserCompletedSubject,
 )
 
@@ -127,27 +126,6 @@ def test_limita_optativas_pelo_saldo_no_inicio_do_ano(aluno, anteriores, ganho):
     )
 
 
-def test_atividade_repetida_conta_por_ano_sem_duplicar_turma(aluno):
-    aluno.subject("MON", kind=None, hours=30)
-    aluno.subject("OBR", kind="required")
-    aluno.history("MON", term="2026.1", grade=Grade.MM)
-    with aluno.db.begin() as session:
-        session.get(Curriculum, aluno.matrix).elective_max_workload = 90
-        for term in ("2025.2", "2026.1", "2026.2"):
-            session.add(
-                TranscriptApproval(
-                    user_id=aluno.user_id, subject_code="MON", semester=term, hours=30
-                )
-            )
-
-    assert aluno.client.get("/me/subjects").json()["MON"]["hours"] == 90
-    assert aluno.client.get("/me/wrapped").json()["course_progress"] == {
-        "start": 30,
-        "end": 50,
-        "hours": 60,
-    }
-
-
 @pytest.mark.parametrize("consolidada", [False, True])
 def test_reclassificar_optativa_de_60h_em_obrigatoria_de_90h_so_acrescenta_30h(
     aluno, consolidada
@@ -190,52 +168,6 @@ def test_reclassificar_optativa_de_60h_em_obrigatoria_de_90h_so_acrescenta_30h(
         "end": 3,
         "hours": 30,
     }
-
-
-@pytest.mark.parametrize("pdf_atualizado", [False, True])
-def test_aprovacao_em_outro_semestre_entra_antes_da_atualizacao_do_pdf(
-    aluno, pdf_atualizado
-):
-    aluno.subject("OBR", kind="required", period=1)
-    aluno.subject("MON", kind=None, hours=30)
-    aluno.subject("ELET", kind=None, hours=60)
-    aluno.history("MON", term="2026.1", grade=Grade.MM)
-    aluno.history("ELET", term="2026.2", enrolled=True)
-    aluno.user(
-        workload={
-            "total": 300,
-            "pending_mandatory": 90,
-            "pending_optional": 60,
-            "pending_complementary": 0,
-        }
-    )
-    with aluno.db.begin() as session:
-        session.get(Curriculum, aluno.matrix).elective_max_workload = 90
-        for term in ["2025.2", "2026.1"] if pdf_atualizado else ["2025.2"]:
-            session.add(
-                TranscriptApproval(
-                    user_id=aluno.user_id, subject_code="MON", semester=term, hours=30
-                )
-            )
-    assert aluno.client.get("/me/subjects").json()["MON"]["hours"] == 60
-    assert aluno.client.get("/me").json()["workload_projection"]["optional"] == 30
-    assert aluno.client.get("/me/wrapped").json()["course_progress"] == {
-        "start": 40,
-        "end": 60,
-        "hours": 60,
-    }
-
-
-def test_pdf_sem_semestre_nao_duplica_turma_aprovada(aluno):
-    aluno.subject("MON", kind=None, hours=30)
-    aluno.history("MON", term="2026.1", grade=Grade.MM)
-    with aluno.db.begin() as session:
-        session.add(
-            TranscriptApproval(
-                user_id=aluno.user_id, subject_code="MON", semester=None, hours=30
-            )
-        )
-    assert aluno.client.get("/me/subjects").json()["MON"]["hours"] == 30
 
 
 def test_reclassificacao_nao_desconta_ganho_complementar_independente(aluno):

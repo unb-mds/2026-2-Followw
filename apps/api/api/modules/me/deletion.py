@@ -10,7 +10,6 @@ from api.db.models import (
     LessonAttendance,
     OAuthClient,
     OAuthGrant,
-    TranscriptApproval,
     UserBadge,
     UserCompletedSubject,
     UserDataDeletion,
@@ -68,7 +67,7 @@ async def delete_account_data(db: Database, credentials: Credentials) -> None:
         await session.execute(
             delete(OAuthClient).where(OAuthClient.owner_id == user.id)
         )
-        for model in (UserBadge, UserCompletedSubject, TranscriptApproval, OAuthGrant):
+        for model in (UserBadge, UserCompletedSubject, OAuthGrant):
             await session.execute(delete(model).where(model.user_id == user.id))
 
         user.bio = user.curriculum_id = user.entry_semester = None

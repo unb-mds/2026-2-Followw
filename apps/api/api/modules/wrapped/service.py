@@ -230,7 +230,7 @@ async def _course(
         for link in links
         if link.row.classroom.semester < f"{year}.1" or counts_in_year(link, year)
     ]
-    approved = await subjects.approvals(user.id, approved_classes(eligible))
+    approved = approved_classes(eligible)
     completed = await subjects.with_exemptions(
         user.id, approval_totals(approved, before=f"{year}.1")
     )

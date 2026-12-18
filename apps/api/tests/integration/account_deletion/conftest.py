@@ -15,7 +15,6 @@ from api.db.models import (
     Lesson,
     LessonAttendance,
     Subject,
-    TranscriptApproval,
     User,
     UserBadge,
     UserCompletedSubject,
@@ -136,11 +135,6 @@ def conta(client, cookies, database, stub_sigaa):
                 )
                 for link in (user, peer)
             ]
-        )
-        session.add(
-            TranscriptApproval(
-                user_id=user.id, subject_code="CIC0001", semester="2026.1", hours=60
-            )
         )
         badge = Badge(
             key="constante",

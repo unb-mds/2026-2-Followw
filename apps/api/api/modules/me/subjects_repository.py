@@ -5,7 +5,7 @@ from typing import NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.academic_calendar import grades_closed, parse_semester
@@ -16,7 +16,6 @@ from api.db.models import (
     CurriculumComponent,
     OwnLink,
     Subject,
-    TranscriptApproval,
     UserCompletedSubject,
 )
 from api.modules.recommendations.ranking import Component, components_by_code
@@ -133,33 +132,10 @@ class SubjectsRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def approvals(self, user_id: UUID, grades: Approvals) -> Approvals:
-        """O PDF prevalece na mesma oferta e preserva atividades repetidas."""
-        row = TranscriptApproval
-        rows = await self._session.execute(
-            select(
-                row.subject_code, row.semester, func.coalesce(row.hours, Subject.hours)
-            )
-            .outerjoin(Subject, Subject.code == row.subject_code)
-            .where(row.user_id == user_id)
-        )
-        transcript = {}
-        for code, semester, hours in rows:
-            key = (code, semester)
-            previous = transcript.get(key, 0)
-            transcript[key] = (
-                None if previous is None or hours is None else previous + hours
-            )
-        # Sem semestre no PDF, não há evidência de que a turma seja outra ocorrência.
-        return {
-            key: hours
-            for key, hours in grades.items()
-            if (key[0], None) not in transcript
-        } | transcript
-
     async def completed(self, user_id: UUID, links: list[OwnLink]) -> CompletedSubjects:
-        approved = await self.approvals(user_id, approved_classes(links))
-        return await self.with_exemptions(user_id, approval_totals(approved))
+        return await self.with_exemptions(
+            user_id, approval_totals(approved_classes(links))
+        )
 
     async def with_exemptions(
         self, user_id: UUID, approved: dict[str, int | None]
@@ -224,8 +200,7 @@ class SubjectsRepository:
                 current[code] = hours
         if not current:
             return current, {}
-        approved = await self.approvals(user_id, completed)
-        return current, await self.with_exemptions(user_id, approval_totals(approved))
+        return current, await self.with_exemptions(user_id, approval_totals(completed))
 
     async def curriculum(self, curriculum_id: UUID) -> ProjectionCurriculum:
         component = CurriculumComponent

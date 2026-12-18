@@ -16,7 +16,6 @@ from api.db.enums import CompletedSubjectStatus
 from api.db.models import (
     Curriculum,
     Subject,
-    TranscriptApproval,
     User,
     UserCompletedSubject,
 )
@@ -78,9 +77,6 @@ class TranscriptRepository:
 
     async def clear(self, user_id: UUID) -> None:
         await self._session.execute(
-            delete(TranscriptApproval).where(TranscriptApproval.user_id == user_id)
-        )
-        await self._session.execute(
             delete(UserCompletedSubject).where(UserCompletedSubject.user_id == user_id)
         )
 
@@ -120,18 +116,6 @@ class TranscriptRepository:
         user.curriculum_id = matches[0] if len(matches) == 1 else None
         user.transcript_synced_at = synced_at
         await self.clear(user.id)
-        approvals = [
-            {
-                "user_id": user.id,
-                "subject_code": normalize(item.code),
-                "semester": item.semester,
-                "hours": item.hours,
-            }
-            for item in transcript.components
-            if item.status == TranscriptStatus.APR
-        ]
-        if approvals:
-            await self._session.execute(insert(TranscriptApproval), approvals)
         if components:
             known = await self._session.scalars(
                 select(Subject.code).where(Subject.code.in_(list(components)))

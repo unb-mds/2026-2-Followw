@@ -144,25 +144,6 @@ def test_expiracao_e_falha_preservam_ultimo_historico(scene, stub_sigaa):
         assert (user.ira, user.mp) == (3.5, 4.0)
 
 
-def test_atividades_aprovadas_sem_turma_preservam_repeticoes_e_carga_do_pdf(
-    scene, stub_sigaa
-):
-    read = stub_sigaa.documents.get_transcript
-    read.side_effect = None
-    read.return_value = Transcript(
-        curriculum_code="100/1",
-        valid_from="2020.1",
-        components=tuple(
-            TranscriptComponent(code="MON", status="APR", semester=term, hours=30)
-            for term in ("2025.2", "2026.1")
-        ),
-    )
-    for _ in range(2):
-        assert _me(scene) == {"MON": {"status": "approved", "hours": 60}}
-    read.return_value = _history()
-    assert _me(scene) == {}
-
-
 def test_aproveitamentos_e_dispensas_nao_entram_nas_turmas_do_simulador(
     scene, stub_sigaa
 ):
@@ -326,7 +307,7 @@ def test_idade_e_falha_de_autenticacao_na_revalidacao_do_historico(scene, stub_s
     )
 
 
-def test_salva_aprovacao_sem_turma_e_preserva_historico_se_ambiguo(scene, stub_sigaa):
+def test_ignora_outras_situacoes_e_preserva_historico_se_ambiguo(scene, stub_sigaa):
     for code in ("A", "B", "C", "D", "E"):
         scene.subject(code)
     read = stub_sigaa.documents.get_transcript
@@ -343,10 +324,7 @@ def test_salva_aprovacao_sem_turma_e_preserva_historico_se_ambiguo(scene, stub_s
             TranscriptComponent(code="E", status="TRANC", semester="2024.2"),
         ),
     )
-    assert _me(scene) == _fulfilled("A") | {
-        "B": {"status": "dispensed", "hours": 60},
-        "C": {"status": "approved", "hours": 60},
-    }
+    assert _me(scene) == _fulfilled("A") | {"B": {"status": "dispensed", "hours": 60}}
     with scene.db() as session:
         user = session.get(User, scene.user_id)
         stamp = user.transcript_synced_at
@@ -362,10 +340,7 @@ def test_salva_aprovacao_sem_turma_e_preserva_historico_se_ambiguo(scene, stub_s
             TranscriptComponent(code="A", status="CUMP"),
         ),
     )
-    assert _me(scene) == _fulfilled("A") | {
-        "B": {"status": "dispensed", "hours": 60},
-        "C": {"status": "approved", "hours": 60},
-    }
+    assert _me(scene) == _fulfilled("A") | {"B": {"status": "dispensed", "hours": 60}}
     with scene.db() as session:
         user = session.get(User, scene.user_id)
         assert user.transcript_synced_at == stamp

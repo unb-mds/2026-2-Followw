@@ -325,19 +325,6 @@ class Subject(Base, TimestampMixin):
         )
 
 
-class TranscriptApproval(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Uma linha APR do histórico, inclusive atividades repetíveis sem turma."""
-
-    __tablename__ = "transcript_approvals"
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
-    subject_code: Mapped[str]
-    semester: Mapped[str | None]
-    hours: Mapped[int | None]
-
-
 class UserCompletedSubject(Base, TimestampMixin):
     """Componente com situação CUMP ou DISP no histórico acadêmico."""
 
