@@ -59,6 +59,17 @@ test('todos os stories ficam no feed, mas só o da tela é montado', async () =>
     expect(page.queryByText('Recomeçar Terceira')).toBeNull();
 });
 
+test('o feed é limitado à altura visível no celular', async () => {
+    const page = await renderPlayer();
+    const feed = page.getByRole('feed');
+
+    expect(feed.parentElement?.parentElement?.classList.contains('max-sm:max-h-dvh')).toBe(true);
+    expect(feed.classList.contains('h-full')).toBe(true);
+    expect(page.getAllByRole('article').every((card) => card.classList.contains('h-full'))).toBe(
+        true
+    );
+});
+
 test('o primeiro story só anima depois do slide de entrada', async () => {
     const page = await renderPlayer(stories, 50);
 

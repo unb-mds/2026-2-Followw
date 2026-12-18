@@ -12,6 +12,12 @@
 /* card com link/botão sobreposto (data-overlay) em foco */
 @custom-variant overlay-focus (&:has(> [data-overlay]:focus-visible));
 
+@custom-variant wrapped-short {
+    @container wrapped (height < 42rem) {
+        @slot;
+    }
+}
+
 @layer components {
     @media (width >= 64rem) {
         .home-columns,

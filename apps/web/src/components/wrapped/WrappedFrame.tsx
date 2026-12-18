@@ -20,7 +20,7 @@ export function WrappedFrame({
     const transition = useCardTransition('close');
 
     return (
-        <div className="fixed inset-0 flex items-center justify-center gap-6 overflow-hidden bg-wrapped-ink">
+        <div className="fixed inset-0 flex items-center justify-center gap-6 overflow-hidden bg-wrapped-ink max-sm:max-h-dvh">
             <div
                 aria-hidden
                 className={cn(

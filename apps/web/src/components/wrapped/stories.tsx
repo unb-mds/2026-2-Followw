@@ -384,7 +384,7 @@ function Attendance({
 }) {
     const estimatedHours = Math.round((subjectsHours * attendance.percentage) / 100);
     return (
-        <>
+        <div className="@container-size/wrapped relative size-full">
             <CampusPhoto
                 src={ICC_GARDEN}
                 className="-top-6 -right-10 h-2/5 w-4/5 rotate-6 mask-b-from-20% mask-b-to-90% mix-blend-luminosity"
@@ -412,9 +412,9 @@ function Attendance({
             >
                 <Landmark name="onibus" className="inset-0 size-full" delay={0.3} />
             </m.div>
-            <Page className="items-center pb-24 text-center">
-                <div className="flex flex-1 flex-col items-center justify-center gap-6">
-                    <Title text="Sua frequência no ano" />
+            <Page className="items-center pb-24 text-center wrapped-short:gap-3 wrapped-short:pt-14 wrapped-short:pb-20">
+                <div className="flex flex-1 flex-col items-center justify-center gap-6 wrapped-short:gap-3">
+                    <Title text="Sua frequência no ano" className="wrapped-short:text-3xl" />
                     <Ring value={attendance.percentage} />
                     {estimatedHours > 0 && (
                         <div className="flex max-w-xs flex-col gap-2">
@@ -446,13 +446,13 @@ function Attendance({
                     <span>Frequência estimada com base nas turmas que registraram presença.</span>
                 </Rise>
             </Page>
-        </>
+        </div>
     );
 }
 
 function Ring({ value }: { value: number }) {
     return (
-        <Pop delay={0.5} className="relative size-52 shrink-0">
+        <Pop delay={0.5} className="relative size-52 shrink-0 wrapped-short:size-32">
             <svg viewBox="0 0 100 100" className="size-full -rotate-90">
                 <circle
                     cx="50"
