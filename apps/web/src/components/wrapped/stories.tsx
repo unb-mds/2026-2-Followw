@@ -361,10 +361,17 @@ function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
     );
 }
 
-// depois de desenhado; sai da tela antes do botão de compartilhar (3,8 s + 1 s)
-const BUS_DEPARTURE = 2.6;
+// depois de desenhado; sai da tela antes do botão de compartilhar (3 s + 0,5 s)
+const BUS_DEPARTURE = 2;
 
-function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendance']> }) {
+function Attendance({
+    attendance,
+    subjectsHours
+}: {
+    attendance: NonNullable<Wrapped['attendance']>;
+    subjectsHours: number;
+}) {
+    const estimatedHours = Math.round((subjectsHours * attendance.percentage) / 100);
     return (
         <>
             <CampusPhoto
@@ -394,31 +401,27 @@ function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendanc
             >
                 <Landmark name="onibus" className="inset-0 size-full" delay={0.3} />
             </m.div>
-            <Page>
-                <Title text="Você marcou" />
-                <div className="flex flex-col">
-                    <span className="text-9xl leading-none font-black tracking-tighter text-wrapped-ipe">
-                        <CountUp value={attendance.presences} delay={0.5} duration={1.8} />
-                    </span>
-                    <Rise delay={0.8} className="text-5xl font-black tracking-tighter">
-                        presenças
-                    </Rise>
-                </div>
-                <div className="flex items-center gap-5">
+            <Page className="items-center pb-24 text-center">
+                <div className="flex flex-1 flex-col items-center justify-center gap-6">
+                    <Title text="Sua frequência no ano" />
                     <Ring value={attendance.percentage} />
-                    <Rise delay={2.4} className="flex flex-col gap-1 text-lg">
-                        <span>de frequência no ano.</span>
-                        {attendance.hours > 0 && (
-                            <span className="text-white/80">
-                                Isso dá umas{' '}
-                                <strong className="font-black text-white">
-                                    {number(attendance.hours)} horas
-                                </strong>{' '}
-                                em sala.
-                            </span>
-                        )}
-                    </Rise>
+                    {estimatedHours > 0 && (
+                        <Rise delay={1.8} className="max-w-xs text-xl text-white/80">
+                            Isso dá umas{' '}
+                            <strong className="font-black text-white">
+                                {number(estimatedHours)} {estimatedHours === 1 ? 'hora' : 'horas'}
+                            </strong>{' '}
+                            em sala.
+                        </Rise>
+                    )}
                 </div>
+                <Rise
+                    delay={2.2}
+                    className="flex items-start gap-2 rounded-2xl bg-white/10 p-3 text-left text-sm text-white/80"
+                >
+                    <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    <span>Frequência estimada com base nas turmas registradas</span>
+                </Rise>
             </Page>
         </>
     );
@@ -426,14 +429,14 @@ function Attendance({ attendance }: { attendance: NonNullable<Wrapped['attendanc
 
 function Ring({ value }: { value: number }) {
     return (
-        <Pop delay={2} className="relative size-32 shrink-0">
+        <Pop delay={0.5} className="relative size-52 shrink-0">
             <svg viewBox="0 0 100 100" className="size-full -rotate-90">
                 <circle
                     cx="50"
                     cy="50"
                     r="42"
                     fill="none"
-                    strokeWidth="12"
+                    strokeWidth="10"
                     className="stroke-white/20"
                 />
                 <m.circle
@@ -441,16 +444,16 @@ function Ring({ value }: { value: number }) {
                     cy="50"
                     r="42"
                     fill="none"
-                    strokeWidth="12"
+                    strokeWidth="10"
                     strokeLinecap="round"
                     className="stroke-wrapped-ipe"
                     initial={{ pathLength: 0 }}
                     animate={{ pathLength: value / 100 }}
-                    transition={{ duration: 1.6, delay: 2.2, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 1.6, delay: 0.7, ease: [0.16, 1, 0.3, 1] }}
                 />
             </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-3xl font-black">
-                <CountUp value={value} delay={2.2} duration={1.6} />%
+            <span className="absolute inset-0 flex items-center justify-center text-5xl font-black tracking-tighter">
+                <CountUp value={value} delay={0.7} duration={1.6} />%
             </span>
         </Pop>
     );
@@ -524,21 +527,20 @@ function Clock({ attendance }: { attendance: NonNullable<Wrapped['attendance']> 
                 )}
                 delay={0.8}
             />
-            <Page className="justify-start pt-32">
+            <Page className="justify-start gap-4 pt-28">
                 <Pop delay={0.3}>
                     <Icon className="size-14" />
                 </Pop>
+                <Title text="Você teve" delay={0.4} />
                 <p className="text-9xl leading-none font-black tracking-tighter">
-                    <CountUp value={morning ? attendance.morning : attendance.night} delay={0.5} />
+                    <CountUp value={morning ? attendance.morning : attendance.night} delay={0.6} />
                 </p>
-                <Title
-                    delay={0.9}
-                    text={
-                        morning
-                            ? 'vezes você chegou para a aula das 8h.'
-                            : 'aulas depois das 18h. A noite é sua.'
-                    }
-                />
+                <Rise
+                    delay={1}
+                    className="text-4xl leading-none font-black tracking-tighter text-balance"
+                >
+                    {morning ? 'aulas às 8h.' : 'aulas depois das 18h. A noite é sua.'}
+                </Rise>
                 <Rise delay={1.8} className="text-lg font-medium opacity-85">
                     {morning
                         ? 'O café da manhã virou lanche de intervalo.'
@@ -1280,6 +1282,7 @@ function Empty({ wrapped }: { wrapped: Wrapped }) {
 }
 
 /** Sequência de histórias do Wrapped, pulando as que não têm dado para contar. */
+const MIN_CLOCK_LESSONS = 20;
 const MIN_TOUGHEST_DAY_ABSENCES = 5;
 const MAX_PERFECT_ABSENCES = 10;
 
@@ -1412,13 +1415,13 @@ export function buildStories(
         attendance && {
             id: 'attendance',
             file: file('presenca'),
-            shareAfter: 3.8,
+            shareAfter: 3,
             label: 'Presença',
             className: 'bg-wrapped-teal text-white',
-            render: () => <Attendance attendance={attendance} />
+            render: () => <Attendance attendance={attendance} subjectsHours={subjects.hours} />
         },
         attendance &&
-            Math.max(attendance.morning, attendance.night) >= 3 && {
+            Math.max(attendance.morning, attendance.night) >= MIN_CLOCK_LESSONS && {
                 id: 'clock',
                 file: file('horario'),
                 shareAfter: 2.4,

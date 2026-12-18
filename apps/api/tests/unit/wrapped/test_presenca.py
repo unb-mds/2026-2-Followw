@@ -1,8 +1,10 @@
 from datetime import time
 
+from api import academic_calendar
 from api.db.enums import LessonStatus
+from api.modules.classrooms.lessons import Timetable
 
-from .helpers import classroom, classroom_id, lesson, presences, wrapped
+from .helpers import TODAY, classroom, classroom_id, lesson, presences, wrapped
 
 PRESENTE, FALTA = LessonStatus.PRESENTE, LessonStatus.FALTA
 
@@ -88,19 +90,20 @@ def test_soma_as_horas_em_sala_pelas_aulas_assistidas_com_horario():
 
 def test_separa_as_aulas_da_manha_cedo_e_da_noite():
     result = wrapped(
-        classroom(
-            "a",
-            lessons=(
-                lesson("2026-03-02", PRESENTE, time(8)),
-                lesson("2026-03-03", PRESENTE, time(10)),
-                lesson("2026-03-04", PRESENTE, time(19)),
-                lesson("2026-03-05", FALTA, time(8)),
-            ),
-        )
+        classroom("a", schedule="2M12", lessons=presences(1)),
+        classroom("b", schedule="3T23"),
+        classroom("c", schedule="4N12"),
     )
+    days = [day for day in academic_calendar.class_days("2026.2") if day <= TODAY]
+    expected_morning = len(Timetable.parse("2M12").plan(days))
+    expected_night = len(Timetable.parse("4N12").plan(days))
 
     assert result.attendance is not None
-    assert (result.attendance.morning, result.attendance.night) == (1, 1)
+    assert expected_morning > 0 and expected_night > 0
+    assert (result.attendance.morning, result.attendance.night) == (
+        expected_morning,
+        expected_night,
+    )
 
 
 def test_dia_mais_dificil_e_o_de_mais_faltas_de_segunda_a_sabado():

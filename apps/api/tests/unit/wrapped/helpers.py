@@ -25,6 +25,7 @@ def classroom(
     grade: Grade | None = None,
     kind: str | None = None,
     current: bool = False,
+    schedule: str | None = None,
     professors: tuple[ProfessorRef, ...] = (),
     lessons: tuple[Lesson, ...] = (),
     students: tuple[Student, ...] = (),
@@ -42,6 +43,7 @@ def classroom(
         grade=grade,
         kind=kind,
         current=current,
+        schedule=schedule,
         lessons=lessons,
         students=students,
     )

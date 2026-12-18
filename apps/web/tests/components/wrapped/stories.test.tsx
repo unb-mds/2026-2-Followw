@@ -310,11 +310,22 @@ describe('histórias do Wrapped', () => {
         ).not.toContain('weekday');
     });
 
-    test('as presenças mostram a foto do jardim do ICC no topo', async () => {
-        const story = buildStories(attending(1)).find((item) => item.id === 'attendance');
+    test('a frequência mostra a foto do jardim do ICC, o círculo, as horas estimadas e o aviso', async () => {
+        const base = attending(1);
+        const wrapped: Wrapped = {
+            ...base,
+            subjects: { ...base.subjects, hours: 360 },
+            attendance: { ...base.attendance!, presences: 40, hours: 37, percentage: 87 }
+        };
+        const story = buildStories(wrapped).find((item) => item.id === 'attendance');
         const markup = await renderStory(story?.render({ restart: () => {} }));
 
         expect(markup).toContain('/images/wrapped/icc-jardim.webp');
+        expect(markup).toContain('87');
+        expect(markup).toContain('313 horas');
+        expect(markup).toContain('Frequência estimada com base nas turmas registradas');
+        expect(markup).not.toContain('presenças');
+        expect(markup).not.toContain('37 horas');
     });
 
     test('a matéria mais querida tem corações subindo no fundo', async () => {
@@ -436,8 +447,29 @@ describe('histórias do Wrapped', () => {
     );
 
     test('o horário das 8h escurece o céu longe do sol; o da noite não', async () => {
-        expect(await renderClock(33, 2)).toContain('wrapped-sun-shade');
-        expect(await renderClock(2, 33)).not.toContain('wrapped-sun-shade');
+        const morning = await renderClock(33, 2);
+        const night = await renderClock(2, 33);
+
+        expect(morning).toContain('wrapped-sun-shade');
+        expect(morning).toContain('Você');
+        expect(morning).toContain('teve');
+        expect(morning).toContain('aulas às 8h.');
+        expect(night).not.toContain('wrapped-sun-shade');
+        expect(night).toContain('Você');
+        expect(night).toContain('teve');
+        expect(night).toContain('aulas depois das 18h. A noite é sua.');
+    });
+
+    test('o story de manhã ou noite só aparece com pelo menos 20 aulas', () => {
+        const base = attending(0);
+        const withClock = (morning: number, night: number) => ({
+            ...base,
+            attendance: { ...base.attendance!, morning, night }
+        });
+
+        expect(ids(withClock(19, 19))).not.toContain('clock');
+        expect(ids(withClock(20, 0))).toContain('clock');
+        expect(ids(withClock(0, 20))).toContain('clock');
     });
 
     test('o resumo oferece compartilhar e baixar a imagem', async () => {

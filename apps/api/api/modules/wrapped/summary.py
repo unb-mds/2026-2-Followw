@@ -11,6 +11,7 @@ from uuid import UUID
 from pydantic import BaseModel
 from sigaa_client import CurriculumWorkload, Grade
 
+from api import academic_calendar
 from api.db.enums import LessonStatus
 from api.modules.badges.service import BadgeView, OwnedBadge
 from api.modules.classrooms.lessons import Lesson, Timetable, lesson_length
@@ -94,7 +95,7 @@ class AttendanceSummary(BaseModel):
     # Horas de relógio em sala.
     hours: int
     percentage: int
-    # Aulas assistidas cedo e à noite.
+    # Aulas cedo e à noite.
     morning: int
     night: int
     weekdays: list[WeekdayAttendance]
@@ -105,7 +106,9 @@ class AttendanceSummary(BaseModel):
 @dataclass(frozen=True)
 class _Attendance:
     summary: AttendanceSummary
+    morning_present: int
     morning_lessons: int
+    night_present: int
     night_lessons: int
 
 
@@ -200,7 +203,12 @@ def build_wrapped(
         {item.id: sum(map(_registered, lessons[item.id])) for item in own},
     )
     subjects = _subjects(own)
-    attendance = _attendance([lesson for item in own for lesson in lessons[item.id]])
+    planned_morning, planned_night = _planned_slot_lessons(own, today)
+    attendance = _attendance(
+        [lesson for item in own for lesson in lessons[item.id]],
+        morning=planned_morning,
+        night=planned_night,
+    )
     classmates = _classmates(own, registration, presences, shared_classrooms or {})
     grades = _grades(own)
     progress = _course_progress(own, workload, integralization)
@@ -338,17 +346,45 @@ def _registered(lesson: Lesson) -> bool:
     return lesson.status in (LessonStatus.PRESENTE, LessonStatus.FALTA)
 
 
-def _attendance(lessons: Sequence[Lesson]) -> _Attendance | None:
+def _planned_slot_lessons(
+    classrooms: Sequence[YearClassroom], today: date
+) -> tuple[int, int]:
+    """Aulas previstas cedo e à noite pelo horário e calendário dos semestres."""
+    days_by_semester: dict[str, tuple[date, ...]] = {}
+    morning = 0
+    night = 0
+    for item in classrooms:
+        if not item.schedule:
+            continue
+        days = days_by_semester.get(item.semester)
+        if days is None:
+            days = tuple(
+                day
+                for day in academic_calendar.class_days(item.semester)
+                if day <= today
+            )
+            days_by_semester[item.semester] = days
+        for _day, period in Timetable.parse(item.schedule).plan(days):
+            if period.start < MORNING_BEFORE:
+                morning += 1
+            if period.start >= NIGHT_FROM:
+                night += 1
+    return morning, night
+
+
+def _attendance(
+    lessons: Sequence[Lesson], *, morning: int, night: int
+) -> _Attendance | None:
     """Presenças e faltas em horas-aula; aulas, sequência e horários em aulas."""
     registered = [lesson for lesson in lessons if _registered(lesson)]
     if not registered:
         return None
-    morning = [
+    morning_registered = [
         lesson
         for lesson in registered
         if lesson.start_time is not None and lesson.start_time < MORNING_BEFORE
     ]
-    night = [
+    night_registered = [
         lesson
         for lesson in registered
         if lesson.start_time is not None and lesson.start_time >= NIGHT_FROM
@@ -391,12 +427,18 @@ def _attendance(lessons: Sequence[Lesson]) -> _Attendance | None:
         absences=absences,
         hours=round(minutes / 60),
         percentage=round(100 * presences / total) if total else 0,
-        morning=sum(bool(_presence(lesson)) for lesson in morning),
-        night=sum(bool(_presence(lesson)) for lesson in night),
+        morning=morning,
+        night=night,
         weekdays=weekdays,
         toughest_weekdays=toughest if len(toughest) <= TOUGHEST_WEEKDAYS_MAX else [],
     )
-    return _Attendance(summary, len(morning), len(night))
+    return _Attendance(
+        summary,
+        morning_present=sum(bool(_presence(lesson)) for lesson in morning_registered),
+        morning_lessons=len(morning_registered),
+        night_present=sum(bool(_presence(lesson)) for lesson in night_registered),
+        night_lessons=len(night_registered),
+    )
 
 
 def _minutes(moment: time) -> int:
@@ -566,14 +608,14 @@ def _unlocked_personas(
             Persona.MATINAL,
             attendance is not None
             and _reaches_time_slot_attendance(
-                attendance.summary.morning, attendance.morning_lessons
+                attendance.morning_present, attendance.morning_lessons
             ),
         ),
         (
             Persona.NOTURNA,
             attendance is not None
             and _reaches_time_slot_attendance(
-                attendance.summary.night, attendance.night_lessons
+                attendance.night_present, attendance.night_lessons
             ),
         ),
         (
