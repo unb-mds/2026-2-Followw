@@ -10,7 +10,6 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 /* card com link/botão sobreposto (data-overlay) em foco */
-@custom-variant short (@media (max-height: 800px));
 @custom-variant overlay-focus (&:has(> [data-overlay]:focus-visible));
 
 @layer components {

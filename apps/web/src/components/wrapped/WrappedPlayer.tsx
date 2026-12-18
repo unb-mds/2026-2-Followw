@@ -1,10 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, ChevronUp, Loader2, Share2 } from 'lucide-react';
-import { m } from 'motion/react';
 import { type TouchEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useCardTransition } from '#/components/wrapped/card-transition';
-import { spring } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 import { createStoryPng, shareImage } from '#/lib/wrapped-image';
 
@@ -256,7 +254,7 @@ export function WrappedPlayer({
 
                 <header
                     className={cn(
-                        'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center px-4 pt-4 transition-colors duration-500',
+                        'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center px-2 pt-2 transition-colors duration-500',
                         tone
                     )}
                 >
@@ -397,7 +395,7 @@ function ScrollHint({ light }: { light: boolean }) {
     );
 }
 
-/** Pílula que sobe como a navegação do app depois que o story termina de animar. */
+/** Ícone no canto superior direito que aparece quando o story termina de animar. */
 function ShareStory({
     delay,
     light,
@@ -410,7 +408,6 @@ function ShareStory({
     capture: () => HTMLElement | undefined;
 }) {
     const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
-    // em telas baixas o botão não anima: só aparece quando o story termina
     const [ready, setReady] = useState(false);
     useEffect(() => {
         const timer = setTimeout(() => setReady(true), delay * 1000);
@@ -429,40 +426,21 @@ function ShareStory({
     };
     const busy = state === 'busy';
     return (
-        <m.div
-            className="absolute inset-x-0 bottom-8 z-20 flex justify-center short:inset-x-auto short:top-4 short:right-4 short:bottom-auto short:transform-none!"
-            initial={{ y: 120 }}
-            animate={{ y: 0 }}
-            transition={{ ...spring, delay }}
+        <button
+            type="button"
+            onClick={() => void share()}
+            disabled={busy}
+            className={cn(
+                'absolute top-2 right-2 z-20 flex size-10 items-center justify-center rounded-full bg-transparent hover:bg-current/10 focus-visible:focus-ring disabled:opacity-80',
+                !ready && 'invisible',
+                light ? 'text-wrapped-ink' : 'text-white'
+            )}
         >
-            <div className="animate-hint short:animate-none">
-                <button
-                    type="button"
-                    onClick={() => void share()}
-                    disabled={busy}
-                    className={cn(
-                        'flex items-center gap-2 rounded-full px-6 py-3 font-bold shadow-xl transition-transform focus-visible:focus-ring active:scale-95 disabled:opacity-80 max-xs:gap-1.5 max-xs:px-4 max-xs:py-2 max-xs:text-sm short:size-10 short:justify-center short:bg-transparent short:p-0 short:shadow-none short:transition-none short:active:scale-100',
-                        !ready && 'short:invisible',
-                        light
-                            ? 'bg-wrapped-ink text-white short:text-wrapped-ink'
-                            : 'bg-white text-wrapped-ink short:text-white'
-                    )}
-                >
-                    {busy ? (
-                        <Loader2 className="size-4 animate-spin short:size-5" />
-                    ) : (
-                        <Share2 className="size-4 short:size-5" />
-                    )}
-                    <span className="short:sr-only">
-                        {busy
-                            ? 'Gerando imagem…'
-                            : state === 'failed'
-                              ? 'Tentar de novo'
-                              : 'Compartilhar'}
-                    </span>
-                </button>
-            </div>
-        </m.div>
+            {busy ? <Loader2 className="size-5 animate-spin" /> : <Share2 className="size-5" />}
+            <span className="sr-only">
+                {busy ? 'Gerando imagem…' : state === 'failed' ? 'Tentar de novo' : 'Compartilhar'}
+            </span>
+        </button>
     );
 }
 

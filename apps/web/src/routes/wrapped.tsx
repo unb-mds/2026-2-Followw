@@ -4,7 +4,7 @@ import { type PersonaKey, useWrapped, wrappedYear } from '@followw/core/lib/wrap
 import { allClassroomsQueryOptions, countsInSemester } from '@followw/core/queries/classrooms.ts';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { WRAPPED_TRANSITION_MS, useCardTransition } from '#/components/wrapped/card-transition';
 import { buildStories } from '#/components/wrapped/stories';
@@ -42,18 +42,22 @@ function WrappedPage() {
             ),
         [allClassrooms, yearPrefix]
     );
+    const selectPersona = useCallback(
+        (key: PersonaKey) => startTransition(() => setSelected(key)),
+        []
+    );
     const stories = useMemo(
         () =>
             state.status === 'success'
                 ? buildStories(state.wrapped, {
                       selected,
-                      onSelect: setSelected,
+                      onSelect: selectPersona,
                       yearClassrooms,
                       claimedBadge,
                       onBadgeClaimed: setClaimedBadge
                   })
                 : null,
-        [claimedBadge, selected, state, yearClassrooms]
+        [claimedBadge, selectPersona, selected, state, yearClassrooms]
     );
 
     if (state.status === 'error') return <WrappedError />;

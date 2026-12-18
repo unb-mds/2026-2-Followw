@@ -1,9 +1,19 @@
 import { type PersonaKey, previewPersona, type Wrapped } from '@followw/core/lib/wrapped.ts';
 import { ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import { memo, useRef, useState } from 'react';
+import {
+    memo,
+    type PointerEvent,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState
+} from 'react';
 
-import { PERSONAS, PERSONA_STYLES, PersonaIcon } from '#/components/wrapped/PersonaArt';
+import rubyFlame from '#/assets/wrapped-ruby-flame.webp';
+import { PERSONAS, PERSONA_STYLES, PersonaIcon, personaSrc } from '#/components/wrapped/PersonaArt';
 import { cn } from '#/lib/shadcn';
 
 declare module 'react' {
@@ -23,11 +33,34 @@ interface Leaving {
     distance: number;
 }
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 const ambientOf = (key: PersonaKey) => {
     const { cardToken, ambientToken = cardToken } = PERSONA_STYLES[key];
     return ambientToken;
 };
 const AMBIENT_TOKENS = [...new Set(PERSONAS.map(ambientOf))];
+
+const PREVIEW_CACHE = new Map<PersonaKey, Personality>();
+function cachedPreview(key: PersonaKey) {
+    let card = PREVIEW_CACHE.get(key);
+    if (!card) {
+        card = previewPersona(key);
+        PREVIEW_CACHE.set(key, card);
+    }
+    return card;
+}
+
+let assetsPreloaded = false;
+function preloadPersonaAssets() {
+    if (assetsPreloaded || typeof Image === 'undefined') return;
+    assetsPreloaded = true;
+    for (const src of [rubyFlame, ...PERSONAS.map((key) => personaSrc(key, 'black'))]) {
+        const img = new Image();
+        img.src = src;
+        void img.decode?.().catch(() => {});
+    }
+}
 
 export function PersonaDeck({
     unlocked,
@@ -44,33 +77,85 @@ export function PersonaDeck({
     const currentKey = browsedKey ?? selected;
     const [leaving, setLeaving] = useState<Leaving | null>(null);
     const stack = useRef<HTMLDivElement>(null);
+    const activeSlot = useRef<HTMLDivElement>(null);
     const drag = useRef<{ id: number; x: number; y: number } | null>(null);
-    const [offset, setOffset] = useState(0);
+    const offset = useRef(0);
     const reduced = useReducedMotion();
-    const earned = new Map(unlocked.map((card) => [card.key, card]));
-    const order = [...earned.keys(), ...PERSONAS.filter((key) => !earned.has(key))];
+
+    useEffect(preloadPersonaAssets, []);
+
+    const { earned, order } = useMemo(() => {
+        const map = new Map(unlocked.map((card) => [card.key, card]));
+        return {
+            earned: map,
+            order: [...map.keys(), ...PERSONAS.filter((key) => !map.has(key))]
+        };
+    }, [unlocked]);
+
     const index = order.indexOf(currentKey);
-    const current = earned.get(currentKey) ?? previewPersona(currentKey);
+    const current = earned.get(currentKey) ?? cachedPreview(currentKey);
     const locked = !earned.has(currentKey);
     const ambientToken = ambientOf(currentKey);
+
+    const clearLeaving = useCallback(() => setLeaving(null), []);
+
+    function applyDrag(nextOffset: number, animate = false) {
+        offset.current = nextOffset;
+        const element = activeSlot.current;
+        if (!element) return;
+        element.style.transition = animate && !reduced ? 'transform 220ms ease-out' : 'none';
+        element.style.transform = `translateX(${nextOffset}px) rotate(${nextOffset / 12}deg)`;
+    }
+
+    function resetDrag() {
+        if (!drag.current) return;
+        drag.current = null;
+        applyDrag(0, true);
+    }
 
     function turn(step: number) {
         const next = order[(index + step + order.length) % order.length];
         if (order.length < 2 || leaving) return resetDrag();
 
+        const currentOffset = offset.current;
+        const distance = stack.current?.offsetWidth ?? 260;
+        drag.current = null;
+        offset.current = 0;
+
         if (!reduced) {
-            const distance = stack.current?.offsetWidth ?? 260;
-            setLeaving({ card: current, locked, side: -step, offset, distance });
+            setLeaving({ card: current, locked, side: -step, offset: currentOffset, distance });
         }
         setBrowsedKey(next);
         onSelect?.(next);
-        resetDrag();
     }
 
-    function resetDrag() {
-        drag.current = null;
-        setOffset(0);
-    }
+    const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+        if (leaving || !event.isPrimary || event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY
+        };
+    };
+
+    const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+        const start = drag.current;
+        if (!start || start.id !== event.pointerId) return;
+        const dx = event.clientX - start.x;
+        if (Math.abs(event.clientY - start.y) > Math.max(8, Math.abs(dx))) return resetDrag();
+        // com uma carta só, o arrasto resiste; com mais, segue o dedo
+        applyDrag(order.length > 1 ? dx : Math.max(-18, Math.min(18, dx)));
+    };
+
+    const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+        const start = drag.current;
+        if (!start || start.id !== event.pointerId) return;
+        const dx = event.clientX - start.x;
+        if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(event.clientY - start.y))
+            turn(dx < 0 ? 1 : -1);
+        else resetDrag();
+    };
 
     return (
         <>
@@ -100,93 +185,39 @@ export function PersonaDeck({
                         {/* as cartas de trás trocam de cor num fade, sem corte */}
                         {leaving && (
                             <Backs
-                                key={`out-${leaving.card.key}`}
+                                key={`back-${leaving.card.key}`}
                                 cardKey={leaving.card.key}
                                 locked={leaving.locked}
                             />
                         )}
                         <Backs
-                            key={currentKey}
+                            key={`back-${currentKey}`}
                             cardKey={currentKey}
                             locked={locked}
                             fadeIn={!!leaving}
                         />
-                        <div
-                            className="absolute inset-0 z-10 cursor-grab will-change-transform active:cursor-grabbing"
-                            aria-live="polite"
-                            aria-atomic="true"
-                            onPointerDown={(event) => {
-                                if (leaving || !event.isPrimary || event.button !== 0) return;
-                                event.currentTarget.setPointerCapture(event.pointerId);
-                                drag.current = {
-                                    id: event.pointerId,
-                                    x: event.clientX,
-                                    y: event.clientY
-                                };
-                            }}
-                            onPointerMove={(event) => {
-                                const start = drag.current;
-                                if (!start || start.id !== event.pointerId) return;
-                                const dx = event.clientX - start.x;
-                                if (Math.abs(event.clientY - start.y) > Math.max(8, Math.abs(dx)))
-                                    return resetDrag();
-                                // com uma carta só, o arrasto resiste; com mais, segue o dedo
-                                setOffset(order.length > 1 ? dx : Math.max(-18, Math.min(18, dx)));
-                            }}
-                            onPointerUp={(event) => {
-                                const start = drag.current;
-                                if (!start || start.id !== event.pointerId) return;
-                                const dx = event.clientX - start.x;
-                                if (
-                                    Math.abs(dx) >= 40 &&
-                                    Math.abs(dx) > Math.abs(event.clientY - start.y)
-                                )
-                                    turn(dx < 0 ? 1 : -1);
-                                else resetDrag();
-                            }}
-                            onLostPointerCapture={resetDrag}
+                        <DeckCard
+                            key={`card-${currentKey}`}
+                            slotRef={activeSlot}
+                            card={current}
+                            locked={locked}
+                            year={year}
+                            reduced={!!reduced}
+                            enterSide={leaving?.side}
+                            onPointerDown={onPointerDown}
+                            onPointerMove={onPointerMove}
+                            onPointerUp={onPointerUp}
                             onPointerCancel={resetDrag}
-                            style={{
-                                transform: `translateX(${offset}px) rotate(${offset / 12}deg)`,
-                                transition:
-                                    offset || leaving || reduced
-                                        ? 'none'
-                                        : 'transform 220ms ease-out'
-                            }}
-                        >
-                            <m.div
-                                key={currentKey}
-                                className="size-full will-change-transform"
-                                // a nova carta sobe da posição da carta de trás
-                                initial={
-                                    reduced
-                                        ? false
-                                        : leaving
-                                          ? {
-                                                scale: 0.94,
-                                                x: -leaving.side * 9,
-                                                y: 4,
-                                                rotate: -leaving.side * 6,
-                                                opacity: 0
-                                            }
-                                          : { scale: 0.94, rotate: -5 }
-                                }
-                                animate={{ scale: 1, x: 0, y: 0, rotate: 0, opacity: 1 }}
-                                transition={{
-                                    type: 'spring',
-                                    duration: 0.55,
-                                    bounce: 0.22,
-                                    opacity: { duration: 0.2 }
-                                }}
-                            >
-                                <Card card={current} locked={locked} year={year} />
-                            </m.div>
-                        </div>
+                        />
                         {leaving && (
-                            <LeavingCard
-                                leaving={leaving}
+                            <DeckCard
+                                key={`card-${leaving.card.key}`}
+                                card={leaving.card}
+                                locked={leaving.locked}
                                 year={year}
-                                onDone={() => setLeaving(null)}
+                                reduced={!!reduced}
+                                leaving={leaving}
+                                onLeaveDone={clearLeaving}
                             />
                         )}
                     </div>
@@ -227,54 +258,150 @@ export function PersonaDeck({
 const BACK_LEFT = { x: -9, y: 3, rotate: -7 };
 const BACK_RIGHT = { x: 9, y: 4, rotate: 6 };
 
-/** A carta que sai pela lateral e volta para o fundo da pilha. */
-function LeavingCard({
-    leaving,
+const ENTER_ANIMATE = { scale: 1, x: 0, y: 0, rotate: 0, opacity: 1 } as const;
+const ENTER_TRANSITION = {
+    type: 'spring',
+    duration: 0.55,
+    bounce: 0.22,
+    opacity: { duration: 0.2 }
+} as const;
+
+/** Carta na pilha: mantém o mesmo nó DOM ao sair, sem remontar nem rerasterizar o card. */
+function DeckCard({
+    slotRef,
+    card,
+    locked,
     year,
-    onDone
+    reduced,
+    enterSide,
+    leaving,
+    onLeaveDone,
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel
 }: {
-    leaving: Leaving;
+    slotRef?: React.RefObject<HTMLDivElement | null>;
+    card: Personality;
+    locked: boolean;
     year: number;
-    onDone: () => void;
+    reduced: boolean;
+    enterSide?: number;
+    leaving?: Leaving;
+    onLeaveDone?: () => void;
+    onPointerDown?: (event: PointerEvent<HTMLDivElement>) => void;
+    onPointerMove?: (event: PointerEvent<HTMLDivElement>) => void;
+    onPointerUp?: (event: PointerEvent<HTMLDivElement>) => void;
+    onPointerCancel?: () => void;
 }) {
+    const localRef = useRef<HTMLDivElement>(null);
     const [tucked, setTucked] = useState(false);
-    const back = leaving.side < 0 ? BACK_LEFT : BACK_RIGHT;
+
+    const setRef = useCallback(
+        (node: HTMLDivElement | null) => {
+            localRef.current = node;
+            if (slotRef) slotRef.current = node;
+        },
+        [slotRef]
+    );
+
+    // a carta que sai pela lateral volta para o fundo da pilha no mesmo nó DOM
+    useIsomorphicLayoutEffect(() => {
+        const element = localRef.current;
+        if (!leaving || !element) return undefined;
+
+        if (!tucked) {
+            const exitX = leaving.side * Math.max(leaving.distance * 1.1, Math.abs(leaving.offset));
+            element.style.transition = 'none';
+            element.style.transform = `translateX(${leaving.offset}px) translateY(0px) rotate(${leaving.offset / 12}deg) scale(1)`;
+            element.getBoundingClientRect();
+            element.style.transition = 'transform 300ms cubic-bezier(0.32, 0.72, 0, 1)';
+            element.style.transform = `translateX(${exitX}px) translateY(-18px) rotate(${leaving.side * 10}deg) scale(0.98)`;
+
+            let done = false;
+            const finish = () => {
+                if (done) return;
+                done = true;
+                setTucked(true);
+            };
+            const onEnd = (event: TransitionEvent) => {
+                if (event.target === element && event.propertyName === 'transform') finish();
+            };
+            element.addEventListener('transitionend', onEnd);
+            const timer = setTimeout(finish, 340);
+            return () => {
+                element.removeEventListener('transitionend', onEnd);
+                clearTimeout(timer);
+            };
+        }
+
+        const back = leaving.side < 0 ? BACK_LEFT : BACK_RIGHT;
+        element.style.transition = 'transform 400ms ease-in-out, opacity 200ms ease-in-out 300ms';
+        element.style.transform = `translateX(${back.x}px) translateY(${back.y}px) rotate(${back.rotate}deg) scale(1)`;
+        element.style.opacity = '0';
+
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            onLeaveDone?.();
+        };
+        const onEnd = (event: TransitionEvent) => {
+            if (event.target === element && event.propertyName === 'opacity') finish();
+        };
+        element.addEventListener('transitionend', onEnd);
+        const timer = setTimeout(finish, 540);
+        return () => {
+            element.removeEventListener('transitionend', onEnd);
+            clearTimeout(timer);
+        };
+    }, [leaving, onLeaveDone, tucked]);
+
     return (
-        <m.div
-            aria-hidden
-            data-wrapped-control=""
-            // só passa para trás da nova carta quando já está fora dela
+        <div
+            ref={setRef}
+            aria-hidden={leaving ? true : undefined}
+            aria-live={leaving ? undefined : 'polite'}
+            aria-atomic={leaving ? undefined : 'true'}
+            data-wrapped-control={leaving ? '' : undefined}
             className={cn(
-                'pointer-events-none absolute inset-0 will-change-transform',
-                tucked ? 'z-0' : 'z-10'
+                'absolute inset-0 will-change-transform',
+                leaving
+                    ? cn('pointer-events-none', tucked ? 'z-0' : 'z-10')
+                    : 'z-10 cursor-grab active:cursor-grabbing'
             )}
-            initial={{ x: leaving.offset, rotate: leaving.offset / 12 }}
-            animate={
-                tucked
-                    ? { ...back, scale: 1, opacity: 0 }
-                    : {
-                          // arrastada além do ponto de saída, segue de onde foi solta
-                          x:
-                              leaving.side *
-                              Math.max(leaving.distance * 1.1, Math.abs(leaving.offset)),
-                          y: -18,
-                          rotate: leaving.side * 10,
-                          scale: 0.98
-                      }
-            }
-            transition={
-                tucked
-                    ? { duration: 0.4, ease: 'easeInOut', opacity: { delay: 0.3, duration: 0.2 } }
-                    : { duration: 0.3, ease: [0.32, 0.72, 0, 1] }
-            }
-            onAnimationComplete={() => (tucked ? onDone() : setTucked(true))}
+            onPointerDown={leaving ? undefined : onPointerDown}
+            onPointerMove={leaving ? undefined : onPointerMove}
+            onPointerUp={leaving ? undefined : onPointerUp}
+            onLostPointerCapture={leaving ? undefined : onPointerCancel}
+            onPointerCancel={leaving ? undefined : onPointerCancel}
         >
-            <Card card={leaving.card} locked={leaving.locked} year={year} />
-        </m.div>
+            <m.div
+                className="size-full"
+                // a nova carta sobe da posição da carta de trás
+                initial={
+                    reduced
+                        ? false
+                        : enterSide != null
+                          ? {
+                                scale: 0.94,
+                                x: -enterSide * 9,
+                                y: 4,
+                                rotate: -enterSide * 6,
+                                opacity: 0
+                            }
+                          : { scale: 0.94, rotate: -5 }
+                }
+                animate={ENTER_ANIMATE}
+                transition={ENTER_TRANSITION}
+            >
+                <Card card={card} locked={locked} year={year} />
+            </m.div>
+        </div>
     );
 }
 
-function Backs({
+const Backs = memo(function Backs({
     cardKey,
     locked,
     fadeIn = false
@@ -296,7 +423,7 @@ function Backs({
             transition={{ duration: 0.4, ease: 'easeOut' }}
         />
     );
-}
+});
 
 const Card = memo(function Card({
     card,

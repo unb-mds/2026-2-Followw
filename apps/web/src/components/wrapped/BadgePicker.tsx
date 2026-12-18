@@ -45,11 +45,13 @@ export function BadgePicker({
     badges,
     year,
     claimed,
+    onSelect,
     onClaimed
 }: {
     badges: WrappedBadge[];
     year: number;
     claimed?: OwnedBadge;
+    onSelect?: (key: string) => void;
     onClaimed: (badge: OwnedBadge) => void;
 }) {
     const reduce = useReducedMotion();
@@ -68,7 +70,10 @@ export function BadgePicker({
         if (!choice) return;
         setConfirming(false);
         const badge = await claim.mutateAsync({ body: { badge: choice.key } }).catch(() => null);
-        if (badge) onClaimed(badge);
+        if (badge) {
+            onSelect?.(badge.key);
+            onClaimed(badge);
+        }
     };
 
     return (
@@ -109,7 +114,10 @@ export function BadgePicker({
                                     type="button"
                                     aria-label={badge.name}
                                     aria-pressed={active}
-                                    onClick={() => setSelected(badge.key)}
+                                    onClick={() => {
+                                        setSelected(badge.key);
+                                        onSelect?.(badge.key);
+                                    }}
                                     animate={{
                                         scale: active ? 1.06 : selected && !single ? 0.94 : 1,
                                         opacity: selected && !single && !active ? 0.55 : 1

@@ -102,10 +102,18 @@ afterEach(() => {
     apiClient.eject(middleware);
 });
 
-function renderPicker(onClaimed: (badge: OwnedBadge) => void = () => {}) {
+function renderPicker(
+    onClaimed: (badge: OwnedBadge) => void = () => {},
+    onSelect?: (key: string) => void
+) {
     return dom.testing.render(
         <QueryClientProvider client={client}>
-            <BadgePicker badges={WRAPPED.badges} year={2026} onClaimed={onClaimed} />
+            <BadgePicker
+                badges={WRAPPED.badges}
+                year={2026}
+                onSelect={onSelect}
+                onClaimed={onClaimed}
+            />
         </QueryClientProvider>
     );
 }
@@ -211,4 +219,36 @@ test('com uma carta só, o título pede o resgate e o botão resgata sem confirm
     await waitFor(() => expect(claimed).toEqual([OWNED]));
     expect(page.queryByRole('alertdialog')).toBeNull();
     expect(await requests[0].json()).toEqual({ badge: 'foguete' });
+});
+
+test('selecionar um emblema atualiza a personalidade do resumo mesmo sem resgatar', () => {
+    const { fireEvent } = dom.testing;
+    let selected: Wrapped['persona']['key'] | undefined;
+    const render = () =>
+        buildStories(WRAPPED, {
+            selected,
+            onSelect: (key) => {
+                selected = key;
+            }
+        });
+
+    const badgeStory = render().find((story) => story.id === 'badges')!;
+    const page = dom.testing.render(
+        <QueryClientProvider client={client}>
+            {badgeStory.render({ restart: () => {} })}
+        </QueryClientProvider>
+    );
+
+    fireEvent.click(page.getByRole('button', { name: /Lenda do Sábado/ }));
+
+    expect(selected).toBe('sabado');
+    expect(requests).toHaveLength(0);
+
+    const summaryStory = render().find((story) => story.id === 'summary')!;
+    const summary = dom.testing.render(
+        <QueryClientProvider client={client}>
+            {summaryStory.render({ restart: () => {} })}
+        </QueryClientProvider>
+    );
+    expect(summary.getByText('Lenda do Sábado')).toBeDefined();
 });

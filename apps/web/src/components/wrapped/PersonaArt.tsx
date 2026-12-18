@@ -91,7 +91,7 @@ export function personaSvg(persona: PersonaKey, ink: 'black' | 'white' = 'black'
 
 const iconSources = new Map<string, string>();
 
-function personaSrc(persona: PersonaKey, ink: 'black' | 'white') {
+export function personaSrc(persona: PersonaKey, ink: 'black' | 'white' = 'black') {
     const key = `${persona}:${ink}`;
     let src = iconSources.get(key);
     if (!src) {

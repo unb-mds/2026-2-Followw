@@ -189,3 +189,17 @@ test('arrastar pouco volta a carta para o lugar e arrastar o bastante troca de c
     swipe(page, -300);
     expect(page.getByText(lenda.description)).toBeDefined();
 });
+
+test('ao trocar de carta, o nó da carta anterior continua montado para sair sem remontar', () => {
+    const page = dom.testing.render(
+        <PersonaDeck unlocked={[foguete, lenda]} selected="foguete" year={2026} />
+    );
+    const previousCard = page.container.querySelector('.persona-foil');
+    expect(previousCard).not.toBeNull();
+
+    swipe(page, -300);
+
+    const cards = [...page.container.querySelectorAll('.persona-foil')];
+    expect(cards).toContain(previousCard!);
+    expect(cards).toHaveLength(2);
+});

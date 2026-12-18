@@ -1289,6 +1289,10 @@ export function buildStories(
 ): Story[] {
     const persona =
         wrapped.unlockedPersonas.find((card) => card.key === selected) ?? wrapped.persona;
+    const selectBadge = (key: string) => {
+        const match = wrapped.unlockedPersonas.find((card) => card.key === key);
+        if (match) onSelect?.(match.key);
+    };
     const { attendance, subjects } = wrapped;
     const backdropCards = backdropSubjectCards(wrapped, yearClassrooms);
     const file = (slug: string) => `wrapped-${wrapped.year}-${slug}`;
@@ -1461,6 +1465,7 @@ export function buildStories(
                             badges={wrapped.badges}
                             year={wrapped.year}
                             claimed={claimedBadge}
+                            onSelect={selectBadge}
                             onClaimed={onBadgeClaimed}
                         />
                     </Page>

@@ -153,15 +153,16 @@ test('só os stories com tempo de animação oferecem compartilhar', async () =>
     expect(await page.findByRole('button', { name: 'Compartilhar' })).toBeTruthy();
 });
 
-test('em telas de até 800px de altura o compartilhar vira só o ícone no canto, sem fundo', async () => {
+test('o compartilhar aparece como ícone pequeno no canto superior direito, sem fundo', async () => {
     const [first, second, third] = stories;
     const page = await renderPlayer([{ ...first, shareAfter: 0 }, second, third]);
     const button = await page.findByRole('button', { name: 'Compartilhar' });
 
-    expect(button.className).toContain('short:size-10');
-    expect(button.className).toContain('short:bg-transparent');
-    expect(button.className).toContain('short:shadow-none');
-    expect(button.closest('.short\\:top-4')).not.toBeNull();
+    expect(button.className).toContain('size-10');
+    expect(button.className).toContain('bg-transparent');
+    expect(button.className).toContain('top-2');
+    expect(button.className).toContain('right-2');
+    expect(button.querySelector('.sr-only')?.textContent).toBe('Compartilhar');
 });
 
 test('a flag desliga o compartilhar mesmo com tempo de animação', async () => {
