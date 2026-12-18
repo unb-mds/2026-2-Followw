@@ -76,11 +76,11 @@ describe('ProfileIdentity', () => {
         expect(original).toContain('Nome Discente');
     });
 
-    test('exibe os emblemas inline ao lado do nome', () => {
+    test('exibe o emblema inline ao final do nome', () => {
         const markup = renderToStaticMarkup(
-            <ProfileIdentity user={user} displayName="Ana" badges={<span>Emblema</span>} />
+            <ProfileIdentity user={user} displayName="Ana" badge={<span>Emblema</span>} />
         );
-        expect(markup).toContain('>Ana</h2><span>Emblema</span>');
+        expect(markup).toContain('>Ana<span>Emblema</span></h2>');
     });
 });
 

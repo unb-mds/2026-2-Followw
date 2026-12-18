@@ -7,12 +7,12 @@ import { useDom } from '../../helpers/dom';
 
 const dom = useDom();
 
-let ProfileBadges: typeof import('#/components/profile/ProfileBadges').ProfileBadges;
+let ProfileBadge: typeof import('#/components/profile/ProfileBadge').ProfileBadge;
 let restoreLayoutEffect: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
     restoreLayoutEffect = await mockBrowserLayoutEffect();
-    ({ ProfileBadges } = await import('#/components/profile/ProfileBadges'));
+    ({ ProfileBadge } = await import('#/components/profile/ProfileBadge'));
 });
 
 afterAll(async () => {
@@ -29,20 +29,22 @@ const FOGUETE: OwnedBadge = {
     claimedAt: '2026-12-17T15:00:00Z'
 };
 
-test('sem emblemas, nada aparece ao lado do nome', () => {
-    const page = dom.testing.render(<ProfileBadges badges={[]} />);
+test('sem emblema, nada aparece ao lado do nome', () => {
+    const page = dom.testing.render(<ProfileBadge />);
 
     expect(page.container.innerHTML).toBe('');
 });
 
-test('exibe os emblemas inline e abre os detalhes com a data do resgate', async () => {
+test('exibe um único emblema inline sem lista e abre os detalhes com a data do resgate', async () => {
     const { fireEvent, waitFor } = dom.testing;
-    const page = dom.testing.render(<ProfileBadges badges={[FOGUETE]} />);
+    const page = dom.testing.render(<ProfileBadge badge={FOGUETE} />);
 
-    expect(page.getByRole('list', { name: 'Emblemas' }).children).toHaveLength(1);
+    expect(page.queryByRole('list')).toBeNull();
     const icon = page.container.querySelector<HTMLElement>('[aria-hidden="true"]');
     expect(icon?.style.maskImage).toContain(FOGUETE.iconUrl);
     const trigger = page.getByRole('button', { name: 'Ver o emblema Foguete' });
+    expect(trigger.className).toContain('inline-flex');
+    expect(trigger.className).toContain('align-middle');
     expect(trigger.style.getPropertyValue('--badge-color')).toBe('oklch(0.63 0.241 18)');
     expect(trigger.style.color).toBe('');
     fireEvent.click(trigger);

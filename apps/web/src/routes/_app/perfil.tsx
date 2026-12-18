@@ -14,7 +14,7 @@ import { ListCard } from '#/components/ListCard';
 import { DocumentDownloads } from '#/components/profile/DocumentDownloads';
 import { EditProfile } from '#/components/profile/EditProfile';
 import { InstallPromptCard } from '#/components/profile/InstallPromptCard';
-import { ProfileBadges } from '#/components/profile/ProfileBadges';
+import { ProfileBadge } from '#/components/profile/ProfileBadge';
 import {
     AcademicPerformance,
     ProfileIdentity,
@@ -78,7 +78,7 @@ function PerfilPage() {
                 <ProfileIdentity
                     user={user}
                     displayName={followw.displayName}
-                    badges={followw.showBadges ? <ProfileBadges badges={followw.badges} /> : null}
+                    badge={followw.showBadges ? <ProfileBadge badge={followw.badges[0]} /> : null}
                 />
             </div>
             <div className="my-4 flex flex-col gap-4 lg:contents">

@@ -20,11 +20,11 @@ type UserProfile = components['schemas']['UserProfile'];
 export function ProfileIdentity({
     user,
     displayName,
-    badges
+    badge
 }: {
     user: UserProfile;
     displayName?: string | null;
-    badges?: React.ReactNode;
+    badge?: React.ReactNode;
 }) {
     const period = coursePeriod(user.entry_semester, getCurrentSemester()?.semester);
     return (
@@ -33,12 +33,10 @@ export function ProfileIdentity({
                 <PersonPhoto src={user.photo} size="lg" className="lg:w-28" />
                 <div className="flex min-w-0 flex-col gap-4">
                     <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-1">
-                            <h2 className="min-w-0 text-2xl leading-tight font-semibold tracking-tight text-balance">
-                                {displayName || titleCase(user.name)}
-                            </h2>
-                            {badges}
-                        </div>
+                        <h2 className="min-w-0 text-2xl leading-tight font-semibold tracking-tight text-balance">
+                            {displayName || titleCase(user.name)}
+                            {badge}
+                        </h2>
                         <RegistrationCopy value={user.registration} />
                     </div>
                     <div className="flex flex-col gap-1">
