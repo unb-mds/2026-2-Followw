@@ -22,9 +22,8 @@ export function WrappedCard({ year = wrappedYear() }: { year?: number }) {
 
             <div className="flex flex-col gap-6 p-6 @xl:p-8 @3xl:flex-row @3xl:items-center">
                 <div className="flex min-w-0 flex-1 flex-col gap-3">
-                    <h2 className="max-w-xl text-4xl leading-none font-black tracking-tighter text-balance @xl:text-5xl">
-                        Seu Wrapped <span className="text-wrapped-cyan">{year}</span> já tá te
-                        esperando.
+                    <h2 className="max-w-xl text-3xl leading-none font-black tracking-tighter text-balance @xl:text-5xl">
+                        Seu Wrapped {year} já tá te esperando.
                     </h2>
                     <p className="max-w-md text-base text-white/80 @xl:text-lg">
                         Relembre os números que marcaram suas aulas no campus

@@ -339,7 +339,9 @@ function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
                     <strong className="font-black text-white">
                         <CountUp value={subjects.hours} delay={1.6} />h
                     </strong>{' '}
-                    de carga horária.
+                    de carga
+                    <br />
+                    horária.
                 </Rise>
             )}
             <div className="flex flex-wrap gap-4">
@@ -618,7 +620,7 @@ function Weekday({ attendance }: { attendance: NonNullable<Wrapped['attendance']
                     ))}
                 </div>
                 <Rise delay={2} className="text-xl font-medium">
-                    {plural(absences, 'falta', 'faltas')}{' '}
+                    {plural(absences, 'falta registrada', 'faltas registradas')}{' '}
                     {both ? 'em cada um desses dias' : 'só nesse dia'}. A cama venceu algumas vezes.
                 </Rise>
             </Page>
@@ -867,22 +869,9 @@ function Professors({ professors }: { professors: WrappedPerson[] }) {
     );
 }
 
-// a primeira cena (o total) dura isso antes de dar lugar ao top 5
-const CLASSMATES_INTRO_MS = 4200;
 const CLASSMATES_TOP = 5;
 
-/** Duas cenas no mesmo story, como um vídeo: o total de colegas e depois o top 5. */
-function Classmates({
-    classmates,
-    name,
-    photo,
-    introFinished
-}: {
-    classmates: NonNullable<Wrapped['classmates']>;
-    name: string;
-    photo: string | null;
-    introFinished: boolean;
-}) {
+function ClassmatesBackdrop() {
     return (
         <>
             <div
@@ -893,78 +882,88 @@ function Classmates({
                 aria-hidden
                 className="pointer-events-none absolute inset-0 wrapped-grain opacity-35"
             />
-            {!introFinished ? (
-                <div className="absolute inset-0">
-                    <Page className="gap-6">
-                        <Pop delay={0.1} rotate={-12} className="w-fit">
-                            <Portrait
-                                name={name}
-                                photo={photo}
-                                className="aspect-3/4 w-28 rounded-2xl bg-white/15 text-3xl ring-4 ring-white"
-                            />
-                        </Pop>
-                        <Title text="Este ano, você dividiu sala com" className="text-4xl" />
-                        {/* até 390px fica sempre embaixo, senão a contagem o faz pular de linha */}
-                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2 max-xs:flex-col max-xs:items-start">
-                            <span className="text-7xl leading-none font-black tracking-tighter text-wrapped-ipe">
-                                <CountUp value={classmates.total} delay={0.5} duration={1.8} />
-                            </span>
-                            <span className="text-2xl leading-none font-black">pessoas</span>
-                        </div>
-                        <Rise delay={2.2} className="max-w-xs text-2xl leading-tight font-bold">
-                            Mas teve gente que virou parceira de turma de verdade…
-                        </Rise>
-                    </Page>
+        </>
+    );
+}
+
+function ClassmatesCount({
+    total,
+    name,
+    photo
+}: {
+    total: number;
+    name: string;
+    photo: string | null;
+}) {
+    return (
+        <>
+            <ClassmatesBackdrop />
+            <Page className="gap-6">
+                <Pop delay={0.1} rotate={-12} className="w-fit">
+                    <Portrait
+                        name={name}
+                        photo={photo}
+                        className="aspect-3/4 w-28 rounded-2xl bg-white/15 text-3xl ring-4 ring-white"
+                    />
+                </Pop>
+                <Title text="Este ano, você dividiu sala com" className="text-4xl" />
+                {/* até 390px fica sempre embaixo, senão a contagem o faz pular de linha */}
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2 max-xs:flex-col max-xs:items-start">
+                    <span className="text-7xl leading-none font-black tracking-tighter text-wrapped-ipe">
+                        <CountUp value={total} delay={0.5} duration={1.8} />
+                    </span>
+                    <span className="text-2xl leading-none font-black">pessoas</span>
                 </div>
-            ) : (
-                <m.div
-                    key="top"
-                    className="absolute inset-0"
-                    initial={{ opacity: 0, y: 60 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ type: 'spring', bounce: 0.25, visualDuration: 0.5 }}
-                >
-                    <Page className="gap-5">
-                        <Title text="Seus parceiros de turma" className="text-4xl" />
-                        <ol className="flex flex-col gap-2">
-                            {classmates.top.slice(0, CLASSMATES_TOP).map((person, index) => (
-                                <m.li
-                                    key={person.key}
-                                    className="flex items-center gap-3"
-                                    initial={{ opacity: 0, x: 80 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{
-                                        type: 'spring',
-                                        bounce: 0.3,
-                                        visualDuration: 0.5,
-                                        delay: 0.5 + index * 0.15
-                                    }}
-                                >
-                                    <span className="w-7 shrink-0 text-center text-3xl font-black tracking-tighter text-wrapped-ipe tabular-nums">
-                                        {index + 1}
+                <Rise delay={2.2} className="max-w-xs text-xl leading-tight font-bold">
+                    Mas teve gente que foi parceira de verdade…
+                </Rise>
+            </Page>
+        </>
+    );
+}
+
+function Classmates({ classmates }: { classmates: NonNullable<Wrapped['classmates']> }) {
+    return (
+        <>
+            <ClassmatesBackdrop />
+            <Page className="gap-5">
+                <Title text="Seus parceiros de turma" className="text-4xl" />
+                <ol className="flex flex-col gap-2">
+                    {classmates.top.slice(0, CLASSMATES_TOP).map((person, index) => (
+                        <m.li
+                            key={person.key}
+                            className="flex items-center gap-3"
+                            initial={{ opacity: 0, x: 80 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{
+                                type: 'spring',
+                                bounce: 0.3,
+                                visualDuration: 0.5,
+                                delay: 0.5 + index * 0.15
+                            }}
+                        >
+                            <span className="w-7 shrink-0 text-center text-3xl font-black tracking-tighter text-wrapped-ipe tabular-nums">
+                                {index + 1}
+                            </span>
+                            <span className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden rounded-2xl bg-white/8 pr-4 ring-1 ring-white/15 backdrop-blur-sm">
+                                <Portrait
+                                    name={person.name}
+                                    photo={person.photo}
+                                    className="aspect-3/4 w-18 rounded-2xl bg-white/15 text-xl"
+                                />
+                                <span className="flex min-w-0 flex-col">
+                                    <span className="truncate text-lg leading-tight font-black">
+                                        {classmateName(person.name)}
                                     </span>
-                                    <span className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden rounded-2xl bg-white/8 pr-4 ring-1 ring-white/15 backdrop-blur-sm">
-                                        <Portrait
-                                            name={person.name}
-                                            photo={person.photo}
-                                            className="aspect-3/4 w-18 rounded-2xl bg-white/15 text-xl"
-                                        />
-                                        <span className="flex min-w-0 flex-col">
-                                            <span className="truncate text-lg leading-tight font-black">
-                                                {classmateName(person.name)}
-                                            </span>
-                                            <span className="text-base text-white/70">
-                                                {plural(person.classrooms, 'turma', 'turmas')} em
-                                                comum
-                                            </span>
-                                        </span>
+                                    <span className="text-base text-white/70">
+                                        {plural(person.classrooms, 'turma', 'turmas')} em comum
                                     </span>
-                                </m.li>
-                            ))}
-                        </ol>
-                    </Page>
-                </m.div>
-            )}
+                                </span>
+                            </span>
+                        </m.li>
+                    ))}
+                </ol>
+            </Page>
         </>
     );
 }
@@ -1077,8 +1076,6 @@ function Summary({
     const stats = wrappedStats(wrapped);
     const columns = wrappedColumns(wrapped);
     const courseLabel = wrappedCourseLabel(wrapped);
-    const [theme, setTheme] = useState<SummaryTheme>('light');
-    const dark = theme === 'dark';
 
     return (
         <>
@@ -1092,18 +1089,13 @@ function Summary({
                 className="absolute -bottom-40 left-1/2 h-80 w-full -translate-x-1/2 rounded-full bg-wrapped-tape/25 blur-3xl"
             />
             <Page className="justify-start gap-6 pt-20 pb-8">
-                <div className="flex flex-1 flex-col justify-center gap-5">
-                    <div
-                        className={cn(
-                            'flex flex-col gap-4 rounded-3xl p-5',
-                            dark ? 'bg-wrapped-ink text-white' : 'bg-white text-wrapped-ink'
-                        )}
-                    >
+                <div className="flex flex-1 flex-col justify-center">
+                    <Paper rotate={-1} paperClassName="flex flex-col gap-4 p-5">
                         <div className="flex items-center gap-4">
                             <Portrait
                                 name={wrapped.firstName}
                                 photo={wrapped.photo}
-                                className="aspect-3/4 w-20 rounded-xl text-2xl"
+                                className="aspect-3/4 w-20 -rotate-3 border-4 border-white text-2xl shadow-xl"
                             />
                             <div className="flex min-w-0 flex-col">
                                 <span className="text-xs font-black tracking-widest uppercase">
@@ -1149,12 +1141,7 @@ function Summary({
                                 </div>
                             ))}
                         </div>
-                        <div
-                            className={cn(
-                                'flex items-center justify-between gap-3 rounded-2xl px-4 py-2',
-                                dark ? 'bg-white/10' : 'bg-wrapped-ink text-white'
-                            )}
-                        >
+                        <div className="flex items-center justify-between gap-3 rounded-2xl bg-wrapped-ink px-4 py-2 text-white">
                             <div className="flex min-w-0 flex-col gap-1">
                                 <span className="text-xs font-bold">Personalidade</span>
                                 <span className="text-lg leading-tight font-black">
@@ -1169,53 +1156,13 @@ function Summary({
                                 />
                             )}
                         </div>
-                    </div>
-                    <ThemeSwitch theme={theme} onChange={setTheme} />
+                    </Paper>
                 </div>
                 <Rise delay={0.6}>
-                    <ShareActions
-                        wrapped={wrapped}
-                        persona={persona}
-                        theme={theme}
-                        restart={restart}
-                    />
+                    <ShareActions wrapped={wrapped} persona={persona} restart={restart} />
                 </Rise>
             </Page>
         </>
-    );
-}
-
-type SummaryTheme = 'light' | 'dark';
-
-const SUMMARY_THEMES: [SummaryTheme, string, string][] = [
-    ['light', 'Card branco', 'bg-white'],
-    ['dark', 'Card escuro', 'bg-wrapped-ink']
-];
-
-function ThemeSwitch({
-    theme,
-    onChange
-}: {
-    theme: SummaryTheme;
-    onChange: (theme: SummaryTheme) => void;
-}) {
-    return (
-        <fieldset aria-label="Estilo do card" className="flex justify-center gap-3">
-            {SUMMARY_THEMES.map(([key, label, color]) => (
-                <button
-                    key={key}
-                    type="button"
-                    aria-label={label}
-                    aria-pressed={theme === key}
-                    onClick={() => onChange(key)}
-                    className={cn(
-                        'size-8 rounded-lg border-2 border-white/30 transition focus-visible:focus-ring',
-                        color,
-                        theme === key && 'ring-2 ring-white ring-offset-2 ring-offset-wrapped-black'
-                    )}
-                />
-            ))}
-        </fieldset>
     );
 }
 
@@ -1230,7 +1177,6 @@ function ShareActions({
 }: {
     wrapped: Wrapped;
     persona?: Wrapped['persona'];
-    theme: SummaryTheme;
     restart: () => void;
 }) {
     const [state, setState] = useState<ShareState>('idle');
@@ -1286,7 +1232,7 @@ function ShareActions({
             )}
 
             <p className="mt-2 text-center text-sm text-white">
-                Marque a gente no Instagram{' '}
+                Marque a gente no Instagram,{' '}
                 <a
                     href={FOLLOWW_INSTAGRAM_URL}
                     target="_blank"
@@ -1539,20 +1485,27 @@ export function buildStories(
             render: () => <Grades grades={wrapped.grades!} />
         },
         wrapped.classmates && {
-            id: 'classmates',
-            file: file('colegas'),
-            introMs: CLASSMATES_INTRO_MS,
-            shareAfter: 2,
+            id: 'classmates-count',
+            file: file('colegas-total'),
+            shareDisabled: true,
+            scrollHint: true,
             label: 'Colegas de turma',
             className: 'bg-wrapped-black text-white',
-            render: ({ introFinished }) => (
-                <Classmates
-                    classmates={wrapped.classmates!}
+            render: () => (
+                <ClassmatesCount
+                    total={wrapped.classmates!.total}
                     name={wrapped.firstName}
                     photo={wrapped.photo}
-                    introFinished={!!introFinished}
                 />
             )
+        },
+        wrapped.classmates && {
+            id: 'classmates',
+            file: file('colegas'),
+            shareAfter: 2,
+            label: 'Parceiros de turma',
+            className: 'bg-wrapped-black text-white',
+            render: () => <Classmates classmates={wrapped.classmates!} />
         },
         {
             id: 'persona',

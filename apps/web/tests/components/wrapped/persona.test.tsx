@@ -15,8 +15,9 @@ test('o card usa o símbolo preto com estrelas brancas', () => {
     }
 });
 
-test('o ícone no resumo preserva o desenho com traço branco', () => {
+test('o ícone no resumo preserva o desenho com traço branco e dimensões quadradas', () => {
     const svg = personaSvg('foguete', 'white');
+    expect(svg).toContain('width="120" height="120" viewBox="0 0 120 120"');
     expect(svg).toContain('fill="white" mask="url(#symbol)"');
     const markup = renderToStaticMarkup(<PersonaIcon persona="foguete" ink="white" />);
     expect(markup).toContain(encodeURIComponent(svg));

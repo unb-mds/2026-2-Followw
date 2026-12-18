@@ -3,14 +3,14 @@ import type { Wrapped } from '@followw/core/lib/wrapped.ts';
 import { wrappedCourseLabel } from '@followw/core/lib/wrapped.ts';
 
 import { personaSvg } from '#/components/wrapped/PersonaArt';
-import { canvasToPng, resolvedThemeColors } from '#/lib/canvas';
+import { canvasToPng, ellipsize, resolvedThemeColors } from '#/lib/canvas';
 import { saveFile } from '#/lib/download';
 import { proxiedImage } from '#/lib/image-proxy';
 
 // Formato de story (9:16), o mesmo das redes sociais.
 const WIDTH = 1080;
 const HEIGHT = 1920;
-const CARD = { x: 105, y: 432, width: 870, height: 972 };
+const CARD = { x: 105, y: 474, width: 870, height: 972 };
 const CARD_PADDING = 32;
 const INNER = CARD.x + CARD_PADDING;
 const INNER_WIDTH = CARD.width - 2 * CARD_PADDING;
@@ -80,8 +80,7 @@ export function wrappedColumns(wrapped: Wrapped) {
 /** PNG do resumo do Wrapped, com a marca d'água do Followw no rodapé. */
 export async function createWrappedPng(
     wrapped: Wrapped,
-    persona: Wrapped['persona'] | undefined,
-    theme: 'light' | 'dark' = 'light'
+    persona: Wrapped['persona'] | undefined
 ): Promise<Blob> {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
@@ -97,9 +96,7 @@ export async function createWrappedPng(
             : null
     ]);
 
-    const dark = theme === 'dark';
     const ink = color('--color-wrapped-ink');
-    const cardInk = dark ? 'white' : ink;
     const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
     const font = (size: number, weight: number, spacing = 0) => {
         ctx.font = `${weight} ${size}px ${family}`;
@@ -109,13 +106,21 @@ export async function createWrappedPng(
         if (max === undefined) ctx.fillText(value, x, y);
         else ctx.fillText(value, x, y, max);
     };
+    const truncate = (value: string, max: number) =>
+        ellipsize(value, (candidate) => ctx.measureText(candidate).width <= max);
     const twoLines = (value: string, x: number, y: number, max: number, lineHeight: number) => {
-        if (ctx.measureText(value).width <= max) return text(value, x, y);
+        if (ctx.measureText(value).width <= max) {
+            text(value, x, y);
+            return;
+        }
 
         const words = value.split(' ');
         let end = words.length - 1;
         while (end > 1 && ctx.measureText(words.slice(0, end).join(' ')).width > max) end--;
-        if (end === 0) return text(value, x, y, max);
+        if (end === 0) {
+            text(value, x, y, max);
+            return;
+        }
         text(words.slice(0, end).join(' '), x, y, max);
         text(words.slice(end).join(' '), x, y + lineHeight, max);
     };
@@ -135,24 +140,27 @@ export async function createWrappedPng(
     }
     ctx.textBaseline = 'alphabetic';
 
-    // cabeçalho
-    ctx.fillStyle = 'white';
-    font(240, 900, -8);
-    text(String(wrapped.year), CARD.x - 10, CARD.y - 80);
-
-    ctx.fillStyle = dark ? ink : 'white';
-    ctx.beginPath();
-    ctx.roundRect(CARD.x, CARD.y, CARD.width, CARD.height, 72);
+    // cartaz de papel rasgado, preso com fita
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 40;
+    ctx.shadowOffsetY = 16;
+    ctx.fillStyle = color('--color-wrapped-paper');
+    tornRect(ctx, CARD);
     ctx.fill();
+    ctx.restore();
+    const tape = color('--color-wrapped-tape');
+    drawTape(ctx, CARD.x + 40, CARD.y - 10, 220, -0.2, tape);
+    drawTape(ctx, CARD.x + CARD.width - 40, CARD.y - 4, 220, 0.2, tape);
 
     drawPortrait(
         ctx,
         photo,
         wrapped.firstName,
         { x: INNER, y: CARD.y + 32, width: 176, height: 234 },
-        cardInk
+        ink
     );
-    ctx.fillStyle = cardInk;
+    ctx.fillStyle = ink;
     const profileX = INNER + 210;
     const profileWidth = INNER_WIDTH - 210;
     font(26, 800, 2.5);
@@ -176,12 +184,10 @@ export async function createWrappedPng(
             ctx.globalAlpha = 1;
             font(29, 800);
             column.items.forEach((item, position) =>
-                twoLines(
-                    `${position + 1}  ${item.label}`,
+                text(
+                    truncate(`${position + 1}  ${item.label}`, COLUMN_WIDTH),
                     x,
-                    y + 44 + position * 52,
-                    COLUMN_WIDTH,
-                    24
+                    y + 44 + position * 52
                 )
             );
         });
@@ -206,7 +212,7 @@ export async function createWrappedPng(
         height: 150
     };
     const icon = 96;
-    ctx.fillStyle = dark ? 'rgba(255, 255, 255, 0.1)' : ink;
+    ctx.fillStyle = ink;
     ctx.beginPath();
     ctx.roundRect(pill.x, pill.y, pill.width, pill.height, 32);
     ctx.fill();
@@ -259,6 +265,66 @@ function drawFlare(ctx: CanvasRenderingContext2D, y: number, color: string) {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
+// deslocamento pseudoaleatório e estável da borda rasgada
+const jitter = (index: number) => Math.sin(index * 12.9898) * 7;
+
+/** Retângulo com as bordas rasgadas, sempre igual para a mesma caixa. */
+function tornRect(
+    ctx: CanvasRenderingContext2D,
+    box: { x: number; y: number; width: number; height: number }
+) {
+    const step = 36;
+    const edge = (from: [number, number], to: [number, number], normal: [number, number]) => {
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const count = Math.max(1, Math.round(length / step));
+        for (let index = 1; index <= count; index++) {
+            const t = index / count;
+            const offset = index === count ? 0 : jitter(index + from[0] + from[1]);
+            ctx.lineTo(
+                from[0] + (to[0] - from[0]) * t + normal[0] * offset,
+                from[1] + (to[1] - from[1]) * t + normal[1] * offset
+            );
+        }
+    };
+    const { x, y, width, height } = box;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    edge([x, y], [x + width, y], [0, 1]);
+    edge([x + width, y], [x + width, y + height], [-1, 0]);
+    edge([x + width, y + height], [x, y + height], [0, -1]);
+    edge([x, y + height], [x, y], [1, 0]);
+    ctx.closePath();
+}
+
+/** Fita adesiva com as pontas picotadas, centrada em (x, y). */
+function drawTape(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    angle: number,
+    color: string
+) {
+    const height = 64;
+    const teeth = 5;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-width / 2, -height / 2);
+    ctx.lineTo(width / 2, -height / 2);
+    for (let index = 1; index <= teeth; index++)
+        ctx.lineTo(width / 2 - (index % 2) * 10, -height / 2 + (height * index) / teeth);
+    ctx.lineTo(-width / 2, height / 2);
+    for (let index = teeth - 1; index >= 0; index--)
+        ctx.lineTo(-width / 2 + (index % 2) * 10, -height / 2 + (height * index) / teeth);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
 function drawPortrait(
     ctx: CanvasRenderingContext2D,
     photo: HTMLImageElement | null,
@@ -296,15 +362,58 @@ function drawPortrait(
     ctx.restore();
 }
 
+const SVG_STYLE_PROPS = [
+    'fill',
+    'stroke',
+    'stroke-width',
+    'stroke-linecap',
+    'stroke-linejoin',
+    'fill-opacity',
+    'stroke-opacity',
+    'opacity'
+] as const;
+
+/** `html-to-image` clona `<svg>` direto sem copiar o CSS dos filhos; injeta inline na captura. */
+function inlineSvgChildStyles(root: HTMLElement) {
+    const restore: (() => void)[] = [];
+    for (const element of root.querySelectorAll<SVGElement>('svg *')) {
+        const computed = getComputedStyle(element);
+        const previous = element.getAttribute('style');
+        let changed = false;
+        for (const prop of SVG_STYLE_PROPS) {
+            if (element.style.getPropertyValue(prop)) continue;
+            const value = computed.getPropertyValue(prop);
+            if (!value) continue;
+            element.style.setProperty(prop, value);
+            changed = true;
+        }
+        if (changed) {
+            restore.push(() => {
+                if (previous === null) element.removeAttribute('style');
+                else element.setAttribute('style', previous);
+            });
+        }
+    }
+    return () => {
+        for (const undo of restore) undo();
+    };
+}
+
 /** PNG do story na tela, com a marca d'água no rodapé. */
 export async function createStoryPng(node: HTMLElement, light: boolean): Promise<Blob> {
     const { toCanvas } = await import('html-to-image');
-    const canvas = await toCanvas(node, {
-        pixelRatio: WIDTH / node.offsetWidth,
-        filter: (element) => !element.hasAttribute?.('data-wrapped-control'),
-        // as fotos só diferem na query do proxy: sem ela no cache, todas viram a primeira
-        includeQueryParams: true
-    });
+    const restoreSvg = inlineSvgChildStyles(node);
+    let canvas: HTMLCanvasElement;
+    try {
+        canvas = await toCanvas(node, {
+            pixelRatio: WIDTH / node.offsetWidth,
+            filter: (element) => !element.hasAttribute?.('data-wrapped-control'),
+            // as fotos só diferem na query do proxy: sem ela no cache, todas viram a primeira
+            includeQueryParams: true
+        });
+    } finally {
+        restoreSvg();
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Não foi possível gerar a imagem do story.');
     const color = resolvedThemeColors();
@@ -315,7 +424,10 @@ export async function createStoryPng(node: HTMLElement, light: boolean): Promise
 /** Compartilha o PNG pela folha do sistema ou, sem suporte a arquivos, baixa a imagem. */
 export async function shareImage(blob: Blob, filename: string, title: string) {
     const file = new File([blob], filename, { type: 'image/png' });
-    if (!navigator.canShare?.({ files: [file] })) return saveFile(blob, filename);
+    if (!navigator.canShare?.({ files: [file] })) {
+        saveFile(blob, filename);
+        return;
+    }
     await navigator
         .share({ files: [file], title, text: 'followw.app/wrapped' })
         .catch((error: unknown) => {

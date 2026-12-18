@@ -82,48 +82,22 @@ test('setas do teclado descem e sobem pelo feed', async () => {
     expect(current(page)).toBe('Segunda');
 });
 
-const storyWithIntro: Story = {
-    ...stories[1],
-    introMs: 4200,
-    render: ({ introFinished }) => <p>{introFinished ? 'Parceiros' : 'Introdução'}</p>
-};
-
-test('o primeiro avanço pula a introdução e o segundo muda de história', async () => {
-    const page = await renderPlayer([stories[0], storyWithIntro, stories[2]]);
-    await press('ArrowDown');
-    expect(page.getByText('Introdução')).toBeDefined();
+test('stories com scrollHint mostram Deslize para cima quando há próximo story', async () => {
+    const [first, second, third] = stories;
+    const page = await renderPlayer([
+        first,
+        { ...second, scrollHint: true, shareDisabled: true },
+        { ...third, scrollHint: true }
+    ]);
 
     await press('ArrowDown');
     expect(current(page)).toBe('Segunda');
-    expect(page.getByText('Parceiros')).toBeDefined();
+    expect(page.getByText('Deslize para cima')).toBeTruthy();
+    expect(page.queryByRole('button', { name: 'Compartilhar' })).toBeNull();
 
     await press('ArrowDown');
     expect(current(page)).toBe('Terceira');
-});
-
-const wheelDown = () => new window.WheelEvent('wheel', { deltaY: 180, cancelable: true });
-
-test('a rolagem da roda pula a introdução sem avançar com o mesmo gesto', async () => {
-    const page = await renderPlayer([stories[0], storyWithIntro, stories[2]]);
-    await press('ArrowDown');
-    const feed = page.getByRole('feed');
-    const first = wheelDown();
-    const continued = wheelDown();
-
-    dom.testing.fireEvent(feed, first);
-    dom.testing.fireEvent(feed, continued);
-
-    expect(first.defaultPrevented).toBe(true);
-    expect(continued.defaultPrevented).toBe(true);
-    expect(current(page)).toBe('Segunda');
-    expect(page.getByText('Parceiros')).toBeDefined();
-});
-
-test('a lista aparece automaticamente ao terminar a introdução', async () => {
-    const page = await renderPlayer([{ ...storyWithIntro, introMs: 10 }, stories[2]]);
-
-    expect(await page.findByText('Parceiros')).toBeDefined();
-    expect(current(page)).toBe('Segunda');
+    expect(page.queryByText('Deslize para cima')).toBeNull();
 });
 
 test('recomeçar volta para o primeiro story', async () => {
@@ -163,6 +137,8 @@ test('o compartilhar aparece como pílula compacta na parte de baixo', async () 
     expect(button.className).toContain('px-4');
     expect(button.className).toContain('py-2');
     expect(button.className).toContain('text-sm');
+    expect(button.querySelector('span')?.className).toContain('leading-none');
+    expect(button.querySelector('span')?.className).toContain('translate-y-px');
     expect(button.closest('.bottom-8')).not.toBeNull();
     expect(button.querySelector('.sr-only')).toBeNull();
 });

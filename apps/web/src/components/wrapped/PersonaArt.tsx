@@ -82,7 +82,7 @@ export function personaSvg(persona: PersonaKey, ink: 'black' | 'white' = 'black'
         ...shapes.filter(([kind]) => kind === 'star').map(([, d]) => d),
         ...sparkles.map(sparkle)
     ];
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
         <defs><mask id="symbol">${stencil.join('')}</mask></defs>
         <rect width="120" height="120" fill="${ink}" mask="url(#symbol)"/>
         <path fill="white" d="${stars.join(' ')}"/>

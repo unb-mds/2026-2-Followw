@@ -10,17 +10,18 @@ function renderWrappedShare(year: number): Promise<ArrayBuffer> {
             { ImageResponse },
             { WrappedShareImage },
             { restaurantImageFonts },
-            { wrappedShareBlackFont, wrappedSharePhoto }
+            { wrappedShareBlackFont }
         ] = await Promise.all([
             import('@vercel/og'),
             import('#/components/wrapped/WrappedShareImage'),
             import('#/lib/restaurant-image-fonts.server'),
             import('#/lib/wrapped-share-assets.server')
         ]);
-        const image = new ImageResponse(
-            <WrappedShareImage year={year} photo={wrappedSharePhoto} />,
-            { width: 1200, height: 630, fonts: [...restaurantImageFonts, wrappedShareBlackFont] }
-        );
+        const image = new ImageResponse(<WrappedShareImage year={year} />, {
+            width: 1200,
+            height: 630,
+            fonts: [...restaurantImageFonts, wrappedShareBlackFont]
+        });
         // Consome a renderização antes de responder para não cachear uma falha do renderer.
         return image.arrayBuffer();
     })();

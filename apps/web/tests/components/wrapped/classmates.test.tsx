@@ -40,25 +40,30 @@ const wrapped: Wrapped = {
     badgeClaimed: false
 };
 
-function renderClassmates(introFinished = false, total = 42) {
-    const story = buildStories({ ...wrapped, classmates: { ...wrapped.classmates!, total } }).find(
-        (item) => item.id === 'classmates'
+function storyOf(id: 'classmates-count' | 'classmates', total = 42) {
+    return buildStories({ ...wrapped, classmates: { ...wrapped.classmates!, total } }).find(
+        (item) => item.id === id
     )!;
-    return dom.testing.render(<>{story.render({ restart: () => {}, introFinished })}</>);
 }
 
-test('começa pelo total de colegas e chama para os parceiros de turma', () => {
-    const page = renderClassmates();
+test('a contagem de colegas fica em um story próprio, sem compartilhar e com convite para deslizar', () => {
+    const story = storyOf('classmates-count');
+    const page = dom.testing.render(<>{story.render({ restart: () => {} })}</>);
 
+    expect(story.shareDisabled).toBe(true);
+    expect(story.scrollHint).toBe(true);
     expect(page.container.textContent).toContain('42');
-    expect(page.container.textContent).toContain('parceira de turma');
+    expect(page.container.textContent).toContain('parceira de verdade');
     expect(page.container.querySelector('ol')).toBeNull();
 });
 
-test('mostra o top 5 com nome e sobrenome após a introdução', () => {
-    const page = renderClassmates(true);
+test('a lista de parceiros fica no story seguinte, compartilhável e com o top 5', () => {
+    const story = storyOf('classmates');
+    const page = dom.testing.render(<>{story.render({ restart: () => {} })}</>);
     const items = page.container.querySelectorAll('ol li');
 
+    expect(story.shareAfter).toBeGreaterThan(0);
+    expect(story.shareDisabled).toBeFalsy();
     expect(items).toHaveLength(5);
     expect(items[0].textContent).toContain('Ana Silva');
     expect(items[0].textContent).toContain('6 turmas em comum');

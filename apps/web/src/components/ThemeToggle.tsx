@@ -24,7 +24,10 @@ export const ThemeToggle: React.FC = () => {
             flushSync(() => saveTheme(next));
             applyTheme(next);
         };
-        if (!document.startViewTransition || prefersReducedMotion()) return commit();
+        if (!document.startViewTransition || prefersReducedMotion()) {
+            commit();
+            return;
+        }
 
         const rect = event.currentTarget.getBoundingClientRect();
         const x = rect.left + rect.width / 2;

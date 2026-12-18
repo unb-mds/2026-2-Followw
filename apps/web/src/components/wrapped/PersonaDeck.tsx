@@ -118,7 +118,10 @@ export function PersonaDeck({
 
     function turn(step: number) {
         const next = order[(index + step + order.length) % order.length];
-        if (order.length < 2 || leaving) return resetDrag();
+        if (order.length < 2 || leaving) {
+            resetDrag();
+            return;
+        }
 
         const currentOffset = offset.current;
         const distance = stack.current?.offsetWidth ?? 260;
@@ -145,7 +148,10 @@ export function PersonaDeck({
         const start = drag.current;
         if (!start || start.id !== event.pointerId) return;
         const dx = event.clientX - start.x;
-        if (Math.abs(event.clientY - start.y) > Math.max(8, Math.abs(dx))) return resetDrag();
+        if (Math.abs(event.clientY - start.y) > Math.max(8, Math.abs(dx))) {
+            resetDrag();
+            return;
+        }
         // com uma carta só, o arrasto resiste; com mais, segue o dedo
         applyDrag(order.length > 1 ? dx : Math.max(-18, Math.min(18, dx)));
     };

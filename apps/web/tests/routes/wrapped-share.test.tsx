@@ -20,17 +20,12 @@ async function inline(specifier: string, path: string, type: string) {
 }
 
 beforeAll(async () => {
-    await Promise.all([
-        ...[400, 700, 900].map((weight) => {
+    await Promise.all(
+        [400, 700, 900].map((weight) => {
             const path = `@fontsource/dm-sans/files/dm-sans-latin-${weight}-normal.woff`;
             return inline(`${path}?inline`, path, 'font/woff');
-        }),
-        inline(
-            '#/assets/wrapped-share-icc.jpg?inline',
-            '../../src/assets/wrapped-share-icc.jpg',
-            'image/jpeg'
-        )
-    ]);
+        })
+    );
 });
 
 describe('prévia do link do Wrapped', () => {

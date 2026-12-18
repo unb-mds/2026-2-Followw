@@ -202,6 +202,7 @@ describe('histórias do Wrapped', () => {
             'intro',
             'subjects',
             'grades',
+            'classmates-count',
             'classmates',
             'persona',
             'summary'
@@ -369,14 +370,14 @@ describe('histórias do Wrapped', () => {
         expect(ids(attending(11))).not.toContain('perfect');
     });
 
-    test('todo story com conteúdo pode ser compartilhado, menos a abertura e o resumo', () => {
-        const wrapped = attending(0);
+    test('todo story com conteúdo pode ser compartilhado, menos a abertura, a contagem de colegas e o resumo', () => {
+        const wrapped = { ...attending(0), classmates: { total: 10, top: [] } };
 
         expect(
             buildStories(wrapped)
                 .filter((story) => story.shareAfter == null || story.shareDisabled)
                 .map((story) => story.id)
-        ).toEqual(['intro', 'summary']);
+        ).toEqual(['intro', 'classmates-count', 'summary']);
     });
 
     test('a personalidade libera o compartilhar com apenas o atraso padrão do botão', () => {
@@ -449,12 +450,15 @@ describe('histórias do Wrapped', () => {
         expect(markup).toContain('Ver de novo');
     });
 
-    test('o resumo começa com o card branco e oferece o card escuro', async () => {
+    test('o resumo usa o papel rasgado com fitas sobre o fundo escuro', async () => {
         const summary = buildStories(ONE_SUBJECT).find((story) => story.id === 'summary');
         const markup = await renderStory(summary?.render({ restart: () => {} }));
 
-        expect(markup).toContain('Card branco');
-        expect(markup).toContain('Card escuro');
-        expect(markup).toContain('p-5 bg-white');
+        expect(summary?.className).toContain('bg-wrapped-black');
+        expect(markup).toContain('bg-wrapped-blue/30');
+        expect(markup).toContain('bg-wrapped-paper');
+        expect(markup).toContain('wrapped-torn');
+        expect(markup).toContain('wrapped-tape');
+        expect(markup).not.toContain('Card escuro');
     });
 });

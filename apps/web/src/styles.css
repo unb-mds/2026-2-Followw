@@ -136,7 +136,6 @@
     --color-wrapped-black: oklch(0.13 0.004 75);
     --color-wrapped-cover: #272521;
     --color-wrapped-olive: #c4c69f;
-    --color-wrapped-year-light: #f0eed9;
     --color-wrapped-cover-progress: #007c5d;
     --color-wrapped-concrete: oklch(0.3 0.008 75);
     --color-wrapped-stone: oklch(0.85 0.014 80);
@@ -717,34 +716,15 @@ body {
 
 .wrapped-cover-year {
     display: flex;
-    isolation: isolate;
     align-items: baseline;
     justify-content: center;
     font-size: clamp(4rem, 35cqw, 8.5rem);
-    font-weight: 1000;
+    font-weight: 900;
+    letter-spacing: -0.05em;
     line-height: 1;
+    color: white;
 }
 
 .wrapped-cover-digit {
-    position: relative;
     display: block;
-}
-
-.wrapped-cover-digit + .wrapped-cover-digit {
-    margin-inline-start: -0.065em;
-}
-
-.wrapped-cover-digit > span {
-    display: block;
-    color: var(--color-wrapped-year-light);
-    background: linear-gradient(
-        155deg,
-        var(--color-wrapped-year-light) 22%,
-        var(--color-wrapped-olive)
-    );
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    -webkit-text-stroke: 0.01em var(--color-wrapped-year-light);
-    filter: drop-shadow(0.025em 0.033em 0.025em rgb(0 0 0 / 64%));
-    transform: scaleX(1.07);
 }
