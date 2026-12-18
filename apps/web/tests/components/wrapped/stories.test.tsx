@@ -150,6 +150,35 @@ describe('histórias do Wrapped', () => {
         expect(await renderStory(story?.render({ restart: () => {} }))).toContain('35,3%');
     });
 
+    test('quem integralizou 100% e cursou no ano ganha a história de formatura em 3º', async () => {
+        const graduated = {
+            ...ONE_SUBJECT,
+            campusYear: 4,
+            courseProgress: { start: 90, end: 100, hours: 0 }
+        };
+        const stories = buildStories(graduated);
+        const story = stories[2];
+
+        expect(stories.map((item) => item.id).slice(0, 4)).toEqual([
+            'intro',
+            'campus-year',
+            'graduated',
+            'subjects'
+        ]);
+        const markup = await renderStory(story.render({ restart: () => {} }));
+        expect(markup).toContain('formou');
+        expect(markup).toContain('100% do curso integralizado');
+    });
+
+    test('sem 100% de integralização ou sem turma no ano não há formatura', () => {
+        expect(
+            ids({ ...ONE_SUBJECT, courseProgress: { start: 80, end: 99.9, hours: 60 } })
+        ).not.toContain('graduated');
+        expect(ids({ ...EMPTY, courseProgress: { start: 80, end: 100, hours: 0 } })).not.toContain(
+            'graduated'
+        );
+    });
+
     test('só desenha o gráfico de avanço quando o curso progride', async () => {
         const markup = await renderCourse(35);
         expect(markup).toContain('<svg aria-hidden="true"');
@@ -404,5 +433,14 @@ describe('histórias do Wrapped', () => {
         expect(markup).toContain('Compartilhar imagem');
         expect(markup).toContain('Baixar');
         expect(markup).toContain('Ver de novo');
+    });
+
+    test('o resumo começa com o card branco e oferece o card escuro', async () => {
+        const summary = buildStories(ONE_SUBJECT).find((story) => story.id === 'summary');
+        const markup = await renderStory(summary?.render({ restart: () => {} }));
+
+        expect(markup).toContain('Card branco');
+        expect(markup).toContain('Card escuro');
+        expect(markup).toContain('p-5 bg-white');
     });
 });

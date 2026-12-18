@@ -64,7 +64,11 @@ export function wrappedColumns(wrapped: Wrapped) {
 }
 
 /** PNG do resumo do Wrapped, com a marca d'água do Followw no rodapé. */
-export async function createWrappedPng(wrapped: Wrapped, persona = wrapped.persona): Promise<Blob> {
+export async function createWrappedPng(
+    wrapped: Wrapped,
+    persona = wrapped.persona,
+    theme: 'light' | 'dark' = 'light'
+): Promise<Blob> {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Não foi possível gerar a imagem do Wrapped.');
@@ -76,7 +80,9 @@ export async function createWrappedPng(wrapped: Wrapped, persona = wrapped.perso
         loadImage(`data:image/svg+xml,${encodeURIComponent(personaSvg(persona.key, 'white'))}`)
     ]);
 
+    const dark = theme === 'dark';
     const ink = color('--color-wrapped-ink');
+    const cardInk = dark ? 'white' : ink;
     const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
     const font = (size: number, weight: number, spacing = 0) => {
         ctx.font = `${weight} ${size}px ${family}`;
@@ -89,10 +95,17 @@ export async function createWrappedPng(wrapped: Wrapped, persona = wrapped.perso
 
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
-    ctx.fillStyle = color('--color-wrapped-concrete');
+    ctx.fillStyle = color('--color-wrapped-black');
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-    drawMinhocao(ctx, { x: 0, y: 1560, width: WIDTH, height: 360 });
+    drawFlare(ctx, 0, 'rgba(60, 60, 255, 0.3)');
+    drawFlare(ctx, HEIGHT, 'rgba(40, 190, 90, 0.25)');
+    const grain = noisePattern(ctx);
+    if (grain) {
+        ctx.globalAlpha = 0.06;
+        ctx.fillStyle = grain;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        ctx.globalAlpha = 1;
+    }
     ctx.textBaseline = 'alphabetic';
 
     // cabeçalho
@@ -102,21 +115,19 @@ export async function createWrappedPng(wrapped: Wrapped, persona = wrapped.perso
     font(240, 900, -8);
     text(String(wrapped.year), 80, 400);
 
-    // cartaz de papel rasgado, preso com fita
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = 40;
-    ctx.shadowOffsetY = 16;
-    ctx.fillStyle = color('--color-wrapped-paper');
-    tornRect(ctx, CARD);
+    ctx.fillStyle = dark ? ink : 'white';
+    ctx.beginPath();
+    ctx.roundRect(CARD.x, CARD.y, CARD.width, CARD.height, 72);
     ctx.fill();
-    ctx.restore();
-    const tape = color('--color-wrapped-tape');
-    drawTape(ctx, CARD.x + 40, CARD.y - 10, 220, -0.2, tape);
-    drawTape(ctx, CARD.x + CARD.width - 40, CARD.y - 4, 220, 0.2, tape);
 
-    drawPortrait(ctx, photo, wrapped.firstName, { x: INNER, y: 540, width: 180, height: 240 }, ink);
-    ctx.fillStyle = ink;
+    drawPortrait(
+        ctx,
+        photo,
+        wrapped.firstName,
+        { x: INNER, y: 540, width: 180, height: 240 },
+        cardInk
+    );
+    ctx.fillStyle = cardInk;
     font(26, 800, 6);
     text(`WRAPPED ${wrapped.year}`, 370, 600);
     font(84, 900, -2);
@@ -157,7 +168,7 @@ export async function createWrappedPng(wrapped: Wrapped, persona = wrapped.perso
 
     const pill = { x: INNER, y: 1450, width: CARD.width - 120, height: 140 };
     const icon = 120;
-    ctx.fillStyle = ink;
+    ctx.fillStyle = dark ? 'rgba(255, 255, 255, 0.1)' : ink;
     ctx.beginPath();
     ctx.roundRect(pill.x, pill.y, pill.width, pill.height, 36);
     ctx.fill();
@@ -181,101 +192,33 @@ export async function createWrappedPng(wrapped: Wrapped, persona = wrapped.perso
     return canvasToPng(canvas, 'Não foi possível gerar a imagem do Wrapped.');
 }
 
-/** Silhueta da fachada do ICC, com os pilares em fila, na cor atual do contexto. */
-function drawMinhocao(
-    ctx: CanvasRenderingContext2D,
-    box: { x: number; y: number; width: number; height: number }
-) {
-    const sx = box.width / 400;
-    const sy = box.height / 100;
-    const poly = (points: [number, number][]) => {
-        ctx.beginPath();
-        points.forEach(([x, y], index) =>
-            index
-                ? ctx.lineTo(box.x + x * sx, box.y + y * sy)
-                : ctx.moveTo(box.x + x * sx, box.y + y * sy)
-        );
-        ctx.closePath();
-        ctx.fill();
-    };
-    poly([
-        [0, 0],
-        [400, 48],
-        [400, 54],
-        [0, 14]
-    ]);
-    for (let index = 0; index < 16; index++) {
-        const x = (400 * (1 - 0.84 ** index)) / (1 - 0.84 ** 16);
-        const width = 16 * 0.86 ** index;
-        const top = 14 + (x / 400) * 40;
-        const bottom = 100 - (x / 400) * 28;
-        poly([
-            [x, top],
-            [x + width, top],
-            [x + width, bottom],
-            [x, bottom]
-        ]);
+/** Granulado fixo, ladrilhado sobre o fundo. */
+function noisePattern(ctx: CanvasRenderingContext2D) {
+    const tile = document.createElement('canvas');
+    tile.width = 256;
+    tile.height = 256;
+    const tctx = tile.getContext('2d');
+    if (!tctx) return null;
+    const data = tctx.createImageData(256, 256);
+    for (let index = 0; index < 256 * 256; index++) {
+        const value = (Math.sin(index * 12.9898) * 43758.5453) % 1;
+        const offset = index * 4;
+        data.data[offset] = 255;
+        data.data[offset + 1] = 255;
+        data.data[offset + 2] = 255;
+        data.data[offset + 3] = Math.abs(value) * 255;
     }
+    tctx.putImageData(data, 0, 0);
+    return ctx.createPattern(tile, 'repeat');
 }
 
-// deslocamento pseudoaleatório e estável da borda rasgada
-const jitter = (index: number) => Math.sin(index * 12.9898) * 7;
-
-/** Retângulo com as bordas rasgadas, sempre igual para a mesma caixa. */
-function tornRect(
-    ctx: CanvasRenderingContext2D,
-    box: { x: number; y: number; width: number; height: number }
-) {
-    const step = 36;
-    const edge = (from: [number, number], to: [number, number], normal: [number, number]) => {
-        const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-        const count = Math.max(1, Math.round(length / step));
-        for (let index = 1; index <= count; index++) {
-            const t = index / count;
-            const offset = index === count ? 0 : jitter(index + from[0] + from[1]);
-            ctx.lineTo(
-                from[0] + (to[0] - from[0]) * t + normal[0] * offset,
-                from[1] + (to[1] - from[1]) * t + normal[1] * offset
-            );
-        }
-    };
-    const { x, y, width, height } = box;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    edge([x, y], [x + width, y], [0, 1]);
-    edge([x + width, y], [x + width, y + height], [-1, 0]);
-    edge([x + width, y + height], [x, y + height], [0, -1]);
-    edge([x, y + height], [x, y], [1, 0]);
-    ctx.closePath();
-}
-
-/** Fita adesiva com as pontas picotadas, centrada em (x, y). */
-function drawTape(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    width: number,
-    angle: number,
-    color: string
-) {
-    const height = 64;
-    const teeth = 5;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.globalAlpha = 0.85;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(-width / 2, -height / 2);
-    ctx.lineTo(width / 2, -height / 2);
-    for (let index = 1; index <= teeth; index++)
-        ctx.lineTo(width / 2 - (index % 2) * 10, -height / 2 + (height * index) / teeth);
-    ctx.lineTo(-width / 2, height / 2);
-    for (let index = teeth - 1; index >= 0; index--)
-        ctx.lineTo(-width / 2 + (index % 2) * 10, -height / 2 + (height * index) / teeth);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+/** Mancha de luz suave, mais forte no centro. */
+function drawFlare(ctx: CanvasRenderingContext2D, y: number, color: string) {
+    const gradient = ctx.createRadialGradient(WIDTH / 2, y, 0, WIDTH / 2, y, 760);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, 'transparent');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
 function drawPortrait(

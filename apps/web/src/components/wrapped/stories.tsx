@@ -168,6 +168,86 @@ function CampusYear({ year, campusYear }: { year: number; campusYear: number }) 
     );
 }
 
+// partículas de portal subindo, em colunas e tons fixos
+const PORTAL_SPARKS = Array.from({ length: 18 }, (_, index) => ({
+    left: (index * 29 + 7) % 100,
+    size: index % 3 === 0 ? 'size-2' : 'size-1',
+    tone: index % 2 ? 'bg-wrapped-amethyst' : 'bg-wrapped-purple',
+    duration: 4 + (index % 5)
+}));
+
+function PortalSparks() {
+    return (
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+            {PORTAL_SPARKS.map((spark, index) => (
+                <m.span
+                    key={spark.left}
+                    className={cn('absolute -bottom-4', spark.size, spark.tone)}
+                    style={{ left: `${spark.left}%` }}
+                    initial={{ y: 0, opacity: 0 }}
+                    animate={{ y: '-110vh', opacity: [0, 1, 1, 0] }}
+                    transition={{
+                        duration: spark.duration,
+                        repeat: Infinity,
+                        ease: 'linear',
+                        delay: (index % 7) * 0.6
+                    }}
+                />
+            ))}
+        </div>
+    );
+}
+
+function Diploma({ className }: { className?: string }) {
+    return (
+        <svg aria-hidden viewBox="0 0 240 120" className={cn('drop-shadow-lg', className)}>
+            <rect x="24" y="30" width="192" height="60" className="fill-wrapped-paper" />
+            <rect x="24" y="80" width="192" height="10" className="fill-wrapped-stone" />
+            <ellipse cx="24" cy="60" rx="14" ry="30" className="fill-wrapped-stone" />
+            <ellipse cx="24" cy="60" rx="7" ry="20" className="fill-wrapped-paper" />
+            <ellipse cx="24" cy="60" rx="2" ry="9" className="fill-wrapped-stone" />
+            <ellipse cx="216" cy="60" rx="14" ry="30" className="fill-wrapped-paper" />
+            <ellipse cx="216" cy="60" rx="8" ry="22" className="fill-wrapped-stone" />
+            <ellipse cx="216" cy="60" rx="3" ry="12" className="fill-wrapped-paper" />
+            <rect x="96" y="28" width="28" height="64" className="fill-wrapped-red" />
+            <path d="M110 60L80 40V80Z" className="fill-wrapped-red" />
+            <path d="M110 60L140 40V80Z" className="fill-wrapped-red" />
+            <circle cx="110" cy="60" r="8" className="fill-wrapped-garnet" />
+            <path d="M104 66L96 100M116 66L124 100" className="stroke-wrapped-red stroke-6" />
+        </svg>
+    );
+}
+
+function Graduated({ wrapped }: { wrapped: Wrapped }) {
+    return (
+        <>
+            <PortalSparks />
+            <Page className="items-center text-center">
+                <Stamp delay={0.3} className="text-wrapped-amethyst">
+                    Formatura {wrapped.year}
+                </Stamp>
+                <Pop delay={0.6} rotate={-14} className="w-full">
+                    <m.div
+                        animate={{ y: [0, -8, 0], rotate: [-4, 2, -4] }}
+                        transition={{
+                            duration: 4,
+                            repeat: Infinity,
+                            ease: 'easeInOut',
+                            delay: 1.4
+                        }}
+                    >
+                        <Diploma className="w-full" />
+                    </m.div>
+                </Pop>
+                <Title text="Você se formou este ano!" delay={1.2} className="text-5xl" />
+                <Rise delay={2} className="max-w-xs text-lg text-white/80">
+                    100% do curso integralizado. Parabéns, {wrapped.firstName}, você conseguiu!
+                </Rise>
+            </Page>
+        </>
+    );
+}
+
 const decimal = (value: number) =>
     value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -1011,20 +1091,33 @@ function Summary({
     const stats = wrappedStats(wrapped);
     const columns = wrappedColumns(wrapped);
     const courseLabel = wrappedCourseLabel(wrapped);
+    const [theme, setTheme] = useState<SummaryTheme>('light');
+    const dark = theme === 'dark';
 
     return (
         <>
-            <Landmark
-                name="arena"
-                className="-top-2 -left-10 h-40 w-80 -rotate-6 text-white opacity-25"
+            <div aria-hidden className="absolute inset-0 wrapped-grain opacity-40" />
+            <div
+                aria-hidden
+                className="absolute -top-40 left-1/2 h-80 w-full -translate-x-1/2 rounded-full bg-wrapped-blue/30 blur-3xl"
             />
-            <Page className="justify-between gap-4 pt-24 pb-8">
-                <Paper rotate={-1} paperClassName="flex flex-col gap-4 p-5">
+            <div
+                aria-hidden
+                className="absolute -bottom-40 left-1/2 h-80 w-full -translate-x-1/2 rounded-full bg-wrapped-tape/25 blur-3xl"
+            />
+            <Page className="justify-start gap-6 pt-20 pb-8">
+                <div className="flex flex-1 flex-col justify-center gap-5">
+                    <div
+                        className={cn(
+                        'flex flex-col gap-4 rounded-3xl p-5',
+                        dark ? 'bg-wrapped-ink text-white' : 'bg-white text-wrapped-ink'
+                    )}
+                >
                     <div className="flex items-center gap-4">
                         <Portrait
                             name={wrapped.firstName}
                             photo={wrapped.photo}
-                            className="aspect-3/4 w-20 -rotate-3 border-4 border-white text-2xl shadow-xl"
+                            className="aspect-3/4 w-20 rounded-xl text-2xl"
                         />
                         <div className="flex min-w-0 flex-col">
                             <span className="text-xs font-black tracking-widest uppercase">
@@ -1068,7 +1161,12 @@ function Summary({
                             </div>
                         ))}
                     </div>
-                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-wrapped-ink px-4 py-2 text-white">
+                    <div
+                        className={cn(
+                            'flex items-center justify-between gap-3 rounded-2xl px-4 py-2',
+                            dark ? 'bg-white/10' : 'bg-wrapped-ink text-white'
+                        )}
+                    >
                         <div className="flex min-w-0 flex-col gap-1">
                             <span className="text-xs font-bold">Personalidade</span>
                             <span className="text-lg leading-tight font-black">
@@ -1081,12 +1179,48 @@ function Summary({
                             className="size-14 shrink-0"
                         />
                     </div>
-                </Paper>
+                    </div>
+                    <ThemeSwitch theme={theme} onChange={setTheme} />
+                </div>
                 <Rise delay={0.6}>
-                    <ShareActions wrapped={wrapped} persona={persona} restart={restart} />
+                    <ShareActions wrapped={wrapped} persona={persona} theme={theme} restart={restart} />
                 </Rise>
             </Page>
         </>
+    );
+}
+
+type SummaryTheme = 'light' | 'dark';
+
+const SUMMARY_THEMES: [SummaryTheme, string, string][] = [
+    ['light', 'Card branco', 'bg-white'],
+    ['dark', 'Card escuro', 'bg-wrapped-ink']
+];
+
+function ThemeSwitch({
+    theme,
+    onChange
+}: {
+    theme: SummaryTheme;
+    onChange: (theme: SummaryTheme) => void;
+}) {
+    return (
+        <fieldset aria-label="Estilo do card" className="flex justify-center gap-3">
+            {SUMMARY_THEMES.map(([key, label, color]) => (
+                <button
+                    key={key}
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={theme === key}
+                    onClick={() => onChange(key)}
+                    className={cn(
+                        'size-8 rounded-lg border-2 border-white/30 transition focus-visible:focus-ring',
+                        color,
+                        theme === key && 'ring-2 ring-white ring-offset-2 ring-offset-wrapped-black'
+                    )}
+                />
+            ))}
+        </fieldset>
     );
 }
 
@@ -1099,6 +1233,7 @@ function ShareActions({
 }: {
     wrapped: Wrapped;
     persona: Wrapped['persona'];
+    theme: SummaryTheme;
     restart: () => void;
 }) {
     const [state, setState] = useState<ShareState>('idle');
@@ -1275,7 +1410,16 @@ export function buildStories(
             light: true,
             className: 'bg-wrapped-yellow text-wrapped-ink',
             render: () => <CampusYear year={wrapped.year} campusYear={wrapped.campusYear!} />
-        }
+        },
+        subjects.count > 0 &&
+            (wrapped.courseProgress?.end ?? 0) >= 100 && {
+                id: 'graduated',
+                file: file('formatura'),
+                shareAfter: 2.8,
+                label: 'Você se formou!',
+                className: 'wrapped-obsidian text-white',
+                render: () => <Graduated wrapped={wrapped} />
+            }
     ];
     if (subjects.count === 0) {
         stories.push({
@@ -1436,7 +1580,7 @@ export function buildStories(
             id: 'summary',
             file: file('resumo'),
             label: 'Resumo',
-            className: 'bg-wrapped-concrete text-white',
+            className: 'bg-wrapped-black text-white',
             render: ({ restart }) => (
                 <Summary wrapped={wrapped} persona={persona} restart={restart} />
             )

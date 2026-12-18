@@ -159,6 +159,7 @@
     --color-wrapped-cyan: oklch(0.84 0.1 205);
     --color-wrapped-violet: oklch(0.74 0.13 300);
     --color-wrapped-purple: oklch(0.45 0.22 295);
+    --color-wrapped-obsidian: oklch(0.14 0.045 295);
 }
 
 @theme static {
@@ -644,6 +645,34 @@ body {
         transparent 10rem,
         color-mix(in oklab, var(--color-wrapped-ink) 55%, transparent)
     );
+}
+
+/* obsidiana: base quase preta com pixels roxos, cada camada num ladrilho de período diferente */
+@utility wrapped-obsidian {
+    --pixel-dim: color-mix(in oklab, var(--color-wrapped-abyss) 55%, transparent);
+    --pixel-glow: color-mix(in oklab, var(--color-wrapped-purple) 75%, transparent);
+    background-color: var(--color-wrapped-obsidian);
+    background-image:
+        conic-gradient(at 8px 8px, transparent 270deg, var(--color-wrapped-amethyst) 270deg),
+        conic-gradient(at 16px 16px, transparent 270deg, var(--pixel-glow) 270deg),
+        conic-gradient(at 8px 8px, transparent 270deg, var(--pixel-glow) 270deg),
+        conic-gradient(at 24px 24px, transparent 270deg, var(--pixel-dim) 270deg),
+        conic-gradient(at 16px 16px, transparent 270deg, var(--pixel-dim) 270deg),
+        conic-gradient(at 8px 8px, transparent 270deg, var(--pixel-dim) 270deg);
+    background-size:
+        104px 104px,
+        88px 88px,
+        120px 120px,
+        64px 64px,
+        72px 72px,
+        56px 56px;
+    background-position:
+        30px 70px,
+        10px 40px,
+        70px 10px,
+        0 0,
+        40px 20px,
+        20px 30px;
 }
 
 /* Textura pré-renderizada para evitar emendas durante a rolagem. */
