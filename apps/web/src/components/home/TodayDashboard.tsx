@@ -9,10 +9,10 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { UserProfile } from '#/queries/me';
 
-import { LoginPromptCard } from '#/components/home/LoginPromptCard';
 import { PublicInfoSection } from '#/components/home/PublicInfoSection';
 import { SemesterSection } from '#/components/home/SemesterSection';
 import { TodayClassesSection } from '#/components/home/TodayClassesSection';
+import { WrappedCard } from '#/components/home/WrappedCard';
 import { cn } from '#/lib/shadcn';
 
 interface TodayDashboardProps {
@@ -52,10 +52,10 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
                 )}
             >
                 {dayPicker}
-                {showClasses ? (
+                {!user && <WrappedCard loggedIn={false} />}
+                {user && showClasses && (
                     <TodayClassesSection
-                        loggedIn={Boolean(user)}
-                        className={user ? 'lg:row-start-2' : undefined}
+                        className="lg:row-start-2"
                         noClassReason={selected?.no_class_reason ?? undefined}
                         isLoadingError={lessons.isLoadingError}
                         onRetry={() => void lessons.refetch()}
@@ -63,8 +63,6 @@ export function TodayDashboard({ user, day, now, label, dayPicker }: TodayDashbo
                         date={day.date}
                         now={now}
                     />
-                ) : (
-                    !user && <LoginPromptCard />
                 )}
             </div>
             <div

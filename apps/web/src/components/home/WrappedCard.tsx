@@ -9,13 +9,21 @@ import { PERSONA_STYLES, PersonaIcon } from '#/components/wrapped/PersonaArt';
 import { WrappedCoverPattern } from '#/components/wrapped/WrappedCoverPattern';
 import { cn } from '#/lib/shadcn';
 
-export function WrappedCard({ year = wrappedYear() }: { year?: number }) {
+export function WrappedCard({
+    year = wrappedYear(),
+    loggedIn = true
+}: {
+    year?: number;
+    loggedIn?: boolean;
+}) {
     const transition = useCardTransition('open');
+    const action = loggedIn ? 'Ver meu Wrapped' : 'Entrar para ver meu Wrapped';
     return (
         <Link
-            to="/wrapped"
-            viewTransition={transition}
-            aria-label={`Ver meu Wrapped ${year}`}
+            to={loggedIn ? '/wrapped' : '/login'}
+            search={loggedIn ? undefined : { returnTo: '/wrapped' }}
+            viewTransition={loggedIn ? transition : undefined}
+            aria-label={`${action} ${year}`}
             className="group @container relative isolate block overflow-hidden rounded-3xl wrapped-home-blue text-white shadow-lg focus-visible:focus-ring"
         >
             <WrappedCoverPattern year={year} />
@@ -51,7 +59,7 @@ export function WrappedCard({ year = wrappedYear() }: { year?: number }) {
                     <span className="relative -rotate-1 drop-shadow-lg transition-transform group-hover:-translate-y-0.5 group-hover:rotate-0">
                         <GreenTape className="-top-3 -left-4 z-10 -rotate-12" />
                         <span className="flex items-center gap-2 bg-white px-6 py-3 text-xl font-black tracking-tight text-wrapped-blue wrapped-torn">
-                            Iniciar
+                            {loggedIn ? 'Iniciar' : 'Entrar para ver'}
                             <ArrowRight
                                 aria-hidden
                                 className="size-5 transition-transform group-hover:translate-x-1"

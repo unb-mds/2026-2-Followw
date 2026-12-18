@@ -27,7 +27,6 @@ const now = { date: '2026-09-17', weekday: 4, time: '15:00' };
 function render(lessons: WeekLesson[], noClassReason?: string) {
     return renderWithRouter(
         <TodayClassesSection
-            loggedIn
             noClassReason={noClassReason}
             isLoadingError={false}
             onRetry={() => {}}
@@ -97,7 +96,6 @@ describe('TodayClassesSection', () => {
         const saturday = { date: '2026-09-19', weekday: 6, time: '15:00' };
         const markup = renderWithRouter(
             <TodayClassesSection
-                loggedIn
                 isLoadingError={false}
                 onRetry={() => {}}
                 classes={[]}

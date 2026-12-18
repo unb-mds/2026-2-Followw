@@ -2,23 +2,25 @@ import type { OwnedBadge } from '@followw/core/queries/followw-profile.ts';
 
 import { type PersonaKey, useWrapped, wrappedYear } from '@followw/core/lib/wrapped.ts';
 import { allClassroomsQueryOptions, countsInSemester } from '@followw/core/queries/classrooms.ts';
+import { loadQuery } from '@followw/core/queries/load.ts';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Navigate, redirect } from '@tanstack/react-router';
 import { startTransition, useCallback, useMemo, useState } from 'react';
 
 import type { UserProfile } from '#/queries/me';
 
-import { LoginRedirect } from '#/components/auth/LoginRedirect';
 import { ErrorState } from '#/components/ErrorState';
 import { buildStories } from '#/components/wrapped/stories';
 import { WrappedExperience } from '#/components/wrapped/WrappedExperience';
 import { WrappedError } from '#/components/wrapped/WrappedLoading';
-import { requireUser } from '#/lib/require-user';
 import { wrappedPageHead } from '#/lib/wrapped-share';
 import { meQueryOptions } from '#/queries/me';
 
 export const Route = createFileRoute('/wrapped')({
-    loader: ({ context: { queryClient }, location }) => requireUser(queryClient, location.href),
+    loader: async ({ context: { queryClient } }) => {
+        const user = await loadQuery(queryClient, meQueryOptions);
+        if (!user) throw redirect({ to: '/', replace: true });
+    },
     head: wrappedPageHead,
     errorComponent: ErrorState,
     component: WrappedPage
@@ -26,7 +28,7 @@ export const Route = createFileRoute('/wrapped')({
 
 function WrappedPage() {
     const { data: user } = useSuspenseQuery(meQueryOptions);
-    if (!user) return <LoginRedirect />;
+    if (!user) return <Navigate to="/" replace />;
     return <WrappedContent user={user} />;
 }
 
