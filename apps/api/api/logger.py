@@ -1,13 +1,19 @@
 import json
 import logging
-from collections.abc import Iterator
+import re
+import traceback
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
+from typing import Any
+from urllib.parse import unquote, urlsplit, urlunsplit
 from uuid import uuid4
+from weakref import WeakSet
 
+from sigaa_client import SigaaParseError
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _context: ContextVar[dict | None] = ContextVar("log_context", default=None)
@@ -41,6 +47,164 @@ _FIELDS = {
     "error_function",
     "error_line",
 }
+
+
+_REDACTED = "[REDACTED]"
+_INPUT_TAG_RE = re.compile(r"""<input\b(?:"[^"]*"|'[^']*'|[^>"'])*>""", re.IGNORECASE)
+_SENSITIVE_INPUT_TYPE_RE = re.compile(
+    r"""(?<=[\s"'])type\s*=\s*(?:"(?:hidden|password)"|'(?:hidden|password)'|(?:hidden|password)(?=[\s/>]))""",
+    re.IGNORECASE,
+)
+_INPUT_VALUE_RE = re.compile(
+    r"""(?<=[\s"'])(value\s*=\s*)(?:"[^"]*"|'[^']*'|[^\s"'=<>`/]+)""",
+    re.IGNORECASE,
+)
+_JSESSIONID_RE = re.compile(r"(;jsessionid=)([^\"'\s<>?#&;),}\\]+)", re.IGNORECASE)
+_SENSITIVE_QUERY_KEYS = frozenset(
+    {
+        "ticket",
+        "token",
+        "access_token",
+        "refresh_token",
+        "id_token",
+        "password",
+        "senha",
+        "secret",
+        "session",
+        "jsessionid",
+        "cookie",
+        "auth",
+        "authorization",
+        "key",
+        "api_key",
+        "csrf",
+        "lt",
+        "execution",
+    }
+)
+_SENSITIVE_QUERY_FRAGMENTS = ("token", "secret", "password", "senha", "ticket")
+_logged_parse_errors: WeakSet[SigaaParseError] = WeakSet()
+
+
+def route_template(scope: Mapping[str, Any]) -> str | None:
+    # Routers incluídos no FastAPI guardam o caminho completo neste contexto.
+    matched = scope.get("fastapi", {}).get("effective_route_context")
+    return getattr(matched or scope.get("route"), "path_format", None)
+
+
+def _redact_jsessionid(value: str) -> str:
+    return _JSESSIONID_RE.sub(rf"\1{_REDACTED}", value)
+
+
+def _redact_input_tag(match: re.Match[str]) -> str:
+    tag = match.group(0)
+    if not _SENSITIVE_INPUT_TYPE_RE.search(tag):
+        return tag
+    return _INPUT_VALUE_RE.sub(rf'\1"{_REDACTED}"', tag)
+
+
+def sanitize_sigaa_html(html: str) -> str:
+    return _redact_jsessionid(_INPUT_TAG_RE.sub(_redact_input_tag, html))
+
+
+def _is_sensitive_query_key(key: str) -> bool:
+    lower = key.casefold()
+    return lower in _SENSITIVE_QUERY_KEYS or any(
+        fragment in lower for fragment in _SENSITIVE_QUERY_FRAGMENTS
+    )
+
+
+def _sanitize_query(query: str) -> str:
+    if not query:
+        return ""
+    sanitized: list[str] = []
+    for pair in query.split("&"):
+        key, sep, value = pair.partition("=")
+        if _is_sensitive_query_key(unquote(key)):
+            sanitized.append(f"{key}={_REDACTED}" if sep else key)
+        elif sep:
+            sanitized.append(f"{key}={_redact_jsessionid(value)}")
+        else:
+            sanitized.append(_redact_jsessionid(pair))
+    return "&".join(sanitized)
+
+
+def sanitize_sigaa_url(url: str) -> str:
+    parts = urlsplit(url)
+    netloc = parts.netloc
+    if "@" in netloc:
+        _, host = netloc.rsplit("@", 1)
+        netloc = f"{_REDACTED}@{host}"
+    return urlunsplit(
+        (
+            parts.scheme,
+            netloc,
+            _redact_jsessionid(parts.path),
+            _sanitize_query(parts.query),
+            _redact_jsessionid(parts.fragment),
+        )
+    )
+
+
+def _find_parse_error(error: BaseException) -> SigaaParseError | None:
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, SigaaParseError):
+            return current
+        current = current.__cause__
+    return None
+
+
+def log_parse_error(error: BaseException, *, route: str | None = None) -> None:
+    """Emite `sigaa.parse_failed` uma única vez por instância de `SigaaParseError`."""
+    parse_error = _find_parse_error(error)
+    if parse_error is None or parse_error in _logged_parse_errors:
+        return
+    _logged_parse_errors.add(parse_error)
+
+    raw_context = dict(_context.get() or {})
+    if route is not None:
+        raw_context["route"] = route
+    context = {
+        key: value
+        for key, value in raw_context.items()
+        if key in _FIELDS and type(value) in (str, int, float, bool, type(None))
+    }
+    payload: dict[str, Any] = {
+        **context,
+        **error_fields(parse_error),
+        "error_message": _redact_jsessionid(str(parse_error)),
+        "error_traceback": _redact_jsessionid(
+            "".join(
+                traceback.format_exception(
+                    type(parse_error), parse_error, parse_error.__traceback__
+                )
+            )
+        ),
+    }
+    if parse_error.method is not None:
+        payload["sigaa_method"] = parse_error.method
+    if parse_error.status_code is not None:
+        payload["sigaa_status_code"] = parse_error.status_code
+    if parse_error.url is not None:
+        payload["sigaa_url"] = sanitize_sigaa_url(parse_error.url)
+    if parse_error.html is not None:
+        payload["sigaa_html"] = sanitize_sigaa_html(parse_error.html)
+
+    _log.log(
+        logging.ERROR,
+        json.dumps(
+            {
+                "timestamp": datetime.now(UTC).isoformat(),
+                "level": logging.getLevelName(logging.ERROR),
+                "event": "sigaa.parse_failed",
+                **payload,
+            },
+            ensure_ascii=False,
+        ),
+    )
 
 
 def error_fields(error: BaseException) -> dict:
@@ -84,6 +248,7 @@ def operation(name: str, **fields) -> Iterator[None]:
     try:
         yield
     except BaseException as error:
+        log_parse_error(error)
         event(
             f"{name}.failed",
             level=logging.WARNING,
@@ -115,12 +280,9 @@ class RequestLoggingMiddleware:
         def complete() -> None:
             nonlocal completed
             completed = True
-            # Routers incluídos no FastAPI guardam o caminho completo neste contexto.
-            matched = scope.get("fastapi", {}).get("effective_route_context")
-            route = getattr(matched or scope.get("route"), "path_format", None)
             event(
                 "request.completed",
-                route=route,
+                route=route_template(scope),
                 status_code=status_code,
                 duration_ms=round((perf_counter() - started) * 1000, 2),
             )
@@ -138,6 +300,7 @@ class RequestLoggingMiddleware:
         try:
             await self.app(scope, receive, logged_send)
         except BaseException as error:
+            log_parse_error(error, route=route_template(scope))
             event("request.failed", level=logging.ERROR, **error_fields(error))
             raise
         finally:

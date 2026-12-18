@@ -1,3 +1,4 @@
+import httpx
 from bs4 import BeautifulSoup, Tag
 
 from ..config import DASHBOARD_PATH
@@ -9,6 +10,7 @@ from ..exceptions import (
 )
 from ..models import Transcript
 from ..utils.jsf import build_menu_action, read_viewstate
+from ..utils.parse_context import attach_parse_context, capture_parse_error
 from ..utils.parsing import clean_text, lookup_key
 from .session import Session
 from .transcript import parse_transcript
@@ -54,10 +56,11 @@ async def download_student_card_pdf(session: Session) -> bytes:
 async def _download_pdf(session: Session, menu_action: str, document: str) -> bytes:
     """Baixa o PDF de um item do menu do discente, com uma retentativa pós-relogin."""
     try:
-        content = await _post_menu(session, menu_action, allow_renewal=True)
+        response = await _post_menu(session, menu_action, allow_renewal=True)
     except SessionRenewed:
-        content = await _post_menu(session, menu_action, allow_renewal=False)
+        response = await _post_menu(session, menu_action, allow_renewal=False)
 
+    content = response.content
     # O PDF pode vir com bytes antes do cabeçalho, o que a especificação tolera.
     if _PDF_HEADER not in content[:1024]:
         # Ex.: carteirinha sem foto no perfil volta ao portal com o motivo.
@@ -67,21 +70,23 @@ async def _download_pdf(session: Session, menu_action: str, document: str) -> by
             if _MISSING_PHOTO in lookup_key(message):
                 raise MissingProfilePhoto(message)
             raise DocumentUnavailable(message)
-        raise SigaaParseError(f"PDF {document} não recebido do SIGAA.")
+        raise attach_parse_context(
+            SigaaParseError(f"PDF {document} não recebido do SIGAA."), response
+        )
     return content
 
 
 async def _post_menu(
     session: Session, menu_action: str, *, allow_renewal: bool
-) -> bytes:
+) -> httpx.Response:
     page = await session.get(DASHBOARD_PATH, allow_renewal=allow_renewal)
-    soup = BeautifulSoup(page.text, "lxml")
+    with capture_parse_error(page):
+        soup = BeautifulSoup(page.text, "lxml")
 
-    form = soup.find("form", id=_MENU_FORM_ID)
-    if not isinstance(form, Tag):
-        raise SigaaParseError("Menu do discente não encontrado no portal.")
+        form = soup.find("form", id=_MENU_FORM_ID)
+        if not isinstance(form, Tag):
+            raise SigaaParseError("Menu do discente não encontrado no portal.")
 
-    read_viewstate(form)
-    action, payload = build_menu_action(form, menu_action)
-    response = await session.post(action, data=payload, allow_renewal=allow_renewal)
-    return response.content
+        read_viewstate(form)
+        action, payload = build_menu_action(form, menu_action)
+    return await session.post(action, data=payload, allow_renewal=allow_renewal)

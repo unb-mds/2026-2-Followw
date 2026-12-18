@@ -16,6 +16,7 @@ from ..models import (
     RestaurantStatementEntry,
 )
 from ..utils.jsf import build_postback, link_params, read_viewstate
+from ..utils.parse_context import capture_parse_error
 from ..utils.parsing import clean_text, lookup_key, parse_datetime
 from ..utils.pdf import extract_text, find_qr_code
 from .documents import download_student_card_pdf
@@ -72,26 +73,30 @@ async def _read_statement(
     session: Session, *, allow_renewal: bool
 ) -> RestaurantStatement:
     page = await session.get(DASHBOARD_PATH, allow_renewal=allow_renewal)
-    soup = BeautifulSoup(page.text, "lxml")
+    with capture_parse_error(page):
+        soup = BeautifulSoup(page.text, "lxml")
 
-    statement = _statement(soup)
-    if statement is not None:
-        return statement
+        statement = _statement(soup)
+        if statement is not None:
+            return statement
 
-    _raise_if_unavailable(soup)
-    form = soup.find("form", id=_STATEMENT_FORM_ID)
-    anchor = form.find("a") if isinstance(form, Tag) else None
-    if not (isinstance(form, Tag) and isinstance(anchor, Tag)):
-        raise SigaaParseError("Extrato do RU ausente no portal do discente.")
-
-    action, payload = build_postback(form, link_params(anchor), read_viewstate(soup))
-    page = await session.post(action, data=payload, allow_renewal=allow_renewal)
-    soup = BeautifulSoup(page.text, "lxml")
-    statement = _statement(soup)
-    if statement is None:
         _raise_if_unavailable(soup)
-        raise SigaaParseError("Extrato do RU não encontrado após o postback.")
-    return statement
+        form = soup.find("form", id=_STATEMENT_FORM_ID)
+        anchor = form.find("a") if isinstance(form, Tag) else None
+        if not (isinstance(form, Tag) and isinstance(anchor, Tag)):
+            raise SigaaParseError("Extrato do RU ausente no portal do discente.")
+
+        action, payload = build_postback(
+            form, link_params(anchor), read_viewstate(soup)
+        )
+    page = await session.post(action, data=payload, allow_renewal=allow_renewal)
+    with capture_parse_error(page):
+        soup = BeautifulSoup(page.text, "lxml")
+        statement = _statement(soup)
+        if statement is None:
+            _raise_if_unavailable(soup)
+            raise SigaaParseError("Extrato do RU não encontrado após o postback.")
+        return statement
 
 
 def _raise_if_unavailable(soup: BeautifulSoup) -> None:

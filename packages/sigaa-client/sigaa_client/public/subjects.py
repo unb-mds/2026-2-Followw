@@ -21,6 +21,7 @@ from ..utils.jsf import (
     read_form,
     read_viewstate,
 )
+from ..utils.parse_context import capture_parse_error
 from ..utils.parsing import clean_text, lookup_key, parse_hours
 from .session import PublicSession
 from .subject_details import parse_subject_details
@@ -75,7 +76,8 @@ class PublicSubjects:
         soup = await self._session.retry(
             lambda: self._submit(unit, level, type, code, name)
         )
-        return _parse_results(soup, level)
+        with capture_parse_error(soup):
+            return _parse_results(soup, level)
 
     async def get_details(self, subject: PublicSubject) -> SubjectDetails:
         """Requisitos, carga horária e unidade do resumo, mesmo sem oferta no semestre."""
@@ -85,16 +87,20 @@ class PublicSubjects:
     async def _open_details(self, subject: PublicSubject) -> SubjectDetails:
         # O ViewState morre a cada postback: cada resumo parte de uma busca nova.
         soup = await self._submit(None, subject.level, None, subject.code, None)
-        form = read_form(soup, RESULTS_FORM_ID)
-        for anchor in form.find_all("a", title=DETAILS_TITLE):
-            params = link_params(anchor)
-            if params.get("id") == str(subject.sigaa_id):
-                action, payload = build_postback(form, params, read_viewstate(form))
-                details = await self._session.submit(action, payload)
-                return parse_subject_details(details, subject.code, subject.hours)
-        raise SigaaParseError(
-            f"Componente {subject.code} ({subject.sigaa_id}) sem link de detalhes na busca."
-        )
+        with capture_parse_error(soup):
+            form = read_form(soup, RESULTS_FORM_ID)
+            for anchor in form.find_all("a", title=DETAILS_TITLE):
+                params = link_params(anchor)
+                if params.get("id") == str(subject.sigaa_id):
+                    action, payload = build_postback(form, params, read_viewstate(form))
+                    break
+            else:
+                raise SigaaParseError(
+                    f"Componente {subject.code} ({subject.sigaa_id}) sem link de detalhes na busca."
+                )
+        details = await self._session.submit(action, payload)
+        with capture_parse_error(details):
+            return parse_subject_details(details, subject.code, subject.hours)
 
     async def _submit(
         self,
@@ -104,42 +110,46 @@ class PublicSubjects:
         code: str | None,
         name: str | None,
     ) -> BeautifulSoup:
-        form = read_form(await self._session.open(PUBLIC_SUBJECTS_PATH), FORM_ID)
-        read_viewstate(form)
-        for field in (LEVEL_FIELD, TYPE_FIELD, UNIT_FIELD):
-            if form.find("select", attrs={"name": field}) is None:
-                raise SigaaParseError(
-                    f"Select `{field}` ausente na busca de componentes."
-                )
-        values = {
-            LEVEL_FIELD: TeachingLevel(level).value,
-            TYPE_FIELD: _TYPE_VALUES[type] if type is not None else "0",
-            UNIT_FIELD: "0",
-            _text_field(form, CODE_CHECK): code.strip() if code is not None else "",
-            _text_field(form, NAME_CHECK): name.strip() if name is not None else "",
-        }
-        if unit is not None:
-            wanted = unit.strip() if isinstance(unit, str) else unit
-            units = parse_units(form, UNIT_FIELD)
-            selected = resolve_unit(units, wanted)
-            if selected not in {item.id for item in units}:
-                raise SigaaSearchError(f"Unidade `{selected}` não disponível na busca.")
-            values[UNIT_FIELD] = str(selected)
-        action, payload = build_submit(form, values, SEARCH_BUTTON)
-        for check, enabled in (
-            (TYPE_CHECK, type is not None),
-            (CODE_CHECK, code is not None),
-            (NAME_CHECK, name is not None),
-            (UNIT_CHECK, unit is not None),
-        ):
-            checkbox = form.find("input", attrs={"name": check, "type": "checkbox"})
-            if not isinstance(checkbox, Tag):
-                raise SigaaParseError(
-                    f"Checkbox `{check}` ausente na busca de componentes."
-                )
-            payload.pop(check, None)
-            if enabled:
-                payload[check] = str(checkbox.get("value") or "on")
+        soup = await self._session.open(PUBLIC_SUBJECTS_PATH)
+        with capture_parse_error(soup):
+            form = read_form(soup, FORM_ID)
+            read_viewstate(form)
+            for field in (LEVEL_FIELD, TYPE_FIELD, UNIT_FIELD):
+                if form.find("select", attrs={"name": field}) is None:
+                    raise SigaaParseError(
+                        f"Select `{field}` ausente na busca de componentes."
+                    )
+            values = {
+                LEVEL_FIELD: TeachingLevel(level).value,
+                TYPE_FIELD: _TYPE_VALUES[type] if type is not None else "0",
+                UNIT_FIELD: "0",
+                _text_field(form, CODE_CHECK): code.strip() if code is not None else "",
+                _text_field(form, NAME_CHECK): name.strip() if name is not None else "",
+            }
+            if unit is not None:
+                wanted = unit.strip() if isinstance(unit, str) else unit
+                units = parse_units(form, UNIT_FIELD)
+                selected = resolve_unit(units, wanted)
+                if selected not in {item.id for item in units}:
+                    raise SigaaSearchError(
+                        f"Unidade `{selected}` não disponível na busca."
+                    )
+                values[UNIT_FIELD] = str(selected)
+            action, payload = build_submit(form, values, SEARCH_BUTTON)
+            for check, enabled in (
+                (TYPE_CHECK, type is not None),
+                (CODE_CHECK, code is not None),
+                (NAME_CHECK, name is not None),
+                (UNIT_CHECK, unit is not None),
+            ):
+                checkbox = form.find("input", attrs={"name": check, "type": "checkbox"})
+                if not isinstance(checkbox, Tag):
+                    raise SigaaParseError(
+                        f"Checkbox `{check}` ausente na busca de componentes."
+                    )
+                payload.pop(check, None)
+                if enabled:
+                    payload[check] = str(checkbox.get("value") or "on")
         return await self._session.submit(action, payload)
 
 

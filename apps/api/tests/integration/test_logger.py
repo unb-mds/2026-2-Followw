@@ -7,7 +7,9 @@ import httpx
 import pytest
 from fastapi import APIRouter, BackgroundTasks, FastAPI
 from fastapi.testclient import TestClient
+from sigaa_client import SigaaParseError
 
+from api.errors import EXCEPTION_HANDLERS
 from api.logger import RequestLoggingMiddleware, event, operation
 
 
@@ -171,3 +173,59 @@ def test_requisicao_conclui_antes_das_background_tasks(monkeypatch, caplog):
     assert logs[1]["duration_ms"] == 0.0
     assert logs[1]["route"] == "/fast"
     assert logs[2]["request_id"] == logs[1]["request_id"]
+
+
+def test_sigaa_parse_error_emite_evento_dedicado_uma_vez_entre_task_e_handler(caplog):
+    app = FastAPI()
+    app.add_middleware(RequestLoggingMiddleware)
+    for exc_type, handler in EXCEPTION_HANDLERS.items():
+        app.add_exception_handler(exc_type, handler)
+
+    def scraper_quebrado():
+        raise SigaaParseError(
+            "Tabela de notas não encontrada",
+            html=(
+                '<form action="/sigaa/notas.jsf;jsessionid=APP~SESSAO">'
+                '<input type="hidden" name="javax.faces.ViewState" value="VS-SECRETO"/>'
+                "<table><tr><td>layout novo</td></tr></table></form>"
+            ),
+            method="POST",
+            url="https://sigaa.unb.br/sigaa/notas.jsf;jsessionid=APP~SESSAO?aba=1&token=TOK",
+            status_code=200,
+        )
+
+    @app.get("/grades")
+    async def grades():
+        with operation("sync.task", task="sync_grades"):
+            scraper_quebrado()
+
+    with TestClient(app) as client:
+        response = client.get("/grades")
+
+    assert response.status_code == 502
+    logs = records(caplog)
+    parse_events = [r for r in logs if r["event"] == "sigaa.parse_failed"]
+    assert len(parse_events) == 1
+    entry = parse_events[0]
+    assert entry["level"] == "ERROR"
+    assert entry["task"] == "sync_grades"
+    assert entry["error_function"] == "scraper_quebrado"
+    assert entry["error_message"] == "Tabela de notas não encontrada"
+    assert "scraper_quebrado" in entry["error_traceback"]
+    assert entry["sigaa_method"] == "POST"
+    assert entry["sigaa_status_code"] == 200
+    assert (
+        entry["sigaa_url"]
+        == "https://sigaa.unb.br/sigaa/notas.jsf;jsessionid=[REDACTED]?aba=1&token=[REDACTED]"
+    )
+    assert "layout novo" in entry["sigaa_html"]
+    assert "VS-SECRETO" not in caplog.text
+    assert "APP~SESSAO" not in caplog.text
+    assert "token=TOK" not in caplog.text
+
+    # Os eventos operacionais continuam leves, sem HTML nem traceback.
+    for name in ("sync.task.failed", "origin.failed"):
+        op_event = next(r for r in logs if r["event"] == name)
+        assert "sigaa_html" not in op_event
+        assert "error_traceback" not in op_event
+        assert "error_message" not in op_event

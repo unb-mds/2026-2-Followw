@@ -7,7 +7,7 @@ from sigaa_client import AuthenticationFailed
 from sqlalchemy.exc import IntegrityError
 
 from api.db.main import Database
-from api.logger import event, operation
+from api.logger import event, log_parse_error, operation
 from api.modules.auth.account import sync_account
 from api.modules.classrooms.frequency import sync_frequency
 from api.modules.classrooms.posts import (
@@ -135,7 +135,8 @@ async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]
     except AuthenticationFailed:
         event("job.authentication_rejected")
         return ()
-    except ORIGIN_ERRORS:
+    except ORIGIN_ERRORS as error:
+        log_parse_error(error)
         event("job.login_failed", level=logging.WARNING)
         return job.steps
 
@@ -159,7 +160,8 @@ async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]
         except (*GONE_ERRORS, IntegrityError):
             # Sumiu do SIGAA, ou outro sync já gravou: tentar de novo não muda nada.
             event("sync.task.discarded", task=step.task)
-        except ORIGIN_ERRORS:
+        except ORIGIN_ERRORS as error:
+            log_parse_error(error)
             event("sync.task.retry_pending", level=logging.WARNING, task=step.task)
             failed.append(step)
     return tuple(failed)

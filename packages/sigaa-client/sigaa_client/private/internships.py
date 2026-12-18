@@ -23,6 +23,7 @@ from ..utils.jsf import (
     read_form,
     read_viewstate,
 )
+from ..utils.parse_context import capture_parse_error, parse_html
 from ..utils.parsing import clean_text, parse_datetime, to_markdown
 from .session import Session
 
@@ -50,11 +51,12 @@ class Internships:
         except SessionRenewed:
             page = await self._open_board(allow_renewal=False)
         table_ids = _TABLE_IDS[:1] if only_my_course else _TABLE_IDS
-        return [
-            summary
-            for table_id in table_ids
-            for summary, _ in _parse_table(page, table_id)
-        ]
+        with capture_parse_error(page):
+            return [
+                summary
+                for table_id in table_ids
+                for summary, _ in _parse_table(page, table_id)
+            ]
 
     async def get_internship(self, reference: str) -> Internship:
         """Abre a linha selecionada no mural."""
@@ -68,40 +70,48 @@ class Internships:
 
     async def _open_board(self, *, allow_renewal: bool) -> BeautifulSoup:
         response = await self._session.get(DASHBOARD_PATH, allow_renewal=allow_renewal)
-        page = BeautifulSoup(response.text, "lxml")
-        action, payload = build_menu_action(read_form(page, _MENU_FORM), _MENU_ACTION)
+        with capture_parse_error(response):
+            page = parse_html(response)
+            action, payload = build_menu_action(
+                read_form(page, _MENU_FORM), _MENU_ACTION
+            )
         response = await self._session.post(
             action, data=payload, allow_renewal=allow_renewal
         )
-        page = BeautifulSoup(response.text, "lxml")
-        read_form(page, _BOARD_FORM)
+        with capture_parse_error(response):
+            page = parse_html(response)
+            read_form(page, _BOARD_FORM)
         return page
 
     async def _read_detail(
         self, reference: str, table_id: str, *, allow_renewal: bool
     ) -> Internship:
         page = await self._open_board(allow_renewal=allow_renewal)
-        items = _parse_table(page, table_id)
-        match = next((item for item in items if item[0].reference == reference), None)
-        if match is None:
-            raise InternshipNotFound(
-                "Referência de estágio ausente ou mural alterado; liste novamente."
+        with capture_parse_error(page):
+            items = _parse_table(page, table_id)
+            match = next(
+                (item for item in items if item[0].reference == reference), None
             )
-        summary, anchor = match
-        key = _summary_key(summary)
-        form = read_form(page, _BOARD_FORM)
-        action, payload = build_postback(
-            form, link_params(anchor), read_viewstate(form)
-        )
+            if match is None:
+                raise InternshipNotFound(
+                    "Referência de estágio ausente ou mural alterado; liste novamente."
+                )
+            summary, anchor = match
+            key = _summary_key(summary)
+            form = read_form(page, _BOARD_FORM)
+            action, payload = build_postback(
+                form, link_params(anchor), read_viewstate(form)
+            )
         response = await self._session.post(
             action, data=payload, allow_renewal=allow_renewal
         )
-        detail = _parse_detail(BeautifulSoup(response.text, "lxml"))
-        if _summary_key(detail) != key:
-            raise SigaaParseError(
-                "Detalhe da oferta de estágio diverge do resumo no mural."
-            )
-        return detail
+        with capture_parse_error(response):
+            detail = _parse_detail(BeautifulSoup(response.text, "lxml"))
+            if _summary_key(detail) != key:
+                raise SigaaParseError(
+                    "Detalhe da oferta de estágio diverge do resumo no mural."
+                )
+            return detail
 
 
 def _summary_key(

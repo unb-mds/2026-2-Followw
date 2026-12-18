@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup
 
 from ..config import PUBLIC_HOME_PATH
 from ..exceptions import SessionExpired
+from ..utils.parse_context import parse_html
 
 
 class PublicSession:
@@ -26,7 +27,7 @@ class PublicSession:
         await self._warm_up()
         response = await self._http.get(path)
         response.raise_for_status()
-        return BeautifulSoup(response.text, "lxml")
+        return parse_html(response)
 
     async def submit(self, action: str, payload: dict[str, str]) -> BeautifulSoup:
         await self._warm_up()
@@ -35,7 +36,7 @@ class PublicSession:
 
         if PUBLIC_HOME_PATH in str(response.url):
             raise SessionExpired("O SIGAA descartou a view: sessão pública expirada.")
-        return BeautifulSoup(response.text, "lxml")
+        return parse_html(response)
 
     async def retry[T](self, step: Callable[[], Awaitable[T]]) -> T:
         """Roda `step`; se a sessão expirar, abre outra e refaz o caminho inteiro uma vez.

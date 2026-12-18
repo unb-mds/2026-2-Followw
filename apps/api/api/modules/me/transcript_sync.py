@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cache import CacheControl, Freshness, freshness
 from api.db.enums import UserLevel
 from api.db.models import User
+from api.logger import log_parse_error
 from api.modules.me.repository import UserRepository
 from api.modules.me.transcript import TranscriptRepository
 from api.sync import Cached, Context, Sync
@@ -74,7 +75,8 @@ async def resolve_transcript(
         return await sync.resolve(task, None, load)
     except AuthenticationFailed:
         raise
-    except ORIGIN_ERRORS:
+    except ORIGIN_ERRORS as error:
+        log_parse_error(error)
         if profile_cache and user.transcript_synced_at:
             profile_cache.served(user.transcript_synced_at)
         return user

@@ -3,6 +3,7 @@ from bs4 import BeautifulSoup, Tag
 from ..config import PUBLIC_COURSES_PATH
 from ..exceptions import SigaaParseError
 from ..models import PublicCourse
+from ..utils.parse_context import capture_parse_error
 from ..utils.parsing import clean_text, lookup_key
 from .session import PublicSession
 
@@ -22,7 +23,8 @@ class PublicCourses:
         soup = await self._session.retry(
             lambda: self._session.open(PUBLIC_COURSES_PATH)
         )
-        return _parse_courses(soup)
+        with capture_parse_error(soup):
+            return _parse_courses(soup)
 
 
 def _parse_courses(soup: BeautifulSoup) -> list[PublicCourse]:

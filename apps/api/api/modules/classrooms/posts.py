@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api import academic_calendar
 from api.cache import Freshness, freshness
 from api.db.models import ClassroomPosts, OwnLink, User
+from api.logger import log_parse_error
 from api.modules.classrooms.posts_repository import PostsRepository
 from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.classrooms.service import (
@@ -168,6 +169,7 @@ async def _sync_dashboard(ctx: Context[None], *, sync_stale: bool) -> None:
     except AuthenticationFailed:
         raise
     except ORIGIN_ERRORS as error:
+        log_parse_error(error)
         if not sync_stale:
             raise
         failed = error
@@ -208,6 +210,7 @@ async def _sync_dashboard(ctx: Context[None], *, sync_stale: bool) -> None:
         except GONE_ERRORS:
             return
         except ORIGIN_ERRORS as error:
+            log_parse_error(error)
             failed = error
 
     for sigaa_id, activities in home_by_classroom.items():

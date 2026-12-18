@@ -864,7 +864,7 @@ function Classmates({
                             <Portrait
                                 name={name}
                                 photo={photo}
-                                className="size-20 rounded-full bg-white/15 text-xl ring-4 ring-white"
+                                className="aspect-3/4 w-28 rounded-2xl bg-white/15 text-3xl ring-4 ring-white"
                             />
                         </Pop>
                         <Title text="Este ano, você dividiu sala com" className="text-4xl" />

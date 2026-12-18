@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cache import NO_DIRECTIVES, CacheControl, Freshness
 from api.db.main import Database
 from api.db.models import OwnLink
-from api.logger import event, operation
+from api.logger import event, log_parse_error, operation
 from api.modules.oauth.scopes import AccessPolicy
 from api.sigaa import SigaaConnection
 
@@ -165,7 +165,8 @@ class Sync:
             event("sync.concurrent_write", level=logging.WARNING, task=task.__name__)
         except _CLIENT_ERRORS:
             raise
-        except ORIGIN_ERRORS:
+        except ORIGIN_ERRORS as error:
+            log_parse_error(error)
             if cached is None or not cache.accepts_stale(cached.synced_at):
                 raise
             event("sync.stale_fallback", level=logging.WARNING, task=task.__name__)

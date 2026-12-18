@@ -29,6 +29,7 @@ from ..exceptions import (
     SigaaParseError,
 )
 from ..models import Credentials
+from ..utils.parse_context import attach_parse_context, capture_parse_error
 from ..utils.parsing import clean_text, lookup_key
 
 OnSessionRenewed = Callable[[str], None | Awaitable[None]]
@@ -127,10 +128,12 @@ class Session:
         """Segue redirecionamentos só para `allowed_hosts`, validando cada destino."""
         stale_token = await self.authenticate()
         request = self._http.build_request(method, url, **_encode_form(kwargs))
+        last_response: httpx.Response | None = None
         for _ in range(_MAX_STREAM_REDIRECTS + 1):
             response = await self._http.send(
                 request, stream=True, follow_redirects=False
             )
+            last_response = response
             try:
                 if not _is_unauthenticated(response) and not response.is_redirect:
                     response.raise_for_status()
@@ -141,8 +144,13 @@ class Session:
             if _is_unauthenticated(response):
                 await self._restore(stale_token, allow_renewal)
                 raise SessionRenewed("Refaça a operação com o estado da nova sessão.")
-            request = _redirect(response, allowed_hosts)
-        raise SigaaParseError("Resposta excedeu o limite de redirecionamentos.")
+            with capture_parse_error(response, include_html=False):
+                request = _redirect(response, allowed_hosts)
+        raise attach_parse_context(
+            SigaaParseError("Resposta excedeu o limite de redirecionamentos."),
+            last_response,
+            include_html=False,
+        )
 
     async def get(self, url: str, **kwargs: Any) -> httpx.Response:
         return await self.request("GET", url, **kwargs)
@@ -194,12 +202,13 @@ class Session:
         except ExceptionGroup as group:
             raise group.exceptions[0] from None
 
-        action, payload = _build_login_payload(
-            page.text,
-            base_url=str(page.url),
-            registration=self._credentials.registration,
-            password=self._credentials.password.get_secret_value(),
-        )
+        with capture_parse_error(page):
+            action, payload = _build_login_payload(
+                page.text,
+                base_url=str(page.url),
+                registration=self._credentials.registration,
+                password=self._credentials.password.get_secret_value(),
+            )
 
         response = await self._follow_login(
             self._http.build_request("POST", action, data=payload)
@@ -207,9 +216,12 @@ class Session:
 
         token = self._read_token_from_jar()
         if token is None:
-            raise SigaaParseError(
-                "Login aceito pelo CAS, mas o SIGAA não devolveu o cookie "
-                f"{SESSION_COOKIE_NAME} (fim do fluxo em {_bare_path(response.url)})."
+            raise attach_parse_context(
+                SigaaParseError(
+                    "Login aceito pelo CAS, mas o SIGAA não devolveu o cookie "
+                    f"{SESSION_COOKIE_NAME} (fim do fluxo em {_bare_path(response.url)})."
+                ),
+                response,
             )
 
         self._token = token
@@ -229,14 +241,19 @@ class Session:
 
     async def _follow_login(self, request: httpx.Request) -> httpx.Response:
         """Segue o login até o redirecionamento para o painel, sem baixá-lo."""
+        response: httpx.Response | None = None
         for _ in range(_MAX_LOGIN_REDIRECTS + 1):
             response = await self._http.send(request, follow_redirects=False)
             if not response.is_redirect:
                 response.raise_for_status()
                 if response.url.host == _CAS_LOGIN.host:
-                    raise _cas_error(response.text)
+                    error = _cas_error(response.text)
+                    if isinstance(error, SigaaParseError):
+                        attach_parse_context(error, response)
+                    raise error
                 break
-            target = _redirect(response, _LOGIN_HOSTS)
+            with capture_parse_error(response):
+                target = _redirect(response, _LOGIN_HOSTS)
             url = _login_shortcut(target.url, origin=response.request.url)
             if _is_sigaa_page(url, DASHBOARD_PATH):
                 if _is_sigaa_page(response.url, PORTAL_PATH):
@@ -246,12 +263,18 @@ class Session:
                 target if url == target.url else self._http.build_request("GET", url)
             )
         else:
-            raise SigaaParseError("Login excedeu o limite de redirecionamentos.")
+            raise attach_parse_context(
+                SigaaParseError("Login excedeu o limite de redirecionamentos."),
+                response,
+            )
 
         # Um aviso ou um redirecionamento direto pode vir com um JSESSIONID anônimo.
         if _is_unauthenticated(response) or not await self._session_opened():
-            raise SigaaParseError(
-                f"Login aceito pelo CAS, mas o SIGAA parou em {_bare_path(response.url)}."
+            raise attach_parse_context(
+                SigaaParseError(
+                    f"Login aceito pelo CAS, mas o SIGAA parou em {_bare_path(response.url)}."
+                ),
+                response,
             )
         return response
 
@@ -261,7 +284,8 @@ class Session:
         if not probe.is_redirect:
             probe.raise_for_status()
             return False
-        target = _redirect(probe, _LOGIN_HOSTS)
+        with capture_parse_error(probe):
+            target = _redirect(probe, _LOGIN_HOSTS)
         return _is_sigaa_page(
             _login_shortcut(target.url, origin=probe.url), DASHBOARD_PATH
         )

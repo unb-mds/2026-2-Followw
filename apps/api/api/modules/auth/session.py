@@ -11,6 +11,7 @@ from api.cookies import (
     read_access_cookie,
     read_refresh_cookie,
 )
+from api.logger import log_parse_error
 from api.sigaa import sigaa_session_lock
 from api.sigaa_transport import sigaa_transport
 
@@ -44,7 +45,7 @@ async def end_web_session(request: Request, response: Response) -> None:
                 ) as client,
             ):
                 await client.logout()
-        except SigaaError, httpx.HTTPError, TimeoutError:
-            pass
+        except (SigaaError, httpx.HTTPError, TimeoutError) as error:
+            log_parse_error(error)
 
     clear_cookies(response)

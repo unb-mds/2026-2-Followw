@@ -49,6 +49,7 @@ from ..utils.jsf import (
     read_form,
     read_viewstate,
 )
+from ..utils.parse_context import capture_parse_error, html_page
 from ..utils.parsing import (
     clean_text,
     institutional_email,
@@ -138,35 +139,41 @@ class Classrooms:
         classrooms, dashboard = await asyncio.gather(
             self._get(CLASSROOMS_PATH), self._get(DASHBOARD_PATH)
         )
-        history = _parse_history(classrooms)
-        active = _parse_dashboard(dashboard)
+        with capture_parse_error(classrooms):
+            history = _parse_history(classrooms)
+        with capture_parse_error(dashboard):
+            active = _parse_dashboard(dashboard)
         merged = [_merge(entry, active.get(key)) for key, entry in history.items()]
         return merged + [entry for key, entry in active.items() if key not in history]
 
     async def list_dashboard_posts(self) -> list[DashboardPost]:
         """Notícias, avaliações e tarefas recentes da home, de todas as turmas atuais."""
         page = await self._get(DASHBOARD_PATH)
-        return _parse_dashboard_posts(
-            BeautifulSoup(page, "lxml"), _parse_dashboard(page).values()
-        )
+        with capture_parse_error(page):
+            return _parse_dashboard_posts(
+                BeautifulSoup(page, "lxml"), _parse_dashboard(page).values()
+            )
 
     async def list_classroom_members(self, classroom_id: str) -> list[ClassroomMember]:
         page = await self._read_screen(classroom_id, _open_participants)
-        soup = BeautifulSoup(page, "lxml")
-        return [
-            *_parse_members(soup, "Docentes", ClassroomRole.PROFESSOR),
-            *_parse_members(soup, "Discentes", ClassroomRole.ALUNO),
-        ]
+        with capture_parse_error(page):
+            soup = BeautifulSoup(page, "lxml")
+            return [
+                *_parse_members(soup, "Docentes", ClassroomRole.PROFESSOR),
+                *_parse_members(soup, "Discentes", ClassroomRole.ALUNO),
+            ]
 
     async def get_classroom_frequency(self, classroom_id: str) -> ClassroomFrequency:
         page = await self._read_screen(classroom_id, _open_frequency)
-        return _parse_frequency(BeautifulSoup(page, "lxml"))
+        with capture_parse_error(page):
+            return _parse_frequency(BeautifulSoup(page, "lxml"))
 
     async def get_classroom_teaching_plan(
         self, classroom_id: str
     ) -> ClassroomTeachingPlan | None:
         page = await self._read_screen(classroom_id, _open_teaching_plan)
-        return _parse_teaching_plan(BeautifulSoup(page, "lxml"))
+        with capture_parse_error(page):
+            return _parse_teaching_plan(BeautifulSoup(page, "lxml"))
 
     async def list_grades(self) -> list[ClassroomGrade]:
         """Todas as menções de todos os semestres, num único relatório."""
@@ -175,7 +182,8 @@ class Classrooms:
             page = await _open_grades(self._session, allow_renewal=True)
         except SessionRenewed:
             page = await _open_grades(self._session, allow_renewal=False)
-        return _parse_grades(BeautifulSoup(page, "lxml"))
+        with capture_parse_error(page):
+            return _parse_grades(BeautifulSoup(page, "lxml"))
 
     async def get_classroom_statistics(
         self, classroom_id: str
@@ -183,35 +191,44 @@ class Classrooms:
         page = await self._read_screen(classroom_id, _open_statistics)
         # O gráfico já foi desenhado e tem URL própria: baixá-lo não depende
         # mais da turma que está aberta na sessão.
-        chart = await self._session.get(_chart_source(BeautifulSoup(page, "lxml")))
-        return _parse_statistics(chart.content)
+        with capture_parse_error(page):
+            chart_url = _chart_source(BeautifulSoup(page, "lxml"))
+        chart = await self._session.get(chart_url)
+        with capture_parse_error(chart, include_html=False):
+            return _parse_statistics(chart.content)
 
     async def list_classroom_news(self, classroom_id: str) -> list[News]:
         page = await self._read_screen(classroom_id, _open_news)
-        return _parse_news_list(BeautifulSoup(page, "lxml"))
+        with capture_parse_error(page):
+            return _parse_news_list(BeautifulSoup(page, "lxml"))
 
     async def list_classroom_posts(self, classroom_id: str) -> list[ClassroomPost]:
         async def read_all(
             expected: Classroom, entry: str, allow_renewal: bool
         ) -> list[ClassroomPost]:
             topics_page = await open_topics(self._session, allow_renewal, page=entry)
-            _assert_context(topics_page, expected)
-            posts = _parse_topics(BeautifulSoup(topics_page, "lxml"))
+            with capture_parse_error(topics_page):
+                _assert_context(topics_page, expected)
+                posts = _parse_topics(BeautifulSoup(topics_page, "lxml"))
 
             assessments_page = await open_menu(
                 self._session, ASSESSMENTS_MENU_LABEL, allow_renewal, page=topics_page
             )
-            _assert_context(assessments_page, expected)
-            posts.extend(_parse_assessments(BeautifulSoup(assessments_page, "lxml")))
+            with capture_parse_error(assessments_page):
+                _assert_context(assessments_page, expected)
+                posts.extend(
+                    _parse_assessments(BeautifulSoup(assessments_page, "lxml"))
+                )
 
             news_page = await open_menu(
                 self._session, NEWS_MENU_LABEL, allow_renewal, page=assessments_page
             )
-            _assert_context(news_page, expected)
-            posts.extend(
-                ClassroomPost.from_news(news)
-                for news in _parse_news_list(BeautifulSoup(news_page, "lxml"))
-            )
+            with capture_parse_error(news_page):
+                _assert_context(news_page, expected)
+                posts.extend(
+                    ClassroomPost.from_news(news)
+                    for news in _parse_news_list(BeautifulSoup(news_page, "lxml"))
+                )
             return posts
 
         return await self._in_classroom(classroom_id, read_all)
@@ -220,12 +237,14 @@ class Classrooms:
         page = await self._read_screen(
             classroom_id, partial(_open_news_detail, news_id)
         )
-        return _parse_news_detail(BeautifulSoup(page, "lxml"), news_id)
+        with capture_parse_error(page):
+            return _parse_news_detail(BeautifulSoup(page, "lxml"), news_id)
 
     async def _read_screen(self, classroom_id: str, open_screen: OpenScreen) -> str:
         async def read(expected: Classroom, entry: str, allow_renewal: bool) -> str:
             page = await open_screen(self._session, allow_renewal, entry)
-            _assert_context(page, expected)
+            with capture_parse_error(page):
+                _assert_context(page, expected)
             return page
 
         return await self._in_classroom(classroom_id, read)
@@ -240,7 +259,8 @@ class Classrooms:
                 expected: Classroom, entry: str, allow_renewal: bool
             ) -> MaterialFile:
                 page = await open_topics(self._session, allow_renewal, page=entry)
-                _assert_context(page, expected)
+                with capture_parse_error(page):
+                    _assert_context(page, expected)
                 return await stack.enter_async_context(
                     download_material(self._session, page, material_id, allow_renewal)
                 )
@@ -270,7 +290,7 @@ class Classrooms:
 
     async def _get(self, path: str) -> str:
         response = await self._session.get(path)
-        return response.text
+        return html_page(response)
 
     async def _enter_classroom(
         self, classroom_id: str, *, allow_renewal: bool = True
@@ -282,29 +302,33 @@ class Classrooms:
         """
         # O ViewState morre a cada postback, então a listagem é relida aqui.
         response = await self._session.get(CLASSROOMS_PATH, allow_renewal=allow_renewal)
-        soup = BeautifulSoup(response.text, "lxml")
-        row = next(
-            (
-                row
-                for row in _history_rows(soup)
-                if link_params(row[1]).get(CLASSROOM_ID_FIELD) == classroom_id
-            ),
-            None,
-        )
-        if row is None:
-            raise ClassroomNotFound(f"Turma `{classroom_id}` não está no histórico.")
+        with capture_parse_error(response):
+            soup = BeautifulSoup(response.text, "lxml")
+            row = next(
+                (
+                    row
+                    for row in _history_rows(soup)
+                    if link_params(row[1]).get(CLASSROOM_ID_FIELD) == classroom_id
+                ),
+                None,
+            )
+            if row is None:
+                raise ClassroomNotFound(
+                    f"Turma `{classroom_id}` não está no histórico."
+                )
 
-        form = row[1].find_parent("form") or soup.find("form")
-        if not isinstance(form, Tag):
-            raise SigaaParseError("Form de acesso à turma não encontrado.")
+            form = row[1].find_parent("form") or soup.find("form")
+            if not isinstance(form, Tag):
+                raise SigaaParseError("Form de acesso à turma não encontrado.")
 
-        action, payload = build_postback(
-            form, link_params(row[1]), read_viewstate(soup)
-        )
+            action, payload = build_postback(
+                form, link_params(row[1]), read_viewstate(soup)
+            )
+            classroom = _classroom(row[0], row[1], semester=row[2])
         entered = await self._session.post(
             action, data=payload, allow_renewal=allow_renewal
         )
-        return _classroom(row[0], row[1], semester=row[2]), entered.text
+        return classroom, html_page(entered)
 
 
 async def _open_participants(
@@ -316,7 +340,7 @@ async def _open_participants(
         allow_renewal=allow_renewal,
         timeout=PARTICIPANTS_TIMEOUT,
     )
-    return response.text
+    return html_page(response)
 
 
 async def _open_frequency(
@@ -333,12 +357,13 @@ async def _open_teaching_plan(
 
 async def _open_grades(session: Session, allow_renewal: bool) -> str:
     page = await session.get(DASHBOARD_PATH, allow_renewal=allow_renewal)
-    form = read_form(BeautifulSoup(page.text, "lxml"), GRADES_FORM_ID)
-    # Falha antes do postback: sem ViewState, o SIGAA devolveria outra tela.
-    read_viewstate(form)
-    action, payload = build_menu_action(form, GRADES_MENU_ACTION)
+    with capture_parse_error(page):
+        form = read_form(BeautifulSoup(page.text, "lxml"), GRADES_FORM_ID)
+        # Falha antes do postback: sem ViewState, o SIGAA devolveria outra tela.
+        read_viewstate(form)
+        action, payload = build_menu_action(form, GRADES_MENU_ACTION)
     response = await session.post(action, data=payload, allow_renewal=allow_renewal)
-    return response.text
+    return html_page(response)
 
 
 async def _open_statistics(
@@ -357,24 +382,27 @@ async def _open_news_detail(
     news_id: int, session: Session, allow_renewal: bool, entry: str | None = None
 ) -> str:
     page = await _open_news(session, allow_renewal, entry)
-    soup = BeautifulSoup(page, "lxml")
-    anchor = next(
-        (
-            link
-            for link in soup.select("table.listing a")
-            if link_params(link).get(NEWS_ID_FIELD) == str(news_id)
-        ),
-        None,
-    )
-    form = anchor.find_parent("form") if anchor is not None else None
-    # Sem a notícia, devolve a listagem: se a turma foi trocada, `_assert_context`
-    # pega; se não, o parse da visualização acusa a notícia ausente.
-    if anchor is None or not isinstance(form, Tag):
-        return page
+    with capture_parse_error(page):
+        soup = BeautifulSoup(page, "lxml")
+        anchor = next(
+            (
+                link
+                for link in soup.select("table.listing a")
+                if link_params(link).get(NEWS_ID_FIELD) == str(news_id)
+            ),
+            None,
+        )
+        form = anchor.find_parent("form") if anchor is not None else None
+        # Sem a notícia, devolve a listagem: se a turma foi trocada, `_assert_context`
+        # pega; se não, o parse da visualização acusa a notícia ausente.
+        if anchor is None or not isinstance(form, Tag):
+            return page
 
-    action, payload = build_postback(form, link_params(anchor), read_viewstate(soup))
+        action, payload = build_postback(
+            form, link_params(anchor), read_viewstate(soup)
+        )
     response = await session.post(action, data=payload, allow_renewal=allow_renewal)
-    return response.text
+    return html_page(response)
 
 
 def _news_fieldset(soup: BeautifulSoup, legend: str) -> Tag | None:
