@@ -1219,6 +1219,8 @@ function ThemeSwitch({
 
 type ShareState = 'idle' | 'busy' | 'failed';
 
+const FOLLOWW_INSTAGRAM_URL = 'https://www.instagram.com/followwunb/';
+
 function ShareActions({
     wrapped,
     persona,
@@ -1280,6 +1282,19 @@ function ShareActions({
                     Não foi possível gerar a imagem. Tente de novo.
                 </p>
             )}
+
+            <p className="mt-2 text-center text-sm text-white">
+                Marque a gente no Instagram,{' '}
+                <a
+                    href={FOLLOWW_INSTAGRAM_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-white underline underline-offset-2 transition hover:text-white/90 focus-visible:focus-ring"
+                >
+                    @followwunb
+                </a>
+                !
+            </p>
         </div>
     );
 }

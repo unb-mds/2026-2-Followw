@@ -131,12 +131,14 @@ const PERSONAS: Record<PersonaKey, PersonaText> = {
     matinal: {
         title: 'Alma Matinal',
         description: 'O despertador das 7h já te chama pelo nome.',
-        criterion: 'Tenha presença contabilizada em pelo menos 60% das suas aulas antes das 8h30.'
+        criterion:
+            'Tenha pelo menos 20 aulas antes das 8h30 com 60% ou mais de presença contabilizada.'
     },
     noturna: {
         title: 'Alma Noturna',
         description: 'Quando o campus esvazia, seu dia ganha um segundo turno.',
-        criterion: 'Tenha presença contabilizada em pelo menos 60% das suas aulas a partir das 18h.'
+        criterion:
+            'Tenha pelo menos 20 aulas a partir das 18h com 60% ou mais de presença contabilizada.'
     },
     estrategista: {
         title: 'Mestre das Faltas',

@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import time
+from datetime import date, time, timedelta
 
 import pytest
 from sigaa_client import CurriculumWorkload, Grade
@@ -23,10 +23,16 @@ def em_curso(*names: str):
     return tuple(classroom(name, kind="mandatory", current=True) for name in names)
 
 
-def test_quem_termina_o_ano_com_90_por_cento_esta_quase_la():
-    result = wrapped(*em_curso("a"), workload=curso(100), integralization=90)
-
-    assert result.persona is Persona.QUASE_LA
+def test_quem_tem_90_por_cento_de_integralizacao_esta_quase_la():
+    assert wrapped(classroom("a"), integralization=90).persona is Persona.QUASE_LA
+    assert wrapped(classroom("a"), integralization=100).persona is Persona.QUASE_LA
+    # Previsão do curso chegando em 90% não basta se a integralização atual ainda está abaixo.
+    prevista = wrapped(*em_curso("a", "b"), workload=curso(150), integralization=85)
+    assert prevista.course_progress is not None
+    assert prevista.course_progress.end >= 90
+    assert Persona.QUASE_LA not in prevista.unlocked_personas
+    # Ano sem turmas não desbloqueia Quase Lá só pela integralização do perfil.
+    assert wrapped(integralization=95).unlocked_personas == [Persona.CONSTANTE]
 
 
 def test_avancar_20_pontos_no_curso_e_foguete():
@@ -38,9 +44,11 @@ def test_avancar_20_pontos_no_curso_e_foguete():
 
 
 def test_desbloqueia_quase_la_e_foguete_em_ordem_de_raridade():
-    result = wrapped(
-        *em_curso("a", "b", "c", "d"), workload=curso(250), integralization=75
+    concluidas = tuple(
+        classroom(name, semester="2026.1", kind="mandatory", grade=Grade.MS)
+        for name in ("a", "b", "c", "d")
     )
+    result = wrapped(*concluidas, workload=curso(100), integralization=90)
 
     assert result.persona is Persona.FOGUETE
     assert result.unlocked_personas == [Persona.FOGUETE, Persona.QUASE_LA]
@@ -125,21 +133,35 @@ def test_ritmo_constante_quando_nenhuma_outra_personalidade_foi_desbloqueada():
     ("horario", "personalidade"),
     [(time(8, 29), Persona.MATINAL), (time(18), Persona.NOTURNA)],
 )
-def test_desbloqueia_com_60_por_cento_das_aulas_com_chamada_no_horario(
+def test_desbloqueia_com_20_aulas_e_60_por_cento_de_presenca_no_horario(
     horario: time, personalidade: Persona
 ):
     fim = time(horario.hour + 1, 30)
-    aulas = tuple(
-        aula.model_copy(update={"end_time": fim}) for aula in presences(3, at=horario)
-    ) + (
-        lesson("2026-03-05", LessonStatus.FALTA, horario, fim),
-        lesson("2026-03-06", LessonStatus.FALTA, horario, fim),
-        lesson("2026-03-09", LessonStatus.NAO_REGISTRADA, horario),
-        lesson("2026-03-10", LessonStatus.CANCELADA, horario),
+
+    def no_horario(qtd: int, status: LessonStatus, inicio: str):
+        base = date.fromisoformat(inicio)
+        return tuple(
+            lesson((base + timedelta(days=dia)).isoformat(), status, horario, fim)
+            for dia in range(qtd)
+        )
+
+    extras = (
+        lesson("2026-06-01", LessonStatus.NAO_REGISTRADA, horario, fim),
+        lesson("2026-06-02", LessonStatus.CANCELADA, horario, fim),
     )
-    outras_aulas = presences(12, at=time(8, 30)) + tuple(
+    aulas = (
+        *no_horario(12, LessonStatus.PRESENTE, "2026-03-02"),
+        *no_horario(8, LessonStatus.FALTA, "2026-04-01"),
+        *extras,
+    )
+    abaixo_de_60 = (
+        *no_horario(11, LessonStatus.PRESENTE, "2026-03-02"),
+        *no_horario(9, LessonStatus.FALTA, "2026-04-01"),
+    )
+    poucas_aulas = (*no_horario(19, LessonStatus.PRESENTE, "2026-03-02"), *extras)
+    outras_aulas = presences(20, at=time(8, 30)) + tuple(
         aula.model_copy(update={"end_time": time(19, 50)})
-        for aula in presences(12, at=time(17, 59))
+        for aula in presences(20, at=time(17, 59))
     )
 
     assert personalidade in wrapped(classroom("a", lessons=aulas)).unlocked_personas
@@ -150,7 +172,13 @@ def test_desbloqueia_com_60_por_cento_das_aulas_com_chamada_no_horario(
     assert (
         personalidade
         not in wrapped(
-            classroom("a", lessons=(*aulas[1:], *outras_aulas))
+            classroom("a", lessons=(*abaixo_de_60, *outras_aulas))
+        ).unlocked_personas
+    )
+    assert (
+        personalidade
+        not in wrapped(
+            classroom("a", lessons=(*poucas_aulas, *outras_aulas))
         ).unlocked_personas
     )
     assert (

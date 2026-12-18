@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 import {
     imageProxyResponse,
@@ -7,7 +7,7 @@ import {
 } from '#/queries/image-proxy.server';
 
 const PHOTO = 'https://arquivos.unb.br/arquivos/foto';
-const fetchSpy = spyOn(globalThis, 'fetch');
+let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>>;
 
 const publicDeps: ImageProxyDeps = {
     verifySession: async () => true,
@@ -23,7 +23,11 @@ const request = (url: string | null, cookie: string | null = 'refresh_token=abc'
 const image = (body: BodyInit = 'png', headers: Record<string, string> = {}) =>
     new Response(body, { headers: { 'content-type': 'image/png', ...headers } });
 
-afterEach(() => fetchSpy.mockReset());
+beforeEach(() => {
+    fetchSpy = spyOn(globalThis, 'fetch').mockRejectedValue(new Error('fetch inesperado'));
+});
+
+afterEach(() => fetchSpy.mockRestore());
 
 describe('proxy de imagens', () => {
     test('sem sessão não busca a imagem', async () => {

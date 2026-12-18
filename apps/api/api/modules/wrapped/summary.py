@@ -25,6 +25,7 @@ MORNING_BEFORE = time(8, 30)
 TOUGHEST_WEEKDAYS_MAX = 2
 NIGHT_FROM = time(18)
 TIME_SLOT_ATTENDANCE_MIN = 60
+TIME_SLOT_LESSONS_MIN = 20
 LEAST_LOVED_LIMIT = 3
 # Menos amadas: aulas com chamada suficientes e frequência abaixo do limite.
 LEAST_LOVED_LESSONS_MIN = 20
@@ -34,6 +35,7 @@ PROFESSORS_LIMIT = 3
 CLASSMATES_LIMIT = 5
 MULTITASK_SUBJECTS_MIN = 7
 MARATHON_HOURS_MIN = 600
+QUASE_LA_INTEGRALIZATION_MIN = 90
 # Módulo livre não integraliza, como na previsão do perfil.
 INTEGRALIZING_KINDS = ("mandatory", "optional")
 
@@ -205,6 +207,7 @@ def build_wrapped(
         attendance,
         grades=grades,
         progress=progress,
+        integralization=integralization if own else None,
         semester_subjects=_max_subjects_in_semester(own),
         has_saturday_class=any(
             SATURDAY in Timetable.parse(item.schedule).sessions for item in own
@@ -514,7 +517,10 @@ def _course_progress(
 
 
 def _reaches_time_slot_attendance(present: int, registered: int) -> bool:
-    return registered > 0 and present * 100 >= registered * TIME_SLOT_ATTENDANCE_MIN
+    return (
+        registered >= TIME_SLOT_LESSONS_MIN
+        and present * 100 >= registered * TIME_SLOT_ATTENDANCE_MIN
+    )
 
 
 def _unlocked_personas(
@@ -522,6 +528,7 @@ def _unlocked_personas(
     *,
     grades: GradesSummary | None,
     progress: CourseProgress | None,
+    integralization: float | None,
     semester_subjects: int,
     has_saturday_class: bool,
     classmates: int,
@@ -549,7 +556,11 @@ def _unlocked_personas(
             stats is not None and stats.percentage >= 95,
         ),
         (Persona.SABADO, has_saturday_class),
-        (Persona.QUASE_LA, progress is not None and progress.end >= 90),
+        (
+            Persona.QUASE_LA,
+            integralization is not None
+            and integralization >= QUASE_LA_INTEGRALIZATION_MIN,
+        ),
         (
             Persona.MATINAL,
             attendance is not None
