@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
+import type { OwnedBadge } from '../queries/followw-profile.ts';
 import type { UserProfile } from '../queries/me.ts';
 import type { components } from '../queries/schema.gen.ts';
 
@@ -91,6 +92,7 @@ export interface Wrapped {
     // emblemas das personas desbloqueadas que ainda dá para resgatar
     badges: WrappedBadge[];
     badgeClaimed: boolean;
+    claimedBadge?: OwnedBadge;
 }
 
 export type WrappedBadge = components['schemas']['BadgeView'];
@@ -215,7 +217,8 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
             : [summary.persona]
         ).map(previewPersona),
         badges: summary.badges,
-        badgeClaimed: summary.badge_claimed
+        badgeClaimed: summary.badge_claimed,
+        claimedBadge: summary.claimed_badge ?? undefined
     };
 }
 

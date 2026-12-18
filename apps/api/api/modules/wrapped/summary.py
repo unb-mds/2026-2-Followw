@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from sigaa_client import CurriculumWorkload, Grade
 
 from api.db.enums import LessonStatus
-from api.modules.badges.service import BadgeView
+from api.modules.badges.service import BadgeView, OwnedBadge
 from api.modules.classrooms.lessons import Lesson, Timetable, lesson_length
 from api.modules.classrooms.service import Student
 from api.modules.wrapped.warmup import wrapped_semesters
@@ -173,6 +173,7 @@ class Wrapped(BaseModel):
     badges: list[BadgeView] = []
     # Se o emblema deste Wrapped já foi resgatado.
     badge_claimed: bool = False
+    claimed_badge: OwnedBadge | None = None
 
 
 def build_wrapped(

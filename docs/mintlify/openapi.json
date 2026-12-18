@@ -9290,6 +9290,16 @@
             "type": "boolean",
             "title": "Badge Claimed",
             "default": false
+          },
+          "claimed_badge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnedBadge"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

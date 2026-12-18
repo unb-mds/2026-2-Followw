@@ -12,6 +12,7 @@ import { createStoryPng, shareImage } from '#/lib/wrapped-image';
 export interface StoryControls {
     restart: () => void;
     introFinished?: boolean;
+    setShareAllowed?: (allowed: boolean) => void;
 }
 
 export interface Story {
@@ -346,6 +347,7 @@ function Slide({
     restart: () => void;
 }) {
     const content = useRef<HTMLDivElement>(null);
+    const [shareAllowed, setShareAllowed] = useState(true);
     return (
         <article
             aria-posinset={index + 1}
@@ -364,7 +366,7 @@ function Slide({
                     ref={content}
                     className={cn('absolute inset-0', story.className)}
                 >
-                    {story.render({ restart, introFinished })}
+                    {story.render({ restart, introFinished, setShareAllowed })}
                     <div
                         aria-hidden
                         className="pointer-events-none absolute inset-0 z-20 wrapped-grain opacity-25"
@@ -373,6 +375,7 @@ function Slide({
             )}
             {mounted &&
                 current &&
+                shareAllowed &&
                 (story.introMs == null || introFinished) &&
                 story.shareAfter != null &&
                 !story.shareDisabled && (
@@ -442,15 +445,24 @@ function ShareStory({
     capture: () => HTMLElement | undefined;
 }) {
     const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+    const activeCapture = useRef<AbortController>(null);
+    useEffect(() => () => activeCapture.current?.abort(), []);
+
     const share = async () => {
         const node = capture();
-        if (!node) return;
+        if (!node || activeCapture.current) return;
+        const controller = new AbortController();
+        activeCapture.current = controller;
         setState('busy');
         try {
-            await shareImage(await createStoryPng(node, light), filename, 'Meu Followw Wrapped');
+            const image = await createStoryPng(node, light);
+            if (controller.signal.aborted) return;
+            await shareImage(image, filename, 'Meu Followw Wrapped');
             setState('idle');
         } catch {
-            setState('failed');
+            if (!controller.signal.aborted) setState('failed');
+        } finally {
+            activeCapture.current = null;
         }
     };
     const busy = state === 'busy';

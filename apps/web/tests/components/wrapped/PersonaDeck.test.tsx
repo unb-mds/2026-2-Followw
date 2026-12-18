@@ -1,5 +1,5 @@
 import { previewPersona } from '@followw/core/lib/wrapped.ts';
-import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 
 import { PERSONAS, PERSONA_STYLES } from '#/components/wrapped/PersonaArt';
 import { PersonaDeck } from '#/components/wrapped/PersonaDeck';
@@ -40,31 +40,18 @@ test('mostra as duas palavras da marca juntas com pesos diferentes', () => {
 });
 
 test('avança para outra personalidade desbloqueada antes das bloqueadas', () => {
-    const onSelect = mock();
     const page = dom.testing.render(
-        <PersonaDeck
-            unlocked={[foguete, lenda]}
-            selected="foguete"
-            year={2026}
-            onSelect={onSelect}
-        />
+        <PersonaDeck unlocked={[foguete, lenda]} selected="foguete" year={2026} />
     );
 
     dom.testing.fireEvent.click(page.getByLabelText('Próxima personalidade'));
     expect(page.getByText(lenda.title)).toBeDefined();
     expect(page.queryByText('Não desbloqueado')).toBeNull();
-    expect(onSelect).toHaveBeenCalledWith('sabado');
 });
 
 test('mostra o cadeado e informa quando a carta à frente está bloqueada', () => {
-    const onSelect = mock();
     const page = dom.testing.render(
-        <PersonaDeck
-            unlocked={[foguete, multitarefas]}
-            selected="multitarefas"
-            year={2026}
-            onSelect={onSelect}
-        />
+        <PersonaDeck unlocked={[foguete, multitarefas]} selected="multitarefas" year={2026} />
     );
 
     dom.testing.fireEvent.click(page.getByLabelText('Próxima personalidade'));
@@ -74,7 +61,6 @@ test('mostra o cadeado e informa quando a carta à frente está bloqueada', () =
     expect(page.queryByText(majestade.description)).toBeNull();
     expect(page.getByText('Não desbloqueado')).toBeDefined();
     expect(page.container.querySelector('.persona-stack[data-locked="true"]')).not.toBeNull();
-    expect(onSelect).toHaveBeenCalledWith('majestade_ss');
 });
 
 test('volta à primeira personalidade desbloqueada pela seta anterior', () => {
@@ -87,25 +73,21 @@ test('volta à primeira personalidade desbloqueada pela seta anterior', () => {
 });
 
 test('a seta anterior na primeira carta vai para a última do carrossel', () => {
-    const onSelect = mock();
     const page = dom.testing.render(
-        <PersonaDeck unlocked={[foguete]} selected="foguete" year={2026} onSelect={onSelect} />
+        <PersonaDeck unlocked={[foguete]} selected="foguete" year={2026} />
     );
 
     dom.testing.fireEvent.click(page.getByLabelText('Personalidade anterior'));
     expect(page.getByText(previewPersona('constante').title)).toBeDefined();
-    expect(onSelect).toHaveBeenCalledWith('constante');
 });
 
 test('a seta próxima na última carta volta para a primeira do carrossel', () => {
-    const onSelect = mock();
     const page = dom.testing.render(
-        <PersonaDeck unlocked={[foguete]} selected="constante" year={2026} onSelect={onSelect} />
+        <PersonaDeck unlocked={[foguete]} selected="constante" year={2026} />
     );
 
     dom.testing.fireEvent.click(page.getByLabelText('Próxima personalidade'));
     expect(page.getByText(foguete.title)).toBeDefined();
-    expect(onSelect).toHaveBeenCalledWith('foguete');
 });
 
 test('mostra a primeira conquista atualizada se o usuário ainda não navegou', () => {

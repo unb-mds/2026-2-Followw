@@ -37,11 +37,15 @@ test('a abertura entra depois que o carregamento termina de sair', async () => {
     const page = render(view(null));
 
     expect(page.getByRole('progressbar')).toBeDefined();
+    expect(page.container.querySelector('.wrapped-cover-pattern[data-animated]')).toBeNull();
     page.rerender(view([intro]));
     expect(page.queryByRole('feed')).toBeNull();
+    expect(page.container.querySelector('.wrapped-cover-pattern[data-animated]')).toBeNull();
 
     await waitFor(() => expect(page.getByRole('feed')).toBeDefined(), { timeout: 2000 });
     expect(page.queryByRole('progressbar')).toBeNull();
     expect(page.getByRole('heading', { name: 'Oi, Maria.' })).toBeDefined();
-    expect(page.container.querySelectorAll('.wrapped-cover-pattern')).toHaveLength(1);
+    expect(page.container.querySelectorAll('.wrapped-cover-pattern[data-animated]')).toHaveLength(
+        1
+    );
 });

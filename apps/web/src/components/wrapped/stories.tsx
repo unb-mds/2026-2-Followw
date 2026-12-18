@@ -9,7 +9,7 @@ import type { OwnedBadge } from '@followw/core/queries/followw-profile.ts';
 
 import { plural } from '@followw/core/lib/plural.ts';
 import { describeSchedule } from '@followw/core/lib/schedule.ts';
-import { wrappedCourseLabel } from '@followw/core/lib/wrapped.ts';
+import { previewPersona, wrappedCourseLabel } from '@followw/core/lib/wrapped.ts';
 import { Link } from '@tanstack/react-router';
 import { Download, Heart, Info, Loader2, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
@@ -40,7 +40,7 @@ import {
     Words
 } from '#/components/wrapped/effects';
 import { Landmark } from '#/components/wrapped/landmarks';
-import { PersonaIcon } from '#/components/wrapped/PersonaArt';
+import { PERSONAS, PersonaIcon } from '#/components/wrapped/PersonaArt';
 import { PersonaDeck } from '#/components/wrapped/PersonaDeck';
 import { WrappedOpening } from '#/components/wrapped/WrappedOpening';
 import { saveFile } from '#/lib/download';
@@ -1071,7 +1071,7 @@ function Summary({
     restart
 }: {
     wrapped: Wrapped;
-    persona: Wrapped['persona'];
+    persona?: Wrapped['persona'];
     restart: () => void;
 }) {
     const stats = wrappedStats(wrapped);
@@ -1158,14 +1158,16 @@ function Summary({
                             <div className="flex min-w-0 flex-col gap-1">
                                 <span className="text-xs font-bold">Personalidade</span>
                                 <span className="text-lg leading-tight font-black">
-                                    {persona.title}
+                                    {persona?.title ?? 'Não definida'}
                                 </span>
                             </div>
-                            <PersonaIcon
-                                persona={persona.key}
-                                ink="white"
-                                className="size-14 shrink-0"
-                            />
+                            {persona && (
+                                <PersonaIcon
+                                    persona={persona.key}
+                                    ink="white"
+                                    className="size-14 shrink-0"
+                                />
+                            )}
                         </div>
                     </div>
                     <ThemeSwitch theme={theme} onChange={setTheme} />
@@ -1227,7 +1229,7 @@ function ShareActions({
     restart
 }: {
     wrapped: Wrapped;
-    persona: Wrapped['persona'];
+    persona?: Wrapped['persona'];
     theme: SummaryTheme;
     restart: () => void;
 }) {
@@ -1284,7 +1286,7 @@ function ShareActions({
             )}
 
             <p className="mt-2 text-center text-sm text-white">
-                Marque a gente no Instagram,{' '}
+                Marque a gente no Instagram{' '}
                 <a
                     href={FOLLOWW_INSTAGRAM_URL}
                     target="_blank"
@@ -1380,7 +1382,7 @@ export function buildStories(
         selected,
         onSelect,
         yearClassrooms,
-        claimedBadge,
+        claimedBadge = wrapped.claimedBadge,
         onBadgeClaimed = () => {}
     }: {
         selected?: PersonaKey;
@@ -1391,8 +1393,11 @@ export function buildStories(
         onBadgeClaimed?: (badge: OwnedBadge) => void;
     } = {}
 ): Story[] {
-    const persona =
-        wrapped.unlockedPersonas.find((card) => card.key === selected) ?? wrapped.persona;
+    const chosenKey = claimedBadge?.key ?? selected;
+    const claimedPersona = PERSONAS.find((key) => key === claimedBadge?.key);
+    const persona = claimedPersona
+        ? previewPersona(claimedPersona)
+        : wrapped.unlockedPersonas.find((card) => card.key === chosenKey);
     const selectBadge = (key: string) => {
         const match = wrapped.unlockedPersonas.find((card) => card.key === key);
         if (match) onSelect?.(match.key);
@@ -1552,38 +1557,37 @@ export function buildStories(
         {
             id: 'persona',
             file: file('personalidade'),
-            shareAfter: 2.8,
+            shareAfter: 0,
             label: 'Personalidade acadêmica',
             className: 'bg-wrapped-black text-white',
-            render: () => (
+            render: ({ setShareAllowed }) => (
                 <Page className="items-center gap-9 px-0 pt-16 pb-28 text-center">
                     <PersonaDeck
                         unlocked={wrapped.unlockedPersonas}
-                        selected={persona.key}
+                        selected={persona?.key ?? wrapped.persona.key}
                         year={wrapped.year}
-                        onSelect={onSelect}
+                        onShareAllowedChange={setShareAllowed}
                     />
                 </Page>
             )
         },
-        wrapped.badges.length > 0 &&
-            (!wrapped.badgeClaimed || claimedBadge !== undefined) && {
-                id: 'badges',
-                file: file('emblema'),
-                label: 'Emblema',
-                className: 'bg-wrapped-black text-white',
-                render: () => (
-                    <Page className="pt-20 pb-10">
-                        <BadgePicker
-                            badges={wrapped.badges}
-                            year={wrapped.year}
-                            claimed={claimedBadge}
-                            onSelect={selectBadge}
-                            onClaimed={onBadgeClaimed}
-                        />
-                    </Page>
-                )
-            },
+        (claimedBadge || (!wrapped.badgeClaimed && wrapped.badges.length > 0)) && {
+            id: 'badges',
+            file: file('emblema'),
+            label: 'Emblema',
+            className: 'bg-wrapped-black text-white',
+            render: () => (
+                <Page className="pt-20 pb-10">
+                    <BadgePicker
+                        badges={wrapped.badges}
+                        year={wrapped.year}
+                        claimed={claimedBadge}
+                        onSelect={selectBadge}
+                        onClaimed={onBadgeClaimed}
+                    />
+                </Page>
+            )
+        },
         {
             id: 'summary',
             file: file('resumo'),

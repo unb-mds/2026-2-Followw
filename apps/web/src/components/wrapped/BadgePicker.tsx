@@ -7,7 +7,7 @@ import { ApiError } from '@followw/core/queries/errors.ts';
 import { useClaimWrappedBadge } from '@followw/core/queries/wrapped.ts';
 import { Check, Loader2 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import { useState } from 'react';
+import { type PointerEvent, useRef, useState } from 'react';
 
 import { PERSONAS } from '#/components/wrapped/PersonaArt';
 import { PersonaCard } from '#/components/wrapped/PersonaCard';
@@ -254,11 +254,7 @@ function ConfirmClaim({
             <AlertDialog.Portal>
                 <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
                 <AlertDialog.Popup className="fixed inset-x-6 top-1/2 z-50 mx-auto flex max-w-80 -translate-y-1/2 flex-col items-center gap-5 rounded-4xl bg-wrapped-black p-6 text-center text-white shadow-2xl ring-1 ring-white/12 transition duration-200 outline-none data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0">
-                    {badge && (
-                        <div className="w-32 -rotate-3">
-                            <BadgeCard badge={badge} year={year} />
-                        </div>
-                    )}
+                    {badge && <InteractiveBadgeCard badge={badge} year={year} className="w-40" />}
                     <div className="flex flex-col gap-2">
                         <AlertDialog.Title className="text-2xl leading-none font-black tracking-tighter text-balance">
                             Resgatar {badge?.name ?? 'o emblema'}?
@@ -291,18 +287,86 @@ function ConfirmClaim({
     );
 }
 
+function InteractiveBadgeCard({
+    badge,
+    year,
+    className
+}: {
+    badge: WrappedBadge;
+    year: number;
+    className: string;
+}) {
+    const reduce = useReducedMotion();
+    const pointer = useRef<{ id: number; x: number; y: number }>(null);
+    const dragged = useRef(false);
+    const [tilted, setTilted] = useState(false);
+    const [angles, setAngles] = useState<{ rotateX: number; rotateY: number } | null>(null);
+
+    function startDrag(event: PointerEvent<HTMLButtonElement>) {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        dragged.current = false;
+    }
+
+    function moveCard(event: PointerEvent<HTMLButtonElement>) {
+        const start = pointer.current;
+        if (!start || start.id !== event.pointerId) return;
+        const x = event.clientX - start.x;
+        const y = event.clientY - start.y;
+        if (!dragged.current && Math.hypot(x, y) < 5) return;
+        dragged.current = true;
+        setAngles({
+            rotateX: Math.max(-20, Math.min(20, -y / 3)),
+            rotateY: Math.max(-24, Math.min(24, x / 3))
+        });
+    }
+
+    function endDrag(event: PointerEvent<HTMLButtonElement>) {
+        if (pointer.current?.id !== event.pointerId) return;
+        pointer.current = null;
+        setAngles(null);
+    }
+
+    return (
+        <button
+            type="button"
+            aria-label={`Inclinar ${badge.name}`}
+            aria-pressed={tilted}
+            className={cn(
+                'block max-w-full shrink-0 cursor-grab touch-none rounded-3xl select-none perspective-midrange focus-visible:focus-ring active:cursor-grabbing',
+                className
+            )}
+            onPointerDown={startDrag}
+            onPointerMove={moveCard}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
+            onClick={(event) => {
+                if (event.detail === 0 || !dragged.current) setTilted((value) => !value);
+            }}
+        >
+            <m.div
+                className="pointer-events-none transform-3d"
+                initial={reduce ? false : { scale: 0.9, opacity: 0, rotateY: -24, rotateX: 10 }}
+                animate={{
+                    scale: 1,
+                    opacity: 1,
+                    ...(angles ?? { rotateX: tilted ? 9 : 0, rotateY: tilted ? -18 : 0 })
+                }}
+                transition={reduce || angles ? { duration: 0 } : SPRING}
+            >
+                <BadgeCard badge={badge} year={year} />
+            </m.div>
+        </button>
+    );
+}
+
 function ClaimedBadge({ badge, year }: { badge: OwnedBadge; year: number }) {
     const reduce = useReducedMotion();
     return (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-            <m.div
-                className="w-56"
-                initial={reduce ? false : { scale: 0.6, opacity: 0, rotate: -8 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                transition={{ type: 'spring', bounce: 0.4, visualDuration: 0.6 }}
-            >
-                <BadgeCard badge={badge} year={year} />
-            </m.div>
+            <InteractiveBadgeCard badge={badge} year={year} className="w-64" />
             <m.div
                 className="flex flex-col items-center gap-2"
                 initial={reduce ? false : { opacity: 0, y: 12 }}

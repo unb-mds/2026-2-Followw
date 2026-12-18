@@ -379,6 +379,12 @@ describe('histórias do Wrapped', () => {
         ).toEqual(['intro', 'summary']);
     });
 
+    test('a personalidade libera o compartilhar com apenas o atraso padrão do botão', () => {
+        const persona = buildStories(attending(0)).find((story) => story.id === 'persona');
+
+        expect(persona?.shareAfter).toBe(0);
+    });
+
     test('o resumo preto mostra a personalidade selecionada e seu ícone branco sem fundo', async () => {
         const foguete = previewPersona('foguete');
         const multitarefas = previewPersona('multitarefas');
@@ -409,19 +415,24 @@ describe('histórias do Wrapped', () => {
         );
     });
 
-    test('o resumo mostra a primeira conquista ao sair de uma personalidade bloqueada', async () => {
-        const foguete = previewPersona('foguete');
-        const wrapped = {
-            ...ONE_SUBJECT,
-            persona: foguete,
-            unlockedPersonas: [foguete, previewPersona('multitarefas')]
-        };
-        const summary = buildStories(wrapped, { selected: 'sabado' }).find(
-            (story) => story.id === 'summary'
-        );
+    test.each([undefined, 'sabado'] as const)(
+        'o resumo mostra Não definida sem uma escolha válida (%s)',
+        async (selected) => {
+            const foguete = previewPersona('foguete');
+            const wrapped = {
+                ...ONE_SUBJECT,
+                persona: foguete,
+                unlockedPersonas: [foguete, previewPersona('multitarefas')]
+            };
+            const summary = buildStories(wrapped, { selected }).find(
+                (story) => story.id === 'summary'
+            );
+            const markup = await renderStory(summary?.render({ restart: () => {} }));
 
-        expect(await renderStory(summary?.render({ restart: () => {} }))).toContain(foguete.title);
-    });
+            expect(markup).toContain('Não definida');
+            expect(markup).not.toContain(foguete.title);
+        }
+    );
 
     test('o horário das 8h escurece o céu longe do sol; o da noite não', async () => {
         expect(await renderClock(33, 2)).toContain('wrapped-sun-shade');

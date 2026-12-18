@@ -22,28 +22,33 @@ export function WrappedOpening({
 
     return (
         <div className="@container absolute inset-0 isolate grid place-items-center overflow-hidden bg-wrapped-cover px-6 text-center text-white">
-            <WrappedCoverPattern year={year} />
+            <WrappedCoverPattern year={year} animated={animate} />
             <div className="relative flex w-full max-w-xs flex-col items-center gap-5">
-                <div className="wrapped-cover-year">
+                <m.div
+                    className="wrapped-cover-year"
+                    initial={animate ? { scale: 1.7 } : false}
+                    animate={{ scale: 1 }}
+                    transition={{
+                        type: 'spring',
+                        bounce: 0.35,
+                        visualDuration: 0.45,
+                        delay: animate ? 0.3 : 0
+                    }}
+                >
                     <span className="sr-only">{year}</span>
                     {Array.from(String(year), (digit, index) => (
                         <m.span
                             key={String(year).slice(0, index + 1)}
                             aria-hidden
                             className="wrapped-cover-digit"
-                            initial={animate ? { opacity: 0, scale: 1.7 } : false}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{
-                                type: 'spring',
-                                bounce: 0.35,
-                                visualDuration: 0.45,
-                                delay: animate ? 0.3 + index * 0.15 : 0
-                            }}
+                            initial={animate ? { opacity: 0 } : false}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.3, delay: animate ? 0.3 + index * 0.15 : 0 }}
                         >
                             <span>{digit}</span>
                         </m.span>
                     ))}
-                </div>
+                </m.div>
                 {firstName == null ? (
                     <h1 className="text-4xl leading-tight font-black tracking-tighter">
                         Seu ano na UnB

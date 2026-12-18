@@ -31,6 +31,7 @@ def test_wrapped_traz_os_emblemas_das_personas_desbloqueadas(logado, conta, data
         "color": None,
     }
     assert body["badge_claimed"] is False
+    assert body["claimed_badge"] is None
 
 
 def test_persona_sem_emblema_no_catalogo_nao_aparece(logado, conta, database):
@@ -51,6 +52,7 @@ def test_resgate_vai_para_o_perfil_e_nao_pode_ser_trocado(logado, conta, databas
     assert logado.get("/me/profile").json()["badges"] == [response.json()]
     wrapped = logado.get("/me/wrapped").json()
     assert wrapped["badge_claimed"] is True
+    assert wrapped["claimed_badge"] == response.json()
     assert escolhido not in [badge["key"] for badge in wrapped["badges"]]
     outro = logado.post("/me/wrapped/badge", json={"badge": Persona.CONSTANTE})
     assert outro.status_code == 409

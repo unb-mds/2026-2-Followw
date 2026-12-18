@@ -2620,6 +2620,7 @@ export interface components {
              * @default false
              */
             badge_claimed: boolean;
+            claimed_badge?: components["schemas"]["OwnedBadge"] | null;
         };
         /** WrappedProgress */
         WrappedProgress: {

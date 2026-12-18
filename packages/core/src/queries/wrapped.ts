@@ -51,7 +51,7 @@ export function useClaimWrappedBadge(onClaimed?: (badge: OwnedBadge) => void) {
             for (const { queryKey } of [wrappedQueryOptions(), wrappedCachedQueryOptions()])
                 queryClient.setQueryData(
                     queryKey,
-                    (data) => data && { ...data, badge_claimed: true }
+                    (data) => data && { ...data, badge_claimed: true, claimed_badge: badge }
                 );
             const user = queryClient.getQueryData(meQueryOptions.queryKey);
             if (!user) return;

@@ -1,3 +1,4 @@
+import { previewPersona } from '@followw/core/lib/wrapped.ts';
 import {
     createMemoryHistory,
     createRootRoute,
@@ -8,6 +9,7 @@ import { expect, test } from 'bun:test';
 
 import type { Story } from '#/components/wrapped/WrappedPlayer';
 
+import { PersonaDeck } from '#/components/wrapped/PersonaDeck';
 import { WrappedPlayer } from '#/components/wrapped/WrappedPlayer';
 
 import { useDom } from '../../helpers/dom';
@@ -163,6 +165,29 @@ test('o compartilhar aparece como pílula compacta na parte de baixo', async () 
     expect(button.className).toContain('text-sm');
     expect(button.closest('.bottom-8')).not.toBeNull();
     expect(button.querySelector('.sr-only')).toBeNull();
+});
+
+test('o compartilhar some ao abrir uma personalidade bloqueada', async () => {
+    const foguete = previewPersona('foguete');
+    const page = await renderPlayer([
+        {
+            ...stories[0],
+            shareAfter: 0,
+            render: ({ setShareAllowed }) => (
+                <PersonaDeck
+                    unlocked={[foguete]}
+                    selected={foguete.key}
+                    year={2026}
+                    onShareAllowedChange={setShareAllowed}
+                />
+            )
+        }
+    ]);
+
+    expect(page.getByRole('button', { name: 'Compartilhar' })).toBeDefined();
+    dom.testing.fireEvent.click(page.getByRole('button', { name: 'Próxima personalidade' }));
+    expect(page.getByText('Não desbloqueado')).toBeDefined();
+    expect(page.queryByRole('button', { name: 'Compartilhar' })).toBeNull();
 });
 
 test('a flag desliga o compartilhar mesmo com tempo de animação', async () => {

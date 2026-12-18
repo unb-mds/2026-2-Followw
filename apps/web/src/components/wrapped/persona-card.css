@@ -244,6 +244,18 @@
 }
 
 .persona-foil[data-material='ruby'] {
+    background-image: none;
+}
+
+.persona-foil[data-material='ruby']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+    pointer-events: none;
+    box-shadow:
+        inset 1px 2px 2px rgb(255 255 255 / 92%),
+        inset -1px -3px 5px rgb(0 0 0 / 39%);
     background-image:
         radial-gradient(
             ellipse 53% 30% at 54% 40%,
@@ -254,9 +266,7 @@
             ),
             transparent
         ),
-        linear-gradient(180deg, rgb(255 255 255 / 26%), transparent 18%),
-        url('../../assets/wrapped-ruby-flame.webp');
-    background-size: 100% 100%;
+        linear-gradient(180deg, rgb(255 255 255 / 26%), transparent 18%);
 }
 
 .persona-foil[data-material='ruby'] .persona-symbol {

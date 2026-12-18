@@ -1,7 +1,9 @@
+import { previewPersona } from '@followw/core/lib/wrapped.ts';
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { PERSONAS, PersonaIcon, personaSvg } from '#/components/wrapped/PersonaArt';
+import { PersonaCard } from '#/components/wrapped/PersonaCard';
 
 test('o card usa o símbolo preto com estrelas brancas', () => {
     for (const persona of PERSONAS) {
@@ -26,4 +28,15 @@ test('as duas pontas do ímã usam o mesmo contorno', () => {
 
     expect(poles?.[1]).toBeDefined();
     expect(poles?.[1]).toBe(poles?.[2]);
+});
+
+test('o fundo do Foguete é uma imagem do próprio card em ambos os tamanhos', () => {
+    const card = previewPersona('foguete');
+    for (const compact of [false, true]) {
+        const markup = renderToStaticMarkup(
+            <PersonaCard card={card} year={2026} compact={compact} />
+        );
+        expect(markup).toMatch(/<img[^>]*src="[^"]*wrapped-ruby-flame\.webp"/);
+        expect(markup).toContain('object-fill');
+    }
 });

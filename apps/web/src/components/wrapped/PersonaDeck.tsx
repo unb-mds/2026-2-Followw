@@ -66,12 +66,12 @@ export function PersonaDeck({
     unlocked,
     selected,
     year,
-    onSelect
+    onShareAllowedChange
 }: {
     unlocked: Personality[];
     selected: PersonaKey;
     year: number;
-    onSelect?: (key: PersonaKey) => void;
+    onShareAllowedChange?: (allowed: boolean) => void;
 }) {
     const [browsedKey, setBrowsedKey] = useState<PersonaKey>();
     const currentKey = browsedKey ?? selected;
@@ -95,6 +95,9 @@ export function PersonaDeck({
     const index = order.indexOf(currentKey);
     const current = earned.get(currentKey) ?? cachedPreview(currentKey);
     const locked = !earned.has(currentKey);
+    useIsomorphicLayoutEffect(() => {
+        onShareAllowedChange?.(!locked);
+    }, [locked, onShareAllowedChange]);
     const ambientToken = ambientOf(currentKey);
 
     const clearLeaving = useCallback(() => setLeaving(null), []);
@@ -126,7 +129,6 @@ export function PersonaDeck({
             setLeaving({ card: current, locked, side: -step, offset: currentOffset, distance });
         }
         setBrowsedKey(next);
-        onSelect?.(next);
     }
 
     const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {

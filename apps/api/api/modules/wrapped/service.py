@@ -148,16 +148,18 @@ async def _with_badges(
     if user is None:
         return wrapped
     badges = BadgeRepository(session)
-    owned = {badge.badge_key for badge in await badges.owned(user.id)}
+    owned = await badges.owned(user.id)
+    owned_keys = {badge.badge_key for badge in owned}
+    source = wrapped_badge_source(wrapped.year)
+    claimed = next((badge for badge in owned if badge.source == source), None)
     catalog = await badges.catalog(wrapped.unlocked_personas)
     return wrapped.model_copy(
         update={
             "badges": [
-                badge_view(badge) for badge in catalog if badge.key not in owned
+                badge_view(badge) for badge in catalog if badge.key not in owned_keys
             ],
-            "badge_claimed": await badges.has_source(
-                user.id, wrapped_badge_source(wrapped.year)
-            ),
+            "badge_claimed": claimed is not None,
+            "claimed_badge": owned_badge(claimed) if claimed is not None else None,
         }
     )
 

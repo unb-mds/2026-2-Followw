@@ -2,18 +2,32 @@ import type { Wrapped } from '@followw/core/lib/wrapped.ts';
 
 import { wrappedCourseLabel } from '@followw/core/lib/wrapped.ts';
 
-import logo from '#/assets/followw.svg?raw';
 import { personaSvg } from '#/components/wrapped/PersonaArt';
-import { canvasToPng, ellipsize, resolvedThemeColors } from '#/lib/canvas';
+import { canvasToPng, resolvedThemeColors } from '#/lib/canvas';
 import { saveFile } from '#/lib/download';
 import { proxiedImage } from '#/lib/image-proxy';
 
 // Formato de story (9:16), o mesmo das redes sociais.
 const WIDTH = 1080;
 const HEIGHT = 1920;
-const CARD = { x: 90, y: 480, width: 900, height: 1150 };
-const INNER = CARD.x + 60;
-export const WRAPPED_WATERMARK = 'FOLLOWW.APP/WRAPPED';
+const CARD = { x: 105, y: 432, width: 870, height: 972 };
+const CARD_PADDING = 32;
+const INNER = CARD.x + CARD_PADDING;
+const INNER_WIDTH = CARD.width - 2 * CARD_PADDING;
+const COLUMN_GAP = 22;
+const COLUMN_WIDTH = (INNER_WIDTH - COLUMN_GAP) / 2;
+export const WRAPPED_WATERMARK = 'followw.app/wrapped';
+const WATERMARK_SIZE = 28;
+const WATERMARK_WEIGHT = 700;
+const WATERMARK_SPACING = 0.7;
+
+function drawWatermark(ctx: CanvasRenderingContext2D, width: number, height: number, ink: string) {
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.font = `${WATERMARK_WEIGHT} ${WATERMARK_SIZE}px ${getComputedStyle(document.body).fontFamily || 'sans-serif'}`;
+    ctx.letterSpacing = `${WATERMARK_SPACING}px`;
+    ctx.fillText(WRAPPED_WATERMARK, width / 2, height - 64);
+}
 
 function loadImage(src: string) {
     return new Promise<HTMLImageElement | null>((resolve) => {
@@ -66,7 +80,7 @@ export function wrappedColumns(wrapped: Wrapped) {
 /** PNG do resumo do Wrapped, com a marca d'água do Followw no rodapé. */
 export async function createWrappedPng(
     wrapped: Wrapped,
-    persona = wrapped.persona,
+    persona: Wrapped['persona'] | undefined,
     theme: 'light' | 'dark' = 'light'
 ): Promise<Blob> {
     const canvas = document.createElement('canvas');
@@ -74,10 +88,13 @@ export async function createWrappedPng(
     if (!ctx) throw new Error('Não foi possível gerar a imagem do Wrapped.');
     await document.fonts.ready;
     const color = resolvedThemeColors();
-    const [photo, mark, art] = await Promise.all([
+    const [photo, art] = await Promise.all([
         wrapped.photo ? loadImage(proxiedImage(wrapped.photo)) : null,
-        loadImage(`data:image/svg+xml,${encodeURIComponent(logo)}`),
-        loadImage(`data:image/svg+xml,${encodeURIComponent(personaSvg(persona.key, 'white'))}`)
+        persona
+            ? loadImage(
+                  `data:image/svg+xml,${encodeURIComponent(personaSvg(persona.key, 'white'))}`
+              )
+            : null
     ]);
 
     const dark = theme === 'dark';
@@ -88,10 +105,20 @@ export async function createWrappedPng(
         ctx.font = `${weight} ${size}px ${family}`;
         ctx.letterSpacing = `${spacing}px`;
     };
-    const fit = (text: string, max: number) =>
-        ellipsize(text, (value) => ctx.measureText(value).width <= max);
-    const text = (value: string, x: number, y: number, max = Infinity) =>
-        ctx.fillText(fit(value, max), x, y);
+    const text = (value: string, x: number, y: number, max?: number) => {
+        if (max === undefined) ctx.fillText(value, x, y);
+        else ctx.fillText(value, x, y, max);
+    };
+    const twoLines = (value: string, x: number, y: number, max: number, lineHeight: number) => {
+        if (ctx.measureText(value).width <= max) return text(value, x, y);
+
+        const words = value.split(' ');
+        let end = words.length - 1;
+        while (end > 1 && ctx.measureText(words.slice(0, end).join(' ')).width > max) end--;
+        if (end === 0) return text(value, x, y, max);
+        text(words.slice(0, end).join(' '), x, y, max);
+        text(words.slice(end).join(' '), x, y + lineHeight, max);
+    };
 
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
@@ -110,10 +137,8 @@ export async function createWrappedPng(
 
     // cabeçalho
     ctx.fillStyle = 'white';
-    font(34, 800, 8);
-    text('FOLLOWW WRAPPED', 90, 160);
     font(240, 900, -8);
-    text(String(wrapped.year), 80, 400);
+    text(String(wrapped.year), CARD.x - 10, CARD.y - 80);
 
     ctx.fillStyle = dark ? ink : 'white';
     ctx.beginPath();
@@ -124,70 +149,83 @@ export async function createWrappedPng(
         ctx,
         photo,
         wrapped.firstName,
-        { x: INNER, y: 540, width: 180, height: 240 },
+        { x: INNER, y: CARD.y + 32, width: 176, height: 234 },
         cardInk
     );
     ctx.fillStyle = cardInk;
-    font(26, 800, 6);
-    text(`WRAPPED ${wrapped.year}`, 370, 600);
-    font(84, 900, -2);
-    text(wrapped.firstName, 366, 690, 560);
+    const profileX = INNER + 210;
+    const profileWidth = INNER_WIDTH - 210;
+    font(26, 800, 2.5);
+    text(`WRAPPED ${wrapped.year}`, profileX, CARD.y + 108);
+    font(64, 900, -2);
+    text(wrapped.firstName, profileX, CARD.y + 172, profileWidth);
     const courseLabel = wrappedCourseLabel(wrapped);
     if (courseLabel) {
-        font(32, 500);
-        text(courseLabel, 370, 745, 560);
+        font(29, 500);
+        twoLines(courseLabel, profileX, CARD.y + 215, profileWidth, 31);
     }
 
-    let y = 870;
+    let y = CARD.y + 324;
     const columns = wrappedColumns(wrapped);
     if (columns.length) {
         columns.forEach((column, index) => {
-            const x = INNER + index * 410;
+            const x = INNER + index * (COLUMN_WIDTH + COLUMN_GAP);
             ctx.globalAlpha = 0.7;
-            font(28, 700);
-            text(column.title, x, y, 380);
+            font(26, 700);
+            text(column.title, x, y, COLUMN_WIDTH);
             ctx.globalAlpha = 1;
-            font(36, 900);
+            font(29, 800);
             column.items.forEach((item, position) =>
-                text(`${position + 1}  ${item.label}`, x, y + 60 + position * 54, 380)
+                twoLines(
+                    `${position + 1}  ${item.label}`,
+                    x,
+                    y + 44 + position * 52,
+                    COLUMN_WIDTH,
+                    24
+                )
             );
         });
-        y += 270;
+        y += 218;
     }
 
     wrappedStats(wrapped).forEach((stat, index) => {
-        const x = INNER + (index % 2) * 410;
-        const top = y + Math.floor(index / 2) * 160;
+        const x = INNER + (index % 2) * (COLUMN_WIDTH + COLUMN_GAP);
+        const top = y + Math.floor(index / 2) * 118;
         ctx.globalAlpha = 0.7;
-        font(28, 700);
-        text(stat.label, x, top, 380);
+        font(26, 700);
+        text(stat.label, x, top, COLUMN_WIDTH);
         ctx.globalAlpha = 1;
-        font(80, 900, -2);
-        text(stat.value, x - 4, top + 84, 380);
+        font(54, 900, -1.5);
+        text(stat.value, x - 3, top + 58, COLUMN_WIDTH);
     });
 
-    const pill = { x: INNER, y: 1450, width: CARD.width - 120, height: 140 };
-    const icon = 120;
+    const pill = {
+        x: INNER,
+        y: CARD.y + CARD.height - CARD_PADDING - 150,
+        width: INNER_WIDTH,
+        height: 150
+    };
+    const icon = 96;
     ctx.fillStyle = dark ? 'rgba(255, 255, 255, 0.1)' : ink;
     ctx.beginPath();
-    ctx.roundRect(pill.x, pill.y, pill.width, pill.height, 36);
+    ctx.roundRect(pill.x, pill.y, pill.width, pill.height, 32);
     ctx.fill();
-    const iconX = pill.x + pill.width - icon - 16;
-    const iconY = pill.y + (pill.height - icon) / 2;
-    if (art) ctx.drawImage(art, iconX, iconY, icon, icon);
-    const label = pill.x + 32;
+    const iconX = pill.x + pill.width - icon - 20;
+    if (art) ctx.drawImage(art, iconX, pill.y + (pill.height - icon) / 2, icon, icon);
+    const label = pill.x + 28;
     ctx.fillStyle = 'white';
-    font(26, 700);
-    text('Personalidade', label, pill.y + 50);
-    font(50, 900);
-    text(persona.title, label, pill.y + 110, iconX - 16 - label);
+    font(24, 700);
+    text('Personalidade', label, pill.y + 49);
+    font(39, 900);
+    twoLines(
+        persona?.title ?? 'Não definida',
+        label,
+        pill.y + 102,
+        (art ? iconX : pill.x + pill.width) - 18 - label,
+        34
+    );
 
-    // marca d'água
-    if (mark) ctx.drawImage(mark, WIDTH / 2 - 36, 1690, 72, 72);
-    ctx.fillStyle = 'white';
-    ctx.textAlign = 'center';
-    font(40, 800, 4);
-    ctx.fillText(WRAPPED_WATERMARK, WIDTH / 2, 1830);
+    drawWatermark(ctx, WIDTH, HEIGHT, 'white');
 
     return canvasToPng(canvas, 'Não foi possível gerar a imagem do Wrapped.');
 }
@@ -270,11 +308,7 @@ export async function createStoryPng(node: HTMLElement, light: boolean): Promise
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Não foi possível gerar a imagem do story.');
     const color = resolvedThemeColors();
-    ctx.fillStyle = light ? color('--color-wrapped-ink') : 'white';
-    ctx.textAlign = 'center';
-    ctx.font = `800 36px ${getComputedStyle(document.body).fontFamily || 'sans-serif'}`;
-    ctx.letterSpacing = '4px';
-    ctx.fillText(WRAPPED_WATERMARK, canvas.width / 2, canvas.height - 64);
+    drawWatermark(ctx, canvas.width, canvas.height, light ? color('--color-wrapped-ink') : 'white');
     return canvasToPng(canvas, 'Não foi possível gerar a imagem do story.');
 }
 

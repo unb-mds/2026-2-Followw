@@ -78,8 +78,11 @@ test('sem emblema disponível ou já resgatado, a grade não aparece', () => {
     expect(ids({ ...WRAPPED, badgeClaimed: true })).not.toContain('badges');
 });
 
-test('o emblema resgatado nesta visita mantém o story até fechar o Wrapped', () => {
-    expect(ids({ ...WRAPPED, badgeClaimed: true }, OWNED)).toContain('badges');
+test('o emblema resgatado continua no Wrapped mesmo sem opções de resgate', () => {
+    const reopened = { ...WRAPPED, badgeClaimed: true, claimedBadge: OWNED, badges: [] };
+
+    expect(ids(reopened)).toContain('badges');
+    expect(ids({ ...reopened, claimedBadge: undefined }, OWNED)).toContain('badges');
 });
 
 let requests: Request[];
@@ -141,9 +144,10 @@ test('mostra as cartas de personalidade na ordem recebida sem depender das image
     expect(
         cards[1].querySelector('.persona-foil[data-material="abyss"].text-black')
     ).not.toBeNull();
-    expect(Array.from(list.querySelectorAll('img')).map((image) => image.src)).toEqual(
-        cards.map(() => expect.stringMatching(/^data:image\/svg\+xml/))
-    );
+    expect(Array.from(list.querySelectorAll('img')).map((image) => image.src)).toEqual([
+        expect.stringMatching(/wrapped-ruby-flame\.webp$/),
+        ...cards.map(() => expect.stringMatching(/^data:image\/svg\+xml/))
+    ]);
 });
 
 test('o resgate só acontece depois de escolher e confirmar', async () => {
@@ -215,7 +219,10 @@ test('o resgate marca a retrospectiva em cache como já resgatada', async () => 
     fireEvent.click(page.getByRole('button', { name: 'Resgatar' }));
 
     await waitFor(() =>
-        expect(client.getQueryData<WrappedSummary>(queryKey)?.badge_claimed).toBe(true)
+        expect(client.getQueryData<WrappedSummary>(queryKey)).toMatchObject({
+            badge_claimed: true,
+            claimed_badge: OWNED
+        })
     );
 });
 
@@ -230,6 +237,30 @@ test('depois do resgate, o story mostra o emblema e avisa que ele está no perfi
     expect(page.getByText('Foguete')).toBeDefined();
     expect(page.getByText('Emblema resgatado! Ele já está no seu perfil.')).toBeDefined();
     expect(page.queryByRole('button', { name: 'Resgatar emblema' })).toBeNull();
+});
+
+test('o card resgatado inclina ao clicar e o arrasto não conta como clique', () => {
+    const { render, fireEvent } = dom.testing;
+    const page = render(
+        <QueryClientProvider client={client}>
+            <BadgePicker badges={[]} year={2026} claimed={OWNED} onClaimed={() => {}} />
+        </QueryClientProvider>
+    );
+    const card = page.getByRole('button', { name: 'Inclinar Foguete' });
+    card.setPointerCapture = () => {};
+
+    expect(card.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(card, { detail: 1 });
+    expect(card.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.pointerDown(card, { pointerId: 1, isPrimary: true, button: 0, clientX: 30 });
+    fireEvent.pointerMove(card, { pointerId: 1, clientX: 75, clientY: 10 });
+    fireEvent.pointerUp(card, { pointerId: 1 });
+    fireEvent.click(card, { detail: 1 });
+    expect(card.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(card, { detail: 0 });
+    expect(card.getAttribute('aria-pressed')).toBe('false');
 });
 
 test('mostra carregamento no diálogo de confirmação e impede duplo clique durante o resgate', async () => {
@@ -285,7 +316,7 @@ test('com uma carta só, o título pede o resgate e o botão resgata sem confirm
     expect(await requests[0].json()).toEqual({ badge: 'foguete' });
 });
 
-test('selecionar um emblema atualiza a personalidade do resumo mesmo sem resgatar', () => {
+test('o resumo mantém o emblema escolhido ao navegar por outras personalidades', () => {
     const { fireEvent } = dom.testing;
     let selected: Wrapped['persona']['key'] | undefined;
     const render = () =>
@@ -307,6 +338,12 @@ test('selecionar um emblema atualiza a personalidade do resumo mesmo sem resgata
 
     expect(selected).toBe('sabado');
     expect(requests).toHaveLength(0);
+
+    const personaStory = render().find((story) => story.id === 'persona')!;
+    const deck = dom.testing.render(personaStory.render({ restart: () => {} }));
+    fireEvent.click(deck.getByRole('button', { name: 'Personalidade anterior' }));
+    expect(dom.testing.within(deck.container).getByText(WRAPPED.persona.title)).toBeDefined();
+    expect(selected).toBe('sabado');
 
     const summaryStory = render().find((story) => story.id === 'summary')!;
     const summary = dom.testing.render(

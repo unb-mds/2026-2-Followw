@@ -3,6 +3,7 @@ import type { Wrapped } from '@followw/core/lib/wrapped.ts';
 import { LockKeyhole } from 'lucide-react';
 import { memo } from 'react';
 
+import rubyFlame from '#/assets/wrapped-ruby-flame.webp';
 import { PERSONA_STYLES, PersonaIcon } from '#/components/wrapped/PersonaArt';
 import { cn } from '#/lib/shadcn';
 
@@ -28,9 +29,17 @@ export const PersonaCard = memo(function PersonaCard({
         <div
             data-material={cardToken}
             data-compact={compact || undefined}
-            className="persona-foil relative flex size-full flex-col overflow-hidden rounded-3xl px-6 py-5 text-black"
+            className="persona-foil relative isolate flex size-full flex-col overflow-hidden rounded-3xl px-6 py-5 text-black"
             style={{ '--persona-metal': `var(--color-wrapped-${cardToken})` }}
         >
+            {cardToken === 'ruby' && (
+                <img
+                    src={rubyFlame}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 -z-20 size-full max-w-none object-fill"
+                />
+            )}
             <div
                 aria-hidden
                 className="persona-brand flex items-center justify-between text-xs font-black tracking-tight"
