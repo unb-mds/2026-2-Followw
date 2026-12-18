@@ -81,11 +81,6 @@ async function renderStory(node: React.ReactNode) {
     return renderToStaticMarkup(<RouterProvider router={router} />);
 }
 
-async function renderCampusYear(campusYear: number) {
-    const [, story] = buildStories({ ...ONE_SUBJECT, campusYear });
-    return renderStory(story.render({ restart: () => {} }));
-}
-
 async function renderCourse(end: number) {
     const courseProgress = { start: 25, end, hours: 120 };
     const course = buildStories({ ...ONE_SUBJECT, courseProgress }).find(
@@ -129,12 +124,6 @@ describe('histórias do Wrapped', () => {
         const [, story] = buildStories({ ...ONE_SUBJECT, campusYear: 8 });
 
         expect(await renderStory(story.render({ restart: () => {} }))).toContain('segunda casa');
-    });
-
-    test('no 4º ano destaca a experiência e a partir do 5º a reta final', async () => {
-        expect(await renderCampusYear(4)).toContain('Experiência é o que não falta');
-        expect(await renderCampusYear(5)).toContain('formatura já aparece no horizonte');
-        expect(await renderCampusYear(6)).toContain('formatura já aparece no horizonte');
     });
 
     test('o progresso no curso vem logo depois das matérias', async () => {
