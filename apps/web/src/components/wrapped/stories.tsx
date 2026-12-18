@@ -43,7 +43,7 @@ import {
 import { Landmark } from '#/components/wrapped/landmarks';
 import { PersonaIcon } from '#/components/wrapped/PersonaArt';
 import { PersonaDeck } from '#/components/wrapped/PersonaDeck';
-import { RansomYear } from '#/components/wrapped/RansomYear';
+import { WrappedOpening } from '#/components/wrapped/WrappedOpening';
 import { saveFile } from '#/lib/download';
 import { cn } from '#/lib/shadcn';
 import {
@@ -92,36 +92,6 @@ const Title = ({
         <Words text={text} delay={delay} />
     </h2>
 );
-
-function Intro({ wrapped }: { wrapped: Wrapped }) {
-    return (
-        <>
-            <div aria-hidden className="absolute inset-0 wrapped-grain opacity-40" />
-            <div
-                aria-hidden
-                className="absolute -top-40 left-1/2 h-80 w-full -translate-x-1/2 rounded-full bg-wrapped-blue/80 blur-3xl"
-            />
-            <div
-                aria-hidden
-                className="absolute -bottom-40 left-1/2 h-80 w-full -translate-x-1/2 rounded-full bg-wrapped-tape/60 blur-3xl"
-            />
-            <Page className="items-center text-center">
-                <div className="@container w-full">
-                    <RansomYear
-                        year={wrapped.year}
-                        size="story"
-                        delay={0.3}
-                        className="justify-center py-2"
-                    />
-                </div>
-                <Title text={`Oi, ${wrapped.firstName}.`} delay={1.1} className="text-5xl" />
-                <Rise delay={1.7} className="max-w-xs text-lg text-white/80">
-                    Seu ano na UnB foi intenso. Bora relembrar como ele foi?
-                </Rise>
-            </Page>
-        </>
-    );
-}
 
 const CAMPUS_YEARS: [from: number, badge: string, message: string][] = [
     [
@@ -1294,8 +1264,8 @@ export function buildStories(
             shareAfter: 2.4,
             shareDisabled: true,
             label: `Seu ${wrapped.year} na UnB`,
-            className: 'bg-wrapped-concrete text-white',
-            render: () => <Intro wrapped={wrapped} />
+            className: 'bg-wrapped-cover text-white',
+            render: () => <WrappedOpening year={wrapped.year} firstName={wrapped.firstName} />
         },
         wrapped.campusYear != null && {
             id: 'campus-year',

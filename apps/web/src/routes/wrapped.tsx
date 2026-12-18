@@ -4,16 +4,15 @@ import { type PersonaKey, useWrapped, wrappedYear } from '@followw/core/lib/wrap
 import { allClassroomsQueryOptions, countsInSemester } from '@followw/core/queries/classrooms.ts';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+import { startTransition, useCallback, useMemo, useState } from 'react';
 
 import type { UserProfile } from '#/queries/me';
 
 import { LoginRedirect } from '#/components/auth/LoginRedirect';
 import { ErrorState } from '#/components/ErrorState';
-import { WRAPPED_TRANSITION_MS, useCardTransition } from '#/components/wrapped/card-transition';
 import { buildStories } from '#/components/wrapped/stories';
-import { WrappedError, WrappedLoading } from '#/components/wrapped/WrappedLoading';
-import { WrappedPlayer } from '#/components/wrapped/WrappedPlayer';
+import { WrappedExperience } from '#/components/wrapped/WrappedExperience';
+import { WrappedError } from '#/components/wrapped/WrappedLoading';
 import { requireUser } from '#/lib/require-user';
 import { wrappedPageHead } from '#/lib/wrapped-share';
 import { meQueryOptions } from '#/queries/me';
@@ -36,14 +35,6 @@ function WrappedContent({ user }: { user: UserProfile }) {
     const { data: allClassrooms } = useQuery(allClassroomsQueryOptions);
     const [selected, setSelected] = useState<PersonaKey>();
     const [claimedBadge, setClaimedBadge] = useState<OwnedBadge>();
-    // pronta na abertura: o player entra pelo slide, sem passar pelo loading
-    const [readyOnOpen] = useState(state.status === 'success');
-    const [waited, setWaited] = useState(readyOnOpen);
-    const transition = useCardTransition('open');
-    useEffect(() => {
-        const timer = setTimeout(() => setWaited(true), WRAPPED_TRANSITION_MS);
-        return () => clearTimeout(timer);
-    }, []);
     const year = wrappedYear();
     const yearClassrooms = useMemo(() => {
         const semesters = new Set([`${year}.1`, `${year}.2`]);
@@ -70,18 +61,11 @@ function WrappedContent({ user }: { user: UserProfile }) {
     );
 
     if (state.status === 'error') return <WrappedError />;
-    // o loading não troca pela retrospectiva no meio do slide de entrada
-    if (!stories || !waited)
-        return (
-            <WrappedLoading
-                year={year}
-                progress={state.status === 'loading' ? state.progress : null}
-            />
-        );
     return (
-        <WrappedPlayer
+        <WrappedExperience
+            year={year}
+            progress={state.status === 'loading' ? state.progress : null}
             stories={stories}
-            startDelay={readyOnOpen && transition ? WRAPPED_TRANSITION_MS : 0}
         />
     );
 }

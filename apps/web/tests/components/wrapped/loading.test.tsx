@@ -21,11 +21,15 @@ test('o loading tem o botão de voltar para a home', () => {
     );
 });
 
-test('o loading mostra o ano e a barra branca de progresso', () => {
+test('o loading mostra o ano, o endereço e a barra recortada de progresso', () => {
     const html = renderWithRouter(<WrappedLoading year={2026} />);
 
     expect(html).toContain('aria-label="Preparando seu Wrapped 2026"');
-    expect(html).toContain('bg-white');
+    expect(html).toContain('followw.app/wrapped');
+    expect(html).toContain('bg-wrapped-cover-progress');
+    expect(html).toContain('wrapped-tape');
+    expect(html.match(/class="wrapped-cover-digit"/g)).toHaveLength(4);
+    expect(html).not.toContain('Relembre os números');
     expect(html).toContain('Seu ano na UnB');
 });
 
@@ -51,4 +55,14 @@ test('o loading avisa enquanto ainda procura as turmas', () => {
 
     expect(html).toContain('Procurando suas turmas');
     expect(html).not.toContain('value=');
+});
+
+test('o progresso e as atividades ocupam uma única mensagem de carregamento', () => {
+    const html = renderWithRouter(
+        <WrappedLoading year={2026} progress={{ synced: 4, total: 9, grades_synced: false }} />
+    );
+
+    expect(html.match(/<output\b/g)).toHaveLength(1);
+    expect(html).toContain('4 de 9 turmas sincronizadas');
+    expect(html).not.toContain('Contando suas presenças');
 });

@@ -1,13 +1,12 @@
 import type { WrappedProgress } from '@followw/core/queries/wrapped.ts';
 
 import { Link } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useState } from 'react';
 
-import { useCardTransition } from '#/components/wrapped/card-transition';
-import { RansomYear } from '#/components/wrapped/RansomYear';
-import { WrappedBackdrop } from '#/components/wrapped/WrappedBackdrop';
+import { WrappedFrame } from '#/components/wrapped/WrappedFrame';
+import { WrappedOpening } from '#/components/wrapped/WrappedOpening';
+import { useReducedMotionPreference } from '#/lib/motion';
 
 const MESSAGES = [
     'Contando suas presenças',
@@ -16,10 +15,21 @@ const MESSAGES = [
     'Conferindo as menções'
 ];
 
+const LOADING_VARIANTS = {
+    shown: { opacity: 1, y: 0 },
+    finished: {
+        opacity: 0,
+        y: -10,
+        transition: { delay: 0.18, duration: 0.24 }
+    }
+};
+
 interface WrappedLoadingProps {
     year: number;
-    // `null` até a API contar as turmas do ano
     progress?: WrappedProgress | null;
+    ready?: boolean;
+    finishing?: boolean;
+    onFinished?: () => void;
 }
 
 function progressLabel(progress: WrappedProgress | null) {
@@ -31,75 +41,88 @@ function progressLabel(progress: WrappedProgress | null) {
     return `${progress.synced} de ${progress.total} ${noun}`;
 }
 
-export function WrappedLoading({ year, progress = null }: WrappedLoadingProps) {
-    const transition = useCardTransition('close');
-    const ratio = progress ? (progress.total ? progress.synced / progress.total : 1) : 0;
+export function WrappedLoading({
+    year,
+    progress = null,
+    ready = false,
+    finishing = false,
+    onFinished
+}: WrappedLoadingProps) {
+    const reduced = useReducedMotionPreference();
+    const total = progress?.total || 1;
+    const ratio = ready || (progress && !progress.total) ? 1 : (progress?.synced ?? 0) / total;
     const [message, setMessage] = useState(0);
     useEffect(() => {
+        if (ready) return undefined;
         const timer = window.setInterval(
-            () => setMessage((index) => (index + 1) % MESSAGES.length),
+            () => setMessage((index) => (index + 1) % (MESSAGES.length * 2)),
             2200
         );
         return () => window.clearInterval(timer);
-    }, []);
+    }, [ready]);
+
+    const status = ready
+        ? 'Retrospectiva pronta'
+        : message % 2 === 0
+          ? progressLabel(progress)
+          : `${MESSAGES[Math.floor(message / 2)]}…`;
 
     return (
-        <main className="fixed inset-0 isolate flex flex-col items-center justify-center gap-10 overflow-hidden bg-wrapped-blue px-8 text-center text-white">
-            <WrappedBackdrop />
-            <Link
-                to="/"
-                viewTransition={transition}
-                aria-label="Voltar"
-                className="absolute top-4 left-4 flex size-10 items-center justify-center rounded-full hover:bg-current/10 focus-visible:focus-ring"
-            >
-                <ChevronLeft className="size-6" />
-            </Link>
-            <div className="flex flex-col items-center gap-5">
-                <div className="w-fit">
-                    <RansomYear year={year} size="card" />
-                </div>
-                <div className="flex flex-col items-center gap-2">
-                    <h1 className="w-fit text-3xl leading-tight font-black tracking-tighter text-balance">
-                        Seu ano na UnB
-                    </h1>
-                    <p className="w-fit max-w-xs text-balance text-white/80">
-                        Relembre os números que marcaram suas aulas no campus
-                    </p>
-                </div>
-            </div>
-            <div className="relative flex w-full max-w-xs flex-col items-center gap-4">
-                <progress
-                    className="sr-only"
-                    aria-label={`Preparando seu Wrapped ${year}`}
-                    max={progress?.total || 1}
-                    value={progress ? progress.synced : undefined}
-                />
-                <div aria-hidden className="h-3 w-full overflow-hidden bg-white/20 wrapped-tape">
+        <WrappedFrame tone="text-white" background="bg-wrapped-cover">
+            <main className="absolute inset-0">
+                <WrappedOpening year={year}>
                     <m.div
-                        className="h-full bg-white"
+                        className="mt-3 flex w-full max-w-64 flex-col items-center gap-4"
                         initial={false}
-                        animate={{ width: `${ratio * 100}%` }}
-                        transition={{ duration: 0.4, ease: 'easeOut' }}
-                    />
-                </div>
-                <p className="text-sm font-bold text-white tabular-nums">
-                    {progressLabel(progress)}
-                </p>
-                <div className="h-6" aria-live="polite">
-                    <AnimatePresence mode="wait">
-                        <m.p
-                            key={message}
-                            className="text-white/70"
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
+                        variants={LOADING_VARIANTS}
+                        animate={finishing ? 'finished' : 'shown'}
+                        onAnimationComplete={(variant) => {
+                            if (variant === 'finished') onFinished?.();
+                        }}
+                    >
+                        <progress
+                            className="sr-only"
+                            aria-label={`Preparando seu Wrapped ${year}`}
+                            max={total}
+                            value={ready ? total : progress?.synced}
+                        />
+                        <div
+                            aria-hidden
+                            className="h-2 w-full overflow-hidden bg-wrapped-olive/30 wrapped-tape"
                         >
-                            {MESSAGES[message]}…
-                        </m.p>
-                    </AnimatePresence>
-                </div>
-            </div>
-        </main>
+                            <m.div
+                                className="h-full bg-wrapped-cover-progress"
+                                initial={false}
+                                animate={{ width: `${ratio * 100}%` }}
+                                transition={{ duration: reduced ? 0 : 0.2, ease: 'easeOut' }}
+                            />
+                        </div>
+                        <output className="block h-5 text-sm font-bold tabular-nums">
+                            {reduced ? (
+                                status
+                            ) : (
+                                <AnimatePresence initial={false} mode="wait">
+                                    <m.span
+                                        key={status}
+                                        className="block"
+                                        initial={{ opacity: 0, y: 5 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -5 }}
+                                        transition={{ duration: 0.15 }}
+                                    >
+                                        {status}
+                                    </m.span>
+                                </AnimatePresence>
+                            )}
+                        </output>
+                    </m.div>
+                </WrappedOpening>
+                <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 wrapped-grain opacity-25"
+                />
+            </main>
+        </WrappedFrame>
     );
 }
 

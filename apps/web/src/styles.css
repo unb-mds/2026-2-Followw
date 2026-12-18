@@ -134,6 +134,10 @@
 @theme static {
     --color-wrapped-ink: oklch(0.19 0.008 75);
     --color-wrapped-black: oklch(0.13 0.004 75);
+    --color-wrapped-cover: #272521;
+    --color-wrapped-olive: #c4c69f;
+    --color-wrapped-year-light: #f0eed9;
+    --color-wrapped-cover-progress: #007c5d;
     --color-wrapped-concrete: oklch(0.3 0.008 75);
     --color-wrapped-stone: oklch(0.85 0.014 80);
     --color-wrapped-paper: oklch(0.96 0.018 90);
@@ -645,4 +649,76 @@ body {
 /* Textura pré-renderizada para evitar emendas durante a rolagem. */
 @utility wrapped-grain {
     background-image: url('./assets/wrapped-grain.png');
+}
+
+.wrapped-cover-pattern {
+    position: absolute;
+    z-index: -1;
+    inset: -18% -40%;
+    display: grid;
+    align-content: center;
+    color: var(--color-wrapped-olive);
+    opacity: 0.19;
+    transform: rotate(-7deg);
+    mask-image: linear-gradient(180deg, black 12% 24%, transparent 37% 64%, black 78% 88%);
+}
+
+.wrapped-cover-row {
+    display: flex;
+    width: max-content;
+    align-items: center;
+    gap: 1rem;
+    height: 0.9em;
+    font-size: clamp(3.5rem, 20cqw, 6rem);
+    font-weight: 950;
+    letter-spacing: -0.09em;
+    line-height: 0.8;
+    white-space: nowrap;
+    transform: translateX(-8%);
+}
+
+.wrapped-cover-row:nth-child(even) {
+    transform: translateX(-22%);
+}
+
+.wrapped-cover-mark {
+    width: 0.72em;
+    height: 0.72em;
+    background: currentColor;
+    mask: url('./assets/followw.svg') center / contain no-repeat;
+}
+
+.wrapped-cover-year {
+    display: flex;
+    isolation: isolate;
+    align-items: baseline;
+    justify-content: center;
+    font-size: clamp(4rem, 35cqw, 8.5rem);
+    font-weight: 1000;
+    line-height: 1;
+}
+
+.wrapped-cover-digit {
+    position: relative;
+    display: block;
+    transform-origin: center bottom;
+}
+
+.wrapped-cover-digit + .wrapped-cover-digit {
+    margin-inline-start: -0.065em;
+}
+
+.wrapped-cover-digit > span {
+    display: block;
+    color: var(--color-wrapped-year-light);
+    background: linear-gradient(
+        155deg,
+        var(--color-wrapped-year-light) 22%,
+        var(--color-wrapped-olive)
+    );
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: 0.01em var(--color-wrapped-year-light);
+    filter: drop-shadow(0.025em 0.033em 0.025em rgb(0 0 0 / 64%));
+    transform: scaleX(1.07);
 }

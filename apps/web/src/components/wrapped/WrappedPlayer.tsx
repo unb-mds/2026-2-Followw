@@ -1,9 +1,10 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ChevronDown, ChevronLeft, ChevronUp, Loader2, Share2 } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { ChevronDown, ChevronUp, Loader2, Share2 } from 'lucide-react';
 import { m } from 'motion/react';
 import { type TouchEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useCardTransition } from '#/components/wrapped/card-transition';
+import { WrappedFrame } from '#/components/wrapped/WrappedFrame';
 import { spring } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 import { createStoryPng, shareImage } from '#/lib/wrapped-image';
@@ -272,78 +273,55 @@ export function WrappedPlayer({
     const tone = story.light ? 'text-wrapped-ink' : 'text-white';
 
     return (
-        <div className="fixed inset-0 flex items-center justify-center gap-6 overflow-hidden bg-wrapped-ink">
-            <div
-                aria-hidden
-                className={cn(
-                    'absolute inset-0 scale-125 opacity-50 blur-3xl transition-colors duration-700 max-sm:hidden',
-                    story.className
-                )}
-            />
-            <div className="relative h-full w-full overflow-hidden sm:aspect-9/16 sm:h-11/12 sm:w-auto sm:max-w-full sm:rounded-4xl sm:shadow-2xl">
-                <section
-                    ref={feed}
-                    role="feed"
-                    aria-label="Followw Wrapped"
-                    onWheel={cancelTarget}
-                    onTouchStart={startTouch}
-                    onScroll={onScroll}
-                    className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
-                >
-                    {stories.map((item, index) => (
-                        <Slide
-                            key={item.id}
-                            story={item}
-                            index={index}
-                            count={stories.length}
-                            current={index === activeIndex}
-                            mounted={started && (index === activeIndex || index === previous)}
-                            visit={visits[item.id] ?? 0}
-                            introFinished={
-                                index === activeIndex ? introFinished : previousIntroFinished
-                            }
-                            restart={restart}
-                        />
-                    ))}
-                </section>
-
-                <header
-                    className={cn(
-                        'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center px-2 pt-2 transition-colors duration-500',
-                        tone
-                    )}
-                >
-                    <Link
-                        to="/"
-                        viewTransition={closeTransition}
-                        aria-label="Voltar"
-                        className="pointer-events-auto flex size-10 items-center justify-center rounded-full hover:bg-current/10 focus-visible:focus-ring"
+        <WrappedFrame
+            tone={tone}
+            background={story.className}
+            controls={
+                <>
+                    <SideButton
+                        label="História anterior"
+                        onClick={() => go(-1)}
+                        disabled={activeIndex === 0}
                     >
-                        <ChevronLeft className="size-6" />
-                    </Link>
-                    <span className="absolute left-1/2 -translate-x-1/2 text-sm font-bold tracking-wide whitespace-nowrap">
-                        followw.app/wrapped
-                    </span>
-                </header>
-                <Dots count={stories.length} active={activeIndex} tone={tone} />
-            </div>
-            <div className="relative z-10 hidden flex-col gap-3 sm:flex">
-                <SideButton
-                    label="História anterior"
-                    onClick={() => go(-1)}
-                    disabled={activeIndex === 0}
-                >
-                    <ChevronUp />
-                </SideButton>
-                <SideButton
-                    label="Próxima história"
-                    onClick={() => go(1)}
-                    disabled={activeIndex === last}
-                >
-                    <ChevronDown />
-                </SideButton>
-            </div>
-        </div>
+                        <ChevronUp />
+                    </SideButton>
+                    <SideButton
+                        label="Próxima história"
+                        onClick={() => go(1)}
+                        disabled={activeIndex === last}
+                    >
+                        <ChevronDown />
+                    </SideButton>
+                </>
+            }
+        >
+            <section
+                ref={feed}
+                role="feed"
+                aria-label="Followw Wrapped"
+                onWheel={cancelTarget}
+                onTouchStart={startTouch}
+                onScroll={onScroll}
+                className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
+            >
+                {stories.map((item, index) => (
+                    <Slide
+                        key={item.id}
+                        story={item}
+                        index={index}
+                        count={stories.length}
+                        current={index === activeIndex}
+                        mounted={started && (index === activeIndex || index === previous)}
+                        visit={visits[item.id] ?? 0}
+                        introFinished={
+                            index === activeIndex ? introFinished : previousIntroFinished
+                        }
+                        restart={restart}
+                    />
+                ))}
+            </section>
+            <Dots count={stories.length} active={activeIndex} tone={tone} />
+        </WrappedFrame>
     );
 }
 
