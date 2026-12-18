@@ -44,12 +44,8 @@ jobs:
       - run: bun run build
 
   deploy:
-    name: Implantação (compose)
-    runs-on: ubuntu-24.04-arm
-    defaults:
-      run:
-        working-directory: deploy
-        shell: bash
+    name: Implantação (Dockerfile)
+    runs-on: ubuntu-26.04-arm
     services:
       postgres:
         image: postgres:18
@@ -67,30 +63,56 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 3s --health-timeout 3s --health-retries 20
-    env:
-      DATABASE_URL: postgresql+asyncpg://followw:smoke-db@172.17.0.1:5432/followw
-      REDIS_URL: redis://172.17.0.1:6379
-      SERVICE_URL_WEB: https://localhost
-      JWT_SECRET_KEY: segredo-de-sessao-somente-do-teste
-      OAUTH_SECRET_KEY: segredo-de-oauth-exclusivo-do-teste
-      RATE_LIMIT_SECRET_KEY: segredo-de-limite-somente-do-teste
     steps:
       - uses: actions/checkout@v7
-      - name: Subir a stack
-        run: docker compose up -d --build --wait
+      - name: Construir as imagens
+        run: |
+          docker build -f deploy/Dockerfile --target api -t followw-api .
+          docker build -f deploy/Dockerfile --target web -t followw-web .
+      - name: Semear o banco
+        run: |
+          cat > "$RUNNER_TEMP/api.env" <<'EOF'
+          ENVIRONMENT=production
+          DATABASE_URL=postgresql+asyncpg://followw:smoke-db@172.17.0.1:5432/followw
+          REDIS_URL=redis://172.17.0.1:6379
+          JWT_SECRET_KEY=segredo-de-sessao-somente-do-teste
+          OAUTH_SECRET_KEY=segredo-de-oauth-exclusivo-do-teste
+          RATE_LIMIT_SECRET_KEY=segredo-de-limite-somente-do-teste
+          PUBLIC_URL=https://localhost/api
+          CORS_ORIGINS=["https://localhost"]
+          EOF
+          docker run --rm --env-file "$RUNNER_TEMP/api.env" followw-api db-init
+      - name: Subir api e web
+        run: |
+          docker network create followw
+          docker run -d --name api --network followw --network-alias followw-api --env-file "$RUNNER_TEMP/api.env" followw-api
+          docker run -d --name web --network followw \
+            -e FOLLOWW_SSR_API_ORIGIN=http://followw-api:8000 \
+            -e FOLLOWW_TRUST_PROXY=1 \
+            -e RATE_LIMIT_SECRET_KEY=segredo-de-limite-somente-do-teste \
+            followw-web
+      - name: Aguardar os healthchecks
+        run: |
+          for name in api web; do
+            for _ in $(seq 60); do
+              [ "$(docker inspect -f '{{.State.Health.Status}}' $name)" = healthy ] && continue 2
+              sleep 2
+            done
+            echo "$name não ficou healthy"; exit 1
+          done
       - name: Conferir Redis, dados semeados e frontend
         run: |
-          docker compose exec -T api python -c "
+          docker exec -i api python -c "
           import os
           import json, urllib.request as u
           from redis import Redis
           assert Redis.from_url(os.environ['REDIS_URL']).ping()
           assert any(i['code'] == 'MAT0025' for i in json.load(u.urlopen('http://127.0.0.1:8000/public/subjects?code=MAT0025'))['items'])
           "
-          docker compose exec -T web bun -e "
+          docker exec -i web bun -e "
           fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1))
           "
       - if: failure()
-        run: docker compose logs
+        run: docker logs api; docker logs web
       - if: always()
-        run: docker compose down -v
+        run: docker rm -f api web

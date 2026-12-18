@@ -28,7 +28,7 @@ TTL (`None`), o dado **nunca vence** sozinho.
 | Perfil (`/me`)                  | 12 h                                      | usuário                 |                                                    |
 | Histórico acadêmico            | 7 dias                                    | vínculo acadêmico       | Matriz oficial, aproveitamentos e dispensas         |
 | Lista de turmas (`/classrooms`) | 72 h                                      | usuário                 | Vale para todos os semestres                       |
-| Participantes da turma          | 48 h (12h durante o período de matrícula) | turma                   | semestre passado: sem TTL                          |
+| Participantes da turma          | 48 h (6 h durante o período de matrícula) | turma                   | semestre passado: sem TTL                          |
 | Estatísticas da turma           | sem TTL                                   | turma                   | Revalidada com `no-cache`                          |
 | Plano de ensino                 | sem TTL                                   | turma                   | Revalidável pelo cliente; ausência também é salva  |
 | Menções do relatório            | 24 h                                      | usuário                 | Sync da conta; não congela após consolidação       |
@@ -100,6 +100,14 @@ O login pré-aquece perfil, histórico, turmas, menções, participantes, estat�
 ensino atuais. Frequência e posts são sincronizados nas consultas que os utilizam, inclusive a
 agenda semanal e a verificação de novidades da home.
 
+O Wrapped é a exceção: login e refresh agendam `sync_wrapped` nas turmas do ano sem participantes
+ou frequência no cache. É um passo só por turma, para a chave do job não mudar enquanto o cache
+enche. `GET /me/wrapped` lê o cache de todas as turmas de uma vez (`Sync.resolve_many`) e só vai ao
+SIGAA pelas que faltam. O front pede `/me/wrapped` com `only-if-cached` junto com
+`GET /me/wrapped/progress`: com tudo em cache, abre na hora; com um 504, consulta o progresso a cada
+segundo e pede de novo quando todas as turmas e as menções estão prontas. A retrospectiva fica só na memória da aba (`staleTime: Infinity`, fora do
+IndexedDB), pré-carregada pelo layout do app para quem está logado.
+
 Um job por turma leva todas as tarefas vencidas dela; tarefas repetidas na mesma requisição entram
 uma vez. A tarefa de histórico confere novamente o TTL antes de baixar o PDF.
 
@@ -120,7 +128,7 @@ uma vez. A tarefa de histórico confere novamente o TTL antes de baixar o PDF.
 - **Outro usuário sincronizou** a mesma turma há pouco: o `synced_at` compartilhado ainda está
   fresco.
 - **Job duplicado**: com Redis configurado, o mesmo job (mesma matrícula, turma e tarefas) só roda
-  uma vez a cada **10 min**. Pedidos seguidos de um dado vencido não geram uma fila de jobs. Sem
+  uma vez a cada **30 s**. Pedidos seguidos de um dado vencido não geram uma fila de jobs. Sem
   Redis (ou com ele fora do ar), todo job roda.
 - **Job perdido**: o job só existe na memória do processo. Se a instância cair ou for substituída
   por um deploy no meio dele, o dado segue vencido até o próximo acesso agendar de novo.
@@ -137,7 +145,7 @@ uma vez. A tarefa de histórico confere novamente o TTL antes de baixar o PDF.
 
 | Situação                                              | Resultado                                                        |
 | :--- | :--- |
-| Origem falha (SIGAA/HTTP) no job                      | **1 retentativa**, após 60 s, só com as tarefas que falharam     |
+| Origem falha (SIGAA/HTTP) no job                      | **1 retentativa**, após 30 s, só com as tarefas que falharam     |
 | Falha no login do job                                 | Retenta o job inteiro uma vez                                    |
 | Falha de novo na retentativa                          | Desiste; o cache segue vencido até o próximo acesso              |
 | Requisição: origem falha, sem `stale-if-error`        | Erro `502` (o cache não é usado)                                 |
@@ -147,7 +155,7 @@ uma vez. A tarefa de histórico confere novamente o TTL antes de baixar o PDF.
 
 Os jobs de um mesmo usuário (entre requisições no mesmo processo e os que eles geram) rodam no
 máximo **4 em paralelo**, para poupar o CAS. Os gerados por um job (um por turma, após o da conta) e
-a retentativa, 60 s depois, rodam no mesmo processo: na Vercel, todos cabem na duração máxima da
+a retentativa, 30 s depois, rodam no mesmo processo: na Vercel, todos cabem na duração máxima da
 função que respondeu.
 
 ## Cardápio do RU (sem job)
@@ -202,7 +210,7 @@ indica que a verificação está pendente e precisa ser agendada.
 data das turmas pedidas (até 50 IDs por consulta), com resposta `no-store`. Turmas já sincronizadas
 e sem eventos aparecem com lista vazia; quando há turmas atuais com a home vencida, um único job
 (`sync_calendar_posts`) lê a home e atualiza, na mesma sessão, as turmas com novidade e as demais
-atuais vencidas (`updating: true`). O polling comum respeita a deduplicação de 10 min no Redis;
+atuais vencidas (`updating: true`). O polling comum respeita a deduplicação de 30 s no Redis;
 `retry=true` força nova tentativa apenas para os jobs ainda pendentes e não em andamento. Com OAuth,
 turmas de semestres anteriores exigem `classrooms.history:read`.
 

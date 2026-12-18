@@ -4,6 +4,7 @@ from typing import Any
 from sigaa_client import ProfileReadFailedAfterEdit
 
 from api.db.main import Database
+from api.logger import log_parse_error
 from api.modules.me.profile import UserProfile, profile_view
 from api.modules.me.repository import UserRepository
 from api.sigaa import SigaaConnection
@@ -41,6 +42,7 @@ async def edit_profile(
                 remove_photo=remove_photo,
             )
         except ProfileReadFailedAfterEdit as error:
+            log_parse_error(error)
             confirmed = error
 
             async def save_confirmed(session):

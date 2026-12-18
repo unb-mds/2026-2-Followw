@@ -84,11 +84,15 @@ def test_troca_de_curso_loga_com_a_matricula_antiga_e_me_responde_o_perfil(
     assert login.status_code == 200
 
     response = client.get("/me")
-    client.patch("/me/settings", json={"displayName": "Ana"})
+    client.patch("/me/profile", json={"displayName": "Ana"})
 
     assert response.status_code == 200
     assert response.json()["registration"] == "252000000"
-    assert client.get("/me/settings").json() == {"displayName": "Ana"}
+    assert client.get("/me/profile").json() == {
+        "displayName": "Ana",
+        "showBadges": True,
+        "badges": [],
+    }
 
     with database() as session:
         users = [
@@ -230,7 +234,8 @@ def test_me_traz_carga_exigida_por_categoria_da_matriz(client, sigaa, database):
             created_year=2025,
             active=True,
             matrix="ENGENHARIA DE SOFTWARE",
-            required_workload=2865,
+            total_workload=3525,
+            required_workload=2715,
             optional_min_workload=660,
             complementary_min_workload=0,
         )

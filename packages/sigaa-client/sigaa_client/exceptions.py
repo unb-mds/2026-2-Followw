@@ -20,6 +20,20 @@ class SessionRenewed(SessionExpired):
 class SigaaParseError(SigaaError):
     """O HTML não tem a estrutura esperada — provável mudança de layout."""
 
+    def __init__(
+        self,
+        *args: object,
+        html: str | None = None,
+        method: str | None = None,
+        url: str | None = None,
+        status_code: int | None = None,
+    ) -> None:
+        super().__init__(*args)
+        self.html = html
+        self.method = method
+        self.url = url
+        self.status_code = status_code
+
 
 class ProfileReadFailedAfterEdit(SigaaError):
     """O formulário confirmou a edição, mas a leitura do painel falhou."""

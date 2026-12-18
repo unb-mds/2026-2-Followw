@@ -6,6 +6,7 @@ from ..config import PUBLIC_CLASSROOMS_PATH
 from ..exceptions import SigaaParseError, SigaaSearchError
 from ..models import PublicClassroom, Subject, TeachingLevel, Unit
 from ..utils.jsf import build_submit, link_params, read_form
+from ..utils.parse_context import capture_parse_error
 from ..utils.parsing import (
     clean_text,
     lookup_key,
@@ -42,8 +43,10 @@ class PublicClassrooms:
 
         `contains` peneira pelo nome ignorando acento e caixa — são mais de 200.
         """
-        form = read_form(await self._session.open(PUBLIC_CLASSROOMS_PATH), FORM_ID)
-        units = parse_units(form, UNIT_FIELD)
+        soup = await self._session.open(PUBLIC_CLASSROOMS_PATH)
+        with capture_parse_error(soup):
+            form = read_form(soup, FORM_ID)
+            units = parse_units(form, UNIT_FIELD)
         if contains is None:
             return units
 
@@ -67,7 +70,8 @@ class PublicClassrooms:
         soup = await self._session.retry(
             lambda: self._submit(unit, level, year, period)
         )
-        return [] if _no_results(soup) else _parse_results(soup)
+        with capture_parse_error(soup):
+            return [] if _no_results(soup) else _parse_results(soup)
 
     async def _submit(
         self,
@@ -76,18 +80,22 @@ class PublicClassrooms:
         year: int | None,
         period: int | None,
     ) -> BeautifulSoup:
-        form = read_form(await self._session.open(PUBLIC_CLASSROOMS_PATH), FORM_ID)
+        soup = await self._session.open(PUBLIC_CLASSROOMS_PATH)
+        with capture_parse_error(soup):
+            form = read_form(soup, FORM_ID)
 
-        # O select de unidades vem no mesmo form, então resolver pelo nome é de graça.
-        values = {UNIT_FIELD: str(resolve_unit(parse_units(form, UNIT_FIELD), unit))}
-        if level is not None:
-            values[LEVEL_FIELD] = level.value
-        if year is not None:
-            values[YEAR_FIELD] = str(year)
-        if period is not None:
-            values[PERIOD_FIELD] = str(period)
+            # O select de unidades vem no mesmo form, então resolver pelo nome é de graça.
+            values = {
+                UNIT_FIELD: str(resolve_unit(parse_units(form, UNIT_FIELD), unit))
+            }
+            if level is not None:
+                values[LEVEL_FIELD] = level.value
+            if year is not None:
+                values[YEAR_FIELD] = str(year)
+            if period is not None:
+                values[PERIOD_FIELD] = str(period)
 
-        action, payload = build_submit(form, values, SEARCH_BUTTON)
+            action, payload = build_submit(form, values, SEARCH_BUTTON)
         return await self._session.submit(action, payload)
 
 

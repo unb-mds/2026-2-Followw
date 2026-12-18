@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
@@ -53,7 +54,7 @@ class FrequencyService:
 
     async def get_frequency(self, classroom_id: str) -> ClassroomFrequencyView:
         link = await self._classrooms.get_link(classroom_id)
-        [view] = await self._views([link])
+        [view] = await self.views([link])
         return view
 
     async def list_frequencies(self) -> list[ClassroomFrequencyResult]:
@@ -63,7 +64,7 @@ class FrequencyService:
             ClassroomFrequencyResult(
                 classroom=to_classroom(link, curriculum), frequency=view
             )
-            for link, view in zip(links, await self._views(links), strict=True)
+            for link, view in zip(links, await self.views(links), strict=True)
         ]
 
     async def mark_lessons(
@@ -91,11 +92,12 @@ class FrequencyService:
 
         await self._sync.db.write(write)
 
-    async def _views(self, links: list[OwnLink]) -> list[ClassroomFrequencyView]:
-        # Em sequência: as turmas dividem a sessão do SIGAA.
-        summaries = [await self._summary(link) for link in links]
+    async def views(self, links: list[OwnLink]) -> list[ClassroomFrequencyView]:
         if not links:
             return []
+        summaries = await self._sync.resolve_many(
+            sync_frequency, links, _load_summaries
+        )
         lessons = await self._sync.db.read(
             lambda session: FrequencyRepository(session).list_lessons(
                 [link.row for link in links]
@@ -112,15 +114,22 @@ class FrequencyService:
             for link, summary in zip(links, summaries, strict=True)
         ]
 
-    async def _summary(self, link: OwnLink) -> FrequencySummary:
-        async def load(session: AsyncSession) -> Cached[FrequencySummary] | None:
-            saved = await FrequencyRepository(session).get_summary(link.row.id)
-            if saved is None:
-                return None
-            summary, synced_at = saved
-            return Cached(summary, synced_at, frequency_freshness(link, synced_at))
 
-        return await self._sync.resolve(sync_frequency, link, load)
+async def _load_summaries(
+    session: AsyncSession, links: Sequence[OwnLink]
+) -> list[Cached[FrequencySummary] | None]:
+    saved = await FrequencyRepository(session).get_summaries(
+        [link.row.id for link in links]
+    )
+    cached: list[Cached[FrequencySummary] | None] = []
+    for link in links:
+        found = saved.get(link.row.id)
+        if found is None:
+            cached.append(None)
+            continue
+        summary, synced_at = found
+        cached.append(Cached(summary, synced_at, frequency_freshness(link, synced_at)))
+    return cached
 
 
 FrequencyServiceDep = Annotated[FrequencyService, Depends()]

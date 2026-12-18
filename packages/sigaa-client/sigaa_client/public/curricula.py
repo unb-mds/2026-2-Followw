@@ -6,6 +6,7 @@ from ..config import PUBLIC_CURRICULA_PATH
 from ..exceptions import SigaaParseError, SigaaSearchError
 from ..models import Curriculum, CurriculumPeriod, CurriculumSummary, SubjectDetails
 from ..utils.jsf import build_postback, link_params, read_form, read_viewstate
+from ..utils.parse_context import capture_parse_error
 from ..utils.parsing import clean_text, lookup_key
 from .session import PublicSession
 from .subject_details import parse_subject_details
@@ -55,13 +56,15 @@ class PublicCurricula:
 
     async def list_curricula(self, course_sigaa_id: int) -> list[CurriculumSummary]:
         soup = await self._session.open(_list_path(course_sigaa_id))
-        return [item for item, _ in _parse_list(soup, course_sigaa_id)]
+        with capture_parse_error(soup):
+            return [item for item, _ in _parse_list(soup, course_sigaa_id)]
 
     async def get_curriculum(self, course_sigaa_id: int, sigaa_id: int) -> Curriculum:
         soup, summary = await self._session.retry(
             lambda: self._open(course_sigaa_id, sigaa_id)
         )
-        return _parse_details(soup, summary)
+        with capture_parse_error(soup):
+            return _parse_details(soup, summary)
 
     async def get_subject_details(
         self, course_sigaa_id: int, sigaa_id: int, code: str
@@ -75,39 +78,47 @@ class PublicCurricula:
         self, course_sigaa_id: int, sigaa_id: int
     ) -> tuple[BeautifulSoup, CurriculumSummary]:
         soup = await self._session.open(_list_path(course_sigaa_id))
-        for summary, anchor in _parse_list(soup, course_sigaa_id):
-            if summary.sigaa_id == sigaa_id:
-                form = read_form(soup, FORM_ID)
-                action, payload = build_postback(
-                    form, link_params(anchor), read_viewstate(form)
+        with capture_parse_error(soup):
+            for summary, anchor in _parse_list(soup, course_sigaa_id):
+                if summary.sigaa_id == sigaa_id:
+                    form = read_form(soup, FORM_ID)
+                    action, payload = build_postback(
+                        form, link_params(anchor), read_viewstate(form)
+                    )
+                    break
+            else:
+                raise SigaaSearchError(
+                    f"Currículo {sigaa_id} não encontrado no curso {course_sigaa_id}."
                 )
-                return await self._session.submit(action, payload), summary
-        raise SigaaSearchError(
-            f"Currículo {sigaa_id} não encontrado no curso {course_sigaa_id}."
-        )
+        return await self._session.submit(action, payload), summary
 
     async def _open_subject(
         self, course_sigaa_id: int, sigaa_id: int, code: str
     ) -> SubjectDetails:
         soup, _ = await self._open(course_sigaa_id, sigaa_id)
-        form = read_form(soup, DETAILS_FORM_ID)
-        for anchor in form.find_all("a", title=SUBJECT_DETAIL_TITLE):
-            row = anchor.find_parent("tr")
-            cell = row.find("td") if isinstance(row, Tag) else None
-            match = (
-                _SUBJECT_RE.fullmatch(clean_text(cell))
-                if isinstance(cell, Tag)
-                else None
-            )
-            if match and match[1] == code:
-                action, payload = build_postback(
-                    form, link_params(anchor), read_viewstate(form)
+        with capture_parse_error(soup):
+            form = read_form(soup, DETAILS_FORM_ID)
+            for anchor in form.find_all("a", title=SUBJECT_DETAIL_TITLE):
+                row = anchor.find_parent("tr")
+                cell = row.find("td") if isinstance(row, Tag) else None
+                match = (
+                    _SUBJECT_RE.fullmatch(clean_text(cell))
+                    if isinstance(cell, Tag)
+                    else None
                 )
-                details = await self._session.submit(action, payload)
-                return parse_subject_details(details, code, int(match[2]))
-        raise SigaaSearchError(
-            f"Componente {code} sem detalhes no currículo {sigaa_id}."
-        )
+                if match and match[1] == code:
+                    action, payload = build_postback(
+                        form, link_params(anchor), read_viewstate(form)
+                    )
+                    hours = int(match[2])
+                    break
+            else:
+                raise SigaaSearchError(
+                    f"Componente {code} sem detalhes no currículo {sigaa_id}."
+                )
+        details = await self._session.submit(action, payload)
+        with capture_parse_error(details):
+            return parse_subject_details(details, code, hours)
 
 
 def _list_path(course_sigaa_id: int) -> str:

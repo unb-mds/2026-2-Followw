@@ -3083,6 +3083,67 @@
             "OAuthBearer": []
           }
         ]
+      },
+      "patch": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Atualizar foto ou bio no SIGAA",
+        "description": "Omita a bio para preservá-la ou envie uma string vazia para limpá-la. A remoção da foto deve ser feita em uma requisição separada. Para substituir, envie um único JPEG ou PNG de até 4 MB. Com OAuth, a resposta segue os escopos de leitura do perfil.",
+        "operationId": "update_profile_me_patch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_update_profile_me_patch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "413": {
+            "description": "A foto enviada deve ter até 4 MB."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O aplicativo não possui a permissão exigida."
+          }
+        },
+        "x-oauth-scope": "profile:write",
+        "security": [
+          {
+            "FollowwCookie": []
+          },
+          {
+            "OAuthBearer": []
+          }
+        ]
       }
     },
     "/me/subjects": {
@@ -3303,20 +3364,21 @@
         "x-oauth-scope": "transcript:read"
       }
     },
-    "/me/settings": {
+    "/me/profile": {
       "get": {
         "tags": [
           "Me"
         ],
-        "summary": "Consultar configurações do usuário",
-        "operationId": "get_settings_me_settings_get",
+        "summary": "Consultar o perfil no Followw",
+        "description": "Nome de exibição e emblemas resgatados, do mais recente ao mais antigo.",
+        "operationId": "get_followw_profile_me_profile_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserSettings"
+                  "$ref": "#/components/schemas/FollowwProfile"
                 }
               }
             }
@@ -3333,13 +3395,13 @@
         "tags": [
           "Me"
         ],
-        "summary": "Atualizar configurações do usuário",
-        "operationId": "update_settings_me_settings_patch",
+        "summary": "Atualizar o perfil no Followw",
+        "operationId": "update_followw_profile_me_profile_patch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UserSettingsPatch"
+                "$ref": "#/components/schemas/FollowwProfilePatch"
               }
             }
           },
@@ -3351,7 +3413,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserSettings"
+                  "$ref": "#/components/schemas/FollowwProfile"
                 }
               }
             }
@@ -3373,69 +3435,6 @@
             }
           }
         }
-      }
-    },
-    "/me/profile": {
-      "patch": {
-        "tags": [
-          "Me"
-        ],
-        "summary": "Atualizar foto ou bio no SIGAA",
-        "description": "Omita a bio para preservá-la ou envie uma string vazia para limpá-la. A remoção da foto deve ser feita em uma requisição separada. Para substituir, envie um único JPEG ou PNG de até 4 MB. Com OAuth, a resposta segue os escopos de leitura do perfil.",
-        "operationId": "update_profile_me_profile_patch",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_update_profile_me_profile_patch"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserProfile"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Credenciais ausentes ou inválidas."
-          },
-          "502": {
-            "description": "SIGAA indisponível."
-          },
-          "413": {
-            "description": "A foto enviada deve ter até 4 MB."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "O aplicativo não possui a permissão exigida."
-          }
-        },
-        "security": [
-          {
-            "FollowwCookie": []
-          },
-          {
-            "OAuthBearer": []
-          }
-        ],
-        "x-oauth-scope": "profile:write"
       }
     },
     "/me/internships": {
@@ -3575,6 +3574,189 @@
             "OAuthBearer": []
           }
         ]
+      }
+    },
+    "/me/wrapped/progress": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Progresso da retrospectiva",
+        "description": "Quantas turmas de 2026 já estão no cache e se as menções já foram sincronizadas; agenda o que falta. Só na sessão web.",
+        "operationId": "get_wrapped_progress_me_wrapped_progress_get",
+        "parameters": [
+          {
+            "name": "Cache-Control",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
+              "title": "Cache-Control"
+            },
+            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WrappedProgress"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/wrapped": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Retrospectiva do ano",
+        "description": "Matérias, presença, professores, colegas e menções das turmas cursadas em 2026. Só na sessão web.",
+        "operationId": "get_wrapped_me_wrapped_get",
+        "parameters": [
+          {
+            "name": "Cache-Control",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
+              "title": "Cache-Control"
+            },
+            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wrapped"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "504": {
+            "description": "Cache incompleto com `Cache-Control: only-if-cached`."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/wrapped/badge": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Resgatar o emblema do Wrapped",
+        "description": "Resgata um dos emblemas das personalidades desbloqueadas no Wrapped 2026. O resgate é único e não pode ser trocado. Só na sessão web.",
+        "operationId": "claim_wrapped_badge_me_wrapped_badge_post",
+        "parameters": [
+          {
+            "name": "Cache-Control",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente).",
+              "title": "Cache-Control"
+            },
+            "description": "`no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeClaim"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedBadge"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "409": {
+            "description": "O emblema deste Wrapped já foi resgatado."
+          },
+          "422": {
+            "description": "Emblema fora das personalidades desbloqueadas."
+          }
+        }
       }
     },
     "/me/institutional-evaluations": {
@@ -3929,6 +4111,65 @@
   },
   "components": {
     "schemas": {
+      "AttendanceSummary": {
+        "properties": {
+          "lessons": {
+            "type": "integer",
+            "title": "Lessons"
+          },
+          "presences": {
+            "type": "integer",
+            "title": "Presences"
+          },
+          "absences": {
+            "type": "integer",
+            "title": "Absences"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "percentage": {
+            "type": "integer",
+            "title": "Percentage"
+          },
+          "morning": {
+            "type": "integer",
+            "title": "Morning"
+          },
+          "night": {
+            "type": "integer",
+            "title": "Night"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/WeekdayAttendance"
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "toughest_weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Toughest Weekdays"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lessons",
+          "presences",
+          "absences",
+          "hours",
+          "percentage",
+          "morning",
+          "night",
+          "weekdays",
+          "toughest_weekdays"
+        ],
+        "title": "AttendanceSummary"
+      },
       "AuthorizationCodeGrant": {
         "properties": {
           "client_id": {
@@ -4062,7 +4303,64 @@
         ],
         "title": "AuthorizationRedirect"
       },
-      "Body_update_profile_me_profile_patch": {
+      "BadgeClaim": {
+        "properties": {
+          "badge": {
+            "type": "string",
+            "title": "Badge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "badge"
+        ],
+        "title": "BadgeClaim"
+      },
+      "BadgeView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "imageUrl": {
+            "type": "string",
+            "title": "Imageurl"
+          },
+          "iconUrl": {
+            "type": "string",
+            "title": "Iconurl"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "imageUrl",
+          "iconUrl"
+        ],
+        "title": "BadgeView"
+      },
+      "Body_update_profile_me_patch": {
         "properties": {
           "photo_action": {
             "type": "string",
@@ -4102,7 +4400,7 @@
         "required": [
           "photo_action"
         ],
-        "title": "Body_update_profile_me_profile_patch"
+        "title": "Body_update_profile_me_patch"
       },
       "CalendarPost": {
         "properties": {
@@ -4342,6 +4640,27 @@
         ],
         "title": "CatalogSubject",
         "description": "O componente com as turmas do semestre consultado e os requisitos."
+      },
+      "ClassmatesSummary": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array",
+            "title": "Top"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "top"
+        ],
+        "title": "ClassmatesSummary"
       },
       "ClassroomFrequencyResult": {
         "properties": {
@@ -4939,6 +5258,16 @@
             "type": "array",
             "title": "Complementary"
           },
+          "equivalence_splits": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Equivalence Splits"
+          },
           "alternatives": {
             "items": {
               "$ref": "#/components/schemas/CurriculumOption"
@@ -4998,6 +5327,30 @@
           "page_size"
         ],
         "title": "CoursePage"
+      },
+      "CourseProgress": {
+        "properties": {
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "end": {
+            "type": "number",
+            "title": "End"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "hours"
+        ],
+        "title": "CourseProgress",
+        "description": "Integralização antes e depois do ano, com as matérias em curso previstas."
       },
       "CourseRef": {
         "properties": {
@@ -5405,6 +5758,61 @@
         ],
         "title": "FeedPost"
       },
+      "FollowwProfile": {
+        "properties": {
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "showBadges": {
+            "type": "boolean",
+            "title": "Showbadges",
+            "default": true
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/OwnedBadge"
+            },
+            "type": "array",
+            "title": "Badges",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "FollowwProfile",
+        "description": "O perfil que existe só no Followw: nome de exibição e emblemas."
+      },
+      "FollowwProfilePatch": {
+        "properties": {
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "showBadges": {
+            "type": "boolean",
+            "title": "Showbadges"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FollowwProfilePatch"
+      },
       "FrequencyStatus": {
         "type": "string",
         "enum": [
@@ -5467,6 +5875,57 @@
           "SR"
         ],
         "title": "Grade"
+      },
+      "GradeCount": {
+        "properties": {
+          "grade": {
+            "$ref": "#/components/schemas/Grade"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grade",
+          "count"
+        ],
+        "title": "GradeCount"
+      },
+      "GradesSummary": {
+        "properties": {
+          "counts": {
+            "items": {
+              "$ref": "#/components/schemas/GradeCount"
+            },
+            "type": "array",
+            "title": "Counts"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "best": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Best"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counts",
+          "total",
+          "best",
+          "pending"
+        ],
+        "title": "GradesSummary"
       },
       "HTTPValidationError": {
         "properties": {
@@ -6615,6 +7074,56 @@
         ],
         "title": "OAuthProblem"
       },
+      "OwnedBadge": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "imageUrl": {
+            "type": "string",
+            "title": "Imageurl"
+          },
+          "iconUrl": {
+            "type": "string",
+            "title": "Iconurl"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "claimedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Claimedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "imageUrl",
+          "iconUrl",
+          "claimedAt"
+        ],
+        "title": "OwnedBadge"
+      },
       "ParticipantClassroom": {
         "properties": {
           "professors": {
@@ -6839,6 +7348,72 @@
           "trust_level"
         ],
         "title": "PermissionResponse"
+      },
+      "Person": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo"
+          },
+          "classrooms": {
+            "type": "integer",
+            "title": "Classrooms"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "subjects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Subjects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "photo",
+          "classrooms",
+          "hours",
+          "subjects"
+        ],
+        "title": "Person"
+      },
+      "Persona": {
+        "type": "string",
+        "enum": [
+          "quase_la",
+          "majestade_ss",
+          "foguete",
+          "multitarefas",
+          "inabalavel",
+          "sabado",
+          "matinal",
+          "noturna",
+          "estrategista",
+          "maratona",
+          "social",
+          "constante"
+        ],
+        "title": "Persona"
       },
       "PostType": {
         "type": "string",
@@ -7655,6 +8230,45 @@
         "title": "Subject",
         "description": "Componente curricular."
       },
+      "SubjectAttendance": {
+        "properties": {
+          "classroom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Classroom Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "presences": {
+            "type": "integer",
+            "title": "Presences"
+          },
+          "absences": {
+            "type": "integer",
+            "title": "Absences"
+          },
+          "absence_rate": {
+            "type": "number",
+            "title": "Absence Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "classroom_id",
+          "code",
+          "name",
+          "presences",
+          "absences",
+          "absence_rate"
+        ],
+        "title": "SubjectAttendance"
+      },
       "SubjectClassroom": {
         "properties": {
           "professors": {
@@ -7886,6 +8500,32 @@
           "dispensed"
         ],
         "title": "SubjectStatus"
+      },
+      "SubjectsSummary": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "semesters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Semesters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "hours",
+          "semesters"
+        ],
+        "title": "SubjectsSummary"
       },
       "TaughtDiscipline": {
         "properties": {
@@ -8295,43 +8935,6 @@
         "title": "UserProfile",
         "description": "Perfil acadêmico do usuário."
       },
-      "UserSettings": {
-        "properties": {
-          "displayName": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Displayname"
-          }
-        },
-        "type": "object",
-        "title": "UserSettings"
-      },
-      "UserSettingsPatch": {
-        "properties": {
-          "displayName": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 24,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Displayname"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "UserSettingsPatch"
-      },
       "UserSubject": {
         "properties": {
           "code": {
@@ -8467,6 +9070,29 @@
         ],
         "title": "WeekLesson"
       },
+      "WeekdayAttendance": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday"
+          },
+          "presences": {
+            "type": "integer",
+            "title": "Presences"
+          },
+          "absences": {
+            "type": "integer",
+            "title": "Absences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "presences",
+          "absences"
+        ],
+        "title": "WeekdayAttendance"
+      },
       "Workload": {
         "properties": {
           "total": {
@@ -8567,6 +9193,214 @@
         ],
         "title": "WorkloadProjection",
         "description": "Ganhos estimados em horas, separados da carga oficial do SIGAA."
+      },
+      "Wrapped": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "campus_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campus Year"
+          },
+          "subjects": {
+            "$ref": "#/components/schemas/SubjectsSummary"
+          },
+          "attendance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "least_loved": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectAttendance"
+            },
+            "type": "array",
+            "title": "Least Loved"
+          },
+          "most_loved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubjectAttendance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "professors": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array",
+            "title": "Professors"
+          },
+          "classmates": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassmatesSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grades": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradesSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "course_progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CourseProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparisons": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WrappedComparisons"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "persona": {
+            "$ref": "#/components/schemas/Persona"
+          },
+          "unlocked_personas": {
+            "items": {
+              "$ref": "#/components/schemas/Persona"
+            },
+            "type": "array",
+            "title": "Unlocked Personas"
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeView"
+            },
+            "type": "array",
+            "title": "Badges",
+            "default": []
+          },
+          "badge_claimed": {
+            "type": "boolean",
+            "title": "Badge Claimed",
+            "default": false
+          },
+          "claimed_badge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnedBadge"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "campus_year",
+          "subjects",
+          "attendance",
+          "least_loved",
+          "most_loved",
+          "professors",
+          "classmates",
+          "grades",
+          "course_progress",
+          "persona",
+          "unlocked_personas"
+        ],
+        "title": "Wrapped"
+      },
+      "WrappedComparisons": {
+        "properties": {
+          "integralization_percentile": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integralization Percentile"
+          },
+          "attendance_hours_percentile": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attendance Hours Percentile"
+          },
+          "ss_percentile": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ss Percentile"
+          }
+        },
+        "type": "object",
+        "title": "WrappedComparisons",
+        "description": "Percentis do aluno frente a colegas do mesmo curso ou semestre no ano."
+      },
+      "WrappedProgress": {
+        "properties": {
+          "synced": {
+            "type": "integer",
+            "title": "Synced"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "grades_synced": {
+            "type": "boolean",
+            "title": "Grades Synced"
+          }
+        },
+        "type": "object",
+        "required": [
+          "synced",
+          "total",
+          "grades_synced"
+        ],
+        "title": "WrappedProgress"
       }
     },
     "securitySchemes": {

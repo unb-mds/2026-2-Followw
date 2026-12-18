@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cache import CacheControlDep, Freshness, freshness
 from api.db.models import User
 from api.modules.me.projection import (
+    Workload,
     WorkloadProjection,
     can_project_workload,
     workload_projection,
@@ -22,13 +23,6 @@ from api.schemas import CourseRef, UnitRef, course_ref, unit_ref
 from api.sync import Cached, Context, Sync, SyncDep
 
 PROFILE_TTL = timedelta(hours=12)
-
-
-class Workload(CurriculumWorkload):
-    # Carga exigida por categoria na matriz do aluno.
-    mandatory: int | None
-    optional: int | None
-    complementary: int | None
 
 
 class UserProfile(BaseModel):
@@ -88,6 +82,12 @@ class ProfileService:
         self._sync = sync
         self._cache = cache
 
+    async def resolve_user(self) -> User:
+        user = await resolve_profile(self._sync)
+        if self._sync.access.delegated:
+            return user
+        return await resolve_transcript(self._sync, user, profile_cache=self._cache)
+
     async def get_profile(self) -> UserProfile | dict[str, Any]:
         # O serviço de turmas também usa sync_profile quando ainda não há perfil.
         from api.modules.classrooms.service import (
@@ -97,9 +97,7 @@ class ProfileService:
             sync_grades,
         )
 
-        user = await resolve_profile(self._sync)
-        if not self._sync.access.delegated:
-            user = await resolve_transcript(self._sync, user, profile_cache=self._cache)
+        user = await self.resolve_user()
         profile, can_project, has_current = await self._sync.db.read(
             lambda session: _build_profile(session, user, self._sync.access)
         )
@@ -132,7 +130,7 @@ async def _build_profile(
         if user.curriculum_id is not None
         else None
     )
-    workload = _workload(user)
+    workload = profile_workload(user)
     can_project = can_project_workload(user, workload, curriculum)
     projection, has_current = await workload_projection(
         subjects, user, workload, curriculum
@@ -167,13 +165,13 @@ async def _build_profile(
     )
 
 
-def _workload(user: User) -> Workload | None:
+def profile_workload(user: User) -> Workload | None:
     if not user.workload:
         return None
     curriculum = user.curriculum
     return Workload(
         **CurriculumWorkload.model_validate(user.workload).model_dump(),
-        mandatory=curriculum and curriculum.required_workload,
+        mandatory=curriculum and curriculum.mandatory_hours,
         optional=curriculum and curriculum.optional_min_workload,
         complementary=curriculum and curriculum.complementary_min_workload,
     )

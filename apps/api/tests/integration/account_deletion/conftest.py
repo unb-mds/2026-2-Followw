@@ -6,6 +6,7 @@ from sigaa_client import Credentials, Grade, PostType
 
 from api.db.enums import ClassroomRole, ClassroomStatus, LessonStatus, UserLevel
 from api.db.models import (
+    Badge,
     Classroom,
     ClassroomParticipant,
     ClassroomPosts,
@@ -14,7 +15,9 @@ from api.db.models import (
     Lesson,
     LessonAttendance,
     Subject,
+    TranscriptApproval,
     User,
+    UserBadge,
     UserCompletedSubject,
 )
 
@@ -134,6 +137,26 @@ def conta(client, cookies, database, stub_sigaa):
                 for link in (user, peer)
             ]
         )
+        session.add(
+            TranscriptApproval(
+                user_id=user.id, subject_code="CIC0001", semester="2026.1", hours=60
+            )
+        )
+        badge = Badge(
+            key="constante",
+            name="Ritmo Constante",
+            description="Emblema de teste",
+            image_path="badges/constante.svg",
+            icon_path="badges/constante-icon.svg",
+        )
+        session.add(badge)
+        session.flush()
+        session.add_all(
+            [
+                UserBadge(user_id=link.id, badge_key=badge.key, source="wrapped-2026")
+                for link in (user, peer)
+            ]
+        )
         ids = SimpleNamespace(
             user=user.id,
             peer=peer.id,
@@ -145,6 +168,7 @@ def conta(client, cookies, database, stub_sigaa):
             post=post.id,
             matrix=matrix.id,
             course=course.id,
+            badge=badge.key,
         )
     client.cookies.update(
         cookies(refresh=Credentials(registration="251000000", password="senha123"))

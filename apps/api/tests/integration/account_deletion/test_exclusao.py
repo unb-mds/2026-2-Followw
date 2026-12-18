@@ -3,13 +3,16 @@ from sigaa_client import AuthenticationFailed, Credentials
 from sqlalchemy import select
 
 from api.db.models import (
+    Badge,
     Classroom,
     ClassroomParticipant,
     ClassroomPosts,
     Curriculum,
     Lesson,
     LessonAttendance,
+    TranscriptApproval,
     User,
+    UserBadge,
     UserCompletedSubject,
     UserDataDeletion,
 )
@@ -63,6 +66,12 @@ def test_apaga_dados_privados_e_preserva_cadastro_compartilhado(
         )
         assert user.settings == {}
         assert session.get(UserDataDeletion, user.id) is not None
+        assert (
+            session.scalar(
+                select(TranscriptApproval).where(TranscriptApproval.user_id == user.id)
+            )
+            is None
+        )
         shared = session.get(ClassroomParticipant, conta.shared)
         assert shared.member and shared.user_id == user.id
         assert (
@@ -89,6 +98,10 @@ def test_apaga_dados_privados_e_preserva_cadastro_compartilhado(
             )
             is None
         )
+        assert (
+            session.scalar(select(UserBadge).where(UserBadge.user_id == user.id))
+            is None
+        )
     stub_sigaa.authenticate.assert_awaited_once()
     stub_sigaa.profile.get_profile.assert_not_called()
 
@@ -108,6 +121,8 @@ def test_preserva_dados_dos_colegas_e_conteudo_coletivo(client, conta, database)
                 UserCompletedSubject.user_id == conta.peer
             )
         )
+        assert session.scalar(select(UserBadge).where(UserBadge.user_id == conta.peer))
+        assert session.get(Badge, conta.badge)
         assert all(session.get(Classroom, id) for id in conta.classrooms)
         assert session.get(ClassroomPosts, conta.post)
         assert session.get(Lesson, conta.lesson)

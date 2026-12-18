@@ -10,6 +10,7 @@ from ..config import CLASSROOM_HOME_PATH, MATERIAL_DOWNLOAD_HOSTS, SIGAA_BASE_UR
 from ..exceptions import MaterialNotFound, SigaaParseError
 from ..models import MaterialFile, MaterialKind
 from ..utils.jsf import build_postback, read_form, read_viewstate
+from ..utils.parse_context import attach_parse_context, capture_parse_error
 from ..utils.parsing import clean_text
 from .session import Session
 from .topics import TOPICS_FORM_ID, TopicMaterial, read_topics
@@ -21,11 +22,12 @@ _CHUNK_SIZE = 64 * 1024
 async def download_material(
     session: Session, page: str, material_id: str, allow_renewal: bool
 ) -> AsyncIterator[MaterialFile]:
-    form = read_form(BeautifulSoup(page, "lxml"), TOPICS_FORM_ID)
-    material = _find_file(form, material_id)
-    action, payload = build_postback(form, material.params, read_viewstate(form))
-    if action != urljoin(SIGAA_BASE_URL, CLASSROOM_HOME_PATH):
-        raise SigaaParseError("Formulário de download fora da Principal da turma.")
+    with capture_parse_error(page):
+        form = read_form(BeautifulSoup(page, "lxml"), TOPICS_FORM_ID)
+        material = _find_file(form, material_id)
+        action, payload = build_postback(form, material.params, read_viewstate(form))
+        if action != urljoin(SIGAA_BASE_URL, CLASSROOM_HOME_PATH):
+            raise SigaaParseError("Formulário de download fora da Principal da turma.")
 
     async with session.stream(
         "POST",
@@ -39,11 +41,22 @@ async def download_material(
             clean_text(material.anchor),
         )
         if response.status_code != 200 or not filename:
-            raise SigaaParseError("SIGAA não devolveu um anexo para o tópico.")
+            is_html = "html" in response.headers.get("content-type", "").lower()
+            if is_html:
+                await response.aread()
+            raise attach_parse_context(
+                SigaaParseError("SIGAA não devolveu um anexo para o tópico."),
+                response,
+                include_html=is_html,
+            )
         chunks = response.aiter_bytes(chunk_size=_CHUNK_SIZE)
         first = await anext(chunks, b"")
         if not first:
-            raise SigaaParseError("Arquivo do tópico recebido vazio.")
+            raise attach_parse_context(
+                SigaaParseError("Arquivo do tópico recebido vazio."),
+                response,
+                include_html=False,
+            )
         yield MaterialFile(
             content=_with_first_chunk(first, chunks),
             filename=filename,

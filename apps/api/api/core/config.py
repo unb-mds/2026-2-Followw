@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     # URL pública da API, que o DPoP do OAuth confere.
     public_url: str
 
+    # CDN dos arquivos públicos (R2), como os SVGs dos emblemas.
+    cdn_url: str = "https://cdn.followw.app"
+
     # redis:// ou rediss:// (TLS); sem ela, rate limit e deduplicação dos jobs ficam desligados.
     redis_url: str | None = None
     redis_timeout_seconds: float = Field(default=1, gt=0, allow_inf_nan=False)

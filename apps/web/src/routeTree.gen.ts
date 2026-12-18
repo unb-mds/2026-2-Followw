@@ -14,8 +14,10 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AutorizarRouteImport } from './routes/autorizar'
 import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as ExcluirContaRouteImport } from './routes/excluir-conta'
+import { Route as ImagemRouteImport } from './routes/imagem'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAvaliacaoInstitucionalRouteImport } from './routes/_app/avaliacao-institucional'
 import { Route as AppBuscarRouteImport } from './routes/_app/buscar'
@@ -25,6 +27,7 @@ import { Route as AppPerfilRouteImport } from './routes/_app/perfil'
 import { Route as AppRuRouteImport } from './routes/_app/ru'
 import { Route as AppTurmasRouteImport } from './routes/_app/turmas'
 import { Route as ShareRuDotpngRouteImport } from './routes/share.ru[.]png'
+import { Route as ShareWrappedDotpngRouteImport } from './routes/share.wrapped[.]png'
 import { Route as AppAvaliacaoInstitucionalIdRouteImport } from './routes/_app/avaliacao-institucional_.$id'
 import { Route as AppCursosIdRouteImport } from './routes/_app/cursos.$id'
 import { Route as AppPerfilSimuladorRouteImport } from './routes/_app/perfil_.simulador'
@@ -56,6 +59,11 @@ const ExcluirContaRoute = ExcluirContaRouteImport.update({
   path: '/excluir-conta',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImagemRoute = ImagemRouteImport.update({
+  id: '/imagem',
+  path: '/imagem',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -64,6 +72,11 @@ const LoginRoute = LoginRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WrappedRoute = WrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -112,6 +125,11 @@ const ShareRuDotpngRoute = ShareRuDotpngRouteImport.update({
   path: '/share/ru.png',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShareWrappedDotpngRoute = ShareWrappedDotpngRouteImport.update({
+  id: '/share/wrapped.png',
+  path: '/share/wrapped.png',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAvaliacaoInstitucionalIdRoute =
   AppAvaliacaoInstitucionalIdRouteImport.update({
     id: '/avaliacao-institucional_/$id',
@@ -150,8 +168,10 @@ export interface FileRoutesByFullPath {
   '/autorizar': typeof AutorizarRoute
   '/developers': typeof DevelopersRoute
   '/excluir-conta': typeof ExcluirContaRoute
+  '/imagem': typeof ImagemRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/wrapped': typeof WrappedRoute
   '/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/buscar': typeof AppBuscarRoute
   '/calendario': typeof AppCalendarioRoute
@@ -160,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/ru': typeof AppRuRoute
   '/turmas': typeof AppTurmasRoute
   '/share/ru.png': typeof ShareRuDotpngRoute
+  '/share/wrapped.png': typeof ShareWrappedDotpngRoute
   '/avaliacao-institucional/$id': typeof AppAvaliacaoInstitucionalIdRoute
   '/cursos/$id': typeof AppCursosIdRoute
   '/perfil/simulador': typeof AppPerfilSimuladorRoute
@@ -172,8 +193,10 @@ export interface FileRoutesByTo {
   '/autorizar': typeof AutorizarRoute
   '/developers': typeof DevelopersRoute
   '/excluir-conta': typeof ExcluirContaRoute
+  '/imagem': typeof ImagemRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/wrapped': typeof WrappedRoute
   '/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/buscar': typeof AppBuscarRoute
   '/calendario': typeof AppCalendarioRoute
@@ -182,6 +205,7 @@ export interface FileRoutesByTo {
   '/ru': typeof AppRuRoute
   '/turmas': typeof AppTurmasRoute
   '/share/ru.png': typeof ShareRuDotpngRoute
+  '/share/wrapped.png': typeof ShareWrappedDotpngRoute
   '/': typeof AppIndexRoute
   '/avaliacao-institucional/$id': typeof AppAvaliacaoInstitucionalIdRoute
   '/cursos/$id': typeof AppCursosIdRoute
@@ -197,8 +221,10 @@ export interface FileRoutesById {
   '/autorizar': typeof AutorizarRoute
   '/developers': typeof DevelopersRoute
   '/excluir-conta': typeof ExcluirContaRoute
+  '/imagem': typeof ImagemRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/wrapped': typeof WrappedRoute
   '/_app/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/_app/buscar': typeof AppBuscarRoute
   '/_app/calendario': typeof AppCalendarioRoute
@@ -207,6 +233,7 @@ export interface FileRoutesById {
   '/_app/ru': typeof AppRuRoute
   '/_app/turmas': typeof AppTurmasRoute
   '/share/ru.png': typeof ShareRuDotpngRoute
+  '/share/wrapped.png': typeof ShareWrappedDotpngRoute
   '/_app/': typeof AppIndexRoute
   '/_app/avaliacao-institucional_/$id': typeof AppAvaliacaoInstitucionalIdRoute
   '/_app/cursos/$id': typeof AppCursosIdRoute
@@ -223,8 +250,10 @@ export interface FileRouteTypes {
     | '/autorizar'
     | '/developers'
     | '/excluir-conta'
+    | '/imagem'
     | '/login'
     | '/privacidade'
+    | '/wrapped'
     | '/avaliacao-institucional'
     | '/buscar'
     | '/calendario'
@@ -233,6 +262,7 @@ export interface FileRouteTypes {
     | '/ru'
     | '/turmas'
     | '/share/ru.png'
+    | '/share/wrapped.png'
     | '/avaliacao-institucional/$id'
     | '/cursos/$id'
     | '/perfil/simulador'
@@ -245,8 +275,10 @@ export interface FileRouteTypes {
     | '/autorizar'
     | '/developers'
     | '/excluir-conta'
+    | '/imagem'
     | '/login'
     | '/privacidade'
+    | '/wrapped'
     | '/avaliacao-institucional'
     | '/buscar'
     | '/calendario'
@@ -255,6 +287,7 @@ export interface FileRouteTypes {
     | '/ru'
     | '/turmas'
     | '/share/ru.png'
+    | '/share/wrapped.png'
     | '/'
     | '/avaliacao-institucional/$id'
     | '/cursos/$id'
@@ -269,8 +302,10 @@ export interface FileRouteTypes {
     | '/autorizar'
     | '/developers'
     | '/excluir-conta'
+    | '/imagem'
     | '/login'
     | '/privacidade'
+    | '/wrapped'
     | '/_app/avaliacao-institucional'
     | '/_app/buscar'
     | '/_app/calendario'
@@ -279,6 +314,7 @@ export interface FileRouteTypes {
     | '/_app/ru'
     | '/_app/turmas'
     | '/share/ru.png'
+    | '/share/wrapped.png'
     | '/_app/'
     | '/_app/avaliacao-institucional_/$id'
     | '/_app/cursos/$id'
@@ -294,9 +330,12 @@ export interface RootRouteChildren {
   AutorizarRoute: typeof AutorizarRoute
   DevelopersRoute: typeof DevelopersRoute
   ExcluirContaRoute: typeof ExcluirContaRoute
+  ImagemRoute: typeof ImagemRoute
   LoginRoute: typeof LoginRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  WrappedRoute: typeof WrappedRoute
   ShareRuDotpngRoute: typeof ShareRuDotpngRoute
+  ShareWrappedDotpngRoute: typeof ShareWrappedDotpngRoute
   TurmasIdPlanoDeEnsinoRoute: typeof TurmasIdPlanoDeEnsinoRoute
 }
 
@@ -337,6 +376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExcluirContaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/imagem': {
+      id: '/imagem'
+      path: '/imagem'
+      fullPath: '/imagem'
+      preLoaderRoute: typeof ImagemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -349,6 +395,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wrapped': {
+      id: '/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof WrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -412,6 +465,13 @@ declare module '@tanstack/react-router' {
       path: '/share/ru.png'
       fullPath: '/share/ru.png'
       preLoaderRoute: typeof ShareRuDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/share/wrapped.png': {
+      id: '/share/wrapped.png'
+      path: '/share/wrapped.png'
+      fullPath: '/share/wrapped.png'
+      preLoaderRoute: typeof ShareWrappedDotpngRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/avaliacao-institucional_/$id': {
@@ -499,20 +559,14 @@ const rootRouteChildren: RootRouteChildren = {
   AutorizarRoute: AutorizarRoute,
   DevelopersRoute: DevelopersRoute,
   ExcluirContaRoute: ExcluirContaRoute,
+  ImagemRoute: ImagemRoute,
   LoginRoute: LoginRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  WrappedRoute: WrappedRoute,
   ShareRuDotpngRoute: ShareRuDotpngRoute,
+  ShareWrappedDotpngRoute: ShareWrappedDotpngRoute,
   TurmasIdPlanoDeEnsinoRoute: TurmasIdPlanoDeEnsinoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

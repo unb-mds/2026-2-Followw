@@ -18,7 +18,7 @@ class ProfileUploadGuard:
         if (
             scope["type"] != "http"
             or scope["method"] != "PATCH"
-            or get_route_path(scope).rstrip("/") != "/me/profile"
+            or get_route_path(scope).rstrip("/") != "/me"
         ):
             return await self.app(scope, receive, send)
         headers = Headers(scope=scope)

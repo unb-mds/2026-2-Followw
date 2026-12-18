@@ -2,6 +2,8 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/dm-sans';
+@import '@fontsource/caveat/latin-700.css';
+@import './components/wrapped/persona-card.css';
 
 @source './';
 @source not './routeTree.gen.ts';
@@ -9,6 +11,12 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 /* card com link/botão sobreposto (data-overlay) em foco */
 @custom-variant overlay-focus (&:has(> [data-overlay]:focus-visible));
+
+@custom-variant wrapped-short {
+    @container wrapped (height < 42rem) {
+        @slot;
+    }
+}
 
 @layer components {
     @media (width >= 64rem) {
@@ -53,10 +61,13 @@
 }
 
 @theme inline {
+    /* breakpoint temporário para o wrapped */
+    --breakpoint-xs: 24.4375rem;
     --spacing-sidebar: 16rem;
     --text-meal-preview: 1.375rem;
     --text-meal-preview--line-height: 1.75rem;
     --font-heading: var(--font-sans);
+    --font-wrapped-note: 'Caveat', cursive;
     --font-sans: 'DM Sans Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -110,6 +121,65 @@
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
     --shadow-card: var(--card-shadow);
+    /* quique lento do "Deslize para cima" do Wrapped */
+    --animate-hint: hint 2.4s ease-in-out infinite;
+
+    @keyframes hint {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-4px);
+        }
+    }
+}
+
+/* paleta do Wrapped: concreto e papel de cartaz do ICC, fita verde da página 404, céu, ipês e
+   terra de Brasília; fixa nos dois temas, static para a imagem ler as variáveis */
+@theme static {
+    --color-wrapped-ink: oklch(0.19 0.008 75);
+    --color-wrapped-black: oklch(0.13 0.004 75);
+    --color-wrapped-cover: #272521;
+    --color-wrapped-olive: #c4c69f;
+    --color-wrapped-cover-progress: #007c5d;
+    --color-wrapped-concrete: oklch(0.3 0.008 75);
+    --color-wrapped-stone: oklch(0.85 0.014 80);
+    --color-wrapped-paper: oklch(0.96 0.018 90);
+    --color-wrapped-tape: oklch(0.66 0.19 150);
+    --color-wrapped-teal: oklch(0.48 0.085 210);
+    --color-wrapped-mint: oklch(0.72 0.12 165);
+    --color-wrapped-sky: oklch(0.5 0.16 255);
+    --color-wrapped-ipe: oklch(0.86 0.16 92);
+    --color-wrapped-yellow: oklch(0.88 0.19 98);
+    --color-wrapped-red: oklch(0.58 0.24 27);
+    --color-wrapped-wine: oklch(0.32 0.11 16);
+    --color-wrapped-chalkboard: oklch(0.3 0.04 165);
+    --color-wrapped-lilac: oklch(0.52 0.15 330);
+    --color-wrapped-blue: oklch(0.55 0.24 262);
+    --color-wrapped-lime: oklch(0.87 0.2 130);
+    --color-wrapped-earth: oklch(0.52 0.15 40);
+    --color-wrapped-pink: oklch(0.76 0.15 350);
+    --color-wrapped-orange: oklch(0.76 0.16 55);
+    --color-wrapped-cyan: oklch(0.84 0.1 205);
+    --color-wrapped-violet: oklch(0.74 0.13 300);
+    --color-wrapped-purple: oklch(0.45 0.22 295);
+    --color-wrapped-obsidian: oklch(0.14 0.045 295);
+}
+
+@theme static {
+    --color-wrapped-diamond: oklch(0.83 0.084 215);
+    --color-wrapped-gold: oklch(0.795 0.166 83);
+    --color-wrapped-ruby: oklch(0.63 0.241 18);
+    --color-wrapped-abyss: oklch(0.37 0.124 290);
+    --color-wrapped-emerald: oklch(0.715 0.165 162);
+    --color-wrapped-bronze: oklch(0.725 0.131 54);
+    --color-wrapped-amber: oklch(0.79 0.17 69);
+    --color-wrapped-amethyst: oklch(0.684 0.178 300);
+    --color-wrapped-garnet: oklch(0.64 0.215 25);
+    --color-wrapped-cobalt: oklch(0.68 0.16 255);
+    --color-wrapped-tourmaline: oklch(0.723 0.177 348);
+    --color-wrapped-silver: oklch(0.803 0 0);
 }
 
 :root,
@@ -325,6 +395,60 @@ body {
     mix-blend-mode: normal;
 }
 
+/* o Wrapped entra pela direita cobrindo a home e, ao voltar, sai por ela */
+@media (prefers-reduced-motion: no-preference) {
+    :root:active-view-transition-type(wrapped-open)::view-transition-old(root),
+    :root:active-view-transition-type(wrapped-open)::view-transition-new(root),
+    :root:active-view-transition-type(wrapped-close)::view-transition-old(root),
+    :root:active-view-transition-type(wrapped-close)::view-transition-new(root) {
+        /* = WRAPPED_TRANSITION_MS */
+        animation-duration: 500ms;
+        animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+        animation-fill-mode: both;
+    }
+
+    :root:active-view-transition-type(wrapped-open)::view-transition-old(root) {
+        animation-name: wrapped-to-left;
+    }
+
+    :root:active-view-transition-type(wrapped-open)::view-transition-new(root) {
+        animation-name: wrapped-from-right;
+    }
+
+    :root:active-view-transition-type(wrapped-close)::view-transition-old(root) {
+        z-index: 1;
+        animation-name: wrapped-to-right;
+    }
+
+    :root:active-view-transition-type(wrapped-close)::view-transition-new(root) {
+        animation-name: wrapped-from-left;
+    }
+}
+
+@keyframes wrapped-from-right {
+    from {
+        translate: 100%;
+    }
+}
+
+@keyframes wrapped-to-right {
+    to {
+        translate: 100%;
+    }
+}
+
+@keyframes wrapped-from-left {
+    from {
+        translate: -25%;
+    }
+}
+
+@keyframes wrapped-to-left {
+    to {
+        translate: -25%;
+    }
+}
+
 @media (forced-colors: active) {
     :focus-visible {
         outline: 2px solid Highlight;
@@ -382,4 +506,231 @@ body {
 
 @utility focus-ring-inset {
     @apply ring-3 ring-ring/50 outline-1 -outline-offset-1 outline-ring outline-solid ring-inset;
+}
+
+/* papel rasgado do Wrapped: mais fino que o das fotos da 404, para não cortar o texto */
+@utility wrapped-torn {
+    clip-path: polygon(
+        0 2%,
+        9% 0.5%,
+        21% 1.8%,
+        34% 0,
+        47% 1.5%,
+        61% 0.3%,
+        74% 1.9%,
+        88% 0.4%,
+        100% 1.6%,
+        99.4% 18%,
+        100% 37%,
+        99.2% 56%,
+        100% 76%,
+        99.5% 98%,
+        86% 99.4%,
+        72% 98.2%,
+        57% 100%,
+        43% 98.5%,
+        28% 99.7%,
+        14% 98.3%,
+        0 100%,
+        0.7% 79%,
+        0 58%,
+        0.8% 37%,
+        0 18%
+    );
+}
+
+/* fita adesiva com as pontas picotadas */
+@utility wrapped-crumpled {
+    background-image:
+        linear-gradient(
+            var(--paper-fold-angle, 123deg),
+            transparent 17%,
+            rgb(255 255 255 / 38%) 24%,
+            rgb(0 0 0 / 13%) 27%,
+            transparent 34% 69%,
+            rgb(255 255 255 / 29%) 74%,
+            rgb(0 0 0 / 12%) 76%,
+            transparent 85%
+        ),
+        conic-gradient(
+            from var(--paper-fold-start, 35deg) at var(--paper-fold-origin, 25% 71%),
+            transparent 0deg 89deg,
+            rgb(0 0 0 / 11%) 111deg,
+            rgb(255 255 255 / 35%) 113deg,
+            transparent 148deg 286deg,
+            rgb(0 0 0 / 10%) 300deg,
+            transparent 337deg
+        ),
+        conic-gradient(
+            from var(--paper-corner-start, 164deg) at var(--paper-corner-origin, 72% 25%),
+            rgb(255 255 255 / 35%),
+            transparent 24deg 142deg,
+            rgb(0 0 0 / 12%) 166deg,
+            rgb(255 255 255 / 32%) 169deg,
+            transparent 215deg 335deg,
+            rgb(0 0 0 / 7%)
+        );
+
+    &[data-paper-crease='1'] {
+        --paper-fold-angle: 158deg;
+        --paper-fold-start: 298deg;
+        --paper-fold-origin: 67% 57%;
+        --paper-corner-start: 12deg;
+        --paper-corner-origin: 16% 25%;
+    }
+
+    &[data-paper-crease='2'] {
+        --paper-fold-angle: 56deg;
+        --paper-fold-start: 120deg;
+        --paper-fold-origin: 43% 81%;
+        --paper-corner-start: 247deg;
+        --paper-corner-origin: 83% 43%;
+    }
+}
+
+@utility wrapped-tape {
+    clip-path: polygon(
+        2% 0,
+        98% 0,
+        100% 15%,
+        97% 32%,
+        100% 50%,
+        97% 68%,
+        100% 85%,
+        98% 100%,
+        2% 100%,
+        0 85%,
+        3% 68%,
+        0 50%,
+        3% 32%,
+        0 15%
+    );
+}
+
+@utility wrapped-classmates-light {
+    background-image:
+        radial-gradient(
+            ellipse 60% 24% at 37% -3%,
+            color-mix(in oklab, var(--color-wrapped-amber) 48%, transparent),
+            transparent 92%
+        ),
+        radial-gradient(
+            ellipse 86% 36% at 86% -1%,
+            color-mix(in oklab, var(--color-wrapped-pink) 65%, transparent),
+            color-mix(in oklab, var(--color-wrapped-purple) 33%, transparent) 55%,
+            transparent 98%
+        ),
+        radial-gradient(
+            ellipse 89% 34% at 105% 17%,
+            color-mix(in oklab, var(--color-wrapped-teal) 38%, transparent),
+            transparent 95%
+        ),
+        radial-gradient(
+            ellipse 82% 30% at 35% 104%,
+            color-mix(in oklab, var(--color-wrapped-pink) 57%, transparent),
+            color-mix(in oklab, var(--color-wrapped-red) 26%, transparent) 47%,
+            transparent 98%
+        ),
+        radial-gradient(
+            ellipse 71% 39% at -9% 86%,
+            color-mix(in oklab, var(--color-wrapped-violet) 35%, transparent),
+            transparent 94%
+        ),
+        radial-gradient(
+            ellipse 79% 34% at 101% 100%,
+            color-mix(in oklab, var(--color-wrapped-cyan) 30%, transparent),
+            transparent 99%
+        );
+}
+
+/* escurece o céu conforme se afasta do sol, que fica no pé da tela */
+@utility wrapped-sun-shade {
+    background-image: radial-gradient(
+        circle farthest-corner at 50% calc(100% - 4rem),
+        transparent 10rem,
+        color-mix(in oklab, var(--color-wrapped-ink) 55%, transparent)
+    );
+}
+
+/* fundo azul do card da home; o padrão WRAPPED fica branco por cima */
+@utility wrapped-home-blue {
+    --wrapped-pattern-color: white;
+    background-color: var(--color-wrapped-blue);
+}
+
+/* Textura pré-renderizada para evitar emendas durante a rolagem. */
+@utility wrapped-grain {
+    background-image: url('./assets/wrapped-grain.png');
+}
+
+.wrapped-cover-pattern {
+    position: absolute;
+    z-index: -1;
+    inset: -18% -40%;
+    display: grid;
+    align-content: center;
+    color: var(--wrapped-pattern-color, var(--color-wrapped-olive));
+    opacity: 0.19;
+    transform: rotate(-7deg);
+    mask-image: linear-gradient(180deg, black 12% 24%, transparent 37% 64%, black 78% 88%);
+}
+
+.wrapped-cover-row {
+    --wrapped-row-offset: -6%;
+    display: flex;
+    width: max-content;
+    align-items: center;
+    height: 0.9em;
+    font-size: clamp(3.5rem, 20cqw, 6rem);
+    font-weight: 950;
+    letter-spacing: -0.09em;
+    line-height: 0.8;
+    white-space: nowrap;
+    transform: translateX(var(--wrapped-row-offset));
+}
+
+.wrapped-cover-row:nth-child(even) {
+    --wrapped-row-offset: -16.5%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .wrapped-cover-pattern[data-animated] .wrapped-cover-row {
+        animation: wrapped-cover-scroll 36s linear infinite reverse;
+    }
+
+    .wrapped-cover-pattern[data-animated] .wrapped-cover-row:nth-child(even) {
+        animation-direction: normal;
+    }
+}
+
+@keyframes wrapped-cover-scroll {
+    from {
+        transform: translateX(var(--wrapped-row-offset));
+    }
+
+    to {
+        transform: translateX(calc(var(--wrapped-row-offset) - 25%));
+    }
+}
+
+.wrapped-cover-mark {
+    width: 0.72em;
+    height: 0.72em;
+    background: currentColor;
+    mask: url('./assets/followw.svg') center / contain no-repeat;
+}
+
+.wrapped-cover-year {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    font-size: clamp(4rem, 35cqw, 8.5rem);
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    color: white;
+}
+
+.wrapped-cover-digit {
+    display: block;
 }

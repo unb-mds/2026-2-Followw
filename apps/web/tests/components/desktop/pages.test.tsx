@@ -113,7 +113,7 @@ test.each([1440, 390])(
         const courseProgress = dom.testing.within(progress);
         expect(courseProgress.getByTitle(/^Integralização do curso: 37%/)).toBeDefined();
         expect(await courseProgress.findByText('37')).toBeDefined();
-        expect(courseProgress.getByText('+5%')).toBeDefined();
+        expect(courseProgress.getByText('+4%')).toBeDefined();
         expect(courseProgress.getByText('+120h')).toBeDefined();
         expect(view.getByRole('button', { name: 'Baixar histórico acadêmico' })).toBeDefined();
         expect(

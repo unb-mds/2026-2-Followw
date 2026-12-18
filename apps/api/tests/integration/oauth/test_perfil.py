@@ -12,7 +12,7 @@ def test_edicao_com_bearer_reaproveita_o_sigaa_e_filtra_perfil_retornado(
 
     def editar(token):
         return client.patch(
-            "/me/profile",
+            "/me",
             data={"photo_action": "keep", "bio": "Minha bio"},
             headers={"Authorization": f"Bearer {token}"},
         )

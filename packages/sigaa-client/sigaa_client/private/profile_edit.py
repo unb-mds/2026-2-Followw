@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup, Tag
 from ..config import DASHBOARD_PATH, PORTAL_PATH, PROFILE_EDIT_PATH, SIGAA_BASE_URL
 from ..exceptions import SigaaParseError
 from ..utils.jsf import build_submit, link_params, read_viewstate
+from ..utils.parse_context import attach_parse_context, capture_parse_error
 from ..utils.parsing import clean_text, photo_url
 from .session import Session
 
@@ -18,9 +19,10 @@ _RESET = "checkBoxReprovacoesNoMesmoComponenteConsideradas"
 _SUCCESS = "Perfil atualizado com sucesso!"
 
 
-async def _read(session: Session) -> Tag:
+async def _read(session: Session) -> tuple[Tag, httpx.Response]:
     page = await session.get(PROFILE_EDIT_PATH)
-    return _form(page.text)
+    with capture_parse_error(page):
+        return _form(page.text), page
 
 
 def _form(html: str) -> Tag:
@@ -71,48 +73,61 @@ async def _post(
 
 async def _confirm(session: Session, response: httpx.Response) -> bool:
     if response.is_redirect:
-        target = urlsplit(
-            urljoin(str(response.url), response.headers.get("location", ""))
-        )
-        path = target.path
-        if (
-            path not in {DASHBOARD_PATH, PORTAL_PATH, PROFILE_EDIT_PATH}
-            or target._replace(query="", fragment="").geturl() != SIGAA_BASE_URL + path
-        ):
-            raise SigaaParseError("Redirecionamento inesperado após editar perfil.")
+        with capture_parse_error(response):
+            target = urlsplit(
+                urljoin(str(response.url), response.headers.get("location", ""))
+            )
+            path = target.path
+            if (
+                path not in {DASHBOARD_PATH, PORTAL_PATH, PROFILE_EDIT_PATH}
+                or target._replace(query="", fragment="").geturl()
+                != SIGAA_BASE_URL + path
+            ):
+                raise SigaaParseError("Redirecionamento inesperado após editar perfil.")
         response = await session.get(path)
-    soup = BeautifulSoup(response.text, "lxml")
-    error_node = soup.select_one(".erros, .erro, .errors")
-    if error_node:
-        detail = clean_text(error_node)
-        raise SigaaParseError(
-            f"O SIGAA recusou a alteração do perfil: {detail}"
-            if detail
-            else "O SIGAA recusou a alteração do perfil."
+    with capture_parse_error(response):
+        soup = BeautifulSoup(response.text, "lxml")
+        error_node = soup.select_one(".erros, .erro, .errors")
+        if error_node:
+            detail = clean_text(error_node)
+            raise SigaaParseError(
+                f"O SIGAA recusou a alteração do perfil: {detail}"
+                if detail
+                else "O SIGAA recusou a alteração do perfil."
+            )
+        return any(
+            clean_text(item) == _SUCCESS
+            for item in soup.select(
+                "#painel-erros .info, ul.info li, .mensagem-sucesso"
+            )
         )
-    return any(
-        clean_text(item) == _SUCCESS
-        for item in soup.select("#painel-erros .info, ul.info li, .mensagem-sucesso")
-    )
 
 
-async def _stage_removal(session: Session, form: Tag, password: str, bio: str) -> Tag:
-    link = form.find("a", id="btnExcluirFoto")
-    params = link_params(link) if isinstance(link, Tag) else {}
-    if set(params) != {"btnExcluirFoto", "idFotoRemovida"}:
-        raise SigaaParseError("Ação de remoção de foto ausente.")
-    payload = _payload(form, password, bio)
-    button = form.find("input", attrs={"type": "submit", "value": "Gravar perfil"})
-    payload.pop(str(button["name"]))
-    payload.update(params)
+async def _stage_removal(
+    session: Session,
+    form: Tag,
+    page: httpx.Response,
+    password: str,
+    bio: str,
+) -> tuple[Tag, httpx.Response]:
+    with capture_parse_error(page):
+        link = form.find("a", id="btnExcluirFoto")
+        params = link_params(link) if isinstance(link, Tag) else {}
+        if set(params) != {"btnExcluirFoto", "idFotoRemovida"}:
+            raise SigaaParseError("Ação de remoção de foto ausente.")
+        payload = _payload(form, password, bio)
+        button = form.find("input", attrs={"type": "submit", "value": "Gravar perfil"})
+        payload.pop(str(button["name"]))
+        payload.update(params)
     response = await _post(session, payload, None)
-    if response.is_redirect:
-        raise SigaaParseError("O SIGAA não abriu a remoção da foto.")
-    # A exclusão fica só na resposta; persiste ao gravar o perfil a partir dela.
-    staged = _form(response.text)
-    if _photo(staged) is not None:
-        raise SigaaParseError("O SIGAA não confirmou a remoção da foto.")
-    return staged
+    with capture_parse_error(response):
+        if response.is_redirect:
+            raise SigaaParseError("O SIGAA não abriu a remoção da foto.")
+        # A exclusão fica só na resposta; persiste ao gravar o perfil a partir dela.
+        staged = _form(response.text)
+        if _photo(staged) is not None:
+            raise SigaaParseError("O SIGAA não confirmou a remoção da foto.")
+    return staged, response
 
 
 async def update_profile(
@@ -125,17 +140,19 @@ async def update_profile(
 ) -> tuple[str | None, str | None]:
     if remove_photo and (photo is not None or bio is not None):
         raise ValueError("A remoção da foto deve ser uma operação separada.")
-    form = await _read(session)
-    previous_photo = _photo(form)
-    original_bio = form.find("textarea", attrs={"name": _BIO}).get_text()
+    form, page = await _read(session)
+    with capture_parse_error(page):
+        previous_photo = _photo(form)
+        original_bio = form.find("textarea", attrs={"name": _BIO}).get_text()
     if remove_photo:
         if previous_photo is None:
             return None, original_bio or None
-        form = await _stage_removal(session, form, password, original_bio)
+        form, page = await _stage_removal(session, form, page, password, original_bio)
     elif photo is None and bio is None:
         return previous_photo, original_bio or None
 
-    payload = _payload(form, password, original_bio if bio is None else bio)
+    with capture_parse_error(page):
+        payload = _payload(form, password, original_bio if bio is None else bio)
     delivery_error = None
     try:
         confirmed = await _confirm(session, await _post(session, payload, photo))
@@ -155,9 +172,10 @@ async def update_profile(
         confirmed = False
 
     try:
-        current = await _read(session)
-        current_photo = _photo(current)
-        saved_bio = current.find("textarea", attrs={"name": _BIO}).get_text()
+        current, current_page = await _read(session)
+        with capture_parse_error(current_page):
+            current_photo = _photo(current)
+            saved_bio = current.find("textarea", attrs={"name": _BIO}).get_text()
     except SigaaParseError, httpx.HTTPError:
         if delivery_error is not None:
             raise delivery_error from None
@@ -174,8 +192,13 @@ async def update_profile(
     if delivery_error is not None:
         raise delivery_error
     if remove_photo:
-        raise SigaaParseError("O SIGAA não confirmou a remoção da foto.")
-    raise SigaaParseError(
-        "O SIGAA não confirmou a atualização do perfil; "
-        "releia o perfil antes de tentar novamente."
+        raise attach_parse_context(
+            SigaaParseError("O SIGAA não confirmou a remoção da foto."), current_page
+        )
+    raise attach_parse_context(
+        SigaaParseError(
+            "O SIGAA não confirmou a atualização do perfil; "
+            "releia o perfil antes de tentar novamente."
+        ),
+        current_page,
     )

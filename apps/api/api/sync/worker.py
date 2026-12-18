@@ -7,7 +7,7 @@ from sigaa_client import AuthenticationFailed
 from sqlalchemy.exc import IntegrityError
 
 from api.db.main import Database
-from api.logger import event, operation
+from api.logger import event, log_parse_error, operation
 from api.modules.auth.account import sync_account
 from api.modules.classrooms.frequency import sync_frequency
 from api.modules.classrooms.posts import (
@@ -26,6 +26,7 @@ from api.modules.classrooms.service import (
 )
 from api.modules.me.profile import sync_profile
 from api.modules.me.transcript_sync import sync_transcript, sync_transcript_with_grades
+from api.modules.wrapped.warmup import sync_wrapped
 from api.sigaa import SigaaConnection
 from api.sync import Sync
 from api.sync.engine import (
@@ -56,12 +57,13 @@ TASKS: dict[str, Task] = {
         sync_dashboard_posts,
         sync_calendar_posts,
         sync_news_content,
+        sync_wrapped,
     )
 }
 # A primeira tentativa e uma retentativa só com as tarefas que falharam.
 MAX_ATTEMPTS = 2
 # Espera da retentativa das tarefas que falharam.
-RETRY_DELAY = 60
+RETRY_DELAY = 30
 # Cada job loga numa sessão própria: o limite por matrícula poupa o CAS de rajadas.
 _PARALLELISM = 4
 _slots: WeakKeyDictionary[
@@ -80,17 +82,22 @@ def _user_slots(registration: str) -> asyncio.Semaphore:
 
 async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
     """Roda os jobs e os que eles gerarem, alguns ao mesmo tempo."""
-    # Sem Redis, ao menos a mesma rodada não repete um job (ex.: a retentativa da conta).
-    seen: set[str] = set()
+    # A retentativa da conta pode reagendar só parte dos passos de uma turma.
+    seen: dict[tuple[str, str | None, int], set[Step]] = {}
 
     async with asyncio.TaskGroup() as group:
 
         async def dispatch(job: Job) -> None:
             if job.attempt > 1:
                 await asyncio.sleep(RETRY_DELAY)
-            duplicate = job.key in seen
-            seen.add(job.key)
-            if duplicate or not await claim(job):
+            covered = seen.setdefault(
+                (job.registration, job.classroom_id, job.attempt), set()
+            )
+            if covered.issuperset(job.steps):
+                event("job.duplicate", attempt=job.attempt)
+                return
+            covered.update(job.steps)
+            if not await claim(job):
                 event("job.duplicate", attempt=job.attempt)
                 return
             try:
@@ -133,7 +140,8 @@ async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]
     except AuthenticationFailed:
         event("job.authentication_rejected")
         return ()
-    except ORIGIN_ERRORS:
+    except ORIGIN_ERRORS as error:
+        log_parse_error(error)
         event("job.login_failed", level=logging.WARNING)
         return job.steps
 
@@ -157,7 +165,8 @@ async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]
         except (*GONE_ERRORS, IntegrityError):
             # Sumiu do SIGAA, ou outro sync já gravou: tentar de novo não muda nada.
             event("sync.task.discarded", task=step.task)
-        except ORIGIN_ERRORS:
+        except ORIGIN_ERRORS as error:
+            log_parse_error(error)
             event("sync.task.retry_pending", level=logging.WARNING, task=step.task)
             failed.append(step)
     return tuple(failed)

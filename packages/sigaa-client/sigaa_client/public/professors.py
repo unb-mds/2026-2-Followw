@@ -24,6 +24,7 @@ from ..models import (
     Unit,
 )
 from ..utils.jsf import build_submit, read_form
+from ..utils.parse_context import capture_parse_error
 from ..utils.parsing import clean_text, lookup_key, photo_url
 from .session import PublicSession
 from .units import parse_units, resolve_unit
@@ -143,8 +144,10 @@ class PublicProfessors:
         self._session = session
 
     async def list_units(self) -> list[Unit]:
-        form = read_form(await self._session.open(PUBLIC_PROFESSORS_PATH), FORM_ID)
-        return parse_units(form, DEPARTMENT_FIELD)
+        soup = await self._session.open(PUBLIC_PROFESSORS_PATH)
+        with capture_parse_error(soup):
+            form = read_form(soup, FORM_ID)
+            return parse_units(form, DEPARTMENT_FIELD)
 
     async def search(
         self, unit: Unit | int | str | None = None, *, name: str | None = None
@@ -158,7 +161,8 @@ class PublicProfessors:
         page, units, searched = await self._session.retry(
             lambda: self._search(unit, name)
         )
-        return _parse_results(page, units, searched)
+        with capture_parse_error(page):
+            return _parse_results(page, units, searched)
 
     async def get_profile(self, professor: Professor) -> ProfessorProfile:
         # shortcut: o SIGAA troca o docente em sessões compartilhadas; serializar se houver chamadas paralelas.
@@ -168,22 +172,27 @@ class PublicProfessors:
         disciplines = await self._session.open(
             f"{PUBLIC_PROFESSOR_DISCIPLINES_PATH}?siape={professor.siape}"
         )
-        return _parse_profile(profile, professor).model_copy(
-            update={"disciplines": _parse_disciplines(disciplines)}
-        )
+        with capture_parse_error(profile):
+            parsed = _parse_profile(profile, professor)
+        with capture_parse_error(disciplines):
+            return parsed.model_copy(
+                update={"disciplines": _parse_disciplines(disciplines)}
+            )
 
     async def _search(
         self, unit: Unit | int | str | None, name: str | None
     ) -> tuple[BeautifulSoup, list[Unit], Unit | None]:
-        form = read_form(await self._session.open(PUBLIC_PROFESSORS_PATH), FORM_ID)
-        units = parse_units(form, DEPARTMENT_FIELD)
-        values = {NAME_FIELD: (name or "").strip()}
-        searched = None
-        if unit is not None:
-            unit_id = resolve_unit(units, unit)
-            values[DEPARTMENT_FIELD] = str(unit_id)
-            searched = next((item for item in units if item.id == unit_id), None)
-        action, payload = build_submit(form, values, SEARCH_BUTTON)
+        soup = await self._session.open(PUBLIC_PROFESSORS_PATH)
+        with capture_parse_error(soup):
+            form = read_form(soup, FORM_ID)
+            units = parse_units(form, DEPARTMENT_FIELD)
+            values = {NAME_FIELD: (name or "").strip()}
+            searched = None
+            if unit is not None:
+                unit_id = resolve_unit(units, unit)
+                values[DEPARTMENT_FIELD] = str(unit_id)
+                searched = next((item for item in units if item.id == unit_id), None)
+            action, payload = build_submit(form, values, SEARCH_BUTTON)
         return await self._session.submit(action, payload), units, searched
 
 

@@ -50,7 +50,7 @@ export function SemesterProgress({
                     : undefined
             }
             onPointerLeave={hasProgress ? () => setPointerOverProgress(false) : undefined}
-            className="group/semester relative isolate col-span-2 min-h-24 justify-center px-5 py-4 sm:px-6"
+            className="group/semester relative isolate col-span-2 min-h-24 justify-center border border-transparent bg-clip-padding px-5 py-4 sm:px-6"
         >
             {hasProgress && (
                 <>
@@ -91,7 +91,7 @@ export function SemesterProgress({
                     ) : (
                         <span
                             aria-hidden="true"
-                            className="absolute top-3 right-4 z-10 text-sm leading-none font-medium text-primary tabular-nums opacity-0 transition-opacity duration-300 group-has-[:focus-visible]/semester:opacity-100 group-data-[preview-progress=true]/semester:opacity-100 motion-reduce:transition-none"
+                            className="absolute top-3 right-4 z-10 text-sm leading-none font-medium text-primary tabular-nums opacity-0 transition-opacity duration-300 group-has-focus-visible/semester:opacity-100 group-data-[preview-progress=true]/semester:opacity-100 motion-reduce:transition-none"
                         >
                             {progressValue}%
                         </span>

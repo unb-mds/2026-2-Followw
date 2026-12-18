@@ -1,7 +1,8 @@
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from typing import NamedTuple
 
 import httpx
@@ -21,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cache import NO_DIRECTIVES, CacheControl, Freshness
 from api.db.main import Database
 from api.db.models import OwnLink
-from api.logger import event, operation
+from api.logger import event, log_parse_error, operation
 from api.modules.oauth.scopes import AccessPolicy
 from api.sigaa import SigaaConnection
 
@@ -154,12 +155,7 @@ class Sync:
         """
         cache = self._cache
         cached = await self.db.read(load)
-        if cached is not None and (
-            cached.freshness is Freshness.FROZEN
-            or cache.only_if_cached
-            or (immutable and not cache.no_cache)
-            or not cache.revalidate(cached.synced_at)
-        ):
+        if cached is not None and self._servable(cached, immutable=immutable):
             return self._serve(task, target, cached)
 
         try:
@@ -169,7 +165,8 @@ class Sync:
             event("sync.concurrent_write", level=logging.WARNING, task=task.__name__)
         except _CLIENT_ERRORS:
             raise
-        except ORIGIN_ERRORS:
+        except ORIGIN_ERRORS as error:
+            log_parse_error(error)
             if cached is None or not cache.accepts_stale(cached.synced_at):
                 raise
             event("sync.stale_fallback", level=logging.WARNING, task=task.__name__)
@@ -183,6 +180,26 @@ class Sync:
             )
         cache.served(fresh.synced_at)
         return fresh.value
+
+    async def resolve_many[T: Target, V](
+        self,
+        task: Task[T],
+        targets: Sequence[T],
+        load: Callable[[AsyncSession, Sequence[T]], Awaitable[list[Cached[V] | None]]],
+    ) -> list[V]:
+        """`resolve` de vários alvos com uma leitura só; o que faltar vai um a um."""
+        if not targets:
+            return []
+        loaded = await self.db.read(lambda session: load(session, targets))
+        values: list[V] = []
+        for target, cached in zip(targets, loaded, strict=True):
+            if cached is not None and self._servable(cached):
+                values.append(self._serve(task, target, cached))
+            else:
+                values.append(
+                    await self.resolve(task, target, partial(_load_one, load, target))
+                )
+        return values
 
     async def perform[T: Target](
         self, task: Task[T], target: T, *, refresh: bool = False
@@ -220,11 +237,29 @@ class Sync:
             for classroom_id, steps in self._pending.items()
         ]
 
+    def _servable(self, cached: Cached[object], *, immutable: bool = False) -> bool:
+        cache = self._cache
+        return (
+            cached.freshness is Freshness.FROZEN
+            or cache.only_if_cached
+            or (immutable and not cache.no_cache)
+            or not cache.revalidate(cached.synced_at)
+        )
+
     def _serve[T: Target, V](self, task: Task[T], target: T, cached: Cached[V]) -> V:
         if cached.freshness is Freshness.STALE:
             self.schedule(task, target)
         self._cache.served(cached.synced_at)
         return cached.value
+
+
+async def _load_one[T: Target, V](
+    load: Callable[[AsyncSession, Sequence[T]], Awaitable[list[Cached[V] | None]]],
+    target: T,
+    session: AsyncSession,
+) -> Cached[V] | None:
+    [cached] = await load(session, [target])
+    return cached
 
 
 async def run_task[T: Target](task: Task[T], ctx: Context[T]) -> None:

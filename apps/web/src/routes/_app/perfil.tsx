@@ -1,5 +1,7 @@
 import { useOnline } from '@followw/core/lib/online.ts';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { followwProfileQueryOptions } from '@followw/core/queries/followw-profile.ts';
+import { loadQuery } from '@followw/core/queries/load.ts';
+import { noop, useSuspenseQuery } from '@tanstack/react-query';
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { ChevronRight, GitFork, LogOut } from 'lucide-react';
 
@@ -12,6 +14,7 @@ import { ListCard } from '#/components/ListCard';
 import { DocumentDownloads } from '#/components/profile/DocumentDownloads';
 import { EditProfile } from '#/components/profile/EditProfile';
 import { InstallPromptCard } from '#/components/profile/InstallPromptCard';
+import { ProfileBadge } from '#/components/profile/ProfileBadge';
 import {
     AcademicPerformance,
     ProfileIdentity,
@@ -35,12 +38,17 @@ import { requireUser } from '#/lib/require-user';
 import { cn } from '#/lib/shadcn';
 import { useLogout } from '#/queries/auth';
 import { useDownloadDocument } from '#/queries/documents';
+import { useFollowwProfile } from '#/queries/followw-profile';
 import { meQueryOptions } from '#/queries/me';
-import { useUserSettings } from '#/queries/settings';
 
 export const Route = createFileRoute('/_app/perfil')({
-    loader: ({ context, location }) => {
-        return requireUser(context.queryClient, location.href);
+    loader: async ({ context, location }) => {
+        const user = await requireUser(context.queryClient, location.href);
+        // sem o perfil do Followw, o nome do SIGAA aparece antes do displayName; a falha não bloqueia
+        await loadQuery(context.queryClient, followwProfileQueryOptions(user.registration)).catch(
+            noop
+        );
+        return user;
     },
     head: () => ({ meta: [{ title: 'Perfil | Followw' }] }),
     staticData: { header: ProfileHeader },
@@ -58,7 +66,7 @@ function ProfileHeader() {
 
 function PerfilPage() {
     const { data: user } = useSuspenseQuery(meQueryOptions);
-    const settings = useUserSettings();
+    const followw = useFollowwProfile();
     const download = useDownloadDocument();
 
     // sessão encerrada por um 401 em qualquer query ou mutation
@@ -66,8 +74,12 @@ function PerfilPage() {
 
     return (
         <div className="profile-columns lg:grid lg:items-start lg:gap-x-8 lg:gap-y-6">
-            <div className="lg:col-start-1 lg:row-start-1">
-                <ProfileIdentity user={user} displayName={settings.displayName} />
+            <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
+                <ProfileIdentity
+                    user={user}
+                    displayName={followw.displayName}
+                    badge={followw.showBadges ? <ProfileBadge badge={followw.badges[0]} /> : null}
+                />
             </div>
             <div className="my-4 flex flex-col gap-4 lg:contents">
                 <div className="contents lg:hidden">
@@ -102,7 +114,9 @@ function PerfilPage() {
                 <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-3">
                     <AccountSection
                         user={user}
-                        displayName={settings.displayName}
+                        displayName={followw.displayName}
+                        showBadges={followw.showBadges}
+                        hasBadges={followw.badges.length > 0}
                         courseId={user.course?.id}
                     />
                 </div>
@@ -114,17 +128,26 @@ function PerfilPage() {
 function AccountSection({
     user,
     displayName,
+    showBadges,
+    hasBadges,
     courseId
 }: {
     user: UserProfile;
     displayName?: string | null;
+    showBadges?: boolean;
+    hasBadges?: boolean;
     courseId?: number;
 }) {
     return (
         <ProfileSection title="Conta">
             <ListCard>
                 <div className="-mx-3">
-                    <EditProfile user={user} displayName={displayName} />
+                    <EditProfile
+                        user={user}
+                        displayName={displayName}
+                        showBadges={showBadges}
+                        hasBadges={hasBadges}
+                    />
                 </div>
                 {user.level === 'Graduação' && courseId != null && (
                     <div className="-mx-3">

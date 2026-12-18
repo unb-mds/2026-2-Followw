@@ -18,6 +18,13 @@ from api.modules.classrooms.service import (
 from api.modules.me.profile import profile_freshness, sync_profile
 from api.modules.me.repository import UserRepository
 from api.modules.me.transcript_sync import stale_transcript, sync_transcript
+from api.modules.wrapped.warmup import (
+    WRAPPED_YEAR,
+    counts_in_year,
+    missing_tasks,
+    pending_links,
+    sync_wrapped,
+)
 from api.sigaa import SigaaConnection
 from api.sync import Context
 from api.sync.engine import Job, Step, Task, run_task
@@ -68,6 +75,7 @@ async def _account_steps(registration: str, db: Database) -> tuple[Step, ...]:
         account_tasks
         or _stale_grades(user)
         or any(stale_classroom_tasks(link) for link in links)
+        or pending_links(links, WRAPPED_YEAR)
     ):
         steps.append(Step.of(sync_account))
     if sync_profile in account_tasks or stale_transcript(user):
@@ -84,8 +92,13 @@ async def sync_account(ctx: Context[None]) -> None:
 
     user, links = await ctx.sync.db.read(account)
     for link in sorted(links, key=lambda item: not item.row.current):
+        # A retrospectiva do ano abre do cache; o que ela cobre não roda duas vezes.
+        covered = missing_tasks(link) if counts_in_year(link, WRAPPED_YEAR) else []
         for task in stale_classroom_tasks(link):
-            ctx.sync.schedule(task, link)
+            if task not in covered:
+                ctx.sync.schedule(task, link)
+        if covered:
+            ctx.sync.schedule(sync_wrapped, link)
     if _stale_grades(user):
         await run_task(sync_grades, ctx)
 

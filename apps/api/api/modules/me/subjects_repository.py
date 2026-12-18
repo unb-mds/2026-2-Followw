@@ -1,12 +1,14 @@
 import enum
+from collections import defaultdict
+from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.academic_calendar import parse_semester
+from api.academic_calendar import grades_closed, parse_semester
 from api.db.enums import ClassroomRole, ClassroomStatus, CompletedSubjectStatus
 from api.db.models import (
     Classroom,
@@ -14,6 +16,7 @@ from api.db.models import (
     CurriculumComponent,
     OwnLink,
     Subject,
+    TranscriptApproval,
     UserCompletedSubject,
 )
 from api.modules.recommendations.ranking import Component, components_by_code
@@ -21,7 +24,7 @@ from api.schemas import normalize
 
 
 class SubjectStatus(str, enum.Enum):
-    # Aprovada numa turma (SS, MS ou MM).
+    # Aprovação por menção ou registrada como APR no histórico.
     APPROVED = "approved"
     # Cumprida (CUMP) no histórico acadêmico.
     FULFILLED = "fulfilled"
@@ -43,17 +46,124 @@ class Equivalence(NamedTuple):
     groups: list[set[str]]
 
 
-class ProjectionCurriculum(NamedTuple):
+@dataclass(frozen=True)
+class ProjectionCurriculum:
     components: dict[str, Component]
     rules: dict[str, Equivalence]
+    splits: dict[str, list[str]] = field(default_factory=dict)
+    dispensed: frozenset[str] = frozenset()
+    hours: dict[str, int] = field(default_factory=dict)
+
+
+async def mandatory_splits(
+    session: AsyncSession, required: set[str], rules: dict[str, Equivalence]
+) -> dict[str, list[str]]:
+    """Uma origem substitui várias obrigatórias só com grupo inverso e carga coincidentes."""
+    targets = defaultdict(set)
+    for code in required.intersection(rules):
+        for group in rules[code].groups:
+            if len(group) == 1 and group.isdisjoint(required):
+                targets[next(iter(group))].add(code)
+    candidates = {source: codes for source, codes in targets.items() if len(codes) > 1}
+    if not candidates:
+        return {}
+    rows = await session.execute(
+        select(Subject.code, Subject.hours, Subject.equivalences).where(
+            Subject.code.in_(candidates)
+        )
+    )
+    return {
+        source: sorted(candidates[source])
+        for source, hours, groups in rows
+        if hours == sum(rules[c].hours for c in candidates[source])
+        and any(set(group) == candidates[source] for group in groups or [])
+    }
+
+
+def projection_history(
+    subjects: CompletedSubjects, curriculum: ProjectionCurriculum
+) -> tuple[ProjectionCurriculum, dict[str, int | None]]:
+    # Uma dispensa satisfaz o destino sem virar origem de outra equivalência.
+    dispensed = frozenset(
+        code
+        for code, item in subjects.items()
+        if item.status == SubjectStatus.DISPENSED
+    )
+    hours = {
+        code: item.hours
+        for code, item in subjects.items()
+        if code not in dispensed or code in curriculum.components
+    }
+    return replace(curriculum, dispensed=dispensed), hours
+
+
+def pending_grade(status: ClassroomStatus | None, semester: str) -> bool:
+    return status in (None, ClassroomStatus.CURSANDO) or (
+        status == ClassroomStatus.CONCLUIDO and not grades_closed(semester)
+    )
+
+
+type Approvals = dict[tuple[str, str | None], int | None]
+
+
+def approved_classes(links: list[OwnLink]) -> Approvals:
+    return {
+        (
+            normalize(link.row.classroom.subject_code),
+            link.row.classroom.semester,
+        ): link.row.classroom.subject.hours
+        for link in links
+        if link.row.grade and link.row.grade.approved
+    }
+
+
+def approval_totals(
+    approvals: Approvals, before: str | None = None
+) -> dict[str, int | None]:
+    totals = {}
+    for (code, semester), hours in approvals.items():
+        if before and semester and semester >= before:
+            continue
+        previous = totals.get(code, 0)
+        totals[code] = None if previous is None or hours is None else previous + hours
+    return totals
 
 
 class SubjectsRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
+    async def approvals(self, user_id: UUID, grades: Approvals) -> Approvals:
+        """O PDF prevalece na mesma oferta e preserva atividades repetidas."""
+        row = TranscriptApproval
+        rows = await self._session.execute(
+            select(
+                row.subject_code, row.semester, func.coalesce(row.hours, Subject.hours)
+            )
+            .outerjoin(Subject, Subject.code == row.subject_code)
+            .where(row.user_id == user_id)
+        )
+        transcript = {}
+        for code, semester, hours in rows:
+            key = (code, semester)
+            previous = transcript.get(key, 0)
+            transcript[key] = (
+                None if previous is None or hours is None else previous + hours
+            )
+        # Sem semestre no PDF, não há evidência de que a turma seja outra ocorrência.
+        return {
+            key: hours
+            for key, hours in grades.items()
+            if (key[0], None) not in transcript
+        } | transcript
+
     async def completed(self, user_id: UUID, links: list[OwnLink]) -> CompletedSubjects:
-        """A aprovação na turma prevalece sobre aproveitamentos e dispensas."""
+        approved = await self.approvals(user_id, approved_classes(links))
+        return await self.with_exemptions(user_id, approval_totals(approved))
+
+    async def with_exemptions(
+        self, user_id: UUID, approved: dict[str, int | None]
+    ) -> CompletedSubjects:
         transcript = await self._session.execute(
             select(
                 UserCompletedSubject.subject_code,
@@ -72,17 +182,14 @@ class SubjectsRepository:
             )
             for code, status, hours in transcript
         } | {
-            normalize(link.row.classroom.subject_code): CompletedSubject(
-                status=SubjectStatus.APPROVED, hours=link.row.classroom.subject.hours
-            )
-            for link in links
-            if link.row.grade and link.row.grade.approved
+            code: CompletedSubject(status=SubjectStatus.APPROVED, hours=hours)
+            for code, hours in approved.items()
         }
         return dict(sorted(subjects.items()))
 
     async def workload(
-        self, user_id: UUID
-    ) -> tuple[dict[str, int], dict[str, int | None]]:
+        self, user_id: UUID, curriculum: ProjectionCurriculum
+    ) -> tuple[dict[str, int], CompletedSubjects]:
         """Cargas em andamento e concluídas, sem carregar turmas e docentes no perfil."""
         link = ClassroomParticipant
         rows = await self._session.execute(
@@ -112,29 +219,13 @@ class SubjectsRepository:
             code = normalize(code)
             if grade is not None:
                 if grade.approved:
-                    completed[code] = hours
-            elif (
-                active
-                and status in (None, ClassroomStatus.CURSANDO)
-                and hours is not None
-                and hours > 0
-            ):
+                    completed[code, semester] = hours
+            elif active and pending_grade(status, semester) and hours and hours > 0:
                 current[code] = hours
-        if current:
-            transcript = await self._session.execute(
-                select(Subject.code, Subject.hours)
-                .join(
-                    UserCompletedSubject,
-                    UserCompletedSubject.subject_code == Subject.code,
-                )
-                .where(
-                    UserCompletedSubject.user_id == user_id,
-                    UserCompletedSubject.status != CompletedSubjectStatus.DISP,
-                )
-            )
-            for code, hours in transcript:
-                completed.setdefault(normalize(code), hours)
-        return current, completed
+        if not current:
+            return current, {}
+        approved = await self.approvals(user_id, completed)
+        return current, await self.with_exemptions(user_id, approval_totals(approved))
 
     async def curriculum(self, curriculum_id: UUID) -> ProjectionCurriculum:
         component = CurriculumComponent
@@ -151,7 +242,10 @@ class SubjectsRepository:
         )
         components = []
         rules = {}
+        hours = {}
         for row in rows:
+            if row.hours is not None:
+                hours[normalize(row.subject_code)] = row.hours
             components.append(Component.model_validate(row))
             if row.equivalences and row.hours and row.hours > 0:
                 rules[normalize(row.subject_code)] = Equivalence(
@@ -162,4 +256,7 @@ class SubjectsRepository:
                         if group
                     ],
                 )
-        return ProjectionCurriculum(components_by_code(components), rules)
+        indexed = components_by_code(components)
+        required = {code for code, item in indexed.items() if item.kind == "required"}
+        splits = await mandatory_splits(self._session, required, rules)
+        return ProjectionCurriculum(indexed, rules, splits, hours=hours)

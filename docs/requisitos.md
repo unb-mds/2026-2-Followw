@@ -141,10 +141,14 @@ interface.
 - **US12:** Como estudante, quero que as informações do Restaurante Universitário abram
   automaticamente no meu campus de preferência.
 
-- **RF04 — Configurações Pessoais do Usuário (`GET` e `PATCH /me/settings`):** O sistema deve
-  permitir ao estudante consultar e atualizar preferências locais sincronizadas com a API, incluindo
-  `displayName` (ou `display_name` na entrada), mantendo preferências visuais de tema persistidas no
-  cliente. O campus é inferido pela unidade do aluno, sem campo `default_campus` nas configurações.
+- **RF04 — Perfil no Followw (`GET` e `PATCH /me/profile`):** O sistema deve permitir ao estudante
+  consultar e atualizar o que só existe no Followw: o `displayName` (ou `display_name` na entrada) e
+  os emblemas resgatados, do mais recente ao mais antigo. As preferências visuais de tema ficam no
+  cliente, e o campus é inferido pela unidade do aluno.
+- **Emblemas:** o catálogo (`badges`) é cadastrado à mão, sem deploy, com o SVG no CDN
+  (`CDN_URL`). Cada usuário pode ter vários emblemas, mas nunca o mesmo duas vezes; a origem de cada
+  resgate fica em `source` (ex.: `wrapped-2026`). No Wrapped, o aluno escolhe um emblema entre as
+  personalidades desbloqueadas (`POST /me/wrapped/badge`), uma única vez e sem troca.
 
 **Critérios de Aceitação:**
 
@@ -152,7 +156,7 @@ interface.
   permitindo restauração do nome original a qualquer momento.
 - A alteração de preferências deve ser pontual (suportando atualização parcial de campos via PATCH).
 
-Foto e bio são editadas por `PATCH /me/profile` e alteram o SIGAA. Nome de exibição é uma
+Foto e bio são editadas por `PATCH /me` e alteram o SIGAA. Nome de exibição é uma
 preferência do Followw. A bio aceita até 1.024 caracteres; sua omissão preserva o texto existente e
 uma string vazia o limpa. A foto aceita JPEG/PNG de até 4 MB e 16 milhões de pixels, normalizada
 para JPEG de 800 × 1.000. Remover a foto exige requisição separada da edição da bio.
@@ -680,7 +684,7 @@ O desenvolvimento do Followw UnB é conduzido de forma incremental através de s
 - Busca de cursos, docentes e estágios; visualização de fluxos e montagem de grade com exportação.
 - Simulação de IRA e MP e agenda semanal.
 - Consulta de plano de ensino e download de materiais das turmas.
-- Edição de foto e bio no SIGAA por `PATCH /me/profile`, com normalização de JPEG/PNG de até 4 MB,
+- Edição de foto e bio no SIGAA por `PATCH /me`, com normalização de JPEG/PNG de até 4 MB,
   limite de 16 milhões de pixels e cotas de edição por IP e matrícula. Omitir a bio a preserva;
   enviar uma string vazia a limpa. A remoção de foto é uma requisição separada.
 - Acesso delegado por escopos OAuth e renovação de autorizações existentes com DPoP em

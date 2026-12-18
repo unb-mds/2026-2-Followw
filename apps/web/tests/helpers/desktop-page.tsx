@@ -3,8 +3,8 @@ import {
     classroomsQueryOptions,
     type Classroom
 } from '@followw/core/queries/classrooms.ts';
+import { followwProfileQueryOptions } from '@followw/core/queries/followw-profile.ts';
 import { searchQueryOptions } from '@followw/core/queries/search.ts';
-import { settingsQueryOptions } from '@followw/core/queries/settings.ts';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 import {
     createMemoryHistory,
@@ -86,7 +86,11 @@ export function desktopPage(url: string, user: UserProfile | null = desktopUser)
     });
     client.setQueryData(allClassroomsQueryOptions.queryKey, desktopClassrooms);
     client.setQueryData(classroomsQueryOptions.queryKey, desktopClassrooms);
-    if (user) client.setQueryData(settingsQueryOptions(user.registration).queryKey, {});
+    if (user)
+        client.setQueryData(followwProfileQueryOptions(user.registration).queryKey, {
+            showBadges: true,
+            badges: []
+        });
     const root = createRootRoute({
         component: () => (
             <NuqsAdapter>

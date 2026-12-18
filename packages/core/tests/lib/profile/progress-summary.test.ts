@@ -65,6 +65,22 @@ describe('progressSummary', () => {
         expect(percentGain).toBe(9.9);
     });
 
+    test.each([
+        [930, 26, 60, 1.7],
+        [1605, 46, 15, 0.4]
+    ])(
+        'o arredondamento do SIGAA não altera o ganho a partir de %i horas',
+        (done, integralization, hours, expected) => {
+            const result = progressSummary({
+                integralization,
+                workload: { ...user.workload, total: 3525, pending_mandatory: 3325 - done },
+                workload_projection: { mandatory: hours, optional: 0, complementary: 0 }
+            });
+            expect(result.percentGain).toBe(expected);
+            expect(result.projected).toBeGreaterThan(integralization);
+        }
+    );
+
     test('sem projeção da API não há previsão', () => {
         const summary = progressSummary(user);
         expect(summary.percentGain).toBeNull();
@@ -97,7 +113,7 @@ describe('categoria do currículo', () => {
 
     test('formata horas e porcentagem em pt-BR', () => {
         expect(hoursLabel(1200)).toBe('1.200h');
-        expect(percentLabel(12.6)).toBe('13%');
+        expect(percentLabel(12.6)).toBe('12,6%');
         expect(percentLabel(0.4)).toBe('0,4%');
     });
 });

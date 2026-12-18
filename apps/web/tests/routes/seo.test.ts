@@ -61,7 +61,7 @@ describe('indexação das páginas', () => {
         'telas não públicas herdam noindex sem canonical público',
         async (route) => {
             const rootHead = await callRoute(RootRoute.options.head);
-            const head = await callRoute(route.options.head);
+            const head = await callRoute(route.options.head, { match: { search: {} } });
             const meta = [...(rootHead?.meta ?? []), ...(head?.meta ?? [])];
             expect(contentOf(meta, 'robots')).toBe('noindex, follow');
             expect(

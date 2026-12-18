@@ -19,7 +19,7 @@ def test_multipart_recusa_origem_invalida_antes_de_autenticar(origin):
     app.add_middleware(ProfileUploadGuard)
     headers = {"origin": origin} if origin else {}
     response = TestClient(app).patch(
-        "/me/profile", data={"bio": "teste", "photo_action": "keep"}, headers=headers
+        "/me", data={"bio": "teste", "photo_action": "keep"}, headers=headers
     )
     assert response.status_code == 403
 
@@ -41,7 +41,7 @@ def test_formulario_valida_acao_e_bio_sem_acessar_sigaa(monkeypatch, data):
     edit = AsyncMock()
     monkeypatch.setattr("api.modules.me.router.edit_profile", edit)
     response = TestClient(app).patch(
-        "/me/profile",
+        "/me",
         data=data,
         headers={"origin": "https://followw.app"},
     )
@@ -87,7 +87,7 @@ def test_distingue_bio_ausente_de_bio_vazia(monkeypatch, data, expected_bio):
     edit = AsyncMock(return_value=profile)
     monkeypatch.setattr("api.modules.me.router.edit_profile", edit)
     response = TestClient(app).patch(
-        "/me/profile",
+        "/me",
         data=data,
         headers={"origin": "https://followw.app"},
     )
@@ -116,7 +116,7 @@ def test_recusa_segundo_arquivo_antes_de_editar(monkeypatch, extra_field):
     Image.new("RGB", (20, 20)).save(output, format="PNG")
     image = ("foto.png", output.getvalue(), "image/png")
     response = TestClient(app).patch(
-        "/me/profile",
+        "/me",
         data={"photo_action": "replace"},
         files=[(extra_field, image), ("photo", image)],
         headers={"origin": "https://followw.app"},
@@ -130,7 +130,7 @@ def test_upload_excessivo_e_recusado_antes_do_parser():
     app.include_router(router, prefix="/me")
     app.add_middleware(ProfileUploadGuard)
     response = TestClient(app).patch(
-        "/me/profile",
+        "/me",
         content=b"x" * (4 * 1024 * 1024 + 64 * 1024 + 1),
         headers={"origin": "https://followw.app"},
     )
@@ -141,7 +141,7 @@ def test_sem_sessao_nao_edita_perfil():
     app = FastAPI()
     app.include_router(router, prefix="/me")
     response = TestClient(app).patch(
-        "/me/profile",
+        "/me",
         data={"bio": "teste", "photo_action": "keep"},
         headers={"origin": "https://followw.app"},
     )
@@ -165,7 +165,7 @@ def test_edicao_grava_cache_remove_foto_e_preserva_nome_local(
     stub_sigaa.profile.get_profile.return_value = original
     assert client.get("/me").status_code == 200
     assert (
-        client.patch("/me/settings", json={"displayName": "Nome local"}).status_code
+        client.patch("/me/profile", json={"displayName": "Nome local"}).status_code
         == 200
     )
     updated = original.model_copy(
@@ -173,7 +173,7 @@ def test_edicao_grava_cache_remove_foto_e_preserva_nome_local(
     )
     stub_sigaa.profile.update_profile = AsyncMock(return_value=updated)
     response = client.patch(
-        "/me/profile",
+        "/me",
         data={"photo_action": "remove"},
         headers={"origin": "https://followw.app"},
     )
@@ -185,7 +185,7 @@ def test_edicao_grava_cache_remove_foto_e_preserva_nome_local(
     )
     assert client.get("/me").json()["bio"] == visible_bio
     assert client.get("/me").json()["photo"] is None
-    assert client.get("/me/settings").json()["displayName"] == "Nome local"
+    assert client.get("/me/profile").json()["displayName"] == "Nome local"
     stub_sigaa.logout.assert_awaited()
 
 
@@ -211,7 +211,7 @@ def test_falha_antes_do_upload_nao_confirma_pelo_cache_desatualizado(
     output = BytesIO()
     Image.new("RGB", (20, 20)).save(output, format="PNG")
     response = client.patch(
-        "/me/profile",
+        "/me",
         data={"photo_action": "replace"},
         files={"photo": ("foto.png", output.getvalue(), "image/png")},
         headers={"origin": "https://followw.app"},

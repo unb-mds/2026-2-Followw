@@ -1,10 +1,12 @@
+import type { FollowwProfilePatch } from '@followw/core/queries/followw-profile.ts';
+
 import { useOnline } from '@followw/core/lib/online.ts';
 import {
     MAX_PROFILE_BIO_LENGTH,
     profileEditRefusal,
     truncateProfileBio
 } from '@followw/core/lib/profile.ts';
-import { useUpdateSettings } from '@followw/core/queries/settings.ts';
+import { useUpdateFollowwProfile } from '@followw/core/queries/followw-profile.ts';
 import { ChevronRight, ImagePlus, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -24,6 +26,7 @@ import {
 import { Input } from '#/components/ui/input';
 import { Label } from '#/components/ui/label';
 import { PersonPhoto } from '#/components/ui/person-photo';
+import { Switch } from '#/components/ui/switch';
 import { Textarea } from '#/components/ui/textarea';
 import { toast } from '#/components/ui/toast';
 import { useEditProfile } from '#/queries/profile-edit';
@@ -35,10 +38,14 @@ type PhotoEdit = { action: 'keep' | 'remove' } | { action: 'replace'; file: File
 
 export function EditProfile({
     user,
-    displayName
+    displayName,
+    showBadges = true,
+    hasBadges = false
 }: {
     user: UserProfile;
     displayName?: string | null;
+    showBadges?: boolean;
+    hasBadges?: boolean;
 }) {
     const online = useOnline();
     const [open, setOpen] = useState(false);
@@ -68,6 +75,8 @@ export function EditProfile({
                         onSavingChange={setSaving}
                         user={user}
                         displayName={displayName}
+                        showBadges={showBadges}
+                        hasBadges={hasBadges}
                         close={() => setOpen(false)}
                     />
                 )}
@@ -79,11 +88,15 @@ export function EditProfile({
 export function ProfileForm({
     user,
     displayName,
+    showBadges: initialShowBadges = true,
+    hasBadges = false,
     close,
     onSavingChange
 }: {
     user: UserProfile;
     displayName?: string | null;
+    showBadges?: boolean;
+    hasBadges?: boolean;
     close: () => void;
     onSavingChange: (value: boolean) => void;
 }) {
@@ -91,8 +104,11 @@ export function ProfileForm({
     const fileInput = useRef<HTMLInputElement>(null);
     const online = useOnline();
     const remote = useEditProfile();
-    const settings = useUpdateSettings();
+    const followw = useUpdateFollowwProfile();
+    const [savedName, setSavedName] = useState(() => (displayName ?? '').trim());
     const [name, setName] = useState(displayName ?? '');
+    const [savedShowBadges, setSavedShowBadges] = useState(initialShowBadges);
+    const [showBadges, setShowBadges] = useState(initialShowBadges);
     const [savedBio, setSavedBio] = useState(() => truncateProfileBio(user.bio ?? ''));
     const [bio, setBio] = useState(savedBio);
     const [photo, setPhoto] = useState<PhotoEdit>({ action: 'keep' });
@@ -101,7 +117,7 @@ export function ProfileForm({
     const preview = action === 'replace' ? photo.preview : null;
     const [error, setError] = useState('');
     const remoteSaved = useRef(false);
-    const pending = remote.isPending || settings.isPending;
+    const pending = remote.isPending || followw.isPending;
     useEffect(
         () => () => {
             if (preview) URL.revokeObjectURL(preview);
@@ -138,9 +154,17 @@ export function ProfileForm({
                 remoteSaved.current = true;
                 saved = true;
             }
-            done = saved ? 'Alterações salvas no SIGAA. ' : '';
-            failure = 'Não foi possível salvar o nome. Tente novamente.';
-            await settings.mutateAsync({ body: { displayName: name.trim() || null } });
+            const followwPatch: FollowwProfilePatch = {};
+            const trimmedName = name.trim();
+            if (trimmedName !== savedName) followwPatch.displayName = trimmedName || null;
+            if (hasBadges && showBadges !== savedShowBadges) followwPatch.showBadges = showBadges;
+            if (Object.keys(followwPatch).length > 0) {
+                done = saved ? 'Alterações salvas no SIGAA. ' : '';
+                failure = 'Não foi possível salvar as preferências do perfil. Tente novamente.';
+                await followw.mutateAsync({ body: followwPatch });
+                setSavedName(trimmedName);
+                setSavedShowBadges(showBadges);
+            }
             toast.add({
                 type: 'success',
                 title: 'Perfil atualizado',
@@ -268,6 +292,21 @@ export function ProfileForm({
                                 maxLength={MAX_PROFILE_BIO_LENGTH}
                             />
                         </div>
+                        {hasBadges && (
+                            <div className="flex items-center justify-between gap-4">
+                                <div className="flex flex-col gap-0.5">
+                                    <Label htmlFor="show-badges">Mostrar emblema</Label>
+                                    <p className="text-xs text-muted-foreground">
+                                        Exibe o ícone do emblema ao lado do seu nome.
+                                    </p>
+                                </div>
+                                <Switch
+                                    id="show-badges"
+                                    checked={showBadges}
+                                    onCheckedChange={setShowBadges}
+                                />
+                            </div>
+                        )}
                     </fieldset>
                     {error && (
                         <p role="alert" className="text-sm text-destructive">

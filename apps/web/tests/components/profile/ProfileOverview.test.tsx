@@ -75,6 +75,13 @@ describe('ProfileIdentity', () => {
         const original = renderToStaticMarkup(<ProfileIdentity user={user} displayName={null} />);
         expect(original).toContain('Nome Discente');
     });
+
+    test('exibe o emblema inline ao final do nome', () => {
+        const markup = renderToStaticMarkup(
+            <ProfileIdentity user={user} displayName="Ana" badge={<span>Emblema</span>} />
+        );
+        expect(markup).toContain('>Ana<span>Emblema</span></h2>');
+    });
 });
 
 describe('AcademicPerformance', () => {

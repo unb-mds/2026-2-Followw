@@ -14,6 +14,8 @@ test('explica o que apaga, o que mantém e que este dispositivo será desconecta
             /Dados visíveis para outros usuários, como nome, matrícula, foto, e-mail, curso/
         )
     ).toBeTruthy();
+    expect(page.getByText(/emblemas e preferências/)).toBeTruthy();
+    expect(page.getByText(/emblemas apagados não poderão ser recuperados/)).toBeTruthy();
     expect(page.getByText(/desconectado deste dispositivo/)).toBeTruthy();
     expect(page.getByText(/não afeta sua conta do SIGAA/)).toBeTruthy();
     expect(page.getByText('Estudante · Matrícula 251000000')).toBeTruthy();

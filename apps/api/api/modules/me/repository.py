@@ -6,7 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.courses import course_ids
 from api.db.enums import UserLevel
-from api.db.models import ClassroomParticipant, OAuthClient, OAuthGrant, User
+from api.db.models import (
+    ClassroomParticipant,
+    OAuthClient,
+    OAuthGrant,
+    User,
+    UserBadge,
+)
 from api.modules.me.transcript import TranscriptRepository
 
 MAX_PROFILE_BIO_LENGTH = 1024
@@ -132,12 +138,6 @@ class UserRepository:
             user.profile_synced_at = confirmed_at
         return user
 
-    async def get_settings(self, registration: str) -> dict[str, object]:
-        user = await self.get_by_registration(registration)
-        if user is None or not user.settings:
-            return {}
-        return dict(user.settings)
-
     async def update_settings(
         self, registration: str, patch: dict[str, object]
     ) -> dict[str, object]:
@@ -174,6 +174,18 @@ class UserRepository:
             .where(
                 ClassroomParticipant.user_id == shadow.id,
                 ClassroomParticipant.classroom_id.not_in(taken),
+            )
+            .values(user_id=account.id)
+            .execution_options(synchronize_session=False)
+        )
+        taken_badges = select(UserBadge.badge_key).where(
+            UserBadge.user_id == account.id
+        )
+        await self._session.execute(
+            update(UserBadge)
+            .where(
+                UserBadge.user_id == shadow.id,
+                UserBadge.badge_key.not_in(taken_badges),
             )
             .values(user_id=account.id)
             .execution_options(synchronize_session=False)

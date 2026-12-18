@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup, Tag
 from ..config import DASHBOARD_PATH
 from ..exceptions import ProfileReadFailedAfterEdit, SessionExpired, SigaaParseError
 from ..models import CurriculumWorkload, UserLevel, UserProfile
+from ..utils.parse_context import capture_parse_error
 from ..utils.parsing import (
     clean_text,
     course_degree,
@@ -71,38 +72,39 @@ class Profile:
 
     async def get_profile(self) -> UserProfile:
         page = await self._session.get(DASHBOARD_PATH)
-        card = BeautifulSoup(page.text, "lxml").select_one("#perfil-docente")
-        if card is None:
-            raise SigaaParseError(
-                "Bloco de perfil não encontrado no portal do discente."
+        with capture_parse_error(page):
+            card = BeautifulSoup(page.text, "lxml").select_one("#perfil-docente")
+            if card is None:
+                raise SigaaParseError(
+                    "Bloco de perfil não encontrado no portal do discente."
+                )
+
+            fields = _labeled_fields(card)
+            raw_course = _required(fields, "curso")
+            course, unit = split_course(raw_course)
+            if unit is None:
+                raise SigaaParseError(f"Curso `{raw_course}` não traz a unidade.")
+
+            image = card.select_one(".foto img[src]")
+            source = str(image["src"]).strip() if image is not None else ""
+            photo = photo_url(source)
+            return UserProfile(
+                name=_name(card),
+                registration=_required(fields, "matrícula"),
+                photo=photo,
+                photo_absence_confirmed=bool(source) and photo is None,
+                bio=_bio(card),
+                unit=unit,
+                course=course,
+                degree=course_degree(raw_course),
+                shift=course_shift(raw_course),
+                entry_semester=_entry_semester(fields),
+                integralization=_integralization(card),
+                workload=_workload(fields),
+                ira=_academic_index(fields, "ira"),
+                mp=_academic_index(fields, "mp"),
+                level=_level(_required(fields, "nível")),
             )
-
-        fields = _labeled_fields(card)
-        raw_course = _required(fields, "curso")
-        course, unit = split_course(raw_course)
-        if unit is None:
-            raise SigaaParseError(f"Curso `{raw_course}` não traz a unidade.")
-
-        image = card.select_one(".foto img[src]")
-        source = str(image["src"]).strip() if image is not None else ""
-        photo = photo_url(source)
-        return UserProfile(
-            name=_name(card),
-            registration=_required(fields, "matrícula"),
-            photo=photo,
-            photo_absence_confirmed=bool(source) and photo is None,
-            bio=_bio(card),
-            unit=unit,
-            course=course,
-            degree=course_degree(raw_course),
-            shift=course_shift(raw_course),
-            entry_semester=_entry_semester(fields),
-            integralization=_integralization(card),
-            workload=_workload(fields),
-            ira=_academic_index(fields, "ira"),
-            mp=_academic_index(fields, "mp"),
-            level=_level(_required(fields, "nível")),
-        )
 
 
 def _labeled_fields(card: Tag) -> dict[str, str]:

@@ -24,6 +24,7 @@ from ..utils.jsf import (
     read_form,
     read_viewstate,
 )
+from ..utils.parse_context import capture_parse_error, parse_html
 from ..utils.parsing import clean_text, lookup_key, parse_datetime
 from .institutional_evaluation_answers import (
     build_evaluation_submit,
@@ -118,13 +119,15 @@ class InstitutionalEvaluations:
                 evaluation, page = await self._open_previous(
                     sigaa_id, allow_renewal=False
                 )
-        return parse_questionnaire(page, evaluation)
+        with capture_parse_error(page):
+            return parse_questionnaire(page, evaluation)
 
     async def _list_current(
         self, *, allow_renewal: bool
     ) -> list[InstitutionalEvaluation]:
         page = await self._open_listing(_CURRENT, allow_renewal=allow_renewal)
-        evaluations = [item for item, _ in _parse_evaluations(page, _CURRENT)]
+        with capture_parse_error(page):
+            evaluations = [item for item, _ in _parse_evaluations(page, _CURRENT)]
         return [
             await self._with_answered(item, allow_renewal=allow_renewal)
             for item in evaluations
@@ -147,12 +150,14 @@ class InstitutionalEvaluations:
                 page = await self._open_listing(listing, allow_renewal=True)
             except SessionRenewed:
                 page = await self._open_listing(listing, allow_renewal=False)
-        return [evaluation for evaluation, _ in _parse_evaluations(page, listing)]
+        with capture_parse_error(page):
+            return [evaluation for evaluation, _ in _parse_evaluations(page, listing)]
 
     async def get_questionnaire(self, sigaa_id: int) -> InstitutionalQuestionnaire:
         async with self._lock:
             evaluation, page = await self._read_questionnaire(sigaa_id)
-        return parse_questionnaire(page, evaluation)
+        with capture_parse_error(page):
+            return parse_questionnaire(page, evaluation)
 
     async def save_draft(
         self, sigaa_id: int, answers: Mapping[str, str | None]
@@ -161,7 +166,8 @@ class InstitutionalEvaluations:
             values, _ = await self._write_answers(sigaa_id, answers, _SAVE_COMMAND)
             try:
                 evaluation, page = await self._read_questionnaire(sigaa_id)
-                saved = parse_questionnaire(page, evaluation)
+                with capture_parse_error(page):
+                    saved = parse_questionnaire(page, evaluation)
             except (SigaaError, httpx.HTTPError) as error:
                 raise InstitutionalEvaluationWriteUnconfirmed(
                     "Não foi possível reabrir a avaliação para conferir o rascunho."
@@ -189,11 +195,12 @@ class InstitutionalEvaluations:
         self, sigaa_id: int, answers: Mapping[str, str | None], command: str
     ) -> tuple[dict[str, str], str | None]:
         evaluation, page = await self._read_questionnaire(sigaa_id)
-        questionnaire = parse_questionnaire(page, evaluation)
-        values = normalize_answers(questionnaire, answers)
-        action, payload = build_evaluation_submit(
-            read_questionnaire_form(page), command, values
-        )
+        with capture_parse_error(page):
+            questionnaire = parse_questionnaire(page, evaluation)
+            values = normalize_answers(questionnaire, answers)
+            action, payload = build_evaluation_submit(
+                read_questionnaire_form(page), command, values
+            )
         try:
             response = await self._session.post(
                 action, data=payload, allow_renewal=False
@@ -202,7 +209,8 @@ class InstitutionalEvaluations:
             raise InstitutionalEvaluationWriteUnconfirmed(
                 f"Não foi possível confirmar a ação `{command}` da avaliação no SIGAA."
             ) from error
-        return values, read_write_confirmation(BeautifulSoup(response.text, "lxml"))
+        with capture_parse_error(response):
+            return values, read_write_confirmation(BeautifulSoup(response.text, "lxml"))
 
     async def _read_questionnaire(
         self, sigaa_id: int
@@ -216,9 +224,11 @@ class InstitutionalEvaluations:
         self, sigaa_id: int, *, allow_renewal: bool
     ) -> tuple[InstitutionalEvaluation, BeautifulSoup]:
         page = await self._open_listing(_CURRENT, allow_renewal=allow_renewal)
-        evaluation, link = _find_evaluation(page, _CURRENT, sigaa_id)
+        with capture_parse_error(page):
+            evaluation, link = _find_evaluation(page, _CURRENT, sigaa_id)
+            form = read_form(page, _LIST_FORM_ID)
         intro = await self._follow_link(
-            read_form(page, _LIST_FORM_ID), link, allow_renewal=allow_renewal
+            form, link, source=page, allow_renewal=allow_renewal
         )
         if any(
             _ALREADY_ANSWERED_MESSAGE in lookup_key(clean_text(item))
@@ -235,20 +245,24 @@ class InstitutionalEvaluations:
         evaluation, intro = await self._follow_evaluation(
             sigaa_id, allow_renewal=allow_renewal
         )
-        heading = intro.select_one("#conteudo h2")
-        link = next(
-            (
-                link
-                for link in intro.select("#conteudo form a[onclick]")
-                if clean_text(link) == _INTRO_LINK_TEXT
-            ),
-            None,
-        )
-        if heading is None or clean_text(heading) != _INTRO_TITLE or link is None:
-            raise SigaaParseError("Tela inicial da avaliação institucional incompleta.")
+        with capture_parse_error(intro):
+            heading = intro.select_one("#conteudo h2")
+            link = next(
+                (
+                    link
+                    for link in intro.select("#conteudo form a[onclick]")
+                    if clean_text(link) == _INTRO_LINK_TEXT
+                ),
+                None,
+            )
+            if heading is None or clean_text(heading) != _INTRO_TITLE or link is None:
+                raise SigaaParseError(
+                    "Tela inicial da avaliação institucional incompleta."
+                )
+            form = link.find_parent("form")
 
         questionnaire = await self._follow_link(
-            link.find_parent("form"), link, allow_renewal=allow_renewal
+            form, link, source=intro, allow_renewal=allow_renewal
         )
         return evaluation, questionnaire
 
@@ -256,39 +270,47 @@ class InstitutionalEvaluations:
         self, sigaa_id: int, *, allow_renewal: bool
     ) -> tuple[InstitutionalEvaluation, BeautifulSoup]:
         page = await self._open_listing(_PREVIOUS, allow_renewal=allow_renewal)
-        evaluation, link = _find_evaluation(page, _PREVIOUS, sigaa_id)
-        form = link.find_parent("form")
-        if form is None:
-            raise SigaaParseError("Form ausente na lista de avaliações anteriores.")
+        with capture_parse_error(page):
+            evaluation, link = _find_evaluation(page, _PREVIOUS, sigaa_id)
+            form = link.find_parent("form")
+            if form is None:
+                raise SigaaParseError("Form ausente na lista de avaliações anteriores.")
         return evaluation, await self._follow_link(
-            form, link, allow_renewal=allow_renewal
+            form, link, source=page, allow_renewal=allow_renewal
         )
 
     async def _follow_link(
-        self, form: Tag, link: Tag, *, allow_renewal: bool
+        self,
+        form: Tag,
+        link: Tag,
+        *,
+        source: BeautifulSoup,
+        allow_renewal: bool,
     ) -> BeautifulSoup:
-        params = link_params(link)
-        if not params:
-            raise SigaaParseError(
-                "Ação JSF ausente no link da avaliação institucional."
-            )
-        action, payload = build_postback(form, params, read_viewstate(form))
+        with capture_parse_error(source):
+            params = link_params(link)
+            if not params:
+                raise SigaaParseError(
+                    "Ação JSF ausente no link da avaliação institucional."
+                )
+            action, payload = build_postback(form, params, read_viewstate(form))
         response = await self._session.post(
             action, data=payload, allow_renewal=allow_renewal
         )
-        return BeautifulSoup(response.text, "lxml")
+        return parse_html(response)
 
     async def _open_listing(
         self, listing: _Listing, *, allow_renewal: bool
     ) -> BeautifulSoup:
         response = await self._session.get(DASHBOARD_PATH, allow_renewal=allow_renewal)
-        form = read_form(BeautifulSoup(response.text, "lxml"), _MENU_FORM_ID)
-        read_viewstate(form)
-        action, payload = build_menu_action(form, listing.menu_action)
+        with capture_parse_error(response):
+            form = read_form(BeautifulSoup(response.text, "lxml"), _MENU_FORM_ID)
+            read_viewstate(form)
+            action, payload = build_menu_action(form, listing.menu_action)
         response = await self._session.post(
             action, data=payload, allow_renewal=allow_renewal
         )
-        return BeautifulSoup(response.text, "lxml")
+        return parse_html(response)
 
 
 def _find_evaluation(

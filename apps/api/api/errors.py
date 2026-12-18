@@ -24,7 +24,7 @@ from unb_browser import UnbBrowserError
 
 from api.cookies import clear_cookies
 from api.db.units import UnitNotFound
-from api.logger import error_fields, event
+from api.logger import error_fields, event, log_parse_error, route_template
 from api.modules.oauth.auth import is_bearer_request
 
 Handler = Callable[[Request, Exception], Awaitable[JSONResponse]]
@@ -33,8 +33,9 @@ Handler = Callable[[Request, Exception], Awaitable[JSONResponse]]
 def _error(status_code: int, detail: str | None = None) -> Handler:
     """Responde com `detail` fixo, ou com a mensagem da própria exceção."""
 
-    async def handle(_: Request, error: Exception) -> JSONResponse:
+    async def handle(request: Request, error: Exception) -> JSONResponse:
         if status_code >= 500:
+            log_parse_error(error, route=route_template(request.scope))
             event("origin.failed", level=logging.WARNING, **error_fields(error))
         return JSONResponse({"detail": detail or str(error)}, status_code=status_code)
 

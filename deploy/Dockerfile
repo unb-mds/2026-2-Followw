@@ -16,6 +16,9 @@ WORKDIR /app
 COPY --from=web-build /app/apps/web/.output/ ./
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 USER bun
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --retries=6 --start-period=10s --start-interval=2s \
+    CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/manifest.json').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["bun", "server/index.mjs"]
 
 FROM python:3.14-slim-bookworm AS api
@@ -33,4 +36,7 @@ COPY packages/unb-browser packages/unb-browser
 RUN uv sync --frozen --no-dev
 RUN useradd --system --user-group --no-create-home api
 USER api
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --retries=6 --start-period=15s --start-interval=2s \
+    CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4).close()"]
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]

@@ -14,14 +14,14 @@ LOGIN = {"registration": "251000000", "password": "senha123"}
     [
         (date(2026, 9, 22), 47, False),
         (date(2026, 9, 22), 49, True),
-        (date(2026, 7, 29), 13, False),
-        (date(2026, 7, 30), 11, False),
-        (date(2026, 7, 30), 13, True),
-        (date(2026, 8, 14), 13, True),
-        (date(2026, 8, 15), 13, False),
+        (date(2026, 7, 29), 7, False),
+        (date(2026, 7, 30), 5, False),
+        (date(2026, 7, 30), 7, True),
+        (date(2026, 8, 14), 7, True),
+        (date(2026, 8, 15), 7, False),
     ],
 )
-def test_participantes_vencem_em_48h_ou_12h_durante_o_ajuste_da_matricula(
+def test_participantes_vencem_em_48h_ou_6h_durante_o_ajuste_da_matricula(
     client, sigaa, turmas, database, hoje, id_da_turma, dia, horas, revalida
 ):
     client.post("/auth/sigaa", json=LOGIN)
