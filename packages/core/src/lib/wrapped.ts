@@ -239,11 +239,11 @@ export type WrappedState = Loading | { status: 'error' } | { status: 'success'; 
  * A retrospectiva do ano, uma vez por aba. Tenta só o cache da API junto com o progresso;
  * se faltar turma ou menção, espera sincronizar e busca de novo.
  */
-export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
+export function useWrappedSummary(): WrappedSummaryState {
     const queryClient = useQueryClient();
-    const options = wrappedQueryOptions(year);
-    const cachedOptions = wrappedCachedQueryOptions(year);
-    const progressOptions = wrappedProgressQueryOptions(year);
+    const options = wrappedQueryOptions();
+    const cachedOptions = wrappedCachedQueryOptions();
+    const progressOptions = wrappedProgressQueryOptions();
     const instant = useQuery({
         ...cachedOptions,
         enabled: queryClient.getQueryData(options.queryKey) === undefined
@@ -280,7 +280,7 @@ export function useWrappedSummary(year = wrappedYear()): WrappedSummaryState {
 
 /** A retrospectiva do ano, montada pela API a partir de todas as turmas do ano. */
 export function useWrapped(user: UserProfile): WrappedState {
-    const state = useWrappedSummary(wrappedYear());
+    const state = useWrappedSummary();
     const summary = state.status === 'success' ? state.summary : null;
     const wrapped = useMemo(() => summary && toWrapped(summary, user), [summary, user]);
     if (wrapped) return { status: 'success', wrapped };

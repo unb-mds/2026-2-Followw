@@ -128,7 +128,7 @@ uma vez. A tarefa de histórico confere novamente o TTL antes de baixar o PDF.
 - **Outro usuário sincronizou** a mesma turma há pouco: o `synced_at` compartilhado ainda está
   fresco.
 - **Job duplicado**: com Redis configurado, o mesmo job (mesma matrícula, turma e tarefas) só roda
-  uma vez a cada **4 min**. Pedidos seguidos de um dado vencido não geram uma fila de jobs. Sem
+  uma vez a cada **30 s**. Pedidos seguidos de um dado vencido não geram uma fila de jobs. Sem
   Redis (ou com ele fora do ar), todo job roda.
 - **Job perdido**: o job só existe na memória do processo. Se a instância cair ou for substituída
   por um deploy no meio dele, o dado segue vencido até o próximo acesso agendar de novo.
@@ -210,7 +210,7 @@ indica que a verificação está pendente e precisa ser agendada.
 data das turmas pedidas (até 50 IDs por consulta), com resposta `no-store`. Turmas já sincronizadas
 e sem eventos aparecem com lista vazia; quando há turmas atuais com a home vencida, um único job
 (`sync_calendar_posts`) lê a home e atualiza, na mesma sessão, as turmas com novidade e as demais
-atuais vencidas (`updating: true`). O polling comum respeita a deduplicação de 4 min no Redis;
+atuais vencidas (`updating: true`). O polling comum respeita a deduplicação de 30 s no Redis;
 `retry=true` força nova tentativa apenas para os jobs ainda pendentes e não em andamento. Com OAuth,
 turmas de semestres anteriores exigem `classrooms.history:read`.
 

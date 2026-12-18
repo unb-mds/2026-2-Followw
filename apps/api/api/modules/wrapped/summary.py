@@ -15,6 +15,7 @@ from api.db.enums import LessonStatus
 from api.modules.badges.service import BadgeView
 from api.modules.classrooms.lessons import Lesson, Timetable, lesson_length
 from api.modules.classrooms.service import Student
+from api.modules.wrapped.warmup import wrapped_semesters
 from api.schemas import ProfessorRef, UserSubject
 
 # Segunda a sábado, pela numeração ISO.
@@ -184,7 +185,7 @@ def build_wrapped(
     shared_classrooms: Mapping[str, int] | None = None,
 ) -> Wrapped:
     """Junta as turmas do ano numa retrospectiva; só conta a chamada do SIGAA até `today`."""
-    own = [item for item in classrooms if item.semester in (f"{year}.1", f"{year}.2")]
+    own = [item for item in classrooms if item.semester in wrapped_semesters(year)]
     lessons = {item.id: _counted(item.lessons, today) for item in own}
     per_subject = [
         _subject_attendance(item, lessons[item.id]) for item in own if item.lessons
@@ -480,7 +481,8 @@ def _course_progress(
     official = dict.fromkeys(INTEGRALIZING_KINDS, 0)
     ongoing = dict.fromkeys(INTEGRALIZING_KINDS, 0)
     seen: set[str] = set()
-    for item in classrooms:
+    # Turmas já concluídas precedem as em curso na deduplicação por código.
+    for item in sorted(classrooms, key=lambda c: (c.current, c.semester)):
         hours, code = item.subject.hours, item.subject.code
         if item.kind not in INTEGRALIZING_KINDS or not hours or code in seen:
             continue

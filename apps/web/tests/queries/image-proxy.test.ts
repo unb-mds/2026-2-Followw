@@ -81,8 +81,38 @@ describe('proxy de imagens', () => {
         expect(fetchSpy).not.toHaveBeenCalled();
     });
 
-    test('recusa domínio público que resolve DNS para IP privado ou metadata', async () => {
-        const response = await imageProxyResponse(request('https://169.254.169.254.nip.io/foto'), {
+    test('recusa domínio fora da allowlist e aceita arquivos.unb.br e CDN_URL', async () => {
+        expect(
+            (await imageProxyResponse(request('https://exemplo.com/foto.png'), publicDeps)).status
+        ).toBe(400);
+        expect(fetchSpy).not.toHaveBeenCalled();
+
+        fetchSpy.mockResolvedValueOnce(image('cdn-bytes'));
+        const cdnResponse = await imageProxyResponse(
+            request('https://cdn.followw.app/badges/foguete.svg'),
+            publicDeps
+        );
+        expect(cdnResponse.status).toBe(200);
+        expect(await cdnResponse.text()).toBe('cdn-bytes');
+
+        const previous = process.env.CDN_URL;
+        process.env.CDN_URL = 'https://assets.followw.dev/prefixo';
+        try {
+            fetchSpy.mockResolvedValueOnce(image('custom-cdn'));
+            const customResponse = await imageProxyResponse(
+                request('https://assets.followw.dev/icone.svg'),
+                publicDeps
+            );
+            expect(customResponse.status).toBe(200);
+            expect(await customResponse.text()).toBe('custom-cdn');
+        } finally {
+            if (previous === undefined) delete process.env.CDN_URL;
+            else process.env.CDN_URL = previous;
+        }
+    });
+
+    test('recusa domínio permitido que resolve DNS para IP privado ou metadata', async () => {
+        const response = await imageProxyResponse(request(PHOTO), {
             verifySession: async () => true,
             lookup: async () => ['169.254.169.254']
         });
@@ -91,10 +121,24 @@ describe('proxy de imagens', () => {
         expect(fetchSpy).not.toHaveBeenCalled();
     });
 
-    test('aceita qualquer host público', () => {
+    test('bloqueia faixas IPv6 reservadas e aceita hosts públicos', () => {
         expect(isPrivateHost('arquivos.unb.br')).toBe(false);
         expect(isPrivateHost('8.8.8.8')).toBe(false);
         expect(isPrivateHost('172.32.0.1')).toBe(false);
+        expect(isPrivateHost('2606:4700:4700::1111')).toBe(false);
+
+        for (const host of [
+            '::7f00:1',
+            '::a9fe:a9fe',
+            '2002:7f00:0001::',
+            'fec0::1',
+            '2001:0::1',
+            '100::1',
+            '0:0:0:0:0:ffff:127.0.0.1',
+            '::0:1'
+        ]) {
+            expect(isPrivateHost(host)).toBe(true);
+        }
     });
 
     test('devolve a imagem pela mesma origem, sem rodar script', async () => {
@@ -165,5 +209,30 @@ describe('proxy de imagens', () => {
         fetchSpy.mockRejectedValueOnce(new Error('timeout'));
 
         expect((await imageProxyResponse(request(PHOTO), publicDeps)).status).toBe(502);
+    });
+
+    test('erro no meio do stream vira erro de gateway em vez de 500', async () => {
+        const stream = new ReadableStream<Uint8Array>({
+            start(controller) {
+                controller.enqueue(new Uint8Array([1, 2, 3]));
+            },
+            pull(controller) {
+                controller.error(new DOMException('timeout', 'TimeoutError'));
+            }
+        });
+        fetchSpy.mockResolvedValueOnce(image(stream));
+
+        const response = await imageProxyResponse(request(PHOTO), publicDeps);
+        expect(response.status).toBe(502);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+    });
+
+    test('aceita Content-Type de imagem sem diferenciar maiúsculas', async () => {
+        fetchSpy.mockResolvedValueOnce(
+            new Response('bytes', { headers: { 'content-type': 'Image/PNG' } })
+        );
+
+        const response = await imageProxyResponse(request(PHOTO), publicDeps);
+        expect(response.status).toBe(200);
     });
 });

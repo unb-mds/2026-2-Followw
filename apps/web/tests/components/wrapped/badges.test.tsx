@@ -188,7 +188,7 @@ test('cancelar a confirmação não resgata nada', async () => {
 
 test('o resgate marca a retrospectiva em cache como já resgatada', async () => {
     const { fireEvent, waitFor } = dom.testing;
-    const { queryKey } = wrappedQueryOptions(2026);
+    const { queryKey } = wrappedQueryOptions();
     const summary: WrappedSummary = {
         year: 2026,
         campus_year: null,
@@ -225,9 +225,42 @@ test('depois do resgate, o story mostra o emblema e avisa que ele está no perfi
         </QueryClientProvider>
     );
 
+    expect(page.getByText('Resgate confirmado')).toBeDefined();
     expect(page.getByText('Foguete')).toBeDefined();
     expect(page.getByText('Emblema resgatado! Ele já está no seu perfil.')).toBeDefined();
     expect(page.queryByRole('button', { name: 'Resgatar emblema' })).toBeNull();
+});
+
+test('mostra carregamento no diálogo de confirmação e impede duplo clique durante o resgate', async () => {
+    const { fireEvent, waitFor } = dom.testing;
+    const gate = Promise.withResolvers<void>();
+    apiClient.eject(middleware);
+    middleware = {
+        onRequest: async ({ request }) => {
+            requests.push(request.clone());
+            await gate.promise;
+            return Response.json(OWNED, { status: 201 });
+        }
+    };
+    apiClient.use(middleware);
+
+    const claimed: OwnedBadge[] = [];
+    const page = renderPicker((owned) => claimed.push(owned));
+    fireEvent.click(page.getByRole('button', { name: /Foguete/ }));
+    fireEvent.click(page.getByRole('button', { name: 'Resgatar emblema' }));
+    await waitFor(() => page.getByRole('alertdialog'));
+
+    const confirm = page.getByRole('button', { name: 'Resgatar' });
+    fireEvent.click(confirm);
+    await waitFor(() =>
+        expect(page.getByRole('button', { name: /Resgatando/ }).hasAttribute('disabled')).toBe(true)
+    );
+    expect(page.getByRole('button', { name: 'Cancelar' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(page.getByRole('button', { name: /Resgatando/ }));
+    expect(requests).toHaveLength(1);
+
+    gate.resolve();
+    await waitFor(() => expect(claimed).toEqual([OWNED]));
 });
 
 test('com uma carta só, o título pede o resgate e o botão resgata sem confirmação', async () => {
@@ -281,4 +314,13 @@ test('selecionar um emblema atualiza a personalidade do resumo mesmo sem resgata
         </QueryClientProvider>
     );
     expect(dom.testing.within(summary.container).getByText('Lenda do Sábado')).toBeDefined();
+});
+
+test('a grade de emblemas não bloqueia o encadeamento de rolagem do story', () => {
+    const page = renderPicker();
+    const list = page.getByRole('list', { name: 'Emblemas desbloqueados' });
+
+    expect(list.className).toContain('overflow-y-auto');
+    expect(list.className).not.toContain('overscroll-contain');
+    expect(list.className).toContain('content-center-safe');
 });

@@ -153,16 +153,16 @@ test('só os stories com tempo de animação oferecem compartilhar', async () =>
     expect(await page.findByRole('button', { name: 'Compartilhar' })).toBeTruthy();
 });
 
-test('o compartilhar aparece como ícone pequeno no canto superior direito, sem fundo', async () => {
+test('o compartilhar aparece como pílula compacta na parte de baixo', async () => {
     const [first, second, third] = stories;
     const page = await renderPlayer([{ ...first, shareAfter: 0 }, second, third]);
     const button = await page.findByRole('button', { name: 'Compartilhar' });
 
-    expect(button.className).toContain('size-10');
-    expect(button.className).toContain('bg-transparent');
-    expect(button.className).toContain('top-2');
-    expect(button.className).toContain('right-2');
-    expect(button.querySelector('.sr-only')?.textContent).toBe('Compartilhar');
+    expect(button.className).toContain('px-4');
+    expect(button.className).toContain('py-2');
+    expect(button.className).toContain('text-sm');
+    expect(button.closest('.bottom-8')).not.toBeNull();
+    expect(button.querySelector('.sr-only')).toBeNull();
 });
 
 test('a flag desliga o compartilhar mesmo com tempo de animação', async () => {
@@ -170,4 +170,112 @@ test('a flag desliga o compartilhar mesmo com tempo de animação', async () => 
     const page = await renderPlayer([{ ...first, shareAfter: 0, shareDisabled: true }, ...rest]);
 
     expect(page.queryByRole('button', { name: 'Compartilhar' })).toBeNull();
+});
+
+test('desmonta o story anterior após a rolagem assentar e ignora atalhos com modificadores', async () => {
+    const page = await renderPlayer();
+    await press('ArrowDown');
+    expect(current(page)).toBe('Segunda');
+
+    const firstArticle = page.getAllByRole('article')[0];
+    expect(firstArticle.hasAttribute('inert')).toBe(true);
+
+    dom.testing.fireEvent(page.getByRole('feed'), new window.Event('scrollend'));
+    await dom.testing.waitFor(() => expect(page.queryByText('Recomeçar Primeira')).toBeNull());
+
+    dom.testing.act(() => {
+        window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true }));
+    });
+    expect(current(page)).toBe('Segunda');
+});
+
+test('não intercepta setas horizontais no story de personalidades', async () => {
+    const personaStory: Story = { ...stories[1], id: 'persona' };
+    const page = await renderPlayer([stories[0], personaStory, stories[2]]);
+    await press('ArrowDown');
+    expect(current(page)).toBe('Segunda');
+
+    await press('ArrowRight');
+    await press('ArrowLeft');
+    expect(current(page)).toBe('Segunda');
+});
+
+test('setas verticais em controle rolável só navegam de story quando chegam na ponta', async () => {
+    const scrollableStory: Story = {
+        ...stories[1],
+        id: 'badges',
+        render: () => (
+            <ul data-wrapped-control="">
+                <li>
+                    <button type="button">Carta</button>
+                </li>
+            </ul>
+        )
+    };
+    const page = await renderPlayer([stories[0], scrollableStory, stories[2]]);
+    await press('ArrowDown');
+    expect(current(page)).toBe('Segunda');
+
+    const list = page.getByRole('list');
+    const card = page.getByRole('button', { name: 'Carta' });
+    let scrollTop = 0;
+    Object.defineProperties(list, {
+        clientHeight: { configurable: true, get: () => 200 },
+        scrollHeight: { configurable: true, get: () => 400 },
+        scrollTop: {
+            configurable: true,
+            get: () => scrollTop,
+            set: (value: number) => {
+                scrollTop = value;
+            }
+        }
+    });
+
+    const pressOnCard = async (key: string) => {
+        dom.testing.act(() => {
+            card.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }));
+        });
+        await dom.testing.waitFor(() => {});
+    };
+
+    // no topo, seta para baixo fica na lista e seta para cima volta de story
+    await pressOnCard('ArrowDown');
+    expect(current(page)).toBe('Segunda');
+
+    await pressOnCard('ArrowUp');
+    expect(current(page)).toBe('Primeira');
+
+    // no fim da lista, seta para baixo avança de story
+    await press('ArrowDown');
+    expect(current(page)).toBe('Segunda');
+    const reopenedList = page.getByRole('list');
+    const reopenedCard = page.getByRole('button', { name: 'Carta' });
+    scrollTop = 200;
+    Object.defineProperties(reopenedList, {
+        clientHeight: { configurable: true, get: () => 200 },
+        scrollHeight: { configurable: true, get: () => 400 },
+        scrollTop: {
+            configurable: true,
+            get: () => scrollTop,
+            set: (value: number) => {
+                scrollTop = value;
+            }
+        }
+    });
+
+    dom.testing.act(() => {
+        reopenedCard.dispatchEvent(
+            new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })
+        );
+    });
+    await dom.testing.waitFor(() => {});
+    expect(current(page)).toBe('Segunda');
+
+    dom.testing.act(() => {
+        reopenedCard.dispatchEvent(
+            new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+        );
+    });
+    await dom.testing.waitFor(() => {});
+    expect(current(page)).toBe('Terceira');
 });

@@ -3582,29 +3582,9 @@
           "Me"
         ],
         "summary": "Progresso da retrospectiva",
-        "description": "Quantas turmas do ano já estão no cache e se as menções já foram sincronizadas; agenda o que falta. Só na sessão web.",
+        "description": "Quantas turmas de 2026 já estão no cache e se as menções já foram sincronizadas; agenda o que falta. Só na sessão web.",
         "operationId": "get_wrapped_progress_me_wrapped_progress_get",
         "parameters": [
-          {
-            "name": "year",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 2100,
-                  "minimum": 2000
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Ano da retrospectiva; 2026, se omitido.",
-              "title": "Year"
-            },
-            "description": "Ano da retrospectiva; 2026, se omitido."
-          },
           {
             "name": "Cache-Control",
             "in": "header",
@@ -3660,29 +3640,9 @@
           "Me"
         ],
         "summary": "Retrospectiva do ano",
-        "description": "Matérias, presença, professores, colegas e menções das turmas cursadas no ano. Só na sessão web.",
+        "description": "Matérias, presença, professores, colegas e menções das turmas cursadas em 2026. Só na sessão web.",
         "operationId": "get_wrapped_me_wrapped_get",
         "parameters": [
-          {
-            "name": "year",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 2100,
-                  "minimum": 2000
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Ano da retrospectiva; 2026, se omitido.",
-              "title": "Year"
-            },
-            "description": "Ano da retrospectiva; 2026, se omitido."
-          },
           {
             "name": "Cache-Control",
             "in": "header",
@@ -5836,8 +5796,7 @@
           },
           "showBadges": {
             "type": "boolean",
-            "title": "Showbadges",
-            "default": true
+            "title": "Showbadges"
           }
         },
         "additionalProperties": false,

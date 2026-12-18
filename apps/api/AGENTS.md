@@ -50,7 +50,7 @@ tests/                  # unit/ (sem Docker) e integration/<feature>/
 - **Jobs.** O que venceu vira job (um por turma e um da conta) que roda no próprio processo depois
   da resposta (`BackgroundTasks`), sem serviço de fila. Cada job tem sessão própria do SIGAA, com
   logout no fim; nunca use a sessão do usuário num job. O Redis, se houver, descarta o job repetido
-  em 4 min. Falha da origem tem uma única retentativa, 30 s depois. Um job perdido só deixa o dado
+  em 30 s. Falha da origem tem uma única retentativa, 30 s depois. Um job perdido só deixa o dado
   vencido até o próximo acesso (aceitável).
 - **Repositories** recebem `AsyncSession` e não fazem commit (`Database.write` faz). Nunca persista
   credenciais; grave em lote (turmas têm milhares de participantes).

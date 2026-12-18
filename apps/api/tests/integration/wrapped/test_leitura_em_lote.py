@@ -52,3 +52,14 @@ def test_only_if_cached_com_turma_fora_do_cache_retorna_504(logado, conta):
 
     assert resposta.status_code == 504
     conta.classrooms.list_classroom_members.assert_not_awaited()
+
+
+def test_revalidacao_busca_lista_de_turmas_uma_unica_vez(logado, conta):
+    assert logado.get("/me/wrapped").status_code == 200
+    conta.reset()
+
+    assert (
+        logado.get("/me/wrapped", headers={"Cache-Control": "no-cache"}).status_code
+        == 200
+    )
+    assert conta.classrooms.list_classrooms.await_count == 1

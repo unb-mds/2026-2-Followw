@@ -93,3 +93,18 @@ def test_sem_avanco_ou_com_curso_vazio_ou_concluido_nao_ha_progresso():
         is None
     )
     assert wrapped(aprovada, integralization=33).course_progress is None
+
+
+def test_materia_repetida_em_curso_e_aprovada_independe_da_ordem():
+    em_curso = obrigatoria("c", semester="2026.2", current=True)
+    aprovada = obrigatoria("c", semester="2026.1", grade=Grade.MM)
+
+    primeiro = wrapped(em_curso, aprovada, workload=WORKLOAD, integralization=33)
+    segundo = wrapped(aprovada, em_curso, workload=WORKLOAD, integralization=33)
+
+    assert primeiro.course_progress == segundo.course_progress
+    assert primeiro.course_progress is not None
+    assert (primeiro.course_progress.start, primeiro.course_progress.end) == (
+        31.3,
+        33.3,
+    )

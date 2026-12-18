@@ -27,7 +27,11 @@ class FollowwProfilePatch(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     display_name: DisplayName | None = Field(default=None, alias="displayName")
-    show_badges: bool = Field(default=True, alias="showBadges")
+    show_badges: bool = Field(
+        default=True,
+        alias="showBadges",
+        json_schema_extra=lambda schema: schema.pop("default", None),
+    )
 
 
 async def read_followw_profile(db: Database, registration: str) -> FollowwProfile:

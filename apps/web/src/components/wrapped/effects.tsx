@@ -20,12 +20,17 @@ export function CountUp({
     duration?: number;
     format?: (value: number) => string;
 }) {
-    const count = useMotionValue(0);
+    const reduced = useReducedMotion();
+    const count = useMotionValue(reduced ? value : 0);
     const text = useTransform(count, format);
     useEffect(() => {
+        if (reduced) {
+            count.set(value);
+            return undefined;
+        }
         const controls = animate(count, value, { delay, duration, ease: [0.16, 1, 0.3, 1] });
         return () => controls.stop();
-    }, [count, value, delay, duration]);
+    }, [count, value, delay, duration, reduced]);
     return (
         <>
             <span className="sr-only">{format(value)}</span>
@@ -200,8 +205,7 @@ const SCRIBBLES = {
     circle: {
         viewBox: '0 0 200 100',
         d: 'M150 10C104-2 22 10 8 50c-10 40 140 50 178 10C204 36 168 8 112 10'
-    },
-    arrow: { viewBox: '0 0 120 60', d: 'M6 52C30 14 70 8 112 20M94 8l18 12-14 14' }
+    }
 };
 
 /** Traço de caneta feito à mão, que se desenha sozinho. */
@@ -214,8 +218,10 @@ export function Scribble({
     className?: string;
     delay?: number;
 }) {
+    const reduced = useReducedMotion();
+    const [drawn, setDrawn] = useState(false);
     const { viewBox, d } = SCRIBBLES[shape];
-    const length = useScreenLength(delay);
+    const length = useScreenLength(delay, !!reduced);
     const stroke = {
         d,
         fill: 'none',
@@ -233,7 +239,9 @@ export function Scribble({
                 preserveAspectRatio="none"
                 className="size-full overflow-visible"
             >
-                {length.value == null ? (
+                {reduced || drawn ? (
+                    <path {...stroke} />
+                ) : length.value == null ? (
                     <path ref={length.ref} {...stroke} opacity={0} />
                 ) : (
                     <m.path
@@ -242,6 +250,7 @@ export function Scribble({
                         initial={{ strokeDashoffset: length.value }}
                         animate={{ strokeDashoffset: 0 }}
                         transition={{ duration: 0.7, ease: 'easeInOut' }}
+                        onAnimationComplete={() => setDrawn(true)}
                     />
                 )}
             </svg>
@@ -253,10 +262,11 @@ export function Scribble({
  * Comprimento do traço em pixels da tela. Com o non-scaling-stroke o tracejado é medido na tela,
  * então o pathLength normalizado erra e o traço surge pelas duas pontas.
  */
-function useScreenLength(delay: number) {
+function useScreenLength(delay: number, disabled: boolean) {
     const ref = useRef<SVGPathElement>(null);
     const [value, setValue] = useState<number | null>(null);
     useEffect(() => {
+        if (disabled) return undefined;
         // mede só na hora de desenhar: antes disso o que está em volta ainda pode mudar de tamanho
         const timer = window.setTimeout(() => {
             const path = ref.current;
@@ -273,7 +283,7 @@ function useScreenLength(delay: number) {
             setValue(Math.ceil(sum) + 2);
         }, delay * 1000);
         return () => window.clearTimeout(timer);
-    }, [delay]);
+    }, [delay, disabled]);
     return { ref, value };
 }
 
@@ -342,45 +352,6 @@ export function CampusPhoto({
             animate={{ opacity, y: 0 }}
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay }}
         />
-    );
-}
-
-/** Faixa que rola sem fim, com os itens duplicados para emendar a volta. */
-export function Marquee({
-    items,
-    reverse = false,
-    duration = 16,
-    itemClassName
-}: {
-    items: string[];
-    reverse?: boolean;
-    duration?: number;
-    itemClassName?: string;
-}) {
-    const from = reverse ? '-50%' : '0%';
-    const to = reverse ? '0%' : '-50%';
-    return (
-        <div aria-hidden className="-mx-7 flex overflow-hidden">
-            <m.div
-                className="flex w-max shrink-0"
-                animate={{ x: [from, to] }}
-                transition={{ duration, repeat: Infinity, ease: 'linear' }}
-            >
-                {[0, 1, 2, 3]
-                    .flatMap((copy) => items.map((item) => ({ item, key: `${copy}:${item}` })))
-                    .map(({ item, key }) => (
-                        <span
-                            key={key}
-                            className={cn(
-                                'mr-3 shrink-0 px-6 py-2 text-2xl font-black whitespace-nowrap wrapped-tape',
-                                itemClassName
-                            )}
-                        >
-                            {item}
-                        </span>
-                    ))}
-            </m.div>
-        </div>
     );
 }
 

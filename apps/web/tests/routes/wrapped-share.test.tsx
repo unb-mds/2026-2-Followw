@@ -77,5 +77,9 @@ describe('prévia do link do Wrapped', () => {
         expect(Array.from(bytes.slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
         const view = new DataView(bytes.buffer);
         expect([view.getUint32(16), view.getUint32(20)]).toEqual([1200, 630]);
+
+        const again = await wrappedShareResponse();
+        expect(again.status).toBe(200);
+        expect(new Uint8Array(await again.arrayBuffer())).toEqual(bytes);
     });
 });

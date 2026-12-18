@@ -3,7 +3,6 @@ import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import type { components } from './schema.gen.ts';
 
 import { api } from './api.ts';
-import { ApiError } from './errors.ts';
 import { meQueryOptions } from './me.ts';
 
 export type FollowwProfile = components['schemas']['FollowwProfile'];
@@ -19,22 +18,17 @@ export const followwProfileQueryOptions = (registration: string | null) =>
         queryKey: [...queryKey, registration] as const,
         queryFn: async (context) => {
             if (!registration) return EMPTY_PROFILE;
-            try {
-                return (await queryFn({ ...context, queryKey })) ?? EMPTY_PROFILE;
-            } catch (error) {
-                if (!(error instanceof ApiError && error.isUnauthorized)) throw error;
-                return EMPTY_PROFILE;
-            }
+            return (await queryFn({ ...context, queryKey })) ?? EMPTY_PROFILE;
         }
     });
 
 export function useUpdateFollowwProfile() {
     const queryClient = useQueryClient();
     return api.useMutation('patch', '/me/profile', {
-        onSuccess: (data) => {
-            const user = queryClient.getQueryData(meQueryOptions.queryKey);
-            if (!data || !user) return;
-            queryClient.setQueryData(followwProfileQueryOptions(user.registration).queryKey, data);
+        onMutate: () => queryClient.getQueryData(meQueryOptions.queryKey)?.registration,
+        onSuccess: (data, _vars, registration) => {
+            if (!data || !registration) return;
+            queryClient.setQueryData(followwProfileQueryOptions(registration).queryKey, data);
         }
     });
 }

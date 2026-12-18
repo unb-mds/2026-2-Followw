@@ -1,8 +1,10 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, ChevronUp, Loader2, Share2 } from 'lucide-react';
+import { m } from 'motion/react';
 import { type TouchEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useCardTransition } from '#/components/wrapped/card-transition';
+import { spring } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 import { createStoryPng, shareImage } from '#/lib/wrapped-image';
 
@@ -30,15 +32,25 @@ export interface Story {
 
 const SHARE_DELAY = 1;
 const WHEEL_GESTURE_GAP_MS = 160;
+const SCROLL_SETTLE_MS = 600;
 const NEXT_KEYS = new Set(['ArrowDown', 'ArrowRight', 'PageDown']);
 const PREVIOUS_KEYS = new Set(['ArrowUp', 'ArrowLeft', 'PageUp']);
+const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+const VERTICAL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown']);
+
+function canScrollVertically(element: HTMLElement, delta: 1 | -1) {
+    if (element.scrollHeight <= element.clientHeight) return false;
+    return delta > 0
+        ? element.scrollTop + element.clientHeight < element.scrollHeight - 1
+        : element.scrollTop > 1;
+}
 
 interface Position {
     active: number;
-    /** O story que está saindo continua montado até sumir da tela. */
+    /** O story que está saindo continua montado até a rolagem assentar. */
     previous: number | null;
-    /** Quantas vezes cada story entrou: remonta o conteúdo para as animações tocarem de novo. */
-    visits: number[];
+    /** Quantas vezes cada story entrou (por id): remonta o conteúdo para as animações tocarem de novo. */
+    visits: Record<string, number>;
     introFinished: boolean;
     previousIntroFinished: boolean;
 }
@@ -73,22 +85,23 @@ export function WrappedPlayer({
             previous: null,
             introFinished: false,
             previousIntroFinished: false,
-            visits: stories.map(() => 0)
+            visits: {}
         }));
     const last = stories.length - 1;
-    const story = stories[Math.min(active, last)];
-    const visit = visits[active];
+    const activeIndex = Math.min(active, last);
+    const story = stories[activeIndex];
+    const visit = visits[story.id] ?? 0;
     const introPending = story.introMs != null && !introFinished;
 
     const finishIntro = useCallback(() => {
         setPosition((position) =>
-            position.active === active &&
-            position.visits[active] === visit &&
+            position.active === activeIndex &&
+            (position.visits[story.id] ?? 0) === visit &&
             !position.introFinished
                 ? { ...position, introFinished: true }
                 : position
         );
-    }, [active, visit]);
+    }, [activeIndex, story.id, visit]);
 
     useEffect(() => {
         if (!introPending) return undefined;
@@ -100,11 +113,12 @@ export function WrappedPlayer({
         finishIntro();
         target.current = null;
         const element = feed.current;
-        element?.scrollTo({ top: active * element.clientHeight, behavior: 'instant' });
-    }, [active, finishIntro]);
+        element?.scrollTo({ top: activeIndex * element.clientHeight, behavior: 'instant' });
+    }, [activeIndex, finishIntro]);
 
     const show = useCallback(
-        (index: number) =>
+        (index: number) => {
+            const nextId = stories[index]?.id;
             setPosition((position) =>
                 index === position.active
                     ? position
@@ -113,30 +127,61 @@ export function WrappedPlayer({
                           previous: position.active,
                           introFinished: false,
                           previousIntroFinished: position.introFinished,
-                          visits: position.visits.map((count, item) =>
-                              item === index ? count + 1 : count
-                          )
+                          visits:
+                              nextId == null
+                                  ? position.visits
+                                  : {
+                                        ...position.visits,
+                                        [nextId]: (position.visits[nextId] ?? 0) + 1
+                                    }
                       }
-            ),
-        []
+            );
+        },
+        [stories]
     );
+
+    // desmonta o story anterior assim que a rolagem assentar
+    useEffect(() => {
+        if (previous === null) return undefined;
+        const element = feed.current;
+        const clear = () => {
+            target.current = null;
+            setPosition((position) =>
+                position.previous === null ? position : { ...position, previous: null }
+            );
+        };
+        const timer = setTimeout(clear, SCROLL_SETTLE_MS);
+        element?.addEventListener('scrollend', clear, { once: true });
+        return () => {
+            clearTimeout(timer);
+            element?.removeEventListener('scrollend', clear);
+        };
+    }, [previous]);
 
     const scrollTo = useCallback(
         (index: number) => {
             const next = Math.min(Math.max(index, 0), last);
+            const element = feed.current;
+            const desiredTop = element ? next * element.clientHeight : 0;
+            if (
+                next === activeIndex &&
+                (!element || Math.abs(element.scrollTop - desiredTop) < 1)
+            ) {
+                target.current = null;
+                return;
+            }
             target.current = next;
             show(next);
-            const element = feed.current;
-            element?.scrollTo({ top: next * element.clientHeight, behavior: 'smooth' });
+            element?.scrollTo({ top: desiredTop, behavior: 'smooth' });
         },
-        [last, show]
+        [activeIndex, last, show]
     );
     const go = useCallback(
         (delta: number) => {
             if (delta > 0 && introPending) skipIntro();
-            else scrollTo(active + delta);
+            else scrollTo(activeIndex + delta);
         },
-        [active, introPending, scrollTo, skipIntro]
+        [activeIndex, introPending, scrollTo, skipIntro]
     );
     const restart = useCallback(() => scrollTo(0), [scrollTo]);
 
@@ -196,15 +241,23 @@ export function WrappedPlayer({
             if (index === target.current) target.current = null;
             return;
         }
-        if (index > active && introPending) skipIntro();
+        if (index > activeIndex && introPending) skipIntro();
         else show(index);
     };
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
+            if (event.metaKey || event.ctrlKey || event.altKey) return;
             // dentro de um diálogo, as teclas são dele (ex.: Esc fecha a confirmação)
             if (event.target instanceof Element && event.target.closest('[role="alertdialog"]'))
                 return;
+            // não sequestra setas horizontais no baralho de personalidades nem verticais em listas roláveis
+            if (HORIZONTAL_KEYS.has(event.key) && story.id === 'persona') return;
+            if (VERTICAL_KEYS.has(event.key) && event.target instanceof Element) {
+                const control = event.target.closest<HTMLElement>('[data-wrapped-control]');
+                const delta = NEXT_KEYS.has(event.key) ? 1 : -1;
+                if (control && canScrollVertically(control, delta)) return;
+            }
             if (NEXT_KEYS.has(event.key)) go(1);
             else if (PREVIOUS_KEYS.has(event.key)) go(-1);
             else if (event.key === 'Escape')
@@ -214,7 +267,7 @@ export function WrappedPlayer({
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [closeTransition, go, navigate]);
+    }, [closeTransition, go, navigate, story.id]);
 
     const tone = story.light ? 'text-wrapped-ink' : 'text-white';
 
@@ -243,10 +296,12 @@ export function WrappedPlayer({
                             story={item}
                             index={index}
                             count={stories.length}
-                            current={index === active}
-                            mounted={started && (index === active || index === previous)}
-                            visit={visits[index]}
-                            introFinished={index === active ? introFinished : previousIntroFinished}
+                            current={index === activeIndex}
+                            mounted={started && (index === activeIndex || index === previous)}
+                            visit={visits[item.id] ?? 0}
+                            introFinished={
+                                index === activeIndex ? introFinished : previousIntroFinished
+                            }
                             restart={restart}
                         />
                     ))}
@@ -270,20 +325,20 @@ export function WrappedPlayer({
                         followw.app/wrapped
                     </span>
                 </header>
-                <Dots count={stories.length} active={active} tone={tone} />
+                <Dots count={stories.length} active={activeIndex} tone={tone} />
             </div>
             <div className="relative z-10 hidden flex-col gap-3 sm:flex">
                 <SideButton
                     label="História anterior"
                     onClick={() => go(-1)}
-                    disabled={active === 0}
+                    disabled={activeIndex === 0}
                 >
                     <ChevronUp />
                 </SideButton>
                 <SideButton
                     label="Próxima história"
                     onClick={() => go(1)}
-                    disabled={active === last}
+                    disabled={activeIndex === last}
                 >
                     <ChevronDown />
                 </SideButton>
@@ -319,6 +374,7 @@ function Slide({
             aria-setsize={count}
             aria-label={story.label}
             aria-current={current ? 'true' : undefined}
+            inert={!current}
             className={cn(
                 'relative h-full w-full snap-start snap-always overflow-hidden',
                 story.className
@@ -395,7 +451,7 @@ function ScrollHint({ light }: { light: boolean }) {
     );
 }
 
-/** Ícone no canto superior direito que aparece quando o story termina de animar. */
+/** Pílula compacta que sobe depois que o story termina de animar. */
 function ShareStory({
     delay,
     light,
@@ -408,11 +464,6 @@ function ShareStory({
     capture: () => HTMLElement | undefined;
 }) {
     const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
-    const [ready, setReady] = useState(false);
-    useEffect(() => {
-        const timer = setTimeout(() => setReady(true), delay * 1000);
-        return () => clearTimeout(timer);
-    }, [delay]);
     const share = async () => {
         const node = capture();
         if (!node) return;
@@ -426,21 +477,35 @@ function ShareStory({
     };
     const busy = state === 'busy';
     return (
-        <button
-            type="button"
-            onClick={() => void share()}
-            disabled={busy}
-            className={cn(
-                'absolute top-2 right-2 z-20 flex size-10 items-center justify-center rounded-full bg-transparent hover:bg-current/10 focus-visible:focus-ring disabled:opacity-80',
-                !ready && 'invisible',
-                light ? 'text-wrapped-ink' : 'text-white'
-            )}
+        <m.div
+            className="absolute inset-x-0 bottom-8 z-20 flex justify-center"
+            initial={{ y: 120 }}
+            animate={{ y: 0 }}
+            transition={{ ...spring, delay }}
         >
-            {busy ? <Loader2 className="size-5 animate-spin" /> : <Share2 className="size-5" />}
-            <span className="sr-only">
-                {busy ? 'Gerando imagem…' : state === 'failed' ? 'Tentar de novo' : 'Compartilhar'}
-            </span>
-        </button>
+            <div className="animate-hint">
+                <button
+                    type="button"
+                    onClick={() => void share()}
+                    disabled={busy}
+                    className={cn(
+                        'flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold shadow-xl transition-transform focus-visible:focus-ring active:scale-95 disabled:opacity-80',
+                        light ? 'bg-wrapped-ink text-white' : 'bg-white text-wrapped-ink'
+                    )}
+                >
+                    {busy ? (
+                        <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                        <Share2 className="size-4" />
+                    )}
+                    {busy
+                        ? 'Gerando imagem…'
+                        : state === 'failed'
+                          ? 'Tentar de novo'
+                          : 'Compartilhar'}
+                </button>
+            </div>
+        </m.div>
     );
 }
 

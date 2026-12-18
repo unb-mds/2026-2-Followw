@@ -1,8 +1,12 @@
+import logging
 from collections.abc import Sequence
 from functools import partial
 
+from sqlalchemy.exc import IntegrityError
+
 from api.db.enums import ClassroomStatus
 from api.db.models import OwnLink
+from api.logger import event
 from api.modules.classrooms.frequency import sync_frequency
 from api.modules.classrooms.service import find_link, sync_members
 from api.sync import Context
@@ -53,4 +57,12 @@ async def sync_wrapped(ctx: Context[OwnLink]) -> None:
         partial(find_link, ctx.sync.registration, str(ctx.target.row.classroom_id))
     )
     for task in missing_tasks(link or ctx.target):
-        await run_task(task, ctx)
+        try:
+            await run_task(task, ctx)
+        except IntegrityError as error:
+            event(
+                "sync.task.discarded",
+                level=logging.WARNING,
+                task=task.__name__,
+                error_type=type(error).__name__,
+            )

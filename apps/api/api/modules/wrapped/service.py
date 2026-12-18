@@ -20,9 +20,10 @@ from api.modules.classrooms.service import (
     sync_grades,
     to_classroom,
 )
-from api.modules.me.profile import ProfileServiceDep, UserProfile
+from api.modules.me.profile import ProfileServiceDep, UserProfile, resolve_profile
 from api.modules.me.repository import UserRepository
 from api.modules.me.subjects import resolve_grades
+from api.modules.me.transcript_sync import stale_transcript, sync_transcript
 from api.modules.oauth.scopes import insufficient_scope
 from api.modules.wrapped.summary import Wrapped, YearClassroom, build_wrapped
 from api.modules.wrapped.warmup import (
@@ -57,16 +58,19 @@ class WrappedService:
         """Turmas do ano já no cache; agenda o que falta das outras e das menções."""
         if self._sync.access.delegated:
             raise insufficient_scope()
+        user = await resolve_profile(self._sync)
         links = await self._classrooms.sync_links()
         total = sum(counts_in_year(link, year) for link in links)
         pending = pending_links(links, year)
         for link in pending:
             self._sync.schedule(sync_wrapped, link)
         grades_pending = bool(links) and await self._sync.db.read(
-            partial(_needs_grades, links[0].row.user_id)
+            partial(_needs_grades, user.id)
         )
         if grades_pending:
             self._sync.schedule(sync_grades, None)
+        if (pending or grades_pending) and stale_transcript(user):
+            self._sync.schedule(sync_transcript, None)
         return WrappedProgress(
             synced=total - len(pending),
             total=total,
@@ -77,11 +81,17 @@ class WrappedService:
         """Lê cada turma do ano pelos services dela, com o mesmo cache das telas."""
         profile = await self._profile.get_profile()
         assert isinstance(profile, UserProfile), "o Wrapped não é delegável"
-        every_link = await self._classrooms.sync_links()
-        if every_link:
-            # as menções decidem a integralização: relê os vínculos se vierem agora
-            await resolve_grades(self._sync, every_link[0].row.user_id)
-            every_link = await self._classrooms.sync_links()
+        user = await self._sync.db.read(
+            lambda session: UserRepository(session).get_by_registration(
+                profile.registration
+            )
+        )
+        assert user is not None, "o Wrapped só existe para quem já sincronizou"
+        # resolve_grades já sincroniza a lista de turmas; relê os vínculos uma vez após as menções
+        await resolve_grades(self._sync, user.id)
+        every_link = await self._sync.db.read(
+            lambda session: ClassroomRepository(session).list_by_user_id(user.id)
+        )
         links = [link for link in every_link if counts_in_year(link, year)]
         views = await self._frequency.views(links)
         curriculum = await self._classrooms.curriculum()
@@ -112,15 +122,18 @@ class WrappedService:
         """Resgata um emblema das personas desbloqueadas, uma vez por Wrapped."""
         if self._sync.access.delegated:
             raise insufficient_scope()
+        source = wrapped_badge_source(year)
+        if await self._sync.db.read(
+            partial(_already_claimed, self._sync.registration, source)
+        ):
+            raise HTTPException(409, "O emblema deste Wrapped já foi resgatado.")
         wrapped = await self.get_wrapped(year)
         if wrapped.badge_claimed:
             raise HTTPException(409, "O emblema deste Wrapped já foi resgatado.")
         if key not in {badge.key for badge in wrapped.badges}:
             raise HTTPException(422, "Emblema indisponível para resgate.")
-        profile = await self._profile.get_profile()
-        assert isinstance(profile, UserProfile), "o Wrapped não é delegável"
         return await self._sync.db.write(
-            partial(_claim, profile.registration, key, wrapped_badge_source(year))
+            partial(_claim, self._sync.registration, key, source)
         )
 
 
@@ -146,6 +159,15 @@ async def _with_badges(
                 user.id, wrapped_badge_source(wrapped.year)
             ),
         }
+    )
+
+
+async def _already_claimed(
+    registration: str, source: str, session: AsyncSession
+) -> bool:
+    user = await UserRepository(session).get_by_registration(registration)
+    return user is not None and await BadgeRepository(session).has_source(
+        user.id, source
     )
 
 

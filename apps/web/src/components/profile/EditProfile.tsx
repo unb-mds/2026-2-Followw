@@ -1,3 +1,5 @@
+import type { FollowwProfilePatch } from '@followw/core/queries/followw-profile.ts';
+
 import { useOnline } from '@followw/core/lib/online.ts';
 import {
     MAX_PROFILE_BIO_LENGTH,
@@ -103,7 +105,9 @@ export function ProfileForm({
     const online = useOnline();
     const remote = useEditProfile();
     const followw = useUpdateFollowwProfile();
+    const [savedName, setSavedName] = useState(() => (displayName ?? '').trim());
     const [name, setName] = useState(displayName ?? '');
+    const [savedShowBadges, setSavedShowBadges] = useState(initialShowBadges);
     const [showBadges, setShowBadges] = useState(initialShowBadges);
     const [savedBio, setSavedBio] = useState(() => truncateProfileBio(user.bio ?? ''));
     const [bio, setBio] = useState(savedBio);
@@ -150,11 +154,17 @@ export function ProfileForm({
                 remoteSaved.current = true;
                 saved = true;
             }
-            done = saved ? 'Alterações salvas no SIGAA. ' : '';
-            failure = 'Não foi possível salvar as preferências do perfil. Tente novamente.';
-            await followw.mutateAsync({
-                body: { displayName: name.trim() || null, showBadges }
-            });
+            const followwPatch: FollowwProfilePatch = {};
+            const trimmedName = name.trim();
+            if (trimmedName !== savedName) followwPatch.displayName = trimmedName || null;
+            if (hasBadges && showBadges !== savedShowBadges) followwPatch.showBadges = showBadges;
+            if (Object.keys(followwPatch).length > 0) {
+                done = saved ? 'Alterações salvas no SIGAA. ' : '';
+                failure = 'Não foi possível salvar as preferências do perfil. Tente novamente.';
+                await followw.mutateAsync({ body: followwPatch });
+                setSavedName(trimmedName);
+                setSavedShowBadges(showBadges);
+            }
             toast.add({
                 type: 'success',
                 title: 'Perfil atualizado',

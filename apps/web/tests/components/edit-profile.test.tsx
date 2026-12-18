@@ -97,8 +97,8 @@ test('bio antiga longa abre limitada sem ser sobrescrita ao salvar', async () =>
     const page = await open({ ...user, bio: 'a'.repeat(2000) });
     expect(page.container.querySelector('textarea')?.value).toHaveLength(1024);
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
-    await dom.testing.waitFor(() => expect(requests).toHaveLength(1));
-    expect(requests[0].url).toEndWith('/me/profile');
+    await dom.testing.waitFor(() => expect(toasts).toHaveBeenCalledTimes(1));
+    expect(requests).toHaveLength(0);
 });
 
 test('limita a bio a 1024 caracteres e envia só o texto dentro do limite', async () => {
@@ -110,7 +110,7 @@ test('limita a bio a 1024 caracteres e envia só o texto dentro do limite', asyn
     dom.testing.fireEvent.change(input, { target: { value: bio + 'fim' } });
     expect(input.value).toBe(bio);
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
-    await dom.testing.waitFor(() => expect(requests).toHaveLength(2));
+    await dom.testing.waitFor(() => expect(requests).toHaveLength(1));
     expect((await requests[0].formData()).get('bio')).toBe(bio);
 });
 
@@ -145,7 +145,7 @@ test('nome vazio restaura SIGAA sem gravar foto ou bio', async () => {
     });
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
     await dom.testing.waitFor(() => expect(requests).toHaveLength(1));
-    expect(await requests[0].json()).toEqual({ displayName: null, showBadges: true });
+    expect(await requests[0].json()).toEqual({ displayName: null });
 });
 test('remover foto só envia ao salvar e cancelar não grava', async () => {
     const page = await open();
@@ -170,7 +170,7 @@ test('falha da bio após remoção repete somente a bio', async () => {
     await dom.testing.waitFor(() => expect(requests[2]?.method).toBe('GET'));
     failBio = false;
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
-    await dom.testing.waitFor(() => expect(requests).toHaveLength(5));
+    await dom.testing.waitFor(() => expect(requests).toHaveLength(4));
     const retry = await requests[3].formData();
     expect(retry.get('photo_action')).toBe('keep');
     expect(retry.get('bio')).toBe('Nova bio');
@@ -179,6 +179,9 @@ test('falha do nome após sucesso remoto repete somente o nome', async () => {
     failName = true;
     const page = await open();
     dom.testing.fireEvent.change(page.getByLabelText('Bio'), { target: { value: 'Nova bio' } });
+    dom.testing.fireEvent.change(page.getByLabelText('Nome de exibição'), {
+        target: { value: 'Maria' }
+    });
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
     await page.findByText(
         'Alterações salvas no SIGAA. Não foi possível salvar as preferências do perfil. Tente novamente.'
@@ -393,4 +396,22 @@ test('salvamento em andamento mantém Cancelar desativado e conclui com toast', 
     expect(toasts.mock.calls[0][0]).toMatchObject({ type: 'success' });
     expect(close).toHaveBeenCalledTimes(1);
     expect(saving).toHaveBeenLastCalledWith(false);
+});
+
+test('editar só a bio sem displayName carregado não envia PATCH /me/profile', async () => {
+    const { ProfileForm } = await import('#/components/profile/EditProfile');
+    const { Dialog } = await import('#/components/ui/dialog');
+    const page = dom.testing.render(
+        <QueryClientProvider client={client}>
+            <Dialog open>
+                <ProfileForm user={user} close={() => {}} onSavingChange={() => {}} />
+            </Dialog>
+        </QueryClientProvider>
+    );
+    dom.testing.fireEvent.change(await page.findByLabelText('Bio'), {
+        target: { value: 'Só mudei a bio' }
+    });
+    dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
+    await dom.testing.waitFor(() => expect(toasts).toHaveBeenCalledTimes(1));
+    expect(requests.map((req) => new URL(req.url).pathname)).toEqual(['/api/me']);
 });

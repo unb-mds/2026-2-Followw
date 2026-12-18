@@ -22,21 +22,24 @@ function arrangement(count: number): {
     shift?: (index: number) => string;
 } {
     if (count === 1)
-        return { list: 'grid-cols-1 content-center justify-items-center', item: () => 'w-4/5' };
+        return {
+            list: 'grid-cols-1 content-center-safe justify-items-center',
+            item: () => 'w-4/5'
+        };
     if (count === 2)
         return {
-            list: 'grid-cols-2 content-center',
+            list: 'grid-cols-2 content-center-safe',
             // em diagonal: a segunda desce para a linha de baixo
             item: (index) => (index ? 'col-start-2 row-start-2' : 'col-start-1 row-start-1')
         };
     if (count === 3)
         return {
-            list: 'grid-cols-2 content-center',
+            list: 'grid-cols-2 content-center-safe',
             item: (index) => (index === 2 ? 'col-span-2 w-1/2 justify-self-center' : '')
         };
     if (count === 4)
         return {
-            list: 'grid-cols-2 content-center',
+            list: 'grid-cols-2 content-center-safe',
             // colunas desencontradas: a da direita fica um terço de carta abaixo
             shift: (index) => (index % 2 ? 'translate-y-1/6' : '-translate-y-1/6')
         };
@@ -60,7 +63,10 @@ export function BadgePicker({
     const reduce = useReducedMotion();
     const [selected, setSelected] = useState<string>();
     const [confirming, setConfirming] = useState(false);
-    const claim = useClaimWrappedBadge(year);
+    const claim = useClaimWrappedBadge((badge) => {
+        onSelect?.(badge.key);
+        onClaimed(badge);
+    });
     // com uma carta só não há o que escolher: o botão resgata direto, sem confirmação
     const single = badges.length === 1;
     const choice = single ? badges[0] : badges.find((badge) => badge.key === selected);
@@ -70,12 +76,13 @@ export function BadgePicker({
     if (claimed) return <ClaimedBadge badge={claimed} year={year} />;
 
     const redeem = async () => {
-        if (!choice) return;
-        setConfirming(false);
-        const badge = await claim.mutateAsync({ body: { badge: choice.key } }).catch(() => null);
-        if (badge) {
-            onSelect?.(badge.key);
-            onClaimed(badge);
+        if (!choice || claim.isPending) return;
+        try {
+            await claim.mutateAsync({ body: { badge: choice.key } });
+        } catch {
+            // erro exibido abaixo do botão pelo estado `claim.error`
+        } finally {
+            setConfirming(false);
         }
     };
 
@@ -91,12 +98,12 @@ export function BadgePicker({
                     {single ? 'Resgate' : 'Escolha'} seu emblema de {year}
                 </h2>
             </m.div>
-            {/* com muitas cartas, a grade rola sem mexer no story */}
+            {/* com muitas cartas, a grade rola internamente e encadeia para o story nas pontas */}
             <ul
                 data-wrapped-control=""
                 aria-label="Emblemas desbloqueados"
                 className={cn(
-                    '-mx-5 -my-3 grid min-h-0 flex-1 auto-rows-min gap-x-3 gap-y-4 overflow-y-auto overscroll-contain px-5 py-6',
+                    '-mx-5 -my-3 grid min-h-0 flex-1 auto-rows-min gap-x-3 gap-y-4 overflow-y-auto px-5 py-6',
                     layout.list
                 )}
             >
@@ -190,14 +197,17 @@ export function BadgePicker({
                     className="flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink shadow-xl"
                 >
                     {claim.isPending && <Loader2 className="size-4 animate-spin" />}
-                    Resgatar emblema
+                    {claim.isPending ? 'Resgatando…' : 'Resgatar emblema'}
                 </m.button>
             </m.div>
             <ConfirmClaim
                 badge={choice}
                 year={year}
                 open={confirming}
-                onOpenChange={setConfirming}
+                pending={claim.isPending}
+                onOpenChange={(open) => {
+                    if (!claim.isPending) setConfirming(open);
+                }}
                 onConfirm={() => void redeem()}
             />
         </div>
@@ -228,12 +238,14 @@ function ConfirmClaim({
     badge,
     year,
     open,
+    pending,
     onOpenChange,
     onConfirm
 }: {
     badge?: WrappedBadge;
     year: number;
     open: boolean;
+    pending: boolean;
     onOpenChange: (open: boolean) => void;
     onConfirm: () => void;
 }) {
@@ -259,12 +271,17 @@ function ConfirmClaim({
                     <div className="flex w-full flex-col gap-2">
                         <button
                             type="button"
+                            disabled={pending}
                             onClick={onConfirm}
-                            className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink shadow-xl transition active:scale-95"
+                            className="flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink shadow-xl transition active:scale-95 disabled:opacity-70"
                         >
-                            Resgatar
+                            {pending && <Loader2 className="size-4 animate-spin" />}
+                            {pending ? 'Resgatando…' : 'Resgatar'}
                         </button>
-                        <AlertDialog.Close className="rounded-full px-6 py-3 font-bold text-white/80 ring-1 ring-white/20 transition active:scale-95">
+                        <AlertDialog.Close
+                            disabled={pending}
+                            className="rounded-full px-6 py-3 font-bold text-white/80 ring-1 ring-white/20 transition active:scale-95 disabled:opacity-40"
+                        >
                             Cancelar
                         </AlertDialog.Close>
                     </div>
@@ -287,11 +304,15 @@ function ClaimedBadge({ badge, year }: { badge: OwnedBadge; year: number }) {
                 <BadgeCard badge={badge} year={year} />
             </m.div>
             <m.div
-                className="flex flex-col gap-2"
+                className="flex flex-col items-center gap-2"
                 initial={reduce ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ ...SPRING, delay: 0.3 }}
             >
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold tracking-wide text-white uppercase">
+                    <Check aria-hidden className="size-3.5" strokeWidth={3} />
+                    Resgate confirmado
+                </span>
                 <h2 className="text-3xl leading-none font-black tracking-tighter text-balance">
                     {badge.name}
                 </h2>

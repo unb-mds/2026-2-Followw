@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
+import type { OwnedBadge } from './followw-profile.ts';
 import type { components } from './schema.gen.ts';
 
 import { api } from './api.ts';
@@ -12,32 +13,26 @@ export type WrappedProgress = components['schemas']['WrappedProgress'];
 // a retrospectiva não muda durante a visita: vale até fechar a aba, sem ir ao disco
 const SESSION_ONLY = { staleTime: Infinity, meta: { persist: false } } as const;
 
-export const wrappedQueryOptions = (year: number) =>
-    api.queryOptions(
-        'get',
-        '/me/wrapped',
-        { params: { query: { year } }, cache: 'no-store' },
-        SESSION_ONLY
-    );
+export const wrappedQueryOptions = () =>
+    api.queryOptions('get', '/me/wrapped', { cache: 'no-store' }, SESSION_ONLY);
 
 // tentativa que não vai ao SIGAA: com alguma turma fora do cache, a API devolve 504
-export const wrappedCachedQueryOptions = (year: number) =>
+export const wrappedCachedQueryOptions = () =>
     api.queryOptions(
         'get',
         '/me/wrapped',
         {
-            params: { query: { year } },
             cache: 'no-store',
             headers: { 'Cache-Control': 'only-if-cached' }
         },
         { ...SESSION_ONLY, retry: false }
     );
 
-export const wrappedProgressQueryOptions = (year: number) =>
+export const wrappedProgressQueryOptions = () =>
     api.queryOptions(
         'get',
         '/me/wrapped/progress',
-        { params: { query: { year } }, cache: 'no-store' },
+        { cache: 'no-store' },
         { meta: { persist: false } }
     );
 
@@ -48,11 +43,12 @@ export const isWrappedSynced = (progress: WrappedProgress | undefined) =>
  * Resgata o emblema do Wrapped. A retrospectiva no cache passa a dizer que já houve resgate,
  * e o perfil busca os emblemas de novo.
  */
-export function useClaimWrappedBadge(year: number) {
+export function useClaimWrappedBadge(onClaimed?: (badge: OwnedBadge) => void) {
     const queryClient = useQueryClient();
     return api.useMutation('post', '/me/wrapped/badge', {
-        onSuccess: () => {
-            for (const { queryKey } of [wrappedQueryOptions(year), wrappedCachedQueryOptions(year)])
+        onSuccess: (badge) => {
+            if (badge) onClaimed?.(badge);
+            for (const { queryKey } of [wrappedQueryOptions(), wrappedCachedQueryOptions()])
                 queryClient.setQueryData(
                     queryKey,
                     (data) => data && { ...data, badge_claimed: true }

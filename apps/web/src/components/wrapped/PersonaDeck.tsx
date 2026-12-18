@@ -170,11 +170,9 @@ export function PersonaDeck({
                 ))}
             </div>
             {/* título, carta e critério centralizados juntos na altura que sobra */}
-            <div className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-9">
+            <div className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-10">
                 <h2 className="relative px-7 text-3xl leading-none font-black tracking-tighter text-balance">
-                    {locked
-                        ? `Personalidades acadêmicas de ${year}`
-                        : `Sua personalidade acadêmica de ${year}`}
+                    {`Personalidades acadêmicas de ${year}`}
                 </h2>
                 <div className="relative flex max-h-104 min-h-0 w-full max-w-112 flex-1 items-center justify-center">
                     <div

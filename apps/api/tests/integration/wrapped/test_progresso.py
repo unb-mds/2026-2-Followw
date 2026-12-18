@@ -1,10 +1,14 @@
 from datetime import date
 
+from sqlalchemy.exc import IntegrityError
+
+from api.db.models import User
 from api.modules.classrooms.service import sync_grades
+from api.modules.me.transcript_sync import sync_transcript
 from api.modules.wrapped.warmup import sync_wrapped
 from api.sync.engine import Step
 
-from .helpers import ANTIGA, ATUAL, LOGIN, PASSADA
+from .helpers import ANTIGA, ATUAL, CREDENCIAIS, LOGIN, PASSADA
 
 
 def test_progresso_conta_as_turmas_do_ano_ja_no_cache(logado, conta):
@@ -26,8 +30,8 @@ def test_progresso_agenda_um_passo_por_turma_que_falta_e_as_mencoes(
 ):
     logado.get("/me/wrapped/progress")
 
-    assert {job.classroom_id: job.steps for job in fila.jobs} == {
-        None: (Step.of(sync_grades),),
+    assert {job.classroom_id: job.steps for job in fila.jobs if job.attempt == 1} == {
+        None: (Step.of(sync_grades), Step.of(sync_transcript)),
         id_da_turma("HASH-ATUAL"): (Step.of(sync_wrapped),),
         id_da_turma("HASH-PASSADA"): (Step.of(sync_wrapped),),
     }
@@ -91,3 +95,39 @@ def test_progresso_mantem_ano_2026_independente_da_data(logado, conta, hoje):
 
 def test_progresso_sem_sessao_retorna_401(client):
     assert client.get("/me/wrapped/progress").status_code == 401
+
+
+def test_progresso_preaquece_perfil_de_usuario_sem_profile_synced_at(
+    logado, conta, database
+):
+    with database.begin() as session:
+        session.add(User(registration=CREDENCIAIS.registration, name="SOMBRA"))
+
+    assert logado.get("/me/wrapped/progress").json() == {
+        "synced": 0,
+        "total": 2,
+        "grades_synced": False,
+    }
+    assert logado.get("/me/wrapped/progress").json() == {
+        "synced": 2,
+        "total": 2,
+        "grades_synced": True,
+    }
+    resposta = logado.get("/me/wrapped", headers={"Cache-Control": "only-if-cached"})
+    assert resposta.status_code == 200
+
+
+def test_sync_wrapped_continua_frequencia_se_participantes_falhar_com_integrity_error(
+    logado, conta, database, monkeypatch
+):
+    from api.modules.classrooms.repository import ClassroomRepository
+
+    async def falhar(*args, **kwargs):
+        raise IntegrityError("INSERT", {}, Exception("concorrente"))
+
+    monkeypatch.setattr(ClassroomRepository, "save_members", falhar)
+
+    logado.get("/me/wrapped/progress")
+
+    lidas = conta.classrooms.get_classroom_frequency.await_args_list
+    assert sorted(call.args for call in lidas) == [("HASH-ATUAL",), ("HASH-PASSADA",)]

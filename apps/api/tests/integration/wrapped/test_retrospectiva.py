@@ -99,15 +99,13 @@ def test_ano_padrao_segue_2026_independente_da_data(logado, conta, hoje):
 
 
 def test_ano_sem_turmas_tem_retrospectiva_vazia(logado, conta):
-    body = logado.get("/me/wrapped", params={"year": 2024}).json()
+    conta.classrooms.list_classrooms.return_value = [ANTIGA]
+    body = logado.get("/me/wrapped").json()
 
+    assert body["year"] == 2026
     assert body["subjects"]["count"] == 0
     assert body["attendance"] is None
     assert body["persona"] == "constante"
-
-
-def test_ano_invalido_e_recusado(logado, conta):
-    assert logado.get("/me/wrapped", params={"year": 1900}).status_code == 422
 
 
 def test_sem_sessao_retorna_401(client):

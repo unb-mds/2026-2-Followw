@@ -823,7 +823,7 @@ export interface paths {
         };
         /**
          * Progresso da retrospectiva
-         * @description Quantas turmas do ano já estão no cache e se as menções já foram sincronizadas; agenda o que falta. Só na sessão web.
+         * @description Quantas turmas de 2026 já estão no cache e se as menções já foram sincronizadas; agenda o que falta. Só na sessão web.
          */
         get: operations["get_wrapped_progress_me_wrapped_progress_get"];
         put?: never;
@@ -843,7 +843,7 @@ export interface paths {
         };
         /**
          * Retrospectiva do ano
-         * @description Matérias, presença, professores, colegas e menções das turmas cursadas no ano. Só na sessão web.
+         * @description Matérias, presença, professores, colegas e menções das turmas cursadas em 2026. Só na sessão web.
          */
         get: operations["get_wrapped_me_wrapped_get"];
         put?: never;
@@ -1454,11 +1454,8 @@ export interface components {
         FollowwProfilePatch: {
             /** Displayname */
             displayName?: string | null;
-            /**
-             * Showbadges
-             * @default true
-             */
-            showBadges: boolean;
+            /** Showbadges */
+            showBadges?: boolean;
         };
         /**
          * FrequencyStatus
@@ -5059,10 +5056,7 @@ export interface operations {
     };
     get_wrapped_progress_me_wrapped_progress_get: {
         parameters: {
-            query?: {
-                /** @description Ano da retrospectiva; 2026, se omitido. */
-                year?: number | null;
-            };
+            query?: never;
             header?: {
                 /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
                 "Cache-Control"?: string | null;
@@ -5108,10 +5102,7 @@ export interface operations {
     };
     get_wrapped_me_wrapped_get: {
         parameters: {
-            query?: {
-                /** @description Ano da retrospectiva; 2026, se omitido. */
-                year?: number | null;
-            };
+            query?: never;
             header?: {
                 /** @description `no-cache`: revalidar; `max-age=N`: idade máxima em segundos; `stale-if-error[=N]`: aceitar cache na falha; `only-if-cached`: usar só cache (504 se ausente). */
                 "Cache-Control"?: string | null;

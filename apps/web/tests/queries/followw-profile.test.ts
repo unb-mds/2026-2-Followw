@@ -54,15 +54,22 @@ describe('perfil no Followw', () => {
         expect(requests).toHaveLength(0);
     });
 
-    test('sessão expirada resolve vazio', async () => {
+    test('sessão expirada propaga o 401 sem sobrescrever o cache', async () => {
+        await client.query(followwProfileQueryOptions(registration));
         response = () => {
             throw new ApiError(401, 'expirada');
         };
 
-        expect(await client.query(followwProfileQueryOptions(registration))).toEqual({
-            showBadges: true,
-            badges: []
-        });
+        let caught: unknown;
+        try {
+            await client.query(followwProfileQueryOptions(registration));
+        } catch (error) {
+            caught = error;
+        }
+        expect(caught).toBeInstanceOf(ApiError);
+        expect(client.getQueryData(followwProfileQueryOptions(registration).queryKey)).toEqual(
+            profile
+        );
     });
 
     test('logout apaga o perfil do cache', async () => {

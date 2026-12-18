@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 function Probe() {
-    const state = useWrappedSummary(2026);
+    const state = useWrappedSummary();
     if (state.status !== 'loading') return <p>{state.status}</p>;
     return (
         <p>{state.progress ? `${state.progress.synced}/${state.progress.total}` : 'contando'}</p>

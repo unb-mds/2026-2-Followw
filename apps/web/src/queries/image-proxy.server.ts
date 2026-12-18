@@ -11,6 +11,8 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 const SESSION_CACHE_TTL_MS = 5 * 60_000;
 const SESSION_CACHE_MAX = 1000;
+const DEFAULT_CDN_URL = 'https://cdn.followw.app';
+const ALLOWED_STATIC_ORIGINS = ['https://arquivos.unb.br'];
 
 const PRIVATE_SUFFIX = /\.(localhost|local|internal|localdomain|home\.arpa)$/;
 
@@ -55,26 +57,81 @@ function isPrivateIpv4(ip: string): boolean {
     );
 }
 
+function parseIpv6Part(part: string): number[] | null {
+    if (!part) return [];
+    const tokens = part.split(':');
+    const nums: number[] = [];
+    for (const token of tokens) {
+        if (!/^[0-9a-f]{1,4}$/.test(token)) return null;
+        nums.push(Number.parseInt(token, 16));
+    }
+    return nums;
+}
+
+function parseIpv6Groups(ip: string): number[] | null {
+    const clean = ip.toLowerCase().split('%')[0];
+    let head = clean;
+    const lastColon = clean.lastIndexOf(':');
+    let ipv4Tail: number[] | null = null;
+    if (lastColon !== -1 && clean.slice(lastColon + 1).includes('.')) {
+        const ipv4 = clean.slice(lastColon + 1);
+        const parts = ipv4.split('.').map(Number);
+        if (parts.length !== 4 || parts.some((p) => Number.isNaN(p) || p < 0 || p > 255))
+            return null;
+        ipv4Tail = [(parts[0] << 8) | parts[1], (parts[2] << 8) | parts[3]];
+        head = clean.slice(0, lastColon);
+    }
+
+    const targetLen = ipv4Tail ? 6 : 8;
+    const halves = head.split('::');
+    if (halves.length > 2) return null;
+
+    const left = parseIpv6Part(halves[0]);
+    if (!left) return null;
+    let groups: number[];
+    if (halves.length === 2) {
+        const right = parseIpv6Part(halves[1]);
+        if (!right) return null;
+        const missing = targetLen - left.length - right.length;
+        if (missing < 1) return null;
+        groups = [...left, ...Array<number>(missing).fill(0), ...right];
+    } else {
+        if (left.length !== targetLen) return null;
+        groups = left;
+    }
+    return ipv4Tail ? [...groups, ...ipv4Tail] : groups;
+}
+
 function isPrivateIpv6(ip: string): boolean {
-    const normalized = ip.toLowerCase().split('%')[0];
+    const groups = parseIpv6Groups(ip);
+    if (!groups) return true;
+    const [g0, g1] = groups;
+    // permite apenas unicast global (2000::/3), excluindo faixas especiais/tunelamento
+    if ((g0 & 0xe000) !== 0x2000) return true;
+    // Teredo (2001::/32), benchmarking (2001:2::/48), Orchid (2001:10::/28), docs (2001:db8::/32)
     if (
-        normalized === '::' ||
-        normalized === '::1' ||
-        normalized.startsWith('::ffff:') ||
-        normalized.startsWith('64:ff9b:') ||
-        normalized.startsWith('2001:db8:') ||
-        /^(fc|fd|ff|fe[89ab])[0-9a-f]*:/.test(normalized)
+        g0 === 0x2001 &&
+        (g1 === 0x0000 || g1 === 0x0002 || (g1 & 0xfff0) === 0x0010 || g1 === 0x0db8)
     ) {
         return true;
     }
-    // formas expandidas de :: e ::1 (ex.: 0:0:0:0:0:0:0:1)
-    const groups = normalized.split(':').filter(Boolean);
-    if (groups.every((group) => /^0+$/.test(group))) return true;
-    return (
-        groups.length === 8 &&
-        groups.slice(0, 7).every((group) => /^0+$/.test(group)) &&
-        /^0*1$/.test(groups[7])
-    );
+    // 6to4 (2002::/16) pode embutir qualquer IPv4 privado
+    if (g0 === 0x2002) return true;
+    return false;
+}
+
+function allowedOrigins(): Set<string> {
+    const origins = new Set(ALLOWED_STATIC_ORIGINS);
+    const cdn = process.env.CDN_URL?.trim() || DEFAULT_CDN_URL;
+    try {
+        const parsed = new URL(cdn);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            origins.add(parsed.origin);
+        }
+    } catch {
+        origins.add(DEFAULT_CDN_URL);
+    }
+    return origins;
 }
 
 /** Hosts da rede interna ou reservada, que o proxy nunca consulta. */
@@ -96,6 +153,7 @@ function publicUrl(value: string | null | undefined, base?: URL) {
     try {
         const url = new URL(value, base);
         if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+        if (!allowedOrigins().has(url.origin)) return null;
         return isPrivateHost(url.hostname) ? null : url;
     } catch {
         return null;
@@ -149,7 +207,9 @@ async function defaultVerifySession(request: Request, token: string): Promise<bo
         }
     }
     // 200 (perfil em cache) ou 504 (fora do cache): ambos confirmam JWE válido na API
-    if (!response || (!response.ok && response.status !== 504)) return false;
+    const ok = !!response && (response.ok || response.status === 504);
+    void response?.body?.cancel();
+    if (!ok) return false;
 
     if (verifiedSessions.size >= SESSION_CACHE_MAX) {
         for (const [entry, expires] of verifiedSessions) {
@@ -222,7 +282,7 @@ export async function imageProxyResponse(request: Request, deps: ImageProxyDeps 
     );
     if (!url) return failure(400, 'Endereço de imagem inválido.');
 
-    // redirecionamentos seguidos à mão: cada destino passa pela checagem de host e DNS
+    // redirecionamentos seguidos à mão: cada destino passa pela allowlist, checagem de host e DNS
     let response: Response | undefined;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- cada salto depende do anterior
@@ -230,19 +290,33 @@ export async function imageProxyResponse(request: Request, deps: ImageProxyDeps 
             .fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(8_000) })
             .catch(() => undefined);
         if (!response || response.status < 300 || response.status >= 400) break;
+        void response.body?.cancel();
+        if (hop === MAX_REDIRECTS) return failure(502, 'A imagem não respondeu.');
         // oxlint-disable-next-line eslint/no-await-in-loop -- redirecionamento validado antes do salto seguinte
         const next = await resolvePublicUrl(response.headers.get('location'), url, lookup);
         if (!next) return failure(400, 'Endereço de imagem inválido.');
         url = next;
     }
 
-    const type = response?.headers.get('content-type') ?? '';
-    if (!response?.ok) return failure(502, 'A imagem não respondeu.');
-    if (!type.startsWith('image/')) return failure(415, 'O endereço não é uma imagem.');
+    if (!response?.ok) {
+        void response?.body?.cancel();
+        return failure(502, 'A imagem não respondeu.');
+    }
+    const type = response.headers.get('content-type') ?? '';
+    if (!type.trim().toLowerCase().startsWith('image/')) {
+        void response.body?.cancel();
+        return failure(415, 'O endereço não é uma imagem.');
+    }
     if (Number(response.headers.get('content-length') ?? 0) > MAX_BYTES) {
+        void response.body?.cancel();
         return failure(413, 'Imagem grande demais.');
     }
-    const body = await readLimitedBody(response);
+    let body: Uint8Array<ArrayBuffer> | null;
+    try {
+        body = await readLimitedBody(response);
+    } catch {
+        return failure(502, 'A imagem não respondeu.');
+    }
     if (!body) return failure(413, 'Imagem grande demais.');
 
     return new Response(body, {
