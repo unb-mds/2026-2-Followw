@@ -2,8 +2,11 @@ import type { Middleware } from 'openapi-fetch';
 
 import { useWrappedSummary } from '@followw/core/lib/wrapped.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
+import { wrappedProgressQueryOptions } from '@followw/core/queries/wrapped.ts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, jest, test } from 'bun:test';
+
+import { ssrRequest } from '#/queries/ssr';
 
 import { useDom } from '../../helpers/dom';
 
@@ -14,6 +17,7 @@ let requests: string[];
 let progress: { synced: number; total: number; grades_synced: boolean }[];
 // o cache da API já tem todas as turmas: `only-if-cached` não dá 504
 let cachedInApi: boolean;
+let pendingSummary: Promise<Response> | undefined;
 
 beforeEach(() => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -23,6 +27,7 @@ beforeEach(() => {
         { synced: 2, total: 2, grades_synced: true }
     ];
     cachedInApi = false;
+    pendingSummary = undefined;
     middleware = {
         onRequest: ({ request }) => {
             const { pathname } = new URL(request.url);
@@ -37,7 +42,7 @@ beforeEach(() => {
                     : Response.json({ detail: 'Not cached' }, { status: 504 });
             }
             requests.push(pathname);
-            return Response.json({ year: 2026 });
+            return pendingSummary ?? Response.json({ year: 2026 });
         }
     };
     apiClient.use(middleware);
@@ -129,4 +134,26 @@ test('wrapped não vai para o cache persistido', async () => {
         .getAll()
         .map((query) => query.meta?.persist);
     expect(metas).toEqual([false, false, false]);
+});
+
+test('sai do carregamento se a consulta final travar após a sincronização', async () => {
+    const synced = { synced: 2, total: 2, grades_synced: true };
+    progress = [synced];
+    client.setQueryData(wrappedProgressQueryOptions().queryKey, synced);
+    const pending = Promise.withResolvers<Response>();
+    pendingSummary = pending.promise;
+    await ssrRequest();
+    jest.useFakeTimers();
+    try {
+        const page = render();
+        expect(page.getByText('2/2')).toBeTruthy();
+        await dom.testing.act(async () => jest.advanceTimersByTime(14_999));
+        expect(page.getByText('2/2')).toBeTruthy();
+        await dom.testing.act(async () => jest.advanceTimersByTime(1));
+        expect(wrappedRequests()).toHaveLength(1);
+        expect(page.getByText('error')).toBeTruthy();
+    } finally {
+        pending.resolve(Response.json({ year: 2026 }));
+        jest.useRealTimers();
+    }
 });

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { WrappedCard } from '#/components/home/WrappedCard';
-import { WrappedLoading } from '#/components/wrapped/WrappedLoading';
+import { WrappedError, WrappedLoading } from '#/components/wrapped/WrappedLoading';
 
 import { renderWithRouter } from '../../helpers/router';
 
@@ -65,4 +65,11 @@ test('o progresso e as atividades ocupam uma única mensagem de carregamento', (
     expect(html.match(/<output\b/g)).toHaveLength(1);
     expect(html).toContain('4 de 9 turmas sincronizadas');
     expect(html).not.toContain('Contando suas presenças');
+});
+
+test('mostra o aviso de erro antes do botão de tentar de novo', () => {
+    const html = renderWithRouter(<WrappedError />);
+    expect(html).toMatch(
+        /Estamos com problemas para carregar sua retrospectiva.*<button[^>]*>Tentar de novo</
+    );
 });

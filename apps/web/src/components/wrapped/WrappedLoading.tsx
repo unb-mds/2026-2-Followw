@@ -131,7 +131,7 @@ export function WrappedError() {
         <main className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-wrapped-earth px-8 text-center text-white">
             <h1 className="text-4xl font-black tracking-tighter">Esse cartaz descolou.</h1>
             <p className="max-w-xs text-lg text-white/85">
-                Não conseguimos buscar suas turmas agora. Tente de novo em alguns instantes.
+                Estamos com problemas para carregar sua retrospectiva
             </p>
             <div className="flex gap-3">
                 <button

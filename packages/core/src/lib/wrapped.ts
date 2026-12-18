@@ -242,8 +242,8 @@ export const wrappedYear = () => WRAPPED_YEAR;
 
 // consulta o progresso enquanto falta turma no cache da API
 export const WRAPPED_POLL_MS = 1000;
-// sem turma nova nesse tempo, o sync emperrou
-export const WRAPPED_STALL_MS = 60_000;
+// Limite sem avanço, inclusive na busca final da retrospectiva.
+export const WRAPPED_STALL_MS = 15_000;
 
 const progressMarker = (progress: WrappedProgress | undefined) =>
     progress ? `${progress.synced}:${progress.grades_synced}` : '-1';
@@ -287,7 +287,8 @@ export function useWrappedSummary(): WrappedSummaryState {
     const summary = useQuery({ ...options, enabled: synced && !cached });
 
     const marker = progressMarker(progress.data);
-    const waiting = !cached && !synced && !stalled;
+    const failed = stalled || progress.isLoadingError || summary.isLoadingError;
+    const waiting = !cached && !failed;
     useEffect(() => {
         if (!waiting) return undefined;
         const timer = setTimeout(() => setStalledAt(marker), WRAPPED_STALL_MS);
@@ -296,7 +297,7 @@ export function useWrappedSummary(): WrappedSummaryState {
 
     const data = instant.data ?? summary.data;
     if (data) return { status: 'success', summary: data };
-    if (stalled || progress.isLoadingError || summary.isLoadingError) return { status: 'error' };
+    if (failed) return { status: 'error' };
     return { status: 'loading', progress: progress.data ?? null };
 }
 
