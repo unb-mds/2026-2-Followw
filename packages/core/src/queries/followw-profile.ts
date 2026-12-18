@@ -10,7 +10,7 @@ export type FollowwProfile = components['schemas']['FollowwProfile'];
 export type FollowwProfilePatch = components['schemas']['FollowwProfilePatch'];
 export type OwnedBadge = components['schemas']['OwnedBadge'];
 
-const EMPTY_PROFILE: FollowwProfile = { badges: [] };
+const EMPTY_PROFILE: FollowwProfile = { showBadges: true, badges: [] };
 const { queryKey, queryFn } = api.queryOptions('get', '/me/profile');
 
 /** Nome de exibição e emblemas; sem login resolve vazio sem ir à API. */

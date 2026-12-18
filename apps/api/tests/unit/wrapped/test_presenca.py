@@ -180,7 +180,7 @@ def test_menos_amadas_tem_20_aulas_e_menos_de_90_por_cento():
     ) == ("DISCIPLINA B1", 20, 20)
 
 
-def test_mais_amada_tem_80_por_cento_e_no_empate_mais_presencas():
+def test_mais_amada_tem_90_por_cento_e_no_empate_mais_presencas():
     result = wrapped(
         classroom("a", lessons=absent(10, 20)),
         classroom("b", lessons=presences(5)),
@@ -192,30 +192,21 @@ def test_mais_amada_tem_80_por_cento_e_no_empate_mais_presencas():
     assert result.most_loved.classroom_id == classroom_id("c")
 
 
-def test_mais_amada_nao_esta_entre_as_menos_amadas():
-    # "a" tem a melhor proporção, mas já é uma das menos amadas
-    result = wrapped(
-        classroom("a", lessons=absent(3, 20)),
-        classroom("b", lessons=absent(3, 17)),
-    )
-
-    assert [subject.classroom_id for subject in result.least_loved] == [
+def test_menos_amadas_e_mais_amada_aparecem_de_forma_independente():
+    so_menos = wrapped(classroom("a", lessons=absent(3, 20)))
+    assert [subject.classroom_id for subject in so_menos.least_loved] == [
         classroom_id("a")
     ]
-    assert result.most_loved is not None
-    assert result.most_loved.classroom_id == classroom_id("b")
+    assert so_menos.most_loved is None
 
+    so_mais = wrapped(classroom("a", lessons=presences(20)))
+    assert so_mais.least_loved == []
+    assert so_mais.most_loved is not None
+    assert so_mais.most_loved.classroom_id == classroom_id("a")
 
-def test_sem_mais_amada_nenhuma_das_duas_aparece():
-    result = wrapped(classroom("a", lessons=absent(3, 20)))
-
-    assert (result.least_loved, result.most_loved) == ([], None)
-
-
-def test_sem_menos_amada_nenhuma_das_duas_aparece():
-    result = wrapped(classroom("a", lessons=presences(20)))
-
-    assert (result.least_loved, result.most_loved) == ([], None)
+    # 85% fica abaixo de 90%, então não entra como mais amada
+    abaixo_de_90 = wrapped(classroom("a", lessons=absent(3, 17)))
+    assert abaixo_de_90.most_loved is None
 
 
 def test_presencas_e_faltas_sao_contadas_em_horas_aula():

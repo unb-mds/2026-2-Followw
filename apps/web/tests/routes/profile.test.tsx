@@ -70,6 +70,7 @@ test.each([42, null])(
         client.setQueryData(meQueryOptions.queryKey, user);
         client.setQueryData(followwProfileQueryOptions('202600001').queryKey, {
             displayName: 'Renan',
+            showBadges: true,
             badges: []
         });
         const router = createRouter({

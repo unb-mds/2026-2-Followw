@@ -78,7 +78,7 @@ function PerfilPage() {
                 <ProfileIdentity
                     user={user}
                     displayName={followw.displayName}
-                    badges={<ProfileBadges badges={followw.badges} />}
+                    badges={followw.showBadges ? <ProfileBadges badges={followw.badges} /> : null}
                 />
             </div>
             <div className="my-4 flex flex-col gap-4 lg:contents">
@@ -115,6 +115,8 @@ function PerfilPage() {
                     <AccountSection
                         user={user}
                         displayName={followw.displayName}
+                        showBadges={followw.showBadges}
+                        hasBadges={followw.badges.length > 0}
                         courseId={user.course?.id}
                     />
                 </div>
@@ -126,17 +128,26 @@ function PerfilPage() {
 function AccountSection({
     user,
     displayName,
+    showBadges,
+    hasBadges,
     courseId
 }: {
     user: UserProfile;
     displayName?: string | null;
+    showBadges?: boolean;
+    hasBadges?: boolean;
     courseId?: number;
 }) {
     return (
         <ProfileSection title="Conta">
             <ListCard>
                 <div className="-mx-3">
-                    <EditProfile user={user} displayName={displayName} />
+                    <EditProfile
+                        user={user}
+                        displayName={displayName}
+                        showBadges={showBadges}
+                        hasBadges={hasBadges}
+                    />
                 </div>
                 {user.level === 'Graduação' && courseId != null && (
                     <div className="-mx-3">

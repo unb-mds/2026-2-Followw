@@ -191,8 +191,8 @@ describe('histórias do Wrapped', () => {
         expect(ids(ONE_SUBJECT)).toEqual(['intro', 'subjects', 'persona', 'summary']);
     });
 
-    test('com faltas conta o dia mais difícil e as matérias menos queridas', () => {
-        const wrapped = attending(5);
+    test('com muitas faltas conta o dia mais difícil e as matérias menos queridas', () => {
+        const wrapped = attending(11);
 
         expect(ids(wrapped)).toEqual(
             expect.arrayContaining(['attendance', 'weekday', 'least-loved', 'most-loved'])
@@ -310,12 +310,31 @@ describe('histórias do Wrapped', () => {
         expect(markup).toContain('Ana');
     });
 
-    test('sem nenhuma falta celebra a presença perfeita', () => {
-        const wrapped = attending(0);
+    test('até dez faltas registradas celebra a frequência e indica que são registradas', async () => {
+        const zero = attending(0);
+        expect(ids(zero)).toContain('perfect');
+        expect(ids(zero)).not.toContain('least-loved');
+        expect(ids(zero)).not.toContain('weekday');
 
-        expect(ids(wrapped)).toContain('perfect');
-        expect(ids(wrapped)).not.toContain('least-loved');
-        expect(ids(wrapped)).not.toContain('weekday');
+        const zeroStory = buildStories(zero).find((item) => item.id === 'perfect')!;
+        const zeroMarkup = await renderStory(zeroStory.render({ restart: () => {} }));
+        expect(zeroMarkup).toContain('>0<');
+        expect(zeroMarkup).toContain('faltas');
+        expect(zeroMarkup).toContain('registradas');
+
+        const ten = attending(10);
+        expect(ids(ten)).toContain('perfect');
+        const tenStory = buildStories(ten).find((item) => item.id === 'perfect')!;
+        const tenMarkup = await renderStory(tenStory.render({ restart: () => {} }));
+        expect(tenMarkup).toContain('>10<');
+        expect(tenMarkup).toContain('10 faltas registradas');
+
+        const oneStory = buildStories(attending(1)).find((item) => item.id === 'perfect')!;
+        const oneMarkup = await renderStory(oneStory.render({ restart: () => {} }));
+        expect(oneMarkup).toContain('>1<');
+        expect(oneMarkup).toContain('1 falta registrada');
+
+        expect(ids(attending(11))).not.toContain('perfect');
     });
 
     test('todo story com conteúdo pode ser compartilhado, menos a abertura e o resumo', () => {

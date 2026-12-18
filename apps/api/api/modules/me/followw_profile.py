@@ -19,6 +19,7 @@ class FollowwProfile(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     display_name: str | None = Field(default=None, alias="displayName")
+    show_badges: bool = Field(default=True, alias="showBadges")
     badges: list[OwnedBadge] = []
 
 
@@ -26,6 +27,7 @@ class FollowwProfilePatch(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     display_name: DisplayName | None = Field(default=None, alias="displayName")
+    show_badges: bool = Field(default=True, alias="showBadges")
 
 
 async def read_followw_profile(db: Database, registration: str) -> FollowwProfile:
@@ -50,7 +52,9 @@ async def _profile(session: AsyncSession, registration: str) -> FollowwProfile:
     if user is None:
         return FollowwProfile()
     badges = await BadgeRepository(session).owned(user.id)
+    settings = user.settings or {}
     return FollowwProfile(
-        display_name=(user.settings or {}).get("displayName"),
+        display_name=settings.get("displayName"),
+        show_badges=settings.get("showBadges", True),
         badges=[owned_badge(badge) for badge in badges],
     )

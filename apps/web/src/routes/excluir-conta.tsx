@@ -58,7 +58,10 @@ function DeleteAccountPage() {
                 <h2 className="text-lg font-semibold text-foreground">O que será apagado</h2>
                 <ul className="flex list-disc flex-col gap-2 pl-5">
                     <li>IRA, MP, progresso, vínculo com a matriz e histórico de disciplinas.</li>
-                    <li>Menções, frequência, marcações de presença, biografia e preferências.</li>
+                    <li>
+                        Menções, frequência, marcações de presença, biografia, emblemas e
+                        preferências.
+                    </li>
                     <li>Grade planejada, simulações e dados offline deste navegador.</li>
                 </ul>
             </section>
@@ -73,7 +76,8 @@ function DeleteAccountPage() {
                 <h2 className="text-lg font-semibold text-foreground">O que acontece depois</h2>
                 <p>
                     Você será desconectado deste dispositivo. Se entrar no Followw novamente, seus
-                    dados acadêmicos voltarão a ser salvos.
+                    dados acadêmicos voltarão a ser salvos, mas os emblemas apagados não poderão ser
+                    recuperados.
                 </p>
                 <p>
                     Se você fez login no Followw em outros dispositivos, os dados que ficaram salvos

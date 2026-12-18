@@ -9,24 +9,31 @@ import {
     PopoverTrigger
 } from '#/components/ui/popover';
 
+declare module 'react' {
+    interface CSSProperties {
+        '--badge-color'?: string;
+    }
+}
+
 const CLAIMED_AT = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' });
 
-/** Ícones dos emblemas empilhados à direita da identidade; some quando não há nenhum. */
+/** Ícones dos emblemas exibidos ao lado do nome; some quando não há nenhum. */
 export function ProfileBadges({ badges }: { badges: OwnedBadge[] }) {
     if (badges.length === 0) return null;
     return (
-        <ul aria-label="Emblemas" className="flex items-center gap-2">
+        <ul aria-label="Emblemas" className="flex shrink-0 items-center gap-1">
             {badges.map((badge) => (
                 <li key={badge.key} className="transition-transform hover:-translate-y-0.5">
                     <Popover>
                         <PopoverTrigger
                             aria-label={`Ver o emblema ${badge.name}`}
-                            className="block rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:focus-ring active:scale-95"
+                            style={{ '--badge-color': badge.color ?? undefined }}
+                            className="block rounded-sm text-muted-foreground transition-colors outline-none hover:text-(--badge-color,var(--color-foreground)) focus-visible:focus-ring active:scale-95 active:text-(--badge-color,var(--color-foreground)) data-[popup-open]:text-(--badge-color,var(--color-foreground))"
                         >
-                            {/* o SVG vira máscara para o ícone seguir a cor do texto */}
+                            {/* o SVG vira máscara para o ícone seguir a cor do emblema */}
                             <span
                                 aria-hidden="true"
-                                className="block size-9 bg-current mask-contain mask-center mask-no-repeat"
+                                className="block size-6 bg-current mask-contain mask-center mask-no-repeat"
                                 style={{ maskImage: `url("${badge.iconUrl}")` }}
                             />
                         </PopoverTrigger>

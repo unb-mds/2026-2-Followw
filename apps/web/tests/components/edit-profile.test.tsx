@@ -145,7 +145,7 @@ test('nome vazio restaura SIGAA sem gravar foto ou bio', async () => {
     });
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
     await dom.testing.waitFor(() => expect(requests).toHaveLength(1));
-    expect(await requests[0].json()).toEqual({ displayName: null });
+    expect(await requests[0].json()).toEqual({ displayName: null, showBadges: true });
 });
 test('remover foto só envia ao salvar e cancelar não grava', async () => {
     const page = await open();
@@ -181,7 +181,7 @@ test('falha do nome após sucesso remoto repete somente o nome', async () => {
     dom.testing.fireEvent.change(page.getByLabelText('Bio'), { target: { value: 'Nova bio' } });
     dom.testing.fireEvent.click(page.getByRole('button', { name: 'Salvar alterações' }));
     await page.findByText(
-        'Alterações salvas no SIGAA. Não foi possível salvar o nome. Tente novamente.'
+        'Alterações salvas no SIGAA. Não foi possível salvar as preferências do perfil. Tente novamente.'
     );
     expect(requests).toHaveLength(2);
     const form = await requests[0].formData();

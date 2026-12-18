@@ -28,7 +28,7 @@ LEAST_LOVED_LIMIT = 3
 # Menos amadas: aulas com chamada suficientes e frequência abaixo do limite.
 LEAST_LOVED_LESSONS_MIN = 20
 LEAST_LOVED_ATTENDANCE_MAX = 0.9
-MOST_LOVED_ATTENDANCE_MIN = 0.8
+MOST_LOVED_ATTENDANCE_MIN = 0.9
 PROFESSORS_LIMIT = 3
 CLASSMATES_LIMIT = 5
 MULTITASK_SUBJECTS_MIN = 7
@@ -279,7 +279,7 @@ def _max_subjects_in_semester(classrooms: Sequence[YearClassroom]) -> int:
 def _loved(
     subjects: Sequence[SubjectAttendance], registered: Mapping[UUID, int]
 ) -> tuple[list[SubjectAttendance], SubjectAttendance | None]:
-    """Menos e mais amada; sem uma das duas, nenhuma das histórias aparece."""
+    """Menos (< 90% com aulas suficientes) e mais amada (>= 90%), independentes entre si."""
     least = sorted(
         (
             subject
@@ -295,13 +295,10 @@ def _loved(
             for subject in subjects
             if subject.presences
             and 1 - subject.absence_rate >= MOST_LOVED_ATTENDANCE_MIN
-            and subject not in least
         ),
         key=lambda subject: (subject.absence_rate, -subject.presences),
         default=None,
     )
-    if not least or most is None:
-        return [], None
     return least, most
 
 

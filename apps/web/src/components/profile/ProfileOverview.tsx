@@ -33,9 +33,12 @@ export function ProfileIdentity({
                 <PersonPhoto src={user.photo} size="lg" className="lg:w-28" />
                 <div className="flex min-w-0 flex-col gap-4">
                     <div className="flex flex-col gap-1">
-                        <h2 className="text-2xl leading-tight font-semibold tracking-tight text-balance">
-                            {displayName || titleCase(user.name)}
-                        </h2>
+                        <div className="flex items-center gap-1">
+                            <h2 className="min-w-0 text-2xl leading-tight font-semibold tracking-tight text-balance">
+                                {displayName || titleCase(user.name)}
+                            </h2>
+                            {badges}
+                        </div>
                         <RegistrationCopy value={user.registration} />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -52,7 +55,6 @@ export function ProfileIdentity({
                         </p>
                     </div>
                 </div>
-                {badges && <div className="ml-auto shrink-0">{badges}</div>}
             </div>
             {user.bio && <Bio text={user.bio} />}
         </header>

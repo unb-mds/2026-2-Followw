@@ -5,7 +5,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 
 import { meQueryOptions } from '#/queries/me';
 
-const EMPTY_PROFILE: FollowwProfile = { badges: [] };
+const EMPTY_PROFILE: FollowwProfile = { showBadges: true, badges: [] };
 
 export function useFollowwProfile(): FollowwProfile {
     const { data: user } = useSuspenseQuery(meQueryOptions);

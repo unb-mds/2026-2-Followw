@@ -88,6 +88,7 @@ export function desktopPage(url: string, user: UserProfile | null = desktopUser)
     client.setQueryData(classroomsQueryOptions.queryKey, desktopClassrooms);
     if (user)
         client.setQueryData(followwProfileQueryOptions(user.registration).queryKey, {
+            showBadges: true,
             badges: []
         });
     const root = createRootRoute({

@@ -28,6 +28,7 @@ def test_wrapped_traz_os_emblemas_das_personas_desbloqueadas(logado, conta, data
         "description": f"Descrição {body['persona']}",
         "imageUrl": f"https://cdn.followw.app/badges/{body['persona']}.svg",
         "iconUrl": f"https://cdn.followw.app/badges/{body['persona']}-icon.svg",
+        "color": None,
     }
     assert body["badge_claimed"] is False
 

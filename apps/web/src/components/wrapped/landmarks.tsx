@@ -168,29 +168,6 @@ export const LANDMARKS = {
             { d: 'M68 42L108 36L110 45L70 51Z', fill: 'fill-wrapped-ipe' }
         ]
     },
-    /** Um ipê-roxo florido, das secas de Brasília. */
-    ipe: {
-        viewBox: '0 0 200 160',
-        strokes: [
-            { d: 'M20 152L180 152' },
-            { d: 'M100 152Q96 120 102 96Q106 80 98 64' },
-            {
-                d: 'M102 96Q130 80 150 60M100 100Q72 86 52 66M98 64Q90 48 96 30M98 70Q118 52 124 36'
-            },
-            {
-                d: [
-                    circle(150, 52, 18),
-                    circle(52, 58, 18),
-                    circle(96, 26, 16),
-                    circle(126, 30, 14),
-                    circle(72, 40, 12),
-                    circle(172, 72, 10),
-                    circle(30, 76, 10)
-                ].join(''),
-                fill: 'fill-wrapped-lilac'
-            }
-        ]
-    },
     /** O Memorial Darcy Ribeiro, o Beijódromo, com o telhado em ondas. */
     beijodromo: {
         viewBox: '0 0 200 120',

@@ -698,30 +698,35 @@ function LeastLoved({
 }
 
 function Perfect({ attendance }: { attendance: NonNullable<Wrapped['attendance']> }) {
+    const { absences, lessons } = attendance;
     return (
         <>
             <Confetti />
-            <Landmark
-                name="ipe"
-                className="inset-x-0 bottom-0 h-44 w-full text-wrapped-ink opacity-30"
-                delay={0.4}
-            />
             <Page className="items-center text-center">
                 <Pop
                     delay={0.3}
                     className="relative text-9xl leading-none font-black tracking-tighter"
                 >
-                    0
+                    {absences}
                     <Scribble
                         shape="circle"
                         className="-inset-x-10 -inset-y-4 text-wrapped-earth"
                         delay={0.9}
                     />
                 </Pop>
-                <Title text="faltas no ano inteiro." delay={0.7} className="text-5xl" />
+                <Title
+                    text={
+                        absences === 1
+                            ? 'falta registrada no ano inteiro.'
+                            : 'faltas registradas no ano inteiro.'
+                    }
+                    delay={0.7}
+                    className="text-5xl"
+                />
                 <Rise delay={1.4} className="max-w-xs text-xl font-medium">
-                    Em {plural(attendance.lessons, 'aula registrada', 'aulas registradas')}, você
-                    não faltou nenhuma. Lendário.
+                    {absences === 0
+                        ? `Em ${plural(lessons, 'aula registrada', 'aulas registradas')}, nenhuma falta registrada. Lendário.`
+                        : `Em ${plural(lessons, 'aula registrada', 'aulas registradas')}, foram só ${plural(absences, 'falta registrada', 'faltas registradas')}. Presença exemplar.`}
                 </Rise>
             </Page>
         </>
@@ -1224,6 +1229,7 @@ function Empty({ wrapped }: { wrapped: Wrapped }) {
 
 /** Sequência de histórias do Wrapped, pulando as que não têm dado para contar. */
 const MIN_TOUGHEST_DAY_ABSENCES = 5;
+const MAX_PERFECT_ABSENCES = 10;
 
 /** O dia mais difícil só vale contar quando se destaca dos outros dias com aula. */
 function toughestDayStandsOut(
@@ -1372,13 +1378,16 @@ export function buildStories(
             className: 'bg-wrapped-wine text-white',
             render: () => <LeastLoved subjects={wrapped.leastLoved} backdropCards={backdropCards} />
         },
-        // só com zero faltas de fato: sem menos queridas não quer dizer ano sem faltas
+        // até dez faltas registradas no ano inteiro
         attendance &&
-            attendance.absences === 0 && {
+            attendance.absences <= MAX_PERFECT_ABSENCES && {
                 id: 'perfect',
-                file: file('zero-faltas'),
+                file: file(attendance.absences === 0 ? 'zero-faltas' : 'poucas-faltas'),
                 shareAfter: 2,
-                label: 'Nenhuma falta',
+                label:
+                    attendance.absences === 0
+                        ? 'Nenhuma falta registrada'
+                        : plural(attendance.absences, 'falta registrada', 'faltas registradas'),
                 light: true,
                 className: 'bg-wrapped-ipe text-wrapped-ink',
                 render: () => <Perfect attendance={attendance} />

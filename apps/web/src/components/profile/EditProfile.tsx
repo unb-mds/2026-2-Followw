@@ -24,6 +24,7 @@ import {
 import { Input } from '#/components/ui/input';
 import { Label } from '#/components/ui/label';
 import { PersonPhoto } from '#/components/ui/person-photo';
+import { Switch } from '#/components/ui/switch';
 import { Textarea } from '#/components/ui/textarea';
 import { toast } from '#/components/ui/toast';
 import { useEditProfile } from '#/queries/profile-edit';
@@ -35,10 +36,14 @@ type PhotoEdit = { action: 'keep' | 'remove' } | { action: 'replace'; file: File
 
 export function EditProfile({
     user,
-    displayName
+    displayName,
+    showBadges = true,
+    hasBadges = false
 }: {
     user: UserProfile;
     displayName?: string | null;
+    showBadges?: boolean;
+    hasBadges?: boolean;
 }) {
     const online = useOnline();
     const [open, setOpen] = useState(false);
@@ -68,6 +73,8 @@ export function EditProfile({
                         onSavingChange={setSaving}
                         user={user}
                         displayName={displayName}
+                        showBadges={showBadges}
+                        hasBadges={hasBadges}
                         close={() => setOpen(false)}
                     />
                 )}
@@ -79,11 +86,15 @@ export function EditProfile({
 export function ProfileForm({
     user,
     displayName,
+    showBadges: initialShowBadges = true,
+    hasBadges = false,
     close,
     onSavingChange
 }: {
     user: UserProfile;
     displayName?: string | null;
+    showBadges?: boolean;
+    hasBadges?: boolean;
     close: () => void;
     onSavingChange: (value: boolean) => void;
 }) {
@@ -93,6 +104,7 @@ export function ProfileForm({
     const remote = useEditProfile();
     const followw = useUpdateFollowwProfile();
     const [name, setName] = useState(displayName ?? '');
+    const [showBadges, setShowBadges] = useState(initialShowBadges);
     const [savedBio, setSavedBio] = useState(() => truncateProfileBio(user.bio ?? ''));
     const [bio, setBio] = useState(savedBio);
     const [photo, setPhoto] = useState<PhotoEdit>({ action: 'keep' });
@@ -139,8 +151,10 @@ export function ProfileForm({
                 saved = true;
             }
             done = saved ? 'Alterações salvas no SIGAA. ' : '';
-            failure = 'Não foi possível salvar o nome. Tente novamente.';
-            await followw.mutateAsync({ body: { displayName: name.trim() || null } });
+            failure = 'Não foi possível salvar as preferências do perfil. Tente novamente.';
+            await followw.mutateAsync({
+                body: { displayName: name.trim() || null, showBadges }
+            });
             toast.add({
                 type: 'success',
                 title: 'Perfil atualizado',
@@ -268,6 +282,21 @@ export function ProfileForm({
                                 maxLength={MAX_PROFILE_BIO_LENGTH}
                             />
                         </div>
+                        {hasBadges && (
+                            <div className="flex items-center justify-between gap-4">
+                                <div className="flex flex-col gap-0.5">
+                                    <Label htmlFor="show-badges">Mostrar emblema</Label>
+                                    <p className="text-xs text-muted-foreground">
+                                        Exibe o ícone do emblema ao lado do seu nome.
+                                    </p>
+                                </div>
+                                <Switch
+                                    id="show-badges"
+                                    checked={showBadges}
+                                    onCheckedChange={setShowBadges}
+                                />
+                            </div>
+                        )}
                     </fieldset>
                     {error && (
                         <p role="alert" className="text-sm text-destructive">

@@ -240,6 +240,7 @@ class Badge(Base, TimestampMixin):
     description: Mapped[str] = mapped_column(Text)
     image_path: Mapped[str] = mapped_column()
     icon_path: Mapped[str] = mapped_column()
+    color: Mapped[str | None] = mapped_column(default=None)
 
 
 class UserBadge(Base, TimestampMixin):

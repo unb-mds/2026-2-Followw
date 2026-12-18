@@ -25,23 +25,27 @@ const FOGUETE: OwnedBadge = {
     description: 'Integralizou 20% no ano.',
     imageUrl: 'https://cdn.followw.app/badges/foguete.svg',
     iconUrl: 'https://cdn.followw.app/badges/foguete-icon.svg',
+    color: 'oklch(0.63 0.241 18)',
     claimedAt: '2026-12-17T15:00:00Z'
 };
 
-test('sem emblemas, nada aparece ao lado da matrícula', () => {
+test('sem emblemas, nada aparece ao lado do nome', () => {
     const page = dom.testing.render(<ProfileBadges badges={[]} />);
 
     expect(page.container.innerHTML).toBe('');
 });
 
-test('empilha os emblemas e abre os detalhes com a data do resgate', async () => {
+test('exibe os emblemas inline e abre os detalhes com a data do resgate', async () => {
     const { fireEvent, waitFor } = dom.testing;
     const page = dom.testing.render(<ProfileBadges badges={[FOGUETE]} />);
 
     expect(page.getByRole('list', { name: 'Emblemas' }).children).toHaveLength(1);
     const icon = page.container.querySelector<HTMLElement>('[aria-hidden="true"]');
     expect(icon?.style.maskImage).toContain(FOGUETE.iconUrl);
-    fireEvent.click(page.getByRole('button', { name: 'Ver o emblema Foguete' }));
+    const trigger = page.getByRole('button', { name: 'Ver o emblema Foguete' });
+    expect(trigger.style.getPropertyValue('--badge-color')).toBe('oklch(0.63 0.241 18)');
+    expect(trigger.style.color).toBe('');
+    fireEvent.click(trigger);
 
     const details = await waitFor(() => page.getByRole('dialog'));
     expect(details.textContent).toContain('Integralizou 20% no ano.');

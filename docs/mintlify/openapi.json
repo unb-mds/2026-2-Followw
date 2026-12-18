@@ -4377,6 +4377,17 @@
           "iconUrl": {
             "type": "string",
             "title": "Iconurl"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
           }
         },
         "type": "object",
@@ -5790,6 +5801,11 @@
             ],
             "title": "Displayname"
           },
+          "showBadges": {
+            "type": "boolean",
+            "title": "Showbadges",
+            "default": true
+          },
           "badges": {
             "items": {
               "$ref": "#/components/schemas/OwnedBadge"
@@ -5817,6 +5833,11 @@
               }
             ],
             "title": "Displayname"
+          },
+          "showBadges": {
+            "type": "boolean",
+            "title": "Showbadges",
+            "default": true
           }
         },
         "additionalProperties": false,
@@ -7105,6 +7126,17 @@
           "iconUrl": {
             "type": "string",
             "title": "Iconurl"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
           },
           "claimedAt": {
             "type": "string",

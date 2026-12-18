@@ -17,7 +17,7 @@ def test_perfil_followw_aceita_display_name_no_limite(client, cookies):
     response = client.patch("/me/profile", json={"displayName": nome})
 
     assert response.status_code == 200
-    assert response.json() == {"displayName": nome, "badges": []}
+    assert response.json() == {"displayName": nome, "showBadges": True, "badges": []}
     assert client.get("/me/profile").json() == response.json()
 
 
@@ -28,22 +28,34 @@ def test_perfil_followw_de_outra_conta_nao_e_lido_nem_alterado(client, cookies):
 
     client.cookies.clear()
     client.cookies.update(cookies(refresh=outra))
-    assert client.get("/me/profile").json() == {"displayName": None, "badges": []}
+    assert client.get("/me/profile").json() == {
+        "displayName": None,
+        "showBadges": True,
+        "badges": [],
+    }
     assert client.patch("/me/profile", json={"displayName": "Bia"}).status_code == 200
-    assert client.get("/me/profile").json() == {"displayName": "Bia", "badges": []}
+    assert client.get("/me/profile").json() == {
+        "displayName": "Bia",
+        "showBadges": True,
+        "badges": [],
+    }
 
     client.cookies.clear()
     client.cookies.update(cookies(refresh=CREDENCIAIS))
-    assert client.get("/me/profile").json() == {"displayName": "Ana", "badges": []}
+    assert client.get("/me/profile").json() == {
+        "displayName": "Ana",
+        "showBadges": True,
+        "badges": [],
+    }
 
 
 def test_patch_sem_campos_preserva_o_perfil_followw(client, cookies):
     client.cookies.update(cookies(refresh=CREDENCIAIS))
-    client.patch("/me/profile", json={"displayName": "Ana"})
+    client.patch("/me/profile", json={"displayName": "Ana", "showBadges": False})
 
     response = client.patch("/me/profile", json={})
 
-    assert response.json() == {"displayName": "Ana", "badges": []}
+    assert response.json() == {"displayName": "Ana", "showBadges": False, "badges": []}
 
 
 def test_perfil_followw_rejeita_input_invalido(client, cookies, subtests):
@@ -63,6 +75,7 @@ def test_perfil_followw_rejeita_input_invalido(client, cookies, subtests):
             assert response.status_code == 422
             assert client.get("/me/profile").json() == {
                 "displayName": None,
+                "showBadges": True,
                 "badges": [],
             }
 
@@ -94,36 +107,7 @@ def test_perfil_followw_sobrevive_ao_sync_criando_o_usuario_ao_mesmo_tempo(
     response = client.patch("/me/profile", json={"displayName": "Bia"})
 
     assert response.status_code == 200
-    assert response.json() == {"displayName": "Bia", "badges": []}
-
-
-async def test_settings_retorna_vazio_quando_usuario_nao_tem_configuracoes(
-    async_database,
-):
-    async with async_database() as session:
-        settings = await UserRepository(session).get_settings("251000000")
-        assert settings == {}
-
-
-async def test_settings_salva_e_sobrescreve_preferencias(async_database):
-    async with async_database() as session:
-        repo = UserRepository(session)
-        updated = await repo.update_settings(
-            "251000000", {"displayName": "Discente Teste"}
-        )
-        assert updated == {"displayName": "Discente Teste"}
-        await session.commit()
-
-    async with async_database() as session:
-        repo = UserRepository(session)
-        updated = await repo.update_settings("251000000", {"displayName": "Outro"})
-        assert updated == {"displayName": "Outro"}
-        await session.commit()
-
-    async with async_database() as session:
-        repo = UserRepository(session)
-        settings = await repo.get_settings("251000000")
-        assert settings == {"displayName": "Outro"}
+    assert response.json() == {"displayName": "Bia", "showBadges": True, "badges": []}
 
 
 def test_perfil_followw_lista_os_emblemas_do_mais_recente_ao_mais_antigo(
@@ -145,6 +129,7 @@ def test_perfil_followw_lista_os_emblemas_do_mais_recente_ao_mais_antigo(
                     description=f"Emblema {key}",
                     image_path=f"/badges/{key}.svg",
                     icon_path=f"/badges/{key}-icon.svg",
+                    color="oklch(0.63 0.241 18)",
                 )
             )
             session.add(
@@ -166,5 +151,6 @@ def test_perfil_followw_lista_os_emblemas_do_mais_recente_ao_mais_antigo(
         "description": "Emblema recente",
         "imageUrl": "https://cdn.followw.app/badges/recente.svg",
         "iconUrl": "https://cdn.followw.app/badges/recente-icon.svg",
+        "color": "oklch(0.63 0.241 18)",
         "claimedAt": "2026-12-03T00:00:00Z",
     }

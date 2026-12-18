@@ -1074,6 +1074,8 @@ export interface components {
             imageUrl: string;
             /** Iconurl */
             iconUrl: string;
+            /** Color */
+            color?: string | null;
         };
         /** Body_update_profile_me_patch */
         Body_update_profile_me_patch: {
@@ -1438,6 +1440,11 @@ export interface components {
             /** Displayname */
             displayName?: string | null;
             /**
+             * Showbadges
+             * @default true
+             */
+            showBadges: boolean;
+            /**
              * Badges
              * @default []
              */
@@ -1447,6 +1454,11 @@ export interface components {
         FollowwProfilePatch: {
             /** Displayname */
             displayName?: string | null;
+            /**
+             * Showbadges
+             * @default true
+             */
+            showBadges: boolean;
         };
         /**
          * FrequencyStatus
@@ -1909,6 +1921,8 @@ export interface components {
             imageUrl: string;
             /** Iconurl */
             iconUrl: string;
+            /** Color */
+            color?: string | null;
             /**
              * Claimedat
              * Format: date-time

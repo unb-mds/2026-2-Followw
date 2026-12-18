@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { clearSession } from '#/queries/auth';
 
 const registration = '251000000';
-const profile: FollowwProfile = { displayName: 'Ana', badges: [] };
+const profile: FollowwProfile = { displayName: 'Ana', showBadges: true, badges: [] };
 
 describe('perfil no Followw', () => {
     let middleware: Middleware;
@@ -47,7 +47,10 @@ describe('perfil no Followw', () => {
     });
 
     test('sem login resolve vazio sem ir à API', async () => {
-        expect(await client.query(followwProfileQueryOptions(null))).toEqual({ badges: [] });
+        expect(await client.query(followwProfileQueryOptions(null))).toEqual({
+            showBadges: true,
+            badges: []
+        });
         expect(requests).toHaveLength(0);
     });
 
@@ -57,6 +60,7 @@ describe('perfil no Followw', () => {
         };
 
         expect(await client.query(followwProfileQueryOptions(registration))).toEqual({
+            showBadges: true,
             badges: []
         });
     });
