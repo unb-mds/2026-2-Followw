@@ -4373,6 +4373,10 @@
           "imageUrl": {
             "type": "string",
             "title": "Imageurl"
+          },
+          "iconUrl": {
+            "type": "string",
+            "title": "Iconurl"
           }
         },
         "type": "object",
@@ -4380,7 +4384,8 @@
           "key",
           "name",
           "description",
-          "imageUrl"
+          "imageUrl",
+          "iconUrl"
         ],
         "title": "BadgeView"
       },
@@ -7097,6 +7102,10 @@
             "type": "string",
             "title": "Imageurl"
           },
+          "iconUrl": {
+            "type": "string",
+            "title": "Iconurl"
+          },
           "claimedAt": {
             "type": "string",
             "format": "date-time",
@@ -7109,6 +7118,7 @@
           "name",
           "description",
           "imageUrl",
+          "iconUrl",
           "claimedAt"
         ],
         "title": "OwnedBadge"

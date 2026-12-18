@@ -1072,6 +1072,8 @@ export interface components {
             description: string;
             /** Imageurl */
             imageUrl: string;
+            /** Iconurl */
+            iconUrl: string;
         };
         /** Body_update_profile_me_patch */
         Body_update_profile_me_patch: {
@@ -1905,6 +1907,8 @@ export interface components {
             description: string;
             /** Imageurl */
             imageUrl: string;
+            /** Iconurl */
+            iconUrl: string;
             /**
              * Claimedat
              * Format: date-time

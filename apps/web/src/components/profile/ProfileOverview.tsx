@@ -19,10 +19,12 @@ type UserProfile = components['schemas']['UserProfile'];
 
 export function ProfileIdentity({
     user,
-    displayName
+    displayName,
+    badges
 }: {
     user: UserProfile;
     displayName?: string | null;
+    badges?: React.ReactNode;
 }) {
     const period = coursePeriod(user.entry_semester, getCurrentSemester()?.semester);
     return (
@@ -50,6 +52,7 @@ export function ProfileIdentity({
                         </p>
                     </div>
                 </div>
+                {badges && <div className="ml-auto shrink-0">{badges}</div>}
             </div>
             {user.bio && <Bio text={user.bio} />}
         </header>

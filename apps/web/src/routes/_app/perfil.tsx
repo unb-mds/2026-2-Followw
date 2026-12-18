@@ -75,8 +75,11 @@ function PerfilPage() {
     return (
         <div className="profile-columns lg:grid lg:items-start lg:gap-x-8 lg:gap-y-6">
             <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
-                <ProfileIdentity user={user} displayName={followw.displayName} />
-                <ProfileBadges badges={followw.badges} />
+                <ProfileIdentity
+                    user={user}
+                    displayName={followw.displayName}
+                    badges={<ProfileBadges badges={followw.badges} />}
+                />
             </div>
             <div className="my-4 flex flex-col gap-4 lg:contents">
                 <div className="contents lg:hidden">

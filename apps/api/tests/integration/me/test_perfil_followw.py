@@ -144,6 +144,7 @@ def test_perfil_followw_lista_os_emblemas_do_mais_recente_ao_mais_antigo(
                     name=key.title(),
                     description=f"Emblema {key}",
                     image_path=f"/badges/{key}.svg",
+                    icon_path=f"/badges/{key}-icon.svg",
                 )
             )
             session.add(
@@ -164,5 +165,6 @@ def test_perfil_followw_lista_os_emblemas_do_mais_recente_ao_mais_antigo(
         "name": "Recente",
         "description": "Emblema recente",
         "imageUrl": "https://cdn.followw.app/badges/recente.svg",
+        "iconUrl": "https://cdn.followw.app/badges/recente-icon.svg",
         "claimedAt": "2026-12-03T00:00:00Z",
     }

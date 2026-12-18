@@ -31,7 +31,8 @@ const badge = (key: string, name: string): WrappedBadge => ({
     key,
     name,
     description: `Descrição de ${name}`,
-    imageUrl: `https://cdn.followw.app/badges/${key}.svg`
+    imageUrl: `https://cdn.followw.app/badges/${key}.svg`,
+    iconUrl: `https://cdn.followw.app/badges/${key}-icon.svg`
 });
 const FOGUETE = badge('foguete', 'Foguete');
 const SABADO = badge('sabado', 'Lenda do Sábado');

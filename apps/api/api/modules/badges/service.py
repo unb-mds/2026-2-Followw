@@ -13,6 +13,7 @@ class BadgeView(BaseModel):
     name: str
     description: str
     image_url: str = Field(alias="imageUrl")
+    icon_url: str = Field(alias="iconUrl")
 
 
 class OwnedBadge(BadgeView):
@@ -29,6 +30,7 @@ def badge_view(badge: Badge) -> BadgeView:
         name=badge.name,
         description=badge.description,
         image_url=badge_image_url(badge.image_path),
+        icon_url=badge_image_url(badge.icon_path),
     )
 
 

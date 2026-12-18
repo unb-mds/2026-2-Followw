@@ -10,6 +10,7 @@ def cadastrar(database, *keys):
                 name=f"Emblema {key}",
                 description=f"Descrição {key}",
                 image_path=f"badges/{key}.svg",
+                icon_path=f"badges/{key}-icon.svg",
             )
             for key in keys
         )
@@ -26,6 +27,7 @@ def test_wrapped_traz_os_emblemas_das_personas_desbloqueadas(logado, conta, data
         "name": f"Emblema {body['persona']}",
         "description": f"Descrição {body['persona']}",
         "imageUrl": f"https://cdn.followw.app/badges/{body['persona']}.svg",
+        "iconUrl": f"https://cdn.followw.app/badges/{body['persona']}-icon.svg",
     }
     assert body["badge_claimed"] is False
 

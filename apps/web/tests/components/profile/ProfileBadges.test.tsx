@@ -24,21 +24,23 @@ const FOGUETE: OwnedBadge = {
     name: 'Foguete',
     description: 'Integralizou 20% no ano.',
     imageUrl: 'https://cdn.followw.app/badges/foguete.svg',
+    iconUrl: 'https://cdn.followw.app/badges/foguete-icon.svg',
     claimedAt: '2026-12-17T15:00:00Z'
 };
 
-test('sem emblemas, a seção não aparece', () => {
+test('sem emblemas, nada aparece ao lado da matrícula', () => {
     const page = dom.testing.render(<ProfileBadges badges={[]} />);
 
     expect(page.container.innerHTML).toBe('');
 });
 
-test('mostra os emblemas e abre os detalhes com a data do resgate', async () => {
+test('empilha os emblemas e abre os detalhes com a data do resgate', async () => {
     const { fireEvent, waitFor } = dom.testing;
     const page = dom.testing.render(<ProfileBadges badges={[FOGUETE]} />);
 
-    expect(page.getByRole('region', { name: 'Emblemas' })).toBeDefined();
-    expect(page.container.querySelector('img')?.getAttribute('src')).toBe(FOGUETE.imageUrl);
+    expect(page.getByRole('list', { name: 'Emblemas' }).children).toHaveLength(1);
+    const icon = page.container.querySelector<HTMLElement>('[aria-hidden="true"]');
+    expect(icon?.style.maskImage).toContain(FOGUETE.iconUrl);
     fireEvent.click(page.getByRole('button', { name: 'Ver o emblema Foguete' }));
 
     const details = await waitFor(() => page.getByRole('dialog'));

@@ -231,7 +231,7 @@ class UserDataDeletion(Base):
 
 
 class Badge(Base, TimestampMixin):
-    """Emblema do catálogo, cadastrado à mão; o SVG fica no CDN em `image_path`."""
+    """Emblema do catálogo, cadastrado à mão; carta e ícone ficam no CDN."""
 
     __tablename__ = "badges"
 
@@ -239,6 +239,7 @@ class Badge(Base, TimestampMixin):
     name: Mapped[str] = mapped_column()
     description: Mapped[str] = mapped_column(Text)
     image_path: Mapped[str] = mapped_column()
+    icon_path: Mapped[str] = mapped_column()
 
 
 class UserBadge(Base, TimestampMixin):
