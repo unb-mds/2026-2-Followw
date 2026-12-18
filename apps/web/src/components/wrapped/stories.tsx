@@ -313,11 +313,8 @@ function Course({
                     <span>Agora: {decimal(course.end)}%</span>
                 </Rise>
             </div>
-            <Rise delay={2.6} className="max-w-xs text-lg font-medium">
-                São {course.hours.toLocaleString('pt-BR')}h a menos até o diploma.
-            </Rise>
             {percentile != null && (
-                <Rise delay={2.9} className="max-w-xs text-base font-medium text-wrapped-ink/85">
+                <Rise delay={2.9} className="max-w-xs text-lg font-medium">
                     Você integralizou mais que{' '}
                     <strong className="font-black text-wrapped-ink">{percentile}%</strong> dos
                     alunos do seu curso.
