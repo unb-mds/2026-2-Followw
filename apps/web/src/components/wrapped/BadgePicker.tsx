@@ -1,16 +1,46 @@
 import type { WrappedBadge } from '@followw/core/lib/wrapped.ts';
 import type { OwnedBadge } from '@followw/core/queries/followw-profile.ts';
 
+import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { useClaimWrappedBadge } from '@followw/core/queries/wrapped.ts';
 import { Check, Loader2 } from 'lucide-react';
-import { m } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 
-import { ConfirmActionDialog } from '#/components/ConfirmActionDialog';
 import { cn } from '#/lib/shadcn';
 
-/** Grade dos emblemas das personas desbloqueadas; o resgate é único e não tem troca. */
+const SPRING = { type: 'spring', bounce: 0.3, visualDuration: 0.5 } as const;
+
+/** Arranjo das cartas pela quantidade; com 5 ou mais, a grade comum que rola. */
+function arrangement(count: number): {
+    list: string;
+    item?: (index: number) => string;
+    shift?: (index: number) => string;
+} {
+    if (count === 1)
+        return { list: 'grid-cols-1 content-center justify-items-center', item: () => 'w-4/5' };
+    if (count === 2)
+        return {
+            list: 'grid-cols-2 content-center',
+            // em diagonal: a segunda desce para a linha de baixo
+            item: (index) => (index ? 'col-start-2 row-start-2' : 'col-start-1 row-start-1')
+        };
+    if (count === 3)
+        return {
+            list: 'grid-cols-2 content-center',
+            item: (index) => (index === 2 ? 'col-span-2 w-1/2 justify-self-center' : '')
+        };
+    if (count === 4)
+        return {
+            list: 'grid-cols-2 content-center',
+            // colunas desencontradas: a da direita fica um terço de carta abaixo
+            shift: (index) => (index % 2 ? 'translate-y-1/6' : '-translate-y-1/6')
+        };
+    return { list: 'grid-cols-2 content-start' };
+}
+
+/** Grade das cartas das personas desbloqueadas; o resgate é único e não tem troca. */
 export function BadgePicker({
     badges,
     year,
@@ -22,68 +52,121 @@ export function BadgePicker({
     claimed?: OwnedBadge;
     onClaimed: (badge: OwnedBadge) => void;
 }) {
+    const reduce = useReducedMotion();
     const [selected, setSelected] = useState<string>();
     const [confirming, setConfirming] = useState(false);
     const claim = useClaimWrappedBadge(year);
-    const choice = badges.find((badge) => badge.key === selected);
+    // com uma carta só não há o que escolher: o botão resgata direto, sem confirmação
+    const single = badges.length === 1;
+    const choice = single ? badges[0] : badges.find((badge) => badge.key === selected);
     const error: unknown = claim.error;
+    const layout = arrangement(badges.length);
 
     if (claimed) return <ClaimedBadge badge={claimed} />;
 
     const redeem = async () => {
         if (!choice) return;
+        setConfirming(false);
         const badge = await claim.mutateAsync({ body: { badge: choice.key } }).catch(() => null);
         if (badge) onClaimed(badge);
     };
 
     return (
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-6">
-            <div className="flex flex-col gap-2 text-center">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-5">
+            <m.div
+                className="flex flex-col gap-2 text-center"
+                initial={reduce ? false : { opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={SPRING}
+            >
                 <h2 className="text-3xl leading-none font-black tracking-tighter text-balance">
-                    Escolha seu emblema de {year}
+                    {single ? 'Resgate' : 'Escolha'} seu emblema de {year}
                 </h2>
-                <p className="text-sm text-balance text-white/70">
-                    Ele vai para o seu perfil e não pode ser trocado depois.
-                </p>
-            </div>
+            </m.div>
+            {/* com muitas cartas, a grade rola sem mexer no story */}
             <ul
                 data-wrapped-control=""
                 aria-label="Emblemas desbloqueados"
-                className="-mx-2 grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto overscroll-contain px-2 py-1"
+                className={cn(
+                    '-mx-5 -my-3 grid min-h-0 flex-1 auto-rows-min gap-x-3 gap-y-4 overflow-y-auto overscroll-contain px-5 py-6',
+                    layout.list
+                )}
             >
-                {badges.map((badge) => {
-                    const active = badge.key === selected;
+                {badges.map((badge, index) => {
+                    const active = !single && badge.key === selected;
                     return (
-                        <li key={badge.key}>
-                            <button
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => setSelected(badge.key)}
-                                className={cn(
-                                    'relative flex w-full flex-col items-center gap-2 rounded-3xl bg-white/8 p-4 ring-1 ring-white/12 transition outline-none focus-visible:ring-2 focus-visible:ring-white',
-                                    active && 'bg-white/16 ring-2 ring-white'
-                                )}
-                            >
-                                {active && (
-                                    <Check
-                                        aria-hidden
-                                        className="absolute top-3 right-3 size-4 rounded-full bg-white p-0.5 text-wrapped-ink"
-                                    />
-                                )}
-                                <img
-                                    src={badge.imageUrl}
-                                    alt=""
-                                    className="size-20 object-contain"
-                                />
-                                <span className="text-sm leading-tight font-bold text-balance">
-                                    {badge.name}
-                                </span>
-                            </button>
-                        </li>
+                        <m.li
+                            key={badge.key}
+                            className={cn('perspective-midrange', layout.item?.(index))}
+                            initial={
+                                reduce ? false : { opacity: 0, y: 40, rotate: index % 2 ? 4 : -4 }
+                            }
+                            animate={{ opacity: 1, y: 0, rotate: 0 }}
+                            transition={{ ...SPRING, delay: 0.15 + index * 0.07 }}
+                        >
+                            <div className={cn('transform-3d', layout.shift?.(index))}>
+                                <m.button
+                                    type="button"
+                                    aria-label={badge.name}
+                                    aria-pressed={active}
+                                    onClick={() => setSelected(badge.key)}
+                                    animate={{
+                                        scale: active ? 1.06 : selected && !single ? 0.94 : 1,
+                                        opacity: selected && !single && !active ? 0.55 : 1
+                                    }}
+                                    whileTap={reduce ? undefined : { scale: 0.97 }}
+                                    transition={SPRING}
+                                    className="group mx-auto block w-5/6 rounded-3xl outline-none transform-3d"
+                                >
+                                    {/* o mesmo balanço do botão de compartilhar, fora de fase entre as cartas */}
+                                    <div
+                                        className="animate-hint motion-reduce:animate-none"
+                                        style={{ animationDelay: `${-index * 0.6}s` }}
+                                    >
+                                        <div
+                                            className={cn(
+                                                'relative rotate-x-6 rounded-3xl transition-transform duration-500 transform-3d group-focus-visible:ring-2 group-focus-visible:ring-white group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-wrapped-black',
+                                                index % 2 ? '-rotate-y-10' : 'rotate-y-10',
+                                                active &&
+                                                    'rotate-x-0 rotate-y-0 ring-2 ring-white ring-offset-2 ring-offset-wrapped-black'
+                                            )}
+                                        >
+                                            <img
+                                                src={badge.imageUrl}
+                                                alt=""
+                                                draggable={false}
+                                                className="aspect-5/7 w-full rounded-3xl object-contain shadow-2xl"
+                                            />
+                                            {active && (
+                                                <m.span
+                                                    aria-hidden
+                                                    className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-white text-wrapped-ink shadow-lg"
+                                                    initial={reduce ? false : { scale: 0 }}
+                                                    animate={{ scale: 1 }}
+                                                    transition={{
+                                                        type: 'spring',
+                                                        bounce: 0.5,
+                                                        visualDuration: 0.3
+                                                    }}
+                                                >
+                                                    <Check className="size-4" strokeWidth={3} />
+                                                </m.span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </m.button>
+                            </div>
+                        </m.li>
                     );
                 })}
             </ul>
-            <div data-wrapped-control="" className="flex flex-col items-center gap-2">
+            <m.div
+                data-wrapped-control=""
+                className="flex flex-col items-center gap-2"
+                initial={reduce ? false : { opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...SPRING, delay: 0.3 + badges.length * 0.07 }}
+            >
                 {error != null && (
                     <p role="alert" className="text-center text-sm text-white/80">
                         {error instanceof ApiError && error.isConflict
@@ -91,47 +174,104 @@ export function BadgePicker({
                             : 'Não deu para resgatar agora. Tente de novo.'}
                     </p>
                 )}
-                <button
+                <m.button
                     type="button"
                     disabled={!choice || claim.isPending}
-                    onClick={() => setConfirming(true)}
-                    className="flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink shadow-xl transition disabled:opacity-40"
+                    onClick={() => (single ? void redeem() : setConfirming(true))}
+                    animate={{ scale: choice ? 1 : 0.94, opacity: choice ? 1 : 0.4 }}
+                    whileTap={reduce || !choice ? undefined : { scale: 0.95 }}
+                    transition={{ type: 'spring', bounce: 0.5, visualDuration: 0.35 }}
+                    className="flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink shadow-xl"
                 >
                     {claim.isPending && <Loader2 className="size-4 animate-spin" />}
                     Resgatar emblema
-                </button>
-            </div>
-            <ConfirmActionDialog
+                </m.button>
+            </m.div>
+            <ConfirmClaim
+                badge={choice}
                 open={confirming}
                 onOpenChange={setConfirming}
-                title={`Resgatar ${choice?.name ?? 'o emblema'}?`}
-                description="Depois de resgatar, não dá para trocar por outro emblema deste Wrapped."
-                confirmLabel="Resgatar"
                 onConfirm={() => void redeem()}
             />
         </div>
     );
 }
 
+/** Confirmação no visual do Wrapped: fundo escuro, a carta escolhida e botões em pílula. */
+function ConfirmClaim({
+    badge,
+    open,
+    onOpenChange,
+    onConfirm
+}: {
+    badge?: WrappedBadge;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onConfirm: () => void;
+}) {
+    return (
+        <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+            <AlertDialog.Portal>
+                <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+                <AlertDialog.Popup className="fixed inset-x-6 top-1/2 z-50 mx-auto flex max-w-80 -translate-y-1/2 flex-col items-center gap-5 rounded-4xl bg-wrapped-black p-6 text-center text-white shadow-2xl ring-1 ring-white/12 transition duration-200 outline-none data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0">
+                    {badge && (
+                        <img
+                            src={badge.imageUrl}
+                            alt=""
+                            className="aspect-5/7 w-32 -rotate-3 rounded-2xl object-contain shadow-2xl"
+                        />
+                    )}
+                    <div className="flex flex-col gap-2">
+                        <AlertDialog.Title className="text-2xl leading-none font-black tracking-tighter text-balance">
+                            Resgatar {badge?.name ?? 'o emblema'}?
+                        </AlertDialog.Title>
+                        <AlertDialog.Description className="text-sm text-balance text-white/70">
+                            Depois de resgatar, não dá para trocar por outro emblema deste Wrapped.
+                        </AlertDialog.Description>
+                    </div>
+                    <div className="flex w-full flex-col gap-2">
+                        <button
+                            type="button"
+                            onClick={onConfirm}
+                            className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink shadow-xl transition active:scale-95"
+                        >
+                            Resgatar
+                        </button>
+                        <AlertDialog.Close className="rounded-full px-6 py-3 font-bold text-white/80 ring-1 ring-white/20 transition active:scale-95">
+                            Cancelar
+                        </AlertDialog.Close>
+                    </div>
+                </AlertDialog.Popup>
+            </AlertDialog.Portal>
+        </AlertDialog.Root>
+    );
+}
+
 function ClaimedBadge({ badge }: { badge: OwnedBadge }) {
+    const reduce = useReducedMotion();
     return (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
             <m.img
                 src={badge.imageUrl}
                 alt=""
-                className="size-40 object-contain"
-                initial={{ scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
+                className="aspect-5/7 w-56 rounded-3xl object-contain shadow-2xl"
+                initial={reduce ? false : { scale: 0.6, opacity: 0, rotate: -8 }}
+                animate={{ scale: 1, opacity: 1, rotate: 0 }}
                 transition={{ type: 'spring', bounce: 0.4, visualDuration: 0.6 }}
             />
-            <div className="flex flex-col gap-2">
+            <m.div
+                className="flex flex-col gap-2"
+                initial={reduce ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...SPRING, delay: 0.3 }}
+            >
                 <h2 className="text-3xl leading-none font-black tracking-tighter text-balance">
                     {badge.name}
                 </h2>
                 <p className="text-sm text-balance text-white/70">
                     Emblema resgatado! Ele já está no seu perfil.
                 </p>
-            </div>
+            </m.div>
         </div>
     );
 }

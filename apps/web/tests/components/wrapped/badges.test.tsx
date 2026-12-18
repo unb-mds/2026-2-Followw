@@ -190,3 +190,24 @@ test('depois do resgate, o story mostra o emblema e avisa que ele está no perfi
     expect(page.getByText('Emblema resgatado! Ele já está no seu perfil.')).toBeDefined();
     expect(page.queryByRole('button', { name: 'Resgatar emblema' })).toBeNull();
 });
+
+test('com uma carta só, o título pede o resgate e o botão resgata sem confirmação', async () => {
+    const { fireEvent, waitFor } = dom.testing;
+    const claimed: OwnedBadge[] = [];
+    const page = dom.testing.render(
+        <QueryClientProvider client={client}>
+            <BadgePicker
+                badges={[FOGUETE]}
+                year={2026}
+                onClaimed={(owned) => claimed.push(owned)}
+            />
+        </QueryClientProvider>
+    );
+
+    expect(page.getByRole('heading').textContent).toBe('Resgate seu emblema de 2026');
+    fireEvent.click(page.getByRole('button', { name: 'Resgatar emblema' }));
+
+    await waitFor(() => expect(claimed).toEqual([OWNED]));
+    expect(page.queryByRole('alertdialog')).toBeNull();
+    expect(await requests[0].json()).toEqual({ badge: 'foguete' });
+});

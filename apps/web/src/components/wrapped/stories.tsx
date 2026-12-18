@@ -1388,7 +1388,7 @@ export function buildStories(
             file: file('mais-querida'),
             shareAfter: 2.2,
             label: 'Matéria mais frequentada',
-            className: 'bg-wrapped-hot-pink text-white',
+            className: 'bg-wrapped-purple text-white',
             render: () => <MostLoved subject={wrapped.mostLoved!} />
         },
         wrapped.professors.length > 0 && {
@@ -1447,7 +1447,7 @@ export function buildStories(
                 label: 'Emblema',
                 className: 'bg-wrapped-black text-white',
                 render: () => (
-                    <Page className="pt-20">
+                    <Page className="pt-20 pb-10">
                         <BadgePicker
                             badges={wrapped.badges}
                             year={wrapped.year}
