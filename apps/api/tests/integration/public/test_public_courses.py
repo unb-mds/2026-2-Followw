@@ -389,7 +389,7 @@ def catalog(client, database):
                 sigaa_id=201,
                 code="ATUAL",
                 total_workload=300,
-                required_workload=180,
+                required_workload=150,
                 optional_min_workload=90,
                 complementary_min_workload=30,
                 elective_max_workload=60,

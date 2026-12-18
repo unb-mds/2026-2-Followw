@@ -5258,6 +5258,16 @@
             "type": "array",
             "title": "Complementary"
           },
+          "equivalence_splits": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Equivalence Splits"
+          },
           "alternatives": {
             "items": {
               "$ref": "#/components/schemas/CurriculumOption"

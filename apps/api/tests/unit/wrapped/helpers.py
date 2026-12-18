@@ -6,7 +6,10 @@ from sigaa_client import CurriculumWorkload, Grade
 from api.db.enums import LessonStatus
 from api.modules.classrooms.lessons import Lesson, hours
 from api.modules.classrooms.service import Student
-from api.modules.wrapped.summary import Wrapped, YearClassroom, build_wrapped
+from api.modules.me.projection import Workload
+from api.modules.me.subjects_repository import ProjectionCurriculum
+from api.modules.recommendations.ranking import Component
+from api.modules.wrapped.summary import Course, Wrapped, YearClassroom, build_wrapped
 from api.schemas import ProfessorRef, UserSubject
 
 TODAY = date(2026, 12, 3)
@@ -23,7 +26,6 @@ def classroom(
     semester: str = "2026.2",
     hours: int = 60,
     grade: Grade | None = None,
-    kind: str | None = None,
     current: bool = False,
     schedule: str | None = None,
     professors: tuple[ProfessorRef, ...] = (),
@@ -41,7 +43,6 @@ def classroom(
         ),
         professors=professors,
         grade=grade,
-        kind=kind,
         current=current,
         schedule=schedule,
         lessons=lessons,
@@ -92,16 +93,38 @@ def wrapped(
     *classrooms: YearClassroom,
     entry_semester: str | None = None,
     workload: CurriculumWorkload | None = None,
+    matriz: dict[str, str] | None = None,
     integralization: float | None = None,
     shared_classrooms: dict[str, int] | None = None,
 ) -> Wrapped:
+    course = None
+    if workload:
+        if matriz is None:
+            matriz = {item.subject.code: "required" for item in classrooms}
+        components = {
+            code: Component(subject_code=code, kind=kind, period=1)
+            for code, kind in matriz.items()
+        }
+        totals = Workload(
+            **workload.model_dump(), mandatory=None, optional=None, complementary=None
+        )
+        approvals = {
+            item.subject.code: item.subject.hours
+            for item in classrooms
+            if item.grade
+            and item.grade.approved
+            and item.semester in ("2026.1", "2026.2")
+        }
+        course = Course(
+            totals, ProjectionCurriculum(components, {}), {}, None, approvals
+        )
     return build_wrapped(
         2026,
         TODAY,
         REGISTRATION,
         classrooms,
         entry_semester=entry_semester,
-        workload=workload,
+        course=course,
         integralization=integralization,
         shared_classrooms=shared_classrooms,
     )

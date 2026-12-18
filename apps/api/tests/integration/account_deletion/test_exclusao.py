@@ -10,6 +10,7 @@ from api.db.models import (
     Curriculum,
     Lesson,
     LessonAttendance,
+    TranscriptApproval,
     User,
     UserBadge,
     UserCompletedSubject,
@@ -65,6 +66,12 @@ def test_apaga_dados_privados_e_preserva_cadastro_compartilhado(
         )
         assert user.settings == {}
         assert session.get(UserDataDeletion, user.id) is not None
+        assert (
+            session.scalar(
+                select(TranscriptApproval).where(TranscriptApproval.user_id == user.id)
+            )
+            is None
+        )
         shared = session.get(ClassroomParticipant, conta.shared)
         assert shared.member and shared.user_id == user.id
         assert (

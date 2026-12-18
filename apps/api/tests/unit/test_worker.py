@@ -53,3 +53,22 @@ async def test_limite_de_quatro_jobs_e_compartilhado_entre_requisicoes_do_mesmo_
     assert max(picos_total) == 6
     gc.collect()
     assert dict(worker._slots.get(asyncio.get_running_loop(), {})) == {}
+
+
+async def test_reagendar_so_o_wrapped_nao_repete_o_passo_ja_despachado(monkeypatch):
+    wrapped = Step(task="sync_wrapped")
+    job = _job("251000000").model_copy(
+        update={"steps": (Step(task="sync_teaching_plan"), wrapped)}
+    )
+    partial = job.model_copy(update={"steps": (wrapped,)})
+    retry = partial.model_copy(update={"attempt": 2})
+    executed = []
+
+    async def run(db, item):
+        executed.append(item)
+        return [partial, retry] if item == job else []
+
+    monkeypatch.setattr(worker, "run_job", run)
+    monkeypatch.setattr(worker, "RETRY_DELAY", 0)
+    await worker.run_jobs(None, (job,))
+    assert executed == [job, retry]

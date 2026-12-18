@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api import academic_calendar
-from api.db.models import User
+from api.db.models import OwnLink, User
 from api.modules.badges.repository import BadgeRepository
 from api.modules.badges.service import OwnedBadge, badge_view, owned_badge
 from api.modules.classrooms.frequency import FrequencyServiceDep
@@ -20,13 +20,20 @@ from api.modules.classrooms.service import (
     sync_grades,
     to_classroom,
 )
-from api.modules.me.profile import ProfileServiceDep, UserProfile, resolve_profile
+from api.modules.me.profile import ProfileServiceDep, profile_workload, resolve_profile
 from api.modules.me.repository import UserRepository
 from api.modules.me.subjects import resolve_grades
+from api.modules.me.subjects_repository import (
+    SubjectsRepository,
+    approval_totals,
+    approved_classes,
+    pending_grade,
+    projection_history,
+)
 from api.modules.me.transcript_sync import stale_transcript, sync_transcript
 from api.modules.oauth.scopes import insufficient_scope
 from api.modules.wrapped.comparisons import compute_comparisons, load_benchmarks
-from api.modules.wrapped.summary import Wrapped, YearClassroom, build_wrapped
+from api.modules.wrapped.summary import Course, Wrapped, YearClassroom, build_wrapped
 from api.modules.wrapped.warmup import (
     SKIPPED_STATUSES,
     counts_in_year,
@@ -80,25 +87,17 @@ class WrappedService:
 
     async def get_wrapped(self, year: int) -> Wrapped:
         """Lê cada turma do ano pelos services dela, com o mesmo cache das telas."""
-        profile = await self._profile.get_profile()
-        assert isinstance(profile, UserProfile), "o Wrapped não é delegável"
-        user = await self._sync.db.read(
-            lambda session: UserRepository(session).get_by_registration(
-                profile.registration
-            )
-        )
-        assert user is not None, "o Wrapped só existe para quem já sincronizou"
-        # resolve_grades já sincroniza a lista de turmas; relê os vínculos uma vez após as menções
-        await resolve_grades(self._sync, user.id)
-        every_link = await self._sync.db.read(
-            lambda session: ClassroomRepository(session).list_by_user_id(user.id)
-        )
+        if self._sync.access.delegated:
+            raise insufficient_scope()
+        user = await self._profile.resolve_user()
+        assert user.registration
+        every_link = await resolve_grades(self._sync, user.id)
         links = [link for link in every_link if counts_in_year(link, year)]
         views = await self._frequency.views(links)
-        curriculum = await self._classrooms.curriculum()
+        course = await self._sync.db.read(partial(_course, user, every_link, year))
         students = await self._classrooms.students(links)
         classrooms = [
-            _year_classroom(to_classroom(link, curriculum), view, members)
+            _year_classroom(to_classroom(link), view, members)
             for link, view, members in zip(links, views, students, strict=True)
         ]
         # depois dos alunos: os membros das turmas do ano já estão no cache
@@ -108,20 +107,20 @@ class WrappedService:
         wrapped = build_wrapped(
             year,
             academic_calendar.today(),
-            profile.registration,
+            user.registration,
             classrooms,
-            entry_semester=profile.entry_semester,
-            workload=profile.workload,
-            integralization=profile.integralization,
+            entry_semester=user.entry_semester,
+            course=course,
+            integralization=user.integralization,
             shared_classrooms=shared,
         )
         wrapped = await self._sync.db.read(
-            partial(_with_badges, profile.registration, wrapped)
+            partial(_with_badges, user.registration, wrapped)
         )
         return await _with_comparisons(
             wrapped,
-            course_name=profile.course.name if profile.course else None,
-            entry_semester=profile.entry_semester,
+            course_name=user.course.name if user.course else None,
+            entry_semester=user.entry_semester,
         )
 
     async def claim_badge(self, year: int, key: str) -> OwnedBadge:
@@ -216,6 +215,38 @@ async def _needs_grades(user_id: UUID, session: AsyncSession) -> bool:
     )
 
 
+async def _course(
+    user: User, links: list[OwnLink], year: int, session: AsyncSession
+) -> Course | None:
+    workload = profile_workload(user)
+    if not workload or not user.curriculum:
+        return None
+    subjects = SubjectsRepository(session)
+    curriculum = await subjects.curriculum(user.curriculum.id)
+    if not curriculum.components:
+        return None
+    eligible = [
+        link
+        for link in links
+        if link.row.classroom.semester < f"{year}.1" or counts_in_year(link, year)
+    ]
+    approved = await subjects.approvals(user.id, approved_classes(eligible))
+    completed = await subjects.with_exemptions(
+        user.id, approval_totals(approved, before=f"{year}.1")
+    )
+    curriculum, previous = projection_history(completed, curriculum)
+    return Course(
+        workload=workload,
+        curriculum=curriculum,
+        previous=previous,
+        approvals=approval_totals(approved, before=f"{year}.3"),
+        # resolve_grades já garantiu as menções das turmas do aluno.
+        elective_limit=user.curriculum.elective_max_workload
+        if user.transcript_synced_at
+        else None,
+    )
+
+
 def _year_classroom(
     classroom: ParticipantClassroom,
     view: ClassroomFrequencyView,
@@ -227,9 +258,8 @@ def _year_classroom(
         subject=classroom.subject,
         professors=classroom.professors,
         grade=classroom.grade,
-        kind=classroom.subject.kind,
-        # só a lista ativa do SIGAA: turma consolidada segue "cursando" na situação
-        current=bool(classroom.current),
+        current=bool(classroom.current)
+        and pending_grade(classroom.status, classroom.semester),
         schedule=classroom.schedule,
         lessons=view.lessons,
         students=students,

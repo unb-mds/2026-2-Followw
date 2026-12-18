@@ -10,6 +10,7 @@ from api.academic_calendar import parse_semester
 from api.db.main import DatabaseDep
 from api.db.models import Course, Curriculum, Subject
 from api.db.units import find_unit_id
+from api.modules.me.subjects_repository import Equivalence, mandatory_splits
 from api.modules.public_courses.repository import (
     PublicCourseRepository,
 )
@@ -98,6 +99,9 @@ class CourseCurriculum(CurriculumOption):
     entry_semester: str
     periods: list[CurriculumPeriod]
     complementary: list[CurriculumSubject]
+    equivalence_splits: dict[str, list[str]] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
     alternatives: list[CurriculumOption] = Field(default_factory=list)
 
 
@@ -223,10 +227,17 @@ async def _load(
             complementary.append(item)
         else:
             periods.setdefault(component.period, []).append(item)
+    required = {c.subject_code for c, _ in components if c.kind == "required"}
+    rules = {
+        c.subject_code: Equivalence(s.hours, [set(group) for group in s.equivalences])
+        for c, s in components
+        if c.kind == "required" and s and s.hours and s.equivalences
+    }
     return CourseCurriculum(
+        equivalence_splits=await mandatory_splits(session, required, rules),
         **_curriculum_option(selected).model_dump(),
         total_workload=selected.total_workload,
-        required_workload=selected.required_workload,
+        required_workload=selected.mandatory_hours,
         optional_min_workload=selected.optional_min_workload,
         complementary_min_workload=selected.complementary_min_workload,
         elective_max_workload=selected.elective_max_workload,

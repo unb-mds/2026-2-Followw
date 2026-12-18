@@ -21,7 +21,7 @@ _ROW_START_RE = re.compile(
 )
 _ROW_RE = re.compile(
     r"^(?:(?P<semester>\d{4}\.\d)\s+|-+\s+)?(?:[*#@&%+e§]+\s*)?(?P<code>[A-Z]{2,}[0-9]+)"
-    r"(?:\s+.+)?\s+\d+\s+\S+\s+(?:-+|\d+(?:[.,]\d+)?%?)\s+(?:(?P<grade>\S+)\s+)?(?P<status>[A-Z]{2,})$"
+    r"(?:\s+.+)?\s+(?P<hours>\d+)\s+\S+\s+(?:-+|\d+(?:[.,]\d+)?%?)\s+(?:(?P<grade>\S+)\s+)?(?P<status>[A-Z]{2,})$"
 )
 
 
@@ -62,6 +62,7 @@ def parse_transcript(pdf: bytes, registration: str) -> Transcript:
         components.append(
             TranscriptComponent(
                 code=row["code"],
+                hours=int(row["hours"]),
                 status=status,
                 grade=grade,
                 semester=row["semester"],

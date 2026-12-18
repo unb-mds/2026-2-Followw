@@ -61,13 +61,14 @@ function projectedIntegralization(
         return null;
 
     const current = Math.max(0, Math.min(100, integralization));
-    const projected = ((progress.completed + hours) / progress.total) * 100;
-    return projected > current ? projected : null;
+    if (current >= 100) return null;
+    if (hours >= progress.pending) return 100;
+    return Math.min(99.99, current + (hours / progress.total) * 100);
 }
 
 export const hoursLabel = (hours: number) => `${hours.toLocaleString('pt-BR')}h`;
 export const percentLabel = (value: number) =>
-    `${value.toLocaleString('pt-BR', { maximumFractionDigits: value < 1 ? 1 : 0 })}%`;
+    `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 export interface WorkloadCategory {
     label: string;

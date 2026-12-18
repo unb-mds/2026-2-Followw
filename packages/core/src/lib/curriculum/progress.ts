@@ -23,17 +23,37 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
     const available = creditedCodes(completed);
 
     const listed = new Set<string>();
-    function credit(subjects: CurriculumSubject[]) {
+    function credit(subjects: CurriculumSubject[], mandatory = false) {
         let credited = 0;
         const unmatched: CurriculumSubject[] = [];
         for (const subject of subjects) {
             const { code } = subject;
             if (listed.has(code)) continue;
             listed.add(code);
-            if (available.delete(code)) credited += subject.hours ?? completed[code].hours ?? 0;
-            else unmatched.push(subject);
+            if (available.delete(code)) {
+                credited += mandatory
+                    ? (subject.hours ?? completed[code].hours ?? 0)
+                    : Math.max(subject.hours ?? 0, completed[code].hours ?? 0);
+            } else unmatched.push(subject);
         }
+        const split = new Set<string>();
+        if (mandatory) {
+            const pending = new Set(unmatched.map((subject) => subject.code));
+            for (const [source, targets] of Object.entries(matrix.equivalence_splits ?? {})) {
+                if (targets.every((code) => pending.has(code)) && available.delete(source)) {
+                    for (const target of targets) {
+                        pending.delete(target);
+                        split.add(target);
+                    }
+                }
+            }
+        }
+        unmatched.sort((a, b) => (a.equivalences?.length ?? 0) - (b.equivalences?.length ?? 0));
         for (const subject of unmatched) {
+            if (split.has(subject.code)) {
+                credited += subject.hours ?? 0;
+                continue;
+            }
             const group = subject.equivalences?.find(
                 (codes) => codes.length > 0 && codes.every(({ code }) => available.has(code))
             );
@@ -45,7 +65,8 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
     }
 
     const mandatoryHours = credit(
-        matrix.periods.filter((p) => p.period > 0).flatMap((p) => p.subjects)
+        matrix.periods.filter((p) => p.period > 0).flatMap((p) => p.subjects),
+        true
     );
     const optionalHours = credit(
         matrix.periods.filter((p) => p.period === 0).flatMap((p) => p.subjects)
@@ -54,12 +75,10 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
     let electiveHours = 0;
     for (const code of available) electiveHours += completed[code].hours ?? 0;
 
-    // Quando os mínimos não somam a carga total, optativas extras preenchem o saldo.
-    const optionalCap = Math.max(optional, total - required - complementary);
     const credited = Math.min(
         total,
         Math.min(required, mandatoryHours) +
-            Math.min(optionalCap, optionalHours + Math.min(electiveLimit, electiveHours)) +
+            Math.min(optional, optionalHours + Math.min(electiveLimit, electiveHours)) +
             Math.min(complementary, complementaryHours)
     );
     return { completed: credited, total, percentage: (credited / total) * 100 };

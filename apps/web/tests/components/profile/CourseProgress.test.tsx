@@ -49,11 +49,11 @@ describe('CourseProgress', () => {
             />
         );
         expect(markup).toContain('stroke="var(--forecast)"');
-        expect(text(markup)).toContain('Em andamento31%+2%1.110h+60h');
+        expect(text(markup)).toContain('Em andamento31%+1,7%1.110h+60h');
     });
 
     test.each([
-        [40.1, 1000, 600, 4, '+0,3%'],
+        [40.1, 1000, 600, 4, '+0,4%'],
         [40.14, 100000, 59900, 45, '+0,1%'],
         [99.8, 10000, 10, 6, '+0,1%'],
         [99.8, 10000, 10, 10, '+0,2%']

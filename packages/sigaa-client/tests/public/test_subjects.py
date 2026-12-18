@@ -411,7 +411,7 @@ def test_componente_sem_carga_total_fica_sem_horas():
     assert parse_subject_details(page, "0003").hours is None
 
 
-@pytest.mark.parametrize("total", ["0h", "-"])
-async def test_resumo_sem_carga_usa_a_da_busca(total):
+@pytest.mark.parametrize("total", ["0h", "-", "15h"])
+async def test_resumo_sem_carga_ou_menor_usa_a_da_busca(total):
     fake = FakeSigaa(DETAILS_RESULTS, details=details_page(total=total))
     assert (await details(fake)).hours == COMPILATION.hours

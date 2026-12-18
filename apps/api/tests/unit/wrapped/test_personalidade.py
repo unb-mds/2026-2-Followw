@@ -20,7 +20,7 @@ def curso(pending: int) -> CurriculumWorkload:
 
 
 def em_curso(*names: str):
-    return tuple(classroom(name, kind="mandatory", current=True) for name in names)
+    return tuple(classroom(name, current=True) for name in names)
 
 
 def test_quem_tem_90_por_cento_de_integralizacao_esta_quase_la():
@@ -45,7 +45,7 @@ def test_avancar_20_pontos_no_curso_e_foguete():
 
 def test_desbloqueia_quase_la_e_foguete_em_ordem_de_raridade():
     concluidas = tuple(
-        classroom(name, semester="2026.1", kind="mandatory", grade=Grade.MS)
+        classroom(name, semester="2026.1", grade=Grade.MS)
         for name in ("a", "b", "c", "d")
     )
     result = wrapped(*concluidas, workload=curso(100), integralization=90)

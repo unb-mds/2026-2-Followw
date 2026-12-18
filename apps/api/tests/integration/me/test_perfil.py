@@ -234,7 +234,8 @@ def test_me_traz_carga_exigida_por_categoria_da_matriz(client, sigaa, database):
             created_year=2025,
             active=True,
             matrix="ENGENHARIA DE SOFTWARE",
-            required_workload=2865,
+            total_workload=3525,
+            required_workload=2715,
             optional_min_workload=660,
             complementary_min_workload=0,
         )

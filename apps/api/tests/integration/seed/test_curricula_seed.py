@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from api.db.models import Course, Curriculum, CurriculumComponent
 from api.db.seed.courses import read_courses, seed_courses
 from api.db.seed.curricula import COMPONENTS_CSV, read_curricula, seed_curricula
+from api.db.seed.subjects import read_subjects
 from api.db.seed.units import seed_units
 
 MATRIX_COLUMNS = (
@@ -47,8 +48,23 @@ def _csvs(tmp_path, matrices=None, components=None):
 def test_dataset_tem_curriculos_validos_e_cursos_conhecidos():
     courses = {item.sigaa_id for item in read_courses()}
     curricula = read_curricula()
+    subjects = {item.code: item.hours or 0 for item in read_subjects()}
     assert {item.course_sigaa_id for item in curricula} <= courses
     assert all(item.required_by_period for item in curricula)
+    assert {
+        item.code
+        for item in curricula
+        if sum(
+            subjects[code]
+            for period in item.required_by_period
+            for code in period.required
+        )
+        != (
+            item.total_workload
+            - item.optional_min_workload
+            - item.complementary_min_workload
+        )
+    } == set()
     ia = {item.track for item in curricula if item.course_sigaa_id == 20429361}
     assert len(ia) == 4 and None not in ia
     ambiental = [item for item in curricula if item.course_sigaa_id == 414345]

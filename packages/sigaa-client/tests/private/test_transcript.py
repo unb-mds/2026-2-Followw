@@ -96,6 +96,7 @@ async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
 
     result = await Documents(AsyncMock()).get_transcript("251000000")
 
+    assert result.components[4].hours == 60
     assert (result.curriculum_code, result.valid_from) == ("6360/2", "2024.2")
     assert [
         (item.semester, item.code, item.status, item.grade)

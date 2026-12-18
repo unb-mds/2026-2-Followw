@@ -156,6 +156,23 @@ class Curriculum(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     course: Mapped[Course] = relationship()
 
+    @property
+    def mandatory_hours(self) -> int | None:
+        # Em algumas matrizes o subtotal do cabeçalho diverge da lista de obrigatórias.
+        total, optional, extra = (
+            self.total_workload,
+            self.optional_min_workload,
+            self.complementary_min_workload,
+        )
+        if (
+            total is not None
+            and optional is not None
+            and extra is not None
+            and total >= optional + extra
+        ):
+            return total - optional - extra
+        return self.required_workload
+
 
 class CurriculumComponent(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "curriculum_components"
@@ -306,6 +323,19 @@ class Subject(Base, TimestampMixin):
         return func.jsonb_path_query_array(
             cls.equivalences, literal_column("'$[*][*]'"), type_=JSONB
         )
+
+
+class TranscriptApproval(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Uma linha APR do histórico, inclusive atividades repetíveis sem turma."""
+
+    __tablename__ = "transcript_approvals"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    subject_code: Mapped[str]
+    semester: Mapped[str | None]
+    hours: Mapped[int | None]
 
 
 class UserCompletedSubject(Base, TimestampMixin):

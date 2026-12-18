@@ -1302,6 +1302,10 @@ export interface components {
             periods: components["schemas"]["CurriculumPeriod"][];
             /** Complementary */
             complementary: components["schemas"]["CurriculumSubject"][];
+            /** Equivalence Splits */
+            equivalence_splits?: {
+                [key: string]: string[];
+            };
             /** Alternatives */
             alternatives?: components["schemas"]["CurriculumOption"][];
         };

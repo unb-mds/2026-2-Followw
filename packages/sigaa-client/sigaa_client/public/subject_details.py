@@ -23,7 +23,7 @@ def parse_subject_details(
 ) -> SubjectDetails:
     """Resumo do componente, igual pela busca do catálogo e pela matriz.
 
-    `listed_hours` é a carga da listagem, que vale quando o resumo traz 0h ou nada.
+    `listed_hours` prevalece quando o resumo traz 0h, nada ou só parte da carga (ex.: estágios).
     """
     table = soup.find("table", class_="visualizacao")
     if not isinstance(table, Tag):
@@ -57,7 +57,7 @@ def parse_subject_details(
     return SubjectDetails(
         code=code,
         name=name,
-        hours=_total_hours(soup) or listed_hours,
+        hours=max(_total_hours(soup) or 0, listed_hours or 0) or None,
         unit=_unit(fields.get(UNIT_FIELD)),
         prerequisites=_expression(fields[PREREQUISITES_FIELD]),
         corequisites=_expression(fields[COREQUISITES_FIELD]),

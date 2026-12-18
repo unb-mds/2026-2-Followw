@@ -348,6 +348,7 @@ class TranscriptComponent(BaseModel):
     model_config = ConfigDict(frozen=True)
     code: str
     status: TranscriptStatus
+    hours: int | None = Field(default=None, ge=0)
     grade: Grade | None = None
     semester: str | None = None
 

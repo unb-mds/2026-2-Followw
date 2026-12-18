@@ -82,17 +82,22 @@ def _user_slots(registration: str) -> asyncio.Semaphore:
 
 async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
     """Roda os jobs e os que eles gerarem, alguns ao mesmo tempo."""
-    # Sem Redis, ao menos a mesma rodada não repete um job (ex.: a retentativa da conta).
-    seen: set[str] = set()
+    # A retentativa da conta pode reagendar só parte dos passos de uma turma.
+    seen: dict[tuple[str, str | None, int], set[Step]] = {}
 
     async with asyncio.TaskGroup() as group:
 
         async def dispatch(job: Job) -> None:
             if job.attempt > 1:
                 await asyncio.sleep(RETRY_DELAY)
-            duplicate = job.key in seen
-            seen.add(job.key)
-            if duplicate or not await claim(job):
+            covered = seen.setdefault(
+                (job.registration, job.classroom_id, job.attempt), set()
+            )
+            if covered.issuperset(job.steps):
+                event("job.duplicate", attempt=job.attempt)
+                return
+            covered.update(job.steps)
+            if not await claim(job):
                 event("job.duplicate", attempt=job.attempt)
                 return
             try:

@@ -40,7 +40,7 @@ test('consome o grupo completo de equivalências uma vez', () => {
     expect(estimatedProgress(matrix, completed('approved', ['A', 30]))?.completed).toBe(30);
 });
 
-test('permite que optativas extras cubram a diferença quando os mínimos são menores que o total', () => {
+test('optativas extras não cobrem carga obrigatória', () => {
     const gapped = curriculum({
         ...matrix,
         total_workload: 300,
@@ -60,13 +60,16 @@ test('permite que optativas extras cubram a diferença quando os mínimos são m
         ],
         complementary: [{ code: 'COMP', hours: 60 }]
     });
-    expect(estimatedProgress(gapped, completed('approved', 'OBR', 'OPT1', 'OPT2', 'COMP'))).toEqual(
-        {
-            completed: 300,
-            total: 300,
-            percentage: 100
-        }
-    );
+    expect(
+        estimatedProgress(
+            gapped,
+            completed('approved', ['OBR', 90], ['OPT1', 90], ['OPT2', 90], 'COMP')
+        )
+    ).toEqual({
+        completed: 210,
+        total: 300,
+        percentage: 70
+    });
 });
 
 test('distingue histórico vazio de matriz sem carga publicada', () => {
@@ -79,4 +82,33 @@ test('dispensa não soma horas diretas, equivalentes ou de componentes eletivos'
     expect(estimatedProgress(matrix, subjects)?.completed).toBe(0);
     delete subjects.OBR;
     expect(estimatedProgress(matrix, subjects)?.completed).toBe(0);
+});
+
+test('só desmembra uma origem com confirmação do grupo pela API', () => {
+    const target = curriculum({
+        ...matrix,
+        complementary: [],
+        periods: [
+            {
+                period: 1,
+                subjects: [
+                    { code: 'PRAT', hours: 30, equivalences: [['CIC']] },
+                    { code: 'TEOR', hours: 60, equivalences: [['CIC']] }
+                ]
+            }
+        ]
+    });
+    const done = completed('approved', ['CIC', 90]);
+    expect(estimatedProgress(target, done)?.completed).toBe(30);
+    target.equivalence_splits = { CIC: ['PRAT', 'TEOR'] };
+    expect(estimatedProgress(target, done)?.completed).toBe(90);
+});
+
+test('usa a carga da obrigatória na matriz simulada mesmo com carga menor no histórico', () => {
+    expect(estimatedProgress(matrix, completed('approved', ['OBR', 30]))?.completed).toBe(90);
+});
+
+test('usa a carga da optativa na matriz e preserva o total de atividades repetidas', () => {
+    expect(estimatedProgress(matrix, completed('approved', ['OPT', 30]))?.completed).toBe(90);
+    expect(estimatedProgress(matrix, completed('approved', ['OPT', 120]))?.completed).toBe(120);
 });

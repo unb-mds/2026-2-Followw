@@ -5,19 +5,26 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, time
 from enum import StrEnum
-from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
-from sigaa_client import CurriculumWorkload, Grade
+from sigaa_client import Grade
 
 from api import academic_calendar
 from api.db.enums import LessonStatus
 from api.modules.badges.service import BadgeView, OwnedBadge
 from api.modules.classrooms.lessons import Lesson, Timetable, lesson_length
 from api.modules.classrooms.service import Student
+from api.modules.me.projection import (
+    Workload,
+    credit_gain,
+    credited_hours,
+    project_hours,
+    valid_workload,
+)
+from api.modules.me.subjects_repository import ProjectionCurriculum
 from api.modules.wrapped.warmup import wrapped_semesters
-from api.schemas import ProfessorRef, UserSubject
+from api.schemas import ProfessorRef, UserSubject, normalize
 
 # Segunda a sábado, pela numeração ISO.
 SCHOOL_DAYS = range(1, 7)
@@ -37,8 +44,6 @@ CLASSMATES_LIMIT = 5
 MULTITASK_SUBJECTS_MIN = 7
 MARATHON_HOURS_MIN = 600
 QUASE_LA_INTEGRALIZATION_MIN = 90
-# Módulo livre não integraliza, como na previsão do perfil.
-INTEGRALIZING_KINDS = ("mandatory", "optional")
 
 
 class Persona(StrEnum):
@@ -65,8 +70,6 @@ class YearClassroom:
     subject: UserSubject
     professors: Sequence[ProfessorRef] = ()
     grade: Grade | None = None
-    # Tipo na matriz do aluno e se a turma ainda está em curso.
-    kind: Literal["mandatory", "optional", "free"] | None = None
     current: bool = False
     schedule: str | None = None
     lessons: Sequence[Lesson] = ()
@@ -150,6 +153,15 @@ class GradesSummary(BaseModel):
     pending: int
 
 
+@dataclass(frozen=True)
+class Course:
+    workload: Workload
+    curriculum: ProjectionCurriculum
+    previous: dict[str, int | None]
+    elective_limit: int | None
+    approvals: dict[str, int | None]
+
+
 class CourseProgress(BaseModel):
     """Integralização antes e depois do ano, com as matérias em curso previstas."""
 
@@ -198,7 +210,7 @@ def build_wrapped(
     classrooms: Sequence[YearClassroom],
     *,
     entry_semester: str | None = None,
-    workload: CurriculumWorkload | None = None,
+    course: Course | None = None,
     integralization: float | None = None,
     shared_classrooms: Mapping[str, int] | None = None,
 ) -> Wrapped:
@@ -223,7 +235,7 @@ def build_wrapped(
     )
     classmates = _classmates(own, registration, presences, shared_classrooms or {})
     grades = _grades(own)
-    progress = _course_progress(own, workload, integralization)
+    progress = _course_progress(own, course, integralization)
     unlocked_personas = _unlocked_personas(
         attendance,
         grades=grades,
@@ -524,50 +536,43 @@ def _grades(classrooms: Sequence[YearClassroom]) -> GradesSummary | None:
 
 def _course_progress(
     classrooms: Sequence[YearClassroom],
-    workload: CurriculumWorkload | None,
+    course: Course | None,
     integralization: float | None,
 ) -> CourseProgress | None:
-    """Aprovadas de semestres encerrados já estão no histórico; as em curso entram na previsão."""
-    if workload is None or not workload.total or integralization is None:
+    """Estima o avanço anual sobre o total oficial já integralizado."""
+    if course is None or not valid_workload(course.workload) or integralization is None:
         return None
     if not 0 < integralization < 100:
         return None
-    pending = {
-        "mandatory": workload.pending_mandatory,
-        "optional": workload.pending_optional,
-    }
-    official = dict.fromkeys(INTEGRALIZING_KINDS, 0)
-    ongoing = dict.fromkeys(INTEGRALIZING_KINDS, 0)
-    seen: set[str] = set()
-    # Turmas já concluídas precedem as em curso na deduplicação por código.
-    for item in sorted(classrooms, key=lambda c: (c.current, c.semester)):
-        hours, code = item.subject.hours, item.subject.code
-        if item.kind not in INTEGRALIZING_KINDS or not hours or code in seen:
-            continue
-        approved = item.grade is not None and item.grade.approved
-        if item.current and (item.grade is None or approved):
-            ongoing[item.kind] += hours
-        elif approved:
-            official[item.kind] += hours
-        else:
-            continue
-        seen.add(code)
+    workload = course.workload
+    official = course.previous | course.approvals
+    ongoing = {}
+    for item in classrooms:
+        if item.current and item.grade is None:
+            code = normalize(item.subject.code)
+            hours = course.curriculum.hours.get(code, item.subject.hours)
+            if hours and hours > 0:
+                ongoing[code] = hours
+    before = credited_hours(course.curriculum, course.previous, course.elective_limit)
+    after = credited_hours(course.curriculum, official, course.elective_limit)
 
-    forecast = sum(min(ongoing[kind], pending[kind]) for kind in INTEGRALIZING_KINDS)
-    concluded = sum(official.values())
-    if not concluded + forecast:
-        return None
+    concluded = credit_gain(workload, before, after, projected=False).total
+    forecast = project_hours(
+        workload, course.curriculum, official, ongoing, course.elective_limit
+    ).total
     completed = workload.total - (
         workload.pending_mandatory
         + workload.pending_optional
         + workload.pending_complementary
     )
+    start = max(0, completed - concluded)
+    end = min(workload.total, max(0, completed + forecast))
+    if end <= start:
+        return None
     return CourseProgress(
-        start=round(max(0, completed - concluded) * 100 / workload.total, 1),
-        end=round(
-            min(workload.total, max(0, completed + forecast)) * 100 / workload.total, 1
-        ),
-        hours=concluded + forecast,
+        start=round(start * 100 / workload.total, 1),
+        end=round(end * 100 / workload.total, 1),
+        hours=end - start,
     )
 
 

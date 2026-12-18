@@ -201,12 +201,27 @@ def test_reserva_as_optativas_e_desconta_cump_e_aprovacao_uma_unica_vez(aluno):
     assert projecao(aluno)["optional"] == 100
 
 
-@pytest.mark.parametrize(("usadas", "opcionais"), [(300, 30), (330, 0), (360, 0)])
-def test_equivalencia_mista_so_projeta_a_parte_nova(aluno, usadas, opcionais):
+@pytest.mark.parametrize(
+    ("usadas", "outra_eletiva", "opcionais", "obrigatorias"),
+    [
+        (300, False, 0, 30),
+        (330, False, 0, 30),
+        (360, False, 0, 60),
+        (300, True, 30, 60),
+        (330, True, 0, 60),
+        (360, True, 0, 60),
+    ],
+)
+def test_equivalencia_mista_so_projeta_a_parte_nova(
+    aluno, usadas, outra_eletiva, opcionais, obrigatorias
+):
     aluno.subject("ANT", kind=None, hours=usadas)
     aluno.history("ANT", grade=Grade.MS)
     aluno.subject("B", kind=None, hours=30)
     with aluno.db.begin() as session:
+        session.get(Curriculum, aluno.matrix).optional_min_workload = (
+            min(360, usadas + 30) + 100
+        )
         session.add(
             UserCompletedSubject(
                 user_id=aluno.user_id,
@@ -216,9 +231,10 @@ def test_equivalencia_mista_so_projeta_a_parte_nova(aluno, usadas, opcionais):
         )
     aluno.subject("A", kind=None, hours=30)
     aluno.history("A", enrolled=True)
-    aluno.history("ELET", enrolled=True)
+    if outra_eletiva:
+        aluno.history("ELET", enrolled=True)
     assert projecao(aluno) == {
-        "mandatory": 30,
+        "mandatory": obrigatorias,
         "optional": opcionais,
         "complementary": 0,
     }
@@ -353,3 +369,64 @@ def test_so_conta_uma_vez_as_turmas_atuais_do_aluno_com_carga_valida(aluno):
     aluno.subject("SEM", kind=None, hours=None)
     aluno.history("SEM", enrolled=True)
     assert projecao(aluno) == {"mandatory": 60, "optional": 0, "complementary": 0}
+
+
+def test_dispensa_impede_projetar_a_mesma_obrigatoria_por_equivalencia(aluno):
+    aluno.subject("DEST", kind="required", period=2, equivalences=[["ELET"]])
+    aluno.subject("SEGUNDA", kind="required", period=3, equivalences=[["DEST", "ELET"]])
+    with aluno.db.begin() as session:
+        session.add(
+            UserCompletedSubject(
+                user_id=aluno.user_id,
+                subject_code="DEST",
+                status=CompletedSubjectStatus.DISP,
+            )
+        )
+    aluno.history("ELET", enrolled=True)
+    assert projecao(aluno)["mandatory"] == 0
+
+
+def test_turma_ativa_aguarda_consolidacao_apos_fim_das_aulas(aluno, monkeypatch):
+    aluno.history("OBR", enrolled=True, status=ClassroomStatus.CONCLUIDO)
+    for closed in (False, True):
+        monkeypatch.setattr(
+            "api.modules.me.subjects_repository.grades_closed",
+            lambda _, closed=closed: closed,
+        )
+        assert projecao(aluno)["mandatory"] == (0 if closed else 60)
+
+
+def test_equivalencia_mista_usa_carga_do_destino_descontando_o_que_ja_contou(aluno):
+    aluno.subject("X", kind=None, hours=60)
+    aluno.subject("Y", kind=None, hours=60)
+    aluno.subject(
+        "DEST", kind="required", period=3, hours=150, equivalences=[["X", "Y"]]
+    )
+    aluno.history("X", grade=Grade.MM)
+    aluno.history("Y", enrolled=True)
+    assert projecao(aluno)["mandatory"] == 90
+
+
+@pytest.mark.parametrize(
+    ("inversa", "horas", "ganho"), [(True, 90, 90), (False, 90, 30), (True, 60, 30)]
+)
+def test_perfil_e_fluxograma_so_desmembram_grupo_reciproco_com_mesma_carga(
+    aluno, inversa, horas, ganho
+):
+    aluno.subject(
+        "CIC",
+        kind=None,
+        hours=horas,
+        equivalences=[["PRA", "TEO"]] if inversa else None,
+    )
+    for code, h in (("PRA", 30), ("TEO", 60)):
+        aluno.subject(code, kind="required", period=3, hours=h, equivalences=[["CIC"]])
+    aluno.history("CIC", enrolled=True)
+    assert projecao(aluno)["mandatory"] == ganho
+    data = aluno.client.get(
+        f"/public/courses/{aluno.course_id}/curriculum",
+        params={"entry_semester": "2026.1"},
+    ).json()
+    assert data.get("equivalence_splits", {}) == (
+        {"CIC": ["PRA", "TEO"]} if ganho == 90 else {}
+    )

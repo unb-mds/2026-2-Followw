@@ -4,7 +4,7 @@ from functools import partial
 
 from sqlalchemy.exc import IntegrityError
 
-from api.db.enums import ClassroomStatus
+from api.db.enums import ClassroomRole, ClassroomStatus
 from api.db.models import OwnLink
 from api.logger import event
 from api.modules.classrooms.frequency import sync_frequency
@@ -29,7 +29,8 @@ def wrapped_semesters(year: int = WRAPPED_YEAR) -> tuple[str, str]:
 
 def counts_in_year(link: OwnLink, year: int = WRAPPED_YEAR) -> bool:
     return (
-        link.row.classroom.semester in wrapped_semesters(year)
+        link.row.role == ClassroomRole.ALUNO
+        and link.row.classroom.semester in wrapped_semesters(year)
         and link.row.status not in SKIPPED_STATUSES
     )
 
