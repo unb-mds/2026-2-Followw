@@ -2,7 +2,9 @@ import json
 import logging
 from datetime import UTC, datetime
 
+import pytest
 from sigaa_client import ProfileReadFailedAfterEdit, SigaaError, SigaaParseError
+from sigaa_client.private import transcript
 
 from api.logger import (
     log_parse_error,
@@ -148,3 +150,74 @@ def test_ignora_outras_excecoes(caplog):
     log_parse_error(ValueError("segredo"))
     log_parse_error(SigaaError("outro segredo"))
     assert _records(caplog) == []
+
+
+@pytest.mark.parametrize(
+    ("linha", "erro", "trecho"),
+    [
+        (
+            "  2025.1 * MAT4321 Ana Ávila\tana@exemplo.org 123.456.789-10 APR",
+            "Componente inválido",
+            "  0000.0 * XXX0000 Xxx Xxxxx\txxx@xxxxxxx.xxx 000.000.000-00 XXX",
+        ),
+        (
+            "MAT4321 Ana Ávila 60 01 93,5 segredo APR",
+            "Menção inválida",
+            "XXX0000 Xxx Xxxxx 00 00 00,0 xxxxxxx XXX",
+        ),
+        (
+            "MAT4321 Ana Ávila 60 01 93,5 MS SIGILOSO",
+            "Situação inválida",
+            "XXX0000 Xxx Xxxxx 00 00 00,0 XX XXXXXXXX",
+        ),
+    ],
+)
+def test_log_do_historico_preserva_colunas_sem_expor_valores_nem_no_traceback(
+    monkeypatch, caplog, linha, erro, trecho
+):
+    matricula = "251987654"
+    texto = (
+        f"Matrícula: {matricula}\nCurrículo: 6360/2 - 2024.2\n"
+        "Componentes Curriculares Cursados/Cursando\nNota Situação\n\n"
+        f"{linha}\nLegenda"
+    )
+    monkeypatch.setattr(transcript, "extract_text", lambda *a, **kw: texto)
+    with (
+        pytest.raises(SigaaParseError, match=erro),
+        operation("sync.task", task="sync_transcript"),
+    ):
+        transcript.parse_transcript(b"", matricula)
+
+    [entry] = [r for r in _records(caplog) if r["event"] == "sigaa.parse_failed"]
+    assert entry["sigaa_pdf_line"] == 6
+    assert entry["sigaa_pdf_excerpt"] == trecho
+    assert "sigaa_html" not in entry
+    for valor in (
+        matricula,
+        "6360/2",
+        "MAT4321",
+        "Ávila",
+        "ana@",
+        "123.456",
+        "93,5",
+        "segredo",
+        "SIGILOSO",
+    ):
+        assert valor not in caplog.text
+
+
+def test_erro_ao_extrair_pdf_nao_registra_conteudo_da_excecao(monkeypatch, caplog):
+    matricula = "251987654"
+
+    def falha(_):
+        raise ValueError(f"documento privado {matricula}")
+
+    monkeypatch.setattr("sigaa_client.utils.pdf.PdfReader", falha)
+    with pytest.raises(SigaaParseError), operation("sync.task", task="sync_transcript"):
+        transcript.parse_transcript(b"", matricula)
+
+    [entry] = [r for r in _records(caplog) if r["event"] == "sigaa.parse_failed"]
+    assert "sigaa_pdf_excerpt" not in entry
+    assert "sigaa_pdf_line" not in entry
+    assert "documento privado" not in caplog.text
+    assert matricula not in caplog.text

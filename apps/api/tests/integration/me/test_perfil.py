@@ -46,6 +46,7 @@ def test_login_seguido_de_me_responde_do_cache(historico_valido, client, sigaa):
         "entry_semester": "2025.1",
         "curriculum_subject_codes": None,
         "curriculum_sigaa_id": None,
+        "estimated_curriculum_sigaa_id": None,
         "transcript_synced_at": ANY,
         "integralization": 35,
         "workload_projection": None,
@@ -193,7 +194,7 @@ def test_me_traz_componentes_da_matriz_vinculada_mesmo_com_vigencia_mais_recente
     assert profile["period_max_workload"] == 420
 
 
-def test_me_sem_historico_nao_infere_matriz_ativa(client, sigaa, database):
+def test_me_usa_limite_de_horas_da_matriz_estimada_ativa(client, sigaa, database):
     sigaa.profile = PERFIL
     client.post(
         "/auth/sigaa", json={"registration": "251000000", "password": "senha123"}
@@ -216,7 +217,9 @@ def test_me_sem_historico_nao_infere_matriz_ativa(client, sigaa, database):
 
     response = client.get("/me", headers=NO_CACHE)
     assert response.status_code == 200
-    assert response.json()["period_max_workload"] is None
+    assert response.json()["estimated_curriculum_sigaa_id"] == 1
+    assert response.json()["curriculum_sigaa_id"] is None
+    assert response.json()["period_max_workload"] == 420
 
 
 def test_me_traz_carga_exigida_por_categoria_da_matriz(client, sigaa, database):

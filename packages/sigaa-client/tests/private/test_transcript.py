@@ -97,6 +97,9 @@ async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
     result = await Documents(AsyncMock()).get_transcript("251000000")
 
     assert result.components[4].hours == 60
+    assert result.components[0].classroom_number == "01"
+    assert result.components[4].classroom_number is None
+    assert result.components[8].classroom_number == "02"
     assert (result.curriculum_code, result.valid_from) == ("6360/2", "2024.2")
     assert [
         (item.semester, item.code, item.status, item.grade)
@@ -129,8 +132,9 @@ async def test_rejeita_historico_de_outra_matricula(monkeypatch):
         ]
     )
     monkeypatch.setattr(Documents, "get_transcript_pdf", AsyncMock(return_value=pdf))
-    with pytest.raises(SigaaParseError, match="não confere"):
+    with pytest.raises(SigaaParseError, match="não confere") as exc:
         await Documents(AsyncMock()).get_transcript("999999999")
+    assert exc.value.pdf_excerpt is None
 
 
 async def test_rejeita_pdf_sem_estrutura_do_historico(monkeypatch):
@@ -197,8 +201,8 @@ async def test_le_apenas_a_coluna_de_mencao_do_historico(monkeypatch, coluna):
         (["CUMP", "Legenda"], "Componente inválido"),
         (["APR", "Legenda"], "Componente inválido"),
         (["MAT0001 Cálculo CUMP", "Legenda"], "Componente inválido"),
-        (["MAT0001 Cálculo 60 01 100,0 SS", "Legenda"], "Situação `SS` inválida"),
-        (["MAT0001 Cálculo 60 -- -- - FOO", "Legenda"], "Situação `FOO` inválida"),
+        (["MAT0001 Cálculo 60 01 100,0 SS", "Legenda"], "Situação inválida"),
+        (["MAT0001 Cálculo 60 -- -- - FOO", "Legenda"], "Situação inválida"),
         (["MAT0001 Cálculo 60 -- -- XX DISP", "Legenda"], "Menção inválida"),
     ],
 )
@@ -220,8 +224,97 @@ async def test_rejeita_tabela_incompleta_ou_inconsistente(monkeypatch, linhas, e
 async def test_rejeita_curriculo_ausente(monkeypatch):
     pdf = _pdf(["Matrícula: 251000000", "Componentes Curriculares Cursados/Cursando"])
     monkeypatch.setattr(Documents, "get_transcript_pdf", AsyncMock(return_value=pdf))
-    with pytest.raises(SigaaParseError, match="Currículo ausente"):
+    with pytest.raises(SigaaParseError, match="Currículo ausente") as exc:
         await Documents(AsyncMock()).get_transcript("251000000")
+    assert exc.value.pdf_excerpt is None
+
+
+def test_curriculo_fora_do_formato_mostra_so_o_campo_mascarado():
+    pdf = _pdf(
+        [
+            "Matrícula: 251000000",
+            "Nome: Maria Silva     Currículo: 6360/-2 - 2024/2",
+            "Componentes Curriculares Cursados/Cursando",
+        ]
+    )
+    with pytest.raises(SigaaParseError, match="Currículo fora do formato") as exc:
+        parse_transcript(pdf, "251000000")
+    assert exc.value.pdf_line == 2
+    assert exc.value.pdf_excerpt == "Currículo: 0000/-0 - 0000/0"
+
+
+@pytest.mark.parametrize(
+    ("linhas", "numero", "trecho"),
+    [
+        (
+            "Matriz curricular:\n  ABC-5 – 2025/2",
+            2,
+            "Matriz curricular:\n  XXX-0 – 0000/0",
+        ),
+        ("Currículo: 6360/2 - 2024.2", 4, "XX Xxxxx Xxxx % Xxxx Xxxxxxxx"),
+    ],
+)
+def test_diagnostico_de_campos_quebrados_e_tabela_sem_fim(
+    monkeypatch, linhas, numero, trecho
+):
+    texto = (
+        f"Matrícula: 251000000\n{linhas}\nComponentes Curriculares Cursados/Cursando\n"
+        "CH Turma Freq % Nota Situação\n\n"
+    )
+    monkeypatch.setattr(
+        "sigaa_client.private.transcript.extract_text", lambda *a, **kw: texto
+    )
+    with pytest.raises(SigaaParseError) as exc:
+        parse_transcript(b"", "251000000")
+    assert exc.value.pdf_line == numero
+    assert exc.value.pdf_excerpt == trecho
+
+
+def test_linha_longa_preserva_codigo_e_colunas_finais_mascarados(monkeypatch):
+    texto = (
+        "Matrícula: 251000000\nCurrículo: 6360/2 - 2024.2\n"
+        "Componentes Curriculares Cursados/Cursando\nNota Situação\n"
+        f"MAT1234 {'Álgebra ' * 80} 93,5% MS APR\nLegenda"
+    )
+    monkeypatch.setattr(
+        "sigaa_client.private.transcript.extract_text", lambda *a, **kw: texto
+    )
+    with pytest.raises(SigaaParseError) as exc:
+        parse_transcript(b"", "251000000")
+    trecho = exc.value.pdf_excerpt
+    assert len(trecho) == 240
+    assert trecho.startswith("XXX0000 ") and trecho.endswith("00,0% XX XXX")
+    assert "…" in trecho
+
+
+@pytest.mark.parametrize(
+    ("colunas", "horas", "turma"),
+    [
+        ("60 01 100,0 - MATR", 60, "01"),
+        ("30 06 -- - TRANC", 30, "06"),
+        ("90 02 95,5% -- MATR", 90, "02"),
+        ("60 03 100,0    DISP", 60, "03"),
+        ("60   01     --              APR", 60, "01"),
+        ("60   --     --              CUMP", 60, None),
+    ],
+)
+def test_sem_mencao_nao_confunde_turma_numerica_com_carga_horaria(
+    colunas, horas, turma
+):
+    pdf = _pdf(
+        [
+            "Matrícula: 251000000",
+            "Currículo: 6360/2 - 2024.2",
+            "Componentes Curriculares Cursados/Cursando",
+            "CH Turma Freq % Nota Situação",
+            f"2026.2 MAT0001 Cálculo 1 {colunas}",
+            "Legenda",
+        ]
+    )
+    [item] = parse_transcript(pdf, "251000000").components
+    assert item.hours == horas
+    assert item.classroom_number == turma
+    assert item.grade is None
 
 
 def test_situacao_separada_por_tabulacao(monkeypatch):

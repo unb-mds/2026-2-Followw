@@ -32,16 +32,11 @@ class WorkloadProjection(BaseModel):
 
 
 def can_project_workload(
-    user: User,
     workload: CurriculumWorkload | None,
     curriculum: ProjectionCurriculum | None,
 ) -> bool:
     return bool(
-        workload
-        and valid_workload(workload)
-        and curriculum
-        and curriculum.components
-        and user.curriculum
+        workload and valid_workload(workload) and curriculum and curriculum.components
     )
 
 
@@ -61,18 +56,15 @@ async def workload_projection(
     curriculum: ProjectionCurriculum | None,
 ) -> tuple[WorkloadProjection | None, bool]:
     """Retorna os ganhos projetados e se há turmas atuais que dependem das menções."""
-    if (
-        not can_project_workload(user, workload, curriculum)
-        or not user.classrooms_synced_at
-    ):
+    if not can_project_workload(workload, curriculum) or not user.classrooms_synced_at:
         return None, False
     current, history = await subjects.workload(user.id, curriculum)
     if not current:
         return WorkloadProjection(mandatory=0, optional=0, complementary=0), False
     curriculum, completed = projection_history(history, curriculum)
-    limit = user.curriculum.elective_max_workload
-    if user.transcript_synced_at is None or user.grades_synced_at is None:
-        limit = None
+    limit = None
+    if user.curriculum and user.transcript_synced_at and user.grades_synced_at:
+        limit = user.curriculum.elective_max_workload
     return project_hours(workload, curriculum, completed, current, limit), True
 
 

@@ -122,7 +122,7 @@ def test_historico_ausente_sincroniza_antes_do_422(scene, stub_sigaa):
     read.assert_not_awaited()
     assert codes(scene.get()) == ["A"]
     read.assert_awaited_once()
-    scene.user(curriculum_id=None)
+    scene.user(curriculum_id=None, entry_semester=None)
     assert scene.request().status_code == 422
     read.assert_awaited_once()
 

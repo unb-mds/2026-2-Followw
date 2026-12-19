@@ -11,7 +11,7 @@ import { createFileRoute, notFound, rootRouteId } from '@tanstack/react-router';
 
 import type { UserProfile } from '#/queries/me';
 
-import { CourseSummary, MatrixChoice } from '#/components/curriculum/CourseSummary';
+import { CourseSummary } from '#/components/curriculum/CourseSummary';
 import { CurriculumView } from '#/components/curriculum/CurriculumView';
 import { useDesktop } from '#/components/DesktopContext';
 import { ErrorCard, ErrorState } from '#/components/ErrorState';
@@ -149,7 +149,7 @@ function FlowPage() {
     const [{ subject, matrix }, setSearch] = useFlowSearch();
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const { id: courseId } = Route.useParams();
-    const { ownCourse, loggedIn, entrySemester, currentPeriod, matrixId } = flowTarget(
+    const { ownCourse, loggedIn, entrySemester, currentPeriod, matrixId, estimated } = flowTarget(
         user,
         courseId,
         matrix
@@ -166,7 +166,8 @@ function FlowPage() {
                     course={course}
                     entrySemester={entrySemester}
                     matrixId={matrixId}
-                    onMatrixChange={selectMatrix}
+                    estimated={estimated}
+                    onMatrixChange={ownCourse ? undefined : selectMatrix}
                     progress={user ? (official ? user : 'estimate') : undefined}
                     download={download}
                 />
@@ -178,13 +179,11 @@ function FlowPage() {
                 <FlowHeader />
             </div>
             {user && ownCourse && course && !matrixId ? (
-                <div className="p-4 lg:px-8">
-                    <MatrixChoice
-                        course={course}
-                        pending={needsTranscript(user)}
-                        onChange={selectMatrix}
-                    />
-                </div>
+                <p className="p-4 lg:px-8">
+                    {needsTranscript(user)
+                        ? 'Histórico ainda indisponível. A matriz aparecerá após a sincronização.'
+                        : 'Não foi possível identificar a matriz curricular deste curso.'}
+                </p>
             ) : (
                 <FlowContent
                     ownCourse={ownCourse}

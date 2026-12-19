@@ -365,6 +365,7 @@ class TranscriptComponent(BaseModel):
     hours: int | None = Field(default=None, ge=0)
     grade: Grade | None = None
     semester: str | None = None
+    classroom_number: str | None = None
 
 
 class Transcript(BaseModel):
@@ -416,6 +417,7 @@ class ClassroomGrade(BaseModel):
     subject_code: str
     semester: str
     grade: Grade | None = None
+    conflicting_grades: frozenset[Grade | None] = frozenset()
 
 
 class ClassroomMember(BaseModel):

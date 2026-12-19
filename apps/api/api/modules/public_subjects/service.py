@@ -9,6 +9,7 @@ from api.db.main import DatabaseDep
 from api.db.models import Subject
 from api.db.units import find_unit_id
 from api.equivalences import load_curriculum_equivalences
+from api.modules.me.profile import student_curriculum
 from api.modules.me.repository import UserRepository
 from api.modules.public_subjects.filters import SubjectFilters
 from api.modules.public_subjects.repository import (
@@ -123,16 +124,17 @@ async def _search(
 ) -> SubjectPage:
     repository = SubjectCatalogRepository(session)
     students = RecommendationRepository(session)
-    user = (
-        await UserRepository(session).get_by_registration(registration)
-        if registration
-        else None
-    )
-    curriculum = (
-        await students.components(user.curriculum_id)
-        if user and user.curriculum_id
-        else None
-    )
+    user = None
+    curriculum = None
+    curriculum_id = None
+    if ranking:
+        curriculum = ranking.curriculum
+        curriculum_id = ranking.curriculum_id
+    elif registration:
+        user = await UserRepository(session).get_by_registration(registration)
+        if user and (matrix := await student_curriculum(session, user)):
+            curriculum_id = matrix.id
+            curriculum = await students.components(curriculum_id)
     semester = (
         filters.semester
         or (ranking and ranking.semester)
@@ -160,10 +162,10 @@ async def _search(
         available=filters.available,
         # O ranking já cuida dos requisitos.
         done=await students.done(user.id, semester)
-        if filters.available and user and order is None
+        if filters.available and user
         else None,
         priority=order if order is not None else _curriculum_priority(curriculum),
-        curriculum_id=user.curriculum_id if user else None,
+        curriculum_id=curriculum_id,
     )
     subjects, total = await repository.page_subjects(criteria, filters.page)
     items = await catalog_subjects(
@@ -171,7 +173,7 @@ async def _search(
         curriculum,
         subjects,
         semester,
-        curriculum_id=user.curriculum_id if user else None,
+        curriculum_id=curriculum_id,
     )
     if ranking and order is not None:
         items = [

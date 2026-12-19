@@ -6,20 +6,13 @@ import { estimatedProgress } from '@followw/core/lib/curriculum/progress.ts';
 import { plural } from '@followw/core/lib/plural.ts';
 import { curriculumProgress, hoursLabel, titleCase } from '@followw/core/lib/profile.ts';
 import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
-import {
-    curriculumOptionsQuery,
-    curriculumQueryOptions,
-    shiftLabels
-} from '@followw/core/queries/curriculum.ts';
-import { ApiError } from '@followw/core/queries/errors.ts';
+import { curriculumQueryOptions, shiftLabels } from '@followw/core/queries/curriculum.ts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChartPie, Clock3, GraduationCap, Layers } from 'lucide-react';
 import { useMemo } from 'react';
 
 import type { UserProfile } from '#/queries/me';
 
-import { ErrorCard } from '#/components/ErrorState';
-import { LoadingText } from '#/components/LoadingText';
 import {
     Select,
     SelectContent,
@@ -34,6 +27,7 @@ export interface CourseSummaryProps {
     course: Pick<PublicCourse, 'id' | 'name' | 'shift'>;
     entrySemester?: string | null;
     matrixId?: number;
+    estimated?: boolean;
     onMatrixChange?: (matrixId: number) => void;
     progress?: 'estimate' | Pick<UserProfile, 'integralization' | 'workload'>;
     download?: React.ReactNode;
@@ -43,6 +37,7 @@ export function CourseSummary({
     course,
     entrySemester,
     matrixId,
+    estimated,
     onMatrixChange,
     progress,
     download
@@ -54,7 +49,8 @@ export function CourseSummary({
     const curriculum = matrix.data;
     const shift = (curriculum?.shift && shiftLabels[curriculum.shift]) || course.shift;
     const flow = useMemo(() => (curriculum ? normalizeCurriculum(curriculum) : null), [curriculum]);
-    const meta = curriculum && `Matriz ${curriculum.valid_from}`;
+    const meta =
+        curriculum && `${estimated ? 'Matriz estimada' : 'Matriz'} ${curriculum.valid_from}`;
     const options = curriculum?.alternatives ?? [];
     return (
         <section aria-label="Informações do curso">
@@ -116,42 +112,6 @@ export function CourseSummary({
 
 function matrixName(option: CurriculumOption, fallback: string) {
     return option.matrix.match(/^(.+?)\/\S+ - /)?.[1] ?? fallback;
-}
-
-export function MatrixChoice({
-    course,
-    pending,
-    onChange
-}: {
-    course: Pick<PublicCourse, 'id' | 'name'>;
-    pending: boolean;
-    onChange: (id: number) => void;
-}) {
-    const options = useQuery(curriculumOptionsQuery(course.id));
-    if (options.isPending) return <LoadingText>Carregando matrizes…</LoadingText>;
-    if (options.isLoadingError && !(options.error instanceof ApiError && options.error.isNotFound))
-        return (
-            <ErrorCard
-                message="Não foi possível carregar as matrizes."
-                onRetry={() => void options.refetch()}
-            />
-        );
-    if (!options.data?.length) return <p>Não há matrizes disponíveis para este curso.</p>;
-    return (
-        <section className="flex flex-col items-start gap-4" aria-label="Seleção de matriz">
-            <h2 className="text-xl font-semibold">{course.name}</h2>
-            <p>
-                {pending ? 'Histórico ainda indisponível.' : 'Matriz oficial não identificada.'}{' '}
-                Escolha uma matriz para consultar o fluxo.
-            </p>
-            <MatrixSelect
-                courseName={course.name}
-                options={options.data}
-                value={null}
-                onChange={onChange}
-            />
-        </section>
-    );
 }
 
 function MatrixSelect({

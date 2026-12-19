@@ -8893,6 +8893,17 @@
             ],
             "title": "Curriculum Sigaa Id"
           },
+          "estimated_curriculum_sigaa_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Curriculum Sigaa Id"
+          },
           "curriculum_subject_codes": {
             "anyOf": [
               {

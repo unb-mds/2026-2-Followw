@@ -1,7 +1,14 @@
 from datetime import UTC, datetime, timedelta
 from functools import partial
+from weakref import WeakKeyDictionary
 
-from sigaa_client import AuthenticationFailed, SigaaError
+from sigaa_client import (
+    AuthenticationFailed,
+    ClassroomGrade,
+    Grade,
+    SigaaError,
+    Transcript,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cache import CacheControl, Freshness, freshness
@@ -9,11 +16,24 @@ from api.db.enums import UserLevel
 from api.db.models import User
 from api.logger import log_parse_error
 from api.modules.me.repository import UserRepository
-from api.modules.me.transcript import TranscriptRepository
+from api.modules.me.transcript import (
+    GradeConflicts,
+    TranscriptRepository,
+    grades_by_classroom,
+)
+from api.modules.oauth.scopes import Scope
+from api.schemas import normalize
 from api.sync import Cached, Context, Sync
 from api.sync.engine import ORIGIN_ERRORS
 
 TRANSCRIPT_TTL = timedelta(days=7)
+# A leitura é descartada quando a requisição ou o job libera seu Sync.
+_transcripts: WeakKeyDictionary[Sync, tuple[str, datetime, Transcript]] = (
+    WeakKeyDictionary()
+)
+_pending_conflicts: WeakKeyDictionary[Sync, tuple[datetime, GradeConflicts]] = (
+    WeakKeyDictionary()
+)
 
 
 def stale_transcript(user: User | None) -> bool:
@@ -24,8 +44,44 @@ def stale_transcript(user: User | None) -> bool:
     )
 
 
-async def sync_transcript(ctx: Context[None], *, sync_grades: bool = False) -> None:
+async def _read_transcript(
+    ctx: Context[None], registration: str
+) -> tuple[datetime, Transcript]:
+    cached = _transcripts.get(ctx.sync)
+    if cached and cached[0] == registration:
+        return cached[1], cached[2]
     started_at = datetime.now(UTC)
+    transcript = await ctx.client.documents.get_transcript(registration)
+    _transcripts[ctx.sync] = (registration, started_at, transcript)
+    return started_at, transcript
+
+
+async def resolve_grade_conflicts(
+    ctx: Context[None], grades: list[ClassroomGrade], synced_at: datetime
+) -> dict[tuple[str, str, str], Grade]:
+    conflicts = {
+        (normalize(item.subject_code), item.semester): item.conflicting_grades
+        for item in grades
+        if item.conflicting_grades
+    }
+    if not conflicts or not ctx.sync.access.allows(Scope.TRANSCRIPT):
+        return {}
+    user = await ctx.sync.db.read(partial(_user, ctx.sync.registration))
+    if not user or user.level != UserLevel.GRADUACAO or not user.registration:
+        return {}
+    try:
+        _, transcript = await _read_transcript(ctx, user.registration)
+    except AuthenticationFailed:
+        raise
+    except ORIGIN_ERRORS as error:
+        log_parse_error(error)
+        # A etapa da matriz ainda pode obter o histórico neste mesmo job.
+        _pending_conflicts[ctx.sync] = (synced_at, conflicts)
+        return {}
+    return grades_by_classroom(transcript, conflicts)
+
+
+async def sync_transcript(ctx: Context[None], *, sync_grades: bool = False) -> None:
     user = await ctx.sync.db.read(partial(_user, ctx.sync.registration))
     if user is None or not user.registration or not user.profile_synced_at:
         raise SigaaError("Perfil indisponível para sincronizar o histórico acadêmico.")
@@ -33,10 +89,15 @@ async def sync_transcript(ctx: Context[None], *, sync_grades: bool = False) -> N
         not ctx.refresh and not stale_transcript(user)
     ):
         return
-    transcript = await ctx.client.documents.get_transcript(user.registration)
+    started_at, transcript = await _read_transcript(ctx, user.registration)
+    pending = _pending_conflicts.pop(ctx.sync, None)
     await ctx.sync.db.write(
         lambda session: TranscriptRepository(session).save(
-            user, transcript, started_at, sync_grades=sync_grades
+            user,
+            transcript,
+            started_at,
+            sync_grades=sync_grades,
+            pending_conflicts=pending,
         )
     )
 

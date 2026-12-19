@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.db.enums import UserLevel
 from api.db.models import User
 from api.modules.classrooms.repository import ClassroomRepository
-from api.modules.me.profile import resolve_profile
+from api.modules.me.profile import resolve_profile, student_curriculum
 from api.modules.me.subjects import resolve_grades
 from api.modules.me.subjects_repository import SubjectsRepository
 from api.modules.me.transcript_sync import resolve_transcript
@@ -28,6 +28,7 @@ from api.sync import Sync
 class Ranking(NamedTuple):
     semester: str | None
     items: list[Recommendation]
+    curriculum_id: UUID
     curriculum: dict[str, Component]
 
 
@@ -50,7 +51,9 @@ class RecommendationService:
                 422, "Recomendações disponíveis somente para graduação."
             )
         user = await resolve_transcript(self._sync, user)
-        if user.curriculum_id is None:
+        if user.curriculum_id is None and not await self._sync.db.read(
+            lambda session: student_curriculum(session, user)
+        ):
             raise HTTPException(422, "Matriz curricular do aluno não identificada.")
         await resolve_grades(self._sync, user.id)
         return await self._sync.db.read(
@@ -73,18 +76,18 @@ async def _ranking(
     if student is None:
         raise HTTPException(422, "Matriz curricular do aluno não identificada.")
     reference, items = await _rank(session, student, semester)
-    return Ranking(reference, items, student.curriculum)
+    return Ranking(reference, items, student.curriculum_id, student.curriculum)
 
 
 async def _student(session: AsyncSession, user: User) -> Student | None:
-    """O aluno com a matriz gravada; `None` sem ela."""
-    if user.curriculum_id is None:
+    matrix = await student_curriculum(session, user)
+    if matrix is None:
         return None
     return Student(
         user.id,
         user.course.unit_id if user.course else None,
-        user.curriculum_id,
-        await RecommendationRepository(session).components(user.curriculum_id),
+        matrix.id,
+        await RecommendationRepository(session).components(matrix.id),
     )
 
 

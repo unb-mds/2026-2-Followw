@@ -122,16 +122,27 @@ semestre.
 ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`; o aviso "Extrato do
 restaurante indisponível" do SIGAA levanta `RestaurantStatementUnavailable`.
 
-`client.classrooms.list_grades()` retorna todas as menções de "Ensino > Consultar Minhas Notas" num
-único relatório. Cada `ClassroomGrade` traz `subject_code`, `semester` e a menção (`Grade`) do
-"Resultado", ou `None` enquanto não houver nota lançada. `client.documents.get_student_card_pdf()`
-retorna os bytes do PDF original da carteirinha estudantil.
+`client.classrooms.list_grades()` lê "Ensino > Consultar Minhas Notas". Cada `ClassroomGrade`
+traz `subject_code`, `semester` e a menção (`Grade`) do "Resultado", ou `None` enquanto não houver
+nota lançada. Se a mesma disciplina se repete no semestre, resultados iguais aparecem uma vez.
+Se divergem, `grade` fica nulo e `conflicting_grades` contém os resultados distintos, pois o
+relatório não identifica a turma. Na pós, o semestre é estimado pelo mês de início
+(janeiro a junho ou julho a dezembro).
+
+`client.documents.get_student_card_pdf()` retorna os bytes do PDF original da carteirinha estudantil.
 `client.restaurant.get_restaurant_credentials()` usa esse mesmo download para extrair o token do QR
 code e a validade, sem persistir o arquivo. `client.documents.get_transcript_pdf()` baixa o PDF
 original do histórico acadêmico, e `client.documents.get_transcript(registration)` extrai
 o currículo e todas as linhas de componentes de "Componentes Curriculares Cursados/Cursando" (com
-semestre, situação `TranscriptStatus` e menção opcional, preservando repetições), levantando
+semestre, número da turma em `classroom_number` quando disponível, situação `TranscriptStatus`
+e menção opcional, preservando repetições), levantando
 `SigaaParseError` se o histórico for de outra matrícula.
+
+Se a matrícula confere e o parser localiza a falha, `SigaaParseError.pdf_line` indica a linha
+do texto extraído (a partir de 1) e `pdf_excerpt` traz até 240 caracteres. Fora dos rótulos de
+currículo reconhecidos, letras e dígitos viram `X`, `x` e `0`. A API registra esses campos como
+`sigaa_pdf_line` e `sigaa_pdf_excerpt` no evento `sigaa.parse_failed`.
+
 Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
 `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).
 
@@ -179,6 +190,9 @@ fica nos posts da turma (`classroom_sigaa_id`). Tarefas com ID no link trazem `s
 Atividades de disciplinas sem vínculo inequívoco com uma turma vêm sem turma.
 
 ### Editar perfil
+
+`client.profile.get_profile()` levanta `ProfileUnavailable` quando o SIGAA exibe a página de
+erro interno "Comportamento Inesperado!" no lugar do perfil.
 
 `client.profile.update_profile(password=..., bio=..., photo=bytes_jpeg)` atualiza a conta
 autenticada. Omita `bio` para preservá-la ou passe `""` para limpá-la. Para remover a foto, use

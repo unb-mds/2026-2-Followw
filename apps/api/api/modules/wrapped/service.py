@@ -20,7 +20,12 @@ from api.modules.classrooms.service import (
     sync_grades,
     to_classroom,
 )
-from api.modules.me.profile import ProfileServiceDep, profile_workload, resolve_profile
+from api.modules.me.profile import (
+    ProfileServiceDep,
+    profile_workload,
+    resolve_profile,
+    student_curriculum,
+)
 from api.modules.me.repository import UserRepository
 from api.modules.me.subjects import resolve_grades
 from api.modules.me.subjects_repository import (
@@ -218,11 +223,12 @@ async def _needs_grades(user_id: UUID, session: AsyncSession) -> bool:
 async def _course(
     user: User, links: list[OwnLink], year: int, session: AsyncSession
 ) -> Course | None:
-    workload = profile_workload(user)
-    if not workload or not user.curriculum:
+    matrix = await student_curriculum(session, user)
+    workload = profile_workload(user, matrix)
+    if not workload or not matrix:
         return None
     subjects = SubjectsRepository(session)
-    curriculum = await subjects.curriculum(user.curriculum.id)
+    curriculum = await subjects.curriculum(matrix.id)
     if not curriculum.components:
         return None
     eligible = [
@@ -242,7 +248,7 @@ async def _course(
         approvals=approval_totals(approved, before=f"{year}.3"),
         # resolve_grades já garantiu as menções das turmas do aluno.
         elective_limit=user.curriculum.elective_max_workload
-        if user.transcript_synced_at
+        if user.curriculum and user.transcript_synced_at
         else None,
     )
 

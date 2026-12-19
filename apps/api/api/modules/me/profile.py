@@ -7,7 +7,8 @@ from sigaa_client import CurriculumWorkload, UserLevel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cache import CacheControlDep, Freshness, freshness
-from api.db.models import User
+from api.db.enums import UserLevel as AccountLevel
+from api.db.models import Curriculum, User
 from api.modules.me.projection import (
     Workload,
     WorkloadProjection,
@@ -19,10 +20,13 @@ from api.modules.me.subjects_repository import SubjectsRepository
 from api.modules.me.transcript_sync import resolve_transcript
 from api.modules.oauth import redaction
 from api.modules.oauth.scopes import AccessPolicy, Scope, scoped
+from api.modules.public_courses.repository import PublicCourseRepository
+from api.modules.public_courses.service import select_curriculum
 from api.schemas import CourseRef, UnitRef, course_ref, unit_ref
 from api.sync import Cached, Context, Sync, SyncDep
 
 PROFILE_TTL = timedelta(hours=12)
+ENABLE_CURRICULUM_ESTIMATE = True
 
 
 class UserProfile(BaseModel):
@@ -40,6 +44,7 @@ class UserProfile(BaseModel):
     entry_semester: str | None
     transcript_synced_at: datetime | None = None
     curriculum_sigaa_id: int | None = None
+    estimated_curriculum_sigaa_id: int | None = None
     curriculum_subject_codes: list[str] | None = None
     integralization: int | None
     workload: Workload | None
@@ -118,6 +123,21 @@ async def profile_view(
     return profile
 
 
+async def student_curriculum(session: AsyncSession, user: User) -> Curriculum | None:
+    """A previsão vale só para a leitura e nunca substitui a matriz do histórico."""
+    if user.curriculum is not None:
+        return user.curriculum
+    if (
+        not ENABLE_CURRICULUM_ESTIMATE
+        or user.level != AccountLevel.GRADUACAO
+        or not user.course
+        or not user.entry_semester
+    ):
+        return None
+    options = await PublicCourseRepository(session).list_curricula(user.course.id)
+    return select_curriculum(options, user.entry_semester, user.course.shift)
+
+
 async def _build_profile(
     session: AsyncSession, user: User, access: AccessPolicy
 ) -> tuple[UserProfile | dict[str, Any], bool, bool]:
@@ -125,13 +145,10 @@ async def _build_profile(
     if access.delegated:
         return redaction.profile(user, access), False, False
     subjects = SubjectsRepository(session)
-    curriculum = (
-        await subjects.curriculum(user.curriculum_id)
-        if user.curriculum_id is not None
-        else None
-    )
-    workload = profile_workload(user)
-    can_project = can_project_workload(user, workload, curriculum)
+    matrix = await student_curriculum(session, user)
+    curriculum = await subjects.curriculum(matrix.id) if matrix else None
+    workload = profile_workload(user, matrix)
+    can_project = can_project_workload(workload, curriculum)
     projection, has_current = await workload_projection(
         subjects, user, workload, curriculum
     )
@@ -147,15 +164,16 @@ async def _build_profile(
             entry_semester=user.entry_semester,
             transcript_synced_at=user.transcript_synced_at,
             curriculum_sigaa_id=user.curriculum.sigaa_id if user.curriculum else None,
+            estimated_curriculum_sigaa_id=matrix.sigaa_id
+            if matrix and not user.curriculum
+            else None,
             curriculum_subject_codes=sorted(curriculum.components)
             if curriculum
             else None,
             integralization=user.integralization,
             workload=workload,
             workload_projection=projection,
-            period_max_workload=user.curriculum.period_max_workload
-            if user.curriculum
-            else None,
+            period_max_workload=matrix.period_max_workload if matrix else None,
             ira=user.ira,
             mp=user.mp,
             level=UserLevel(user.level.value),
@@ -165,10 +183,9 @@ async def _build_profile(
     )
 
 
-def profile_workload(user: User) -> Workload | None:
+def profile_workload(user: User, curriculum: Curriculum | None) -> Workload | None:
     if not user.workload:
         return None
-    curriculum = user.curriculum
     return Workload(
         **CurriculumWorkload.model_validate(user.workload).model_dump(),
         mandatory=curriculum and curriculum.mandatory_hours,

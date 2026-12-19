@@ -99,3 +99,18 @@ def test_presencas_nao_mudam_a_ordem_dos_colegas():
 
     assert result.classmates is not None
     assert [person.key for person in result.classmates.top] == ["1", "2"]
+
+
+def test_ordem_das_turmas_nao_muda_as_disciplinas_dos_colegas():
+    turmas = (
+        classroom("b", semester="2026.2", students=(student("1"),)),
+        classroom("a", semester="2026.1", students=(student("1"),)),
+    )
+
+    direto = wrapped(*turmas)
+    invertido = wrapped(*reversed(turmas))
+
+    assert direto.classmates is not None
+    assert invertido.classmates is not None
+    assert direto.classmates.top[0].subjects == ["DISCIPLINA A1", "DISCIPLINA B1"]
+    assert invertido.classmates.top[0].subjects == direto.classmates.top[0].subjects

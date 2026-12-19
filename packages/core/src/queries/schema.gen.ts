@@ -2491,6 +2491,8 @@ export interface components {
             transcript_synced_at?: string | null;
             /** Curriculum Sigaa Id */
             curriculum_sigaa_id?: number | null;
+            /** Estimated Curriculum Sigaa Id */
+            estimated_curriculum_sigaa_id?: number | null;
             /** Curriculum Subject Codes */
             curriculum_subject_codes?: string[] | null;
             /** Integralization */

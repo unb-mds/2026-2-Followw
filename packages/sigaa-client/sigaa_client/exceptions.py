@@ -1,5 +1,30 @@
 from datetime import datetime
 
+_MAX_PDF_EXCERPT = 240
+_PDF_SEPARATORS = " \t\n:;.,/|%#@&+§*()[]<>=-–—−…"
+
+
+def _mask_pdf_excerpt(line: str) -> str:
+    # Preserva a estrutura das colunas sem guardar o texto original na exceção.
+    if len(line) > _MAX_PDF_EXCERPT:
+        half = _MAX_PDF_EXCERPT // 2
+        line = line[:half] + "…" + line[-(half - 1) :]
+    label, colon, value = line.partition(":")
+    masked = []
+    if colon and label.casefold() in {"currículo", "curriculo", "matriz curricular"}:
+        masked.append(label + colon)
+        line = value
+    for char in line:
+        if char in _PDF_SEPARATORS:
+            masked.append(char)
+        elif char.isdigit():
+            masked.append("0")
+        elif char.isalpha():
+            masked.append("X" if char.isupper() else "x")
+        else:
+            masked.append("?")
+    return "".join(masked)
+
 
 class SigaaError(Exception):
     """Base de todos os erros do pacote."""
@@ -18,7 +43,7 @@ class SessionRenewed(SessionExpired):
 
 
 class SigaaParseError(SigaaError):
-    """O HTML não tem a estrutura esperada — provável mudança de layout."""
+    """O HTML ou PDF não tem a estrutura esperada."""
 
     def __init__(
         self,
@@ -27,12 +52,19 @@ class SigaaParseError(SigaaError):
         method: str | None = None,
         url: str | None = None,
         status_code: int | None = None,
+        pdf_context: tuple[int, str] | None = None,
     ) -> None:
         super().__init__(*args)
         self.html = html
         self.method = method
         self.url = url
         self.status_code = status_code
+        self.pdf_line = pdf_context[0] if pdf_context else None
+        self.pdf_excerpt = _mask_pdf_excerpt(pdf_context[1]) if pdf_context else None
+
+
+class ProfileUnavailable(SigaaError):
+    """O SIGAA exibiu uma página de erro no lugar do perfil."""
 
 
 class ProfileReadFailedAfterEdit(SigaaError):
