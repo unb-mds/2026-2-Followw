@@ -122,16 +122,30 @@ semestre.
 ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`; o aviso "Extrato do
 restaurante indisponível" do SIGAA levanta `RestaurantStatementUnavailable`.
 
-`client.classrooms.list_grades()` retorna todas as menções de "Ensino > Consultar Minhas Notas" num
-único relatório. Cada `ClassroomGrade` traz `subject_code`, `semester` e a menção (`Grade`) do
-"Resultado", ou `None` enquanto não houver nota lançada. `client.documents.get_student_card_pdf()`
-retorna os bytes do PDF original da carteirinha estudantil.
+`client.classrooms.list_grades()` lê "Ensino > Consultar Minhas Notas". Cada `ClassroomGrade`
+traz `subject_code`, `semester` e a menção (`Grade`) do "Resultado", ou `None` enquanto não houver
+nota lançada. Se a mesma disciplina se repete no semestre, resultados iguais aparecem uma vez.
+Se divergem, `grade` fica nulo e `conflicting_grades` contém os resultados distintos, pois o
+relatório não identifica a turma. Na pós, o semestre é estimado pelo mês de início
+(janeiro a junho ou julho a dezembro).
+
+`client.documents.get_student_card_pdf()` retorna os bytes do PDF original da carteirinha estudantil.
 `client.restaurant.get_restaurant_credentials()` usa esse mesmo download para extrair o token do QR
 code e a validade, sem persistir o arquivo. `client.documents.get_transcript_pdf()` baixa o PDF
 original do histórico acadêmico, e `client.documents.get_transcript(registration)` extrai
 o currículo e todas as linhas de componentes de "Componentes Curriculares Cursados/Cursando" (com
-semestre, situação `TranscriptStatus` e menção opcional, preservando repetições), levantando
-`SigaaParseError` se o histórico for de outra matrícula.
+semestre, número da turma em `classroom_number` quando disponível, situação `TranscriptStatus`
+e menção opcional, preservando repetições), levantando
+`SigaaParseError` se o histórico for de outra matrícula. A situação `ESP` é preservada como
+`TranscriptStatus.ESP`.
+
+Se a matrícula confere e o parser localiza a falha, `SigaaParseError.pdf_line` indica a primeira
+linha do trecho no texto extraído (a partir de 1) e `pdf_excerpt` traz até 240 caracteres.
+Quando falta o rótulo do currículo, o parser usa até seis linhas não vazias do cabeçalho
+acadêmico reconhecido, compacta os espaços e exclui a coluna de índices acadêmicos.
+A API registra `sigaa_pdf_line` e `sigaa_pdf_excerpt` no evento `sigaa.parse_failed`.
+O trecho é registrado sem mascaramento e pode conter dados acadêmicos, inclusive menções.
+
 Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
 `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).
 
@@ -154,7 +168,11 @@ sessão estiver paginada.
 Tópicos expõem `starts_on`, `ends_on` e texto em Markdown. Como a lista do SIGAA não expõe seus IDs,
 a chave do tópico deriva do título e período; editar esses campos produz outra chave. Materiais
 preservam o identificador de origem em `sigaa_id`; `url` só é preenchida quando há um link HTTP
-direto. Arquivos que exigem postback não recebem URLs fictícias, e seus bytes não são armazenados.
+direto. Imagens que apontam para a raiz do AVA ficam no texto do tópico em Markdown,
+exceto quando fazem parte da descrição de um material. Vídeos incorporados usam o título
+do item e o endereço do `iframe`. Um vídeo de apoio com título dentro da descrição
+preserva o arquivo ou a tarefa original. A leitura não registra visualização.
+Arquivos que exigem postback não recebem URLs fictícias, e seus bytes não são armazenados.
 `material_kind` (`MaterialKind`) diz o que o material é: `file` (baixável pelo download abaixo),
 `link` (em `url`) ou `action` (ação do SIGAA, como enviar tarefa, só disponível lá; tarefas com
 período na descrição também expõem `starts_on` e `ends_on`). Avaliações preservam data e horário
@@ -179,6 +197,9 @@ fica nos posts da turma (`classroom_sigaa_id`). Tarefas com ID no link trazem `s
 Atividades de disciplinas sem vínculo inequívoco com uma turma vêm sem turma.
 
 ### Editar perfil
+
+`client.profile.get_profile()` levanta `ProfileUnavailable` quando o SIGAA exibe a página de
+erro interno "Comportamento Inesperado!" no lugar do perfil.
 
 `client.profile.update_profile(password=..., bio=..., photo=bytes_jpeg)` atualiza a conta
 autenticada. Omita `bio` para preservá-la ou passe `""` para limpá-la. Para remover a foto, use

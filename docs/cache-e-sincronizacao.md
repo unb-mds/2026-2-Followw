@@ -67,7 +67,13 @@ responder antes do PDF, com `transcript_synced_at` nulo. A consulta a `/me/subje
 primeira leitura. Com `only-if-cached`, ela retorna 504 se faltar histórico e o perfil pode
 ser servido sem ele. A revalidação manual do perfil web também atualiza o histórico.
 Falhas de leitura preservam a matriz, os componentes e a data da última gravação válida.
-Apenas componentes `CUMP` e `DISP` são salvos em `user_completed_subjects`; `sync_transcript` e
+
+Se o relatório de notas da graduação traz menções diferentes para o mesmo código e semestre,
+`sync_grades` consulta o histórico e reaproveita a leitura na mesma requisição ou job.
+Só atribui a menção consolidada que corresponde à turma e consta entre os resultados do relatório.
+Sem confirmação, preserva o valor anterior e sincroniza as demais disciplinas.
+
+Apenas componentes `CUMP` e `DISP` são salvos em `user_completed_subjects`. `sync_transcript` e
 `resolve_transcript` aceitam `sync_grades=True` (padrão `False`) como fallback interno para
 preencher somente menções ausentes em vínculos de aluno já existentes, sem sobrescrever o que
 `list_grades` gravou nem atualizar `grades_synced_at`.

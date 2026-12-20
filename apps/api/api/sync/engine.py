@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import httpx
 from fastapi import HTTPException, status
@@ -25,6 +25,11 @@ from api.db.models import OwnLink
 from api.logger import event, log_parse_error, operation
 from api.modules.oauth.scopes import AccessPolicy
 from api.sigaa import SigaaConnection
+
+if TYPE_CHECKING:
+    from sigaa_client import Transcript
+
+    from api.modules.me.transcript import GradeConflicts
 
 # Falhas da origem: o `stale-if-error` as cobre e um job as tenta de novo.
 ORIGIN_ERRORS = (SigaaError, httpx.HTTPError)
@@ -127,6 +132,9 @@ class Sync:
         self.db = db
         self._sigaa = sigaa
         self._cache = cache
+        self.transcript: tuple[str, datetime, Transcript] | None = None
+        self.transcript_error: SigaaError | httpx.HTTPError | None = None
+        self.pending_conflicts: tuple[datetime, GradeConflicts] | None = None
         self._pending: dict[str | None, dict[Step, None]] = {}
 
     @property

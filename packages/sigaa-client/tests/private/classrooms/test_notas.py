@@ -10,10 +10,8 @@ from sigaa_client import (
 )
 from sigaa_client.config import DASHBOARD_PATH
 from sigaa_client.exceptions import SigaaParseError
-from sigaa_client.private.classrooms import (
-    Classrooms,
-    _parse_grades,
-)
+from sigaa_client.private.classrooms import Classrooms
+from sigaa_client.private.grades import _parse_grades
 
 from ...fakes import CREDENTIALS, FakeSession, FakeSigaa
 
@@ -103,6 +101,39 @@ def test_notas_sem_resultado_vem_none(resultado):
     assert _parse_grades(BeautifulSoup(pagina, "lxml"))[0].grade is None
 
 
+def _notas_repetidas(*resultados: str) -> BeautifulSoup:
+    linhas = "".join(
+        f"<tr><td>FGA0146</td><td>ESTRUTURAS DE DADOS 1</td>"
+        f"<td>{resultado}</td><td>0</td><td>APROVADO(A)</td></tr>"
+        for resultado in resultados
+    )
+    inicio = GRADES.index('<tr class="linhaPar linha">')
+    fim = GRADES.index("</tr>", inicio) + len("</tr>")
+    return BeautifulSoup(GRADES[:inicio] + linhas + GRADES[fim:], "lxml")
+
+
+@pytest.mark.parametrize("resultado", ["-", "MS"])
+def test_notas_repetidas_com_o_mesmo_resultado_aparecem_uma_vez(resultado):
+    assert _parse_grades(_notas_repetidas(resultado, resultado)) == _parse_grades(
+        _notas_repetidas(resultado)
+    )
+
+
+@pytest.mark.parametrize("resultados", [("MS", "SS"), ("SS", "MS", "MS"), ("MS", "-")])
+def test_conflito_informa_resultados_so_no_semestre_ambiguo(resultados):
+    assert _parse_grades(_notas_repetidas(*resultados)) == [
+        ClassroomGrade(
+            subject_code="FGA0146",
+            semester="2026.2",
+            conflicting_grades=frozenset(
+                Grade(r) if r != "-" else None for r in resultados
+            ),
+        ),
+        ClassroomGrade(subject_code="FGA0158", semester="2026.2"),
+        ClassroomGrade(subject_code="FGA0146", semester="2025.2", grade=Grade.MI),
+    ]
+
+
 def test_relatorio_sem_disciplinas_retorna_lista_vazia():
     assert (
         _parse_grades(
@@ -162,6 +193,12 @@ def test_notas_pos_graduacao_derivam_semestre_do_mes_inicial():
         ClassroomGrade(subject_code="PPGDSGN0055", semester="2026.2"),
     ]
 
+    anterior = BeautifulSoup(pagina.replace("2026", "2023"), "lxml")
+    assert [item.semester for item in _parse_grades(anterior)] == [
+        "2023.2",
+        "2023.1",
+        "2023.2",
+    ]
     with pytest.raises(SigaaParseError):
         _parse_grades(BeautifulSoup(pagina.replace("8/2026", "13/2026"), "lxml"))
 
