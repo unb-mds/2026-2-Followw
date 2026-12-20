@@ -5,20 +5,13 @@ from sqlalchemy import ColumnElement, and_, func, literal_column
 
 
 def lookup_sql(value: ColumnElement[str]) -> ColumnElement[str]:
-    # Constantes no SQL mantêm a expressão idêntica à do índice em planos genéricos.
-    global_flag = literal_column("'g'")
     without_accents = func.regexp_replace(
         func.normalize(func.lower(value), literal_column("NFKD")),
-        literal_column(r"'[\u0300-\u036f]+'"),
-        literal_column("''"),
-        global_flag,
+        r"[\u0300-\u036f]+",
+        "",
+        "g",
     )
-    return func.regexp_replace(
-        func.btrim(without_accents),
-        literal_column(r"'\s+'"),
-        literal_column("' '"),
-        global_flag,
-    )
+    return func.regexp_replace(func.btrim(without_accents), r"\s+", " ", "g")
 
 
 def contains_term(value: ColumnElement[str], term: str) -> ColumnElement[bool]:

@@ -5,8 +5,8 @@ from uuid import UUID
 
 from sqlalchemy import (
     ColumnElement,
+    Select,
     and_,
-    any_,
     case,
     func,
     literal,
@@ -16,10 +16,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB, array
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased, contains_eager, undefer
+from sqlalchemy.orm import aliased, selectinload, undefer
 
 from api.academic_calendar import parse_semester, unlock_semesters
-from api.db.models import PREREQUISITE_CODES, Classroom, Professor, Subject, Unit
+from api.db import models
+from api.db.models import Classroom, Professor, Subject, Unit
+from api.db.pagination import paginate
 from api.db.search import all_terms, contains_term
 from api.equivalences import curriculum_covered_codes, matches_curriculum_equivalence
 from api.modules.public_subjects.filters import WorkloadFilter
@@ -60,36 +62,26 @@ def offer_semesters(semester: str | None) -> list[str]:
     return [semester, f"{parsed[0]}.2"] if parsed and parsed[1] == 4 else [semester]
 
 
-def _classroom_term(
-    term: str, curriculum_id: UUID | None = None
-) -> ColumnElement[bool]:
+def _matches_subject(term: str, curriculum_id: UUID | None) -> ColumnElement[bool]:
     source = aliased(Subject)
     code = term.upper()
-    conditions: list[ColumnElement[bool]] = [
-        Subject.code.in_(
-            select(source.code).where(
-                or_(
-                    source.code.contains(code, autoescape=True),
-                    contains_term(source.name, term),
-                    source.equivalent_codes.has_key(code),
-                )
-            )
+    specific = (
+        matches_curriculum_equivalence(code, curriculum_id) if curriculum_id else ()
+    )
+    return or_(
+        Subject.code.contains(code, autoescape=True),
+        contains_term(Subject.name, term),
+        Subject.unit.has(
+            or_(contains_term(Unit.code, term), contains_term(Unit.name, term))
         ),
-        Subject.unit_id.in_(
-            select(Unit.id).where(
-                or_(contains_term(Unit.code, term), contains_term(Unit.name, term))
-            )
-        ),
-        Classroom.professors.any(contains_term(Professor.name, term)),
+        Subject.equivalent_codes.has_key(code),
         Subject.code.in_(
             select(func.jsonb_array_elements_text(source.equivalent_codes)).where(
                 source.code == code
             )
         ),
-    ]
-    if curriculum_id is not None:
-        conditions.extend(matches_curriculum_equivalence(code, curriculum_id))
-    return or_(*conditions)
+        *specific,
+    )
 
 
 class SubjectCatalogRepository:
@@ -177,13 +169,13 @@ class SubjectCatalogRepository:
         """Dependentes diretos com oferta na janela do calendário acadêmico."""
         if not codes:
             return {}
-        prerequisite = func.jsonb_array_elements_text(PREREQUISITE_CODES).column_valued(
-            "prerequisite"
-        )
+        prerequisite = func.jsonb_array_elements_text(
+            models.PREREQUISITE_CODES
+        ).column_valued("prerequisite")
         rows = await self._session.execute(
             select(prerequisite, Subject.code, Subject.name)
             .where(
-                PREREQUISITE_CODES.has_any(array(sorted(codes))),
+                models.PREREQUISITE_CODES.has_any(array(sorted(codes))),
                 prerequisite.in_(codes),
                 prerequisite != Subject.code,
                 select(Classroom.id)
@@ -228,9 +220,17 @@ class SubjectCatalogRepository:
                 offers.semester.add(normalize(code))
         return offers
 
+    async def list_subjects(self, criteria: SubjectCriteria) -> list[Subject]:
+        return list(await self._session.scalars(await self._query(criteria)))
+
     async def page_subjects(
         self, criteria: SubjectCriteria, page: int
     ) -> tuple[list[Subject], int]:
+        query = await self._query(criteria)
+        return await paginate(self._session, query, page, SUBJECTS_PAGE_SIZE)
+
+    async def _query(self, criteria: SubjectCriteria) -> Select[tuple[Subject]]:
+        """Cada componente com as turmas de `criteria.semester` que casam com a busca."""
         offer = [Classroom.semester == criteria.semester]
         if criteria.schedules:
             offer.append(
@@ -240,80 +240,46 @@ class SubjectCatalogRepository:
                     )
                 )
             )
+
+        def _subject_term(term: str) -> ColumnElement[bool]:
+            return _matches_subject(term, criteria.curriculum_id)
+
+        def _classroom_term(term: str) -> ColumnElement[bool]:
+            return or_(
+                Classroom.subject.has(_subject_term(term)),
+                Classroom.professors.any(contains_term(Professor.name, term)),
+            )
+
+        if criteria.q is not None:
+            offer.append(all_terms(criteria.q, _classroom_term))
         if criteria.available:
             offer.append(_has_seats())
-        require_offer = bool(
-            criteria.offered or criteria.available or criteria.schedules
-        )
-        query = (
-            select(Subject.code, func.array_agg(Classroom.id).label("ids"))
-            .join(
-                Classroom,
-                and_(Classroom.subject_code == Subject.code, *offer),
-                isouter=not require_offer,
-            )
-            .where(*_subject_conditions(criteria))
-            .group_by(Subject.code)
-        )
-        if criteria.q is not None:
-            query = query.where(
-                all_terms(
-                    criteria.q,
-                    lambda term: _classroom_term(term, criteria.curriculum_id),
-                )
-            )
+        matches = and_(*offer)
+
+        query = select(Subject).where(*_subject_conditions(criteria))
         if criteria.available and criteria.done is not None:
             covered = await self._covered(criteria.done, criteria.curriculum_id)
             query = query.where(_prerequisites_within(covered))
-        order: list[ColumnElement[Any]] = []
+        if criteria.offered or criteria.available or criteria.schedules:
+            query = query.where(Subject.classrooms.any(matches))
+        elif criteria.q is not None:
+            query = query.where(
+                or_(
+                    all_terms(criteria.q, _subject_term),
+                    Subject.classrooms.any(matches),
+                )
+            )
         if criteria.priority:
-            order.append(
+            query = query.order_by(
                 case(
                     criteria.priority,
                     value=Subject.code,
                     else_=UNRANKED_SUBJECT_PRIORITY,
                 )
             )
-        order.append(Subject.code)
-        # Conta e pagina por matéria antes de carregar as turmas que casaram com a busca.
-        offset = (page - 1) * SUBJECTS_PAGE_SIZE
-        matches = (
-            query.add_columns(func.count().over().label("total"))
-            .order_by(*order)
-            .offset(offset)
-            .limit(SUBJECTS_PAGE_SIZE)
-            .subquery()
+        return query.order_by(Subject.code).options(
+            selectinload(Subject.classrooms.and_(matches))
         )
-        result = await self._session.execute(
-            select(Subject, matches.c.total)
-            .join(matches, matches.c.code == Subject.code)
-            .outerjoin(Classroom, Classroom.id == any_(matches.c.ids))
-            .options(
-                contains_eager(Subject.classrooms)
-                .load_only(
-                    Classroom.sigaa_id,
-                    Classroom.number,
-                    Classroom.semester,
-                    Classroom.schedule,
-                    Classroom.room,
-                    Classroom.vacancies,
-                    Classroom.occupied,
-                )
-                .joinedload(Classroom.professors)
-                .load_only(
-                    Professor.name, Professor.siape, Professor.email, Professor.photo
-                )
-                .raiseload(Professor.unit)
-            )
-            .order_by(*order)
-        )
-        rows = result.unique().all()
-        if not rows and offset:
-            total = await self._session.scalar(
-                select(func.count()).select_from(query.subquery())
-            )
-            return [], total or 0
-        return [row[0] for row in rows], rows[0][1] if rows else 0
 
     async def _matching_schedules(
         self, semester: str | None, searches: Sequence[ScheduleSearch]

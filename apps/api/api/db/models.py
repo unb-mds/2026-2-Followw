@@ -34,7 +34,6 @@ from api.db.enums import (
     LessonStatus,
     UserLevel,
 )
-from api.db.search import lookup_sql
 
 type Requirements = list[list[str]]
 
@@ -346,36 +345,6 @@ class Subject(Base, TimestampMixin):
         )
 
 
-Index(
-    "ix_subjects_search",
-    Subject.code,
-    lookup_sql(Subject.name).label("normalized"),
-    Subject.equivalent_codes,
-    postgresql_using="gin",
-    postgresql_with={"fastupdate": "off"},
-    postgresql_ops={"code": "gin_trgm_ops", "normalized": "gin_trgm_ops"},
-)
-Professor.__table__.append_constraint(
-    Index(
-        "ix_professors_name_trgm",
-        lookup_sql(Professor.name).label("normalized"),
-        postgresql_using="gin",
-        postgresql_with={"fastupdate": "off"},
-        postgresql_ops={"normalized": "gin_trgm_ops"},
-    )
-)
-
-PREREQUISITE_CODES = func.jsonb_path_query_array(
-    Subject.prerequisites, literal_column("'$[*][*]'"), type_=JSONB
-)
-Index(
-    "ix_subjects_prerequisite_codes",
-    PREREQUISITE_CODES,
-    postgresql_using="gin",
-    postgresql_with={"fastupdate": "off"},
-)
-
-
 class TranscriptApproval(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Uma linha APR do histórico, inclusive atividades repetíveis sem turma."""
 
@@ -625,3 +594,14 @@ class RestaurantMenu(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         JSONB(none_as_null=True)
     )
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+PREREQUISITE_CODES = func.jsonb_path_query_array(
+    Subject.prerequisites, literal_column("'$[*][*]'"), type_=JSONB
+)
+Index(
+    "ix_subjects_prerequisite_codes",
+    PREREQUISITE_CODES,
+    postgresql_using="gin",
+    postgresql_with={"fastupdate": "off"},
+)

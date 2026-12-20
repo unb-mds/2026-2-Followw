@@ -62,7 +62,6 @@ DatabaseDep = Annotated[Database, Depends(get_database)]
 
 
 def create_schema(conn: Connection) -> None:
-    conn.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm")
     Base.metadata.create_all(conn)
     # O `create_all` só cria os índices junto de uma tabela nova.
     for table in Base.metadata.sorted_tables:
