@@ -37,6 +37,7 @@ _WORKLOAD_LABELS = {
 _LEVELS = {
     "graduacao": UserLevel.GRADUACAO,
     "pos-graduacao": UserLevel.POS_GRADUACAO,
+    "lato sensu": UserLevel.POS_GRADUACAO,
     "mestrado": UserLevel.MESTRADO,
 }
 
