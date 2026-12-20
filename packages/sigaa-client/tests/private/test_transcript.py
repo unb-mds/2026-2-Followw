@@ -231,7 +231,7 @@ async def test_rejeita_curriculo_ausente(monkeypatch):
     assert exc.value.pdf_excerpt is None
 
 
-def test_curriculo_fora_do_formato_mostra_so_o_campo_mascarado():
+def test_curriculo_fora_do_formato_mostra_so_o_campo_original():
     pdf = _pdf(
         [
             "Matrícula: 251000000",
@@ -242,7 +242,7 @@ def test_curriculo_fora_do_formato_mostra_so_o_campo_mascarado():
     with pytest.raises(SigaaParseError, match="Currículo fora do formato") as exc:
         parse_transcript(pdf, "251000000")
     assert exc.value.pdf_line == 2
-    assert exc.value.pdf_excerpt == "Currículo: 0000/-0 - 0000/0"
+    assert exc.value.pdf_excerpt == "Currículo: 6360/-2 - 2024/2"
 
 
 @pytest.mark.parametrize(
@@ -251,9 +251,9 @@ def test_curriculo_fora_do_formato_mostra_so_o_campo_mascarado():
         (
             "Matriz curricular:\n  ABC-5 – 2025/2",
             2,
-            "Matriz curricular:\n  XXX-0 – 0000/0",
+            "Matriz curricular:\n  ABC-5 – 2025/2",
         ),
-        ("Currículo: 6360/2 - 2024.2", 4, "XX Xxxxx Xxxx % Xxxx Xxxxxxxx"),
+        ("Currículo: 6360/2 - 2024.2", 4, "CH Turma Freq % Nota Situação"),
     ],
 )
 def test_diagnostico_de_campos_quebrados_e_tabela_sem_fim(
@@ -272,7 +272,7 @@ def test_diagnostico_de_campos_quebrados_e_tabela_sem_fim(
     assert exc.value.pdf_excerpt == trecho
 
 
-def test_linha_longa_preserva_codigo_e_colunas_finais_mascarados(monkeypatch):
+def test_linha_longa_preserva_codigo_e_colunas_finais(monkeypatch):
     texto = (
         "Matrícula: 251000000\nCurrículo: 6360/2 - 2024.2\n"
         "Componentes Curriculares Cursados/Cursando\nNota Situação\n"
@@ -285,7 +285,7 @@ def test_linha_longa_preserva_codigo_e_colunas_finais_mascarados(monkeypatch):
         parse_transcript(b"", "251000000")
     trecho = exc.value.pdf_excerpt
     assert len(trecho) == 240
-    assert trecho.startswith("XXX0000 ") and trecho.endswith("00,0% XX XXX")
+    assert trecho.startswith("MAT1234 ") and trecho.endswith("93,5% MS APR")
     assert "…" in trecho
 
 

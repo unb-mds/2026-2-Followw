@@ -153,28 +153,14 @@ def test_ignora_outras_excecoes(caplog):
 
 
 @pytest.mark.parametrize(
-    ("linha", "erro", "trecho"),
+    ("linha", "erro"),
     [
-        (
-            "  2025.1 * MAT4321 Ana Ávila\tana@exemplo.org 123.456.789-10 APR",
-            "Componente inválido",
-            "  0000.0 * XXX0000 Xxx Xxxxx\txxx@xxxxxxx.xxx 000.000.000-00 XXX",
-        ),
-        (
-            "MAT4321 Ana Ávila 60 01 93,5 segredo APR",
-            "Menção inválida",
-            "XXX0000 Xxx Xxxxx 00 00 00,0 xxxxxxx XXX",
-        ),
-        (
-            "MAT4321 Ana Ávila 60 01 93,5 MS SIGILOSO",
-            "Situação inválida",
-            "XXX0000 Xxx Xxxxx 00 00 00,0 XX XXXXXXXX",
-        ),
+        ("  2025.1 * MAT4321 Cálculo\tAPR", "Componente inválido"),
+        ("MAT4321 Cálculo 60 01 93,5 XX APR", "Menção inválida"),
+        ("MAT4321 Cálculo 60 01 93,5 MS NOVA", "Situação inválida"),
     ],
 )
-def test_log_do_historico_preserva_colunas_sem_expor_valores_nem_no_traceback(
-    monkeypatch, caplog, linha, erro, trecho
-):
+def test_log_do_historico_preserva_linha_original(monkeypatch, caplog, linha, erro):
     matricula = "251987654"
     texto = (
         f"Matrícula: {matricula}\nCurrículo: 6360/2 - 2024.2\n"
@@ -190,20 +176,54 @@ def test_log_do_historico_preserva_colunas_sem_expor_valores_nem_no_traceback(
 
     [entry] = [r for r in _records(caplog) if r["event"] == "sigaa.parse_failed"]
     assert entry["sigaa_pdf_line"] == 6
-    assert entry["sigaa_pdf_excerpt"] == trecho
+    assert entry["sigaa_pdf_excerpt"] == linha
+    assert linha not in entry["error_traceback"]
     assert "sigaa_html" not in entry
-    for valor in (
-        matricula,
-        "6360/2",
-        "MAT4321",
-        "Ávila",
-        "ana@",
-        "123.456",
-        "93,5",
-        "segredo",
-        "SIGILOSO",
+    assert matricula not in caplog.text
+    assert "6360/2" not in caplog.text
+
+
+@pytest.mark.parametrize("rotulo", ["Versão", "Matriz", "Estrutura"])
+def test_curriculo_ausente_registra_seis_linhas_academicas_nao_vazias(
+    monkeypatch, caplog, rotulo
+):
+    matricula = "251987654"
+    texto = f"""Nome: Ana Silva
+Matrícula: {matricula}
+CPF: 123.456.789-10
+Curso:                   COMPUTAÇÃO
+\n\n\n\n\n
+Status: ATIVO      Índices Acadêmicos
+Ênfase: -          IRA: 4.4321    MP: 4.321
+Turno: Diurno
+{rotulo}: 6360/-2 - 2024.2
+Reconhecimento do Curso: Portaria 123
+Forma de Ingresso: Vestibular
+Componentes Curriculares Cursados/Cursando
+MAT4321 Cálculo 60 01 90,0 SS APR"""
+    monkeypatch.setattr(transcript, "extract_text", lambda *a, **kw: texto)
+    with (
+        pytest.raises(SigaaParseError, match="Currículo ausente"),
+        operation("sync.task", task="sync_transcript"),
     ):
-        assert valor not in caplog.text
+        transcript.parse_transcript(b"", matricula)
+
+    [entry] = [r for r in _records(caplog) if r["event"] == "sigaa.parse_failed"]
+    assert entry["sigaa_pdf_line"] == 4
+    assert entry["sigaa_pdf_excerpt"] == (
+        "Curso: COMPUTAÇÃO\nStatus: ATIVO\nÊnfase: -\nTurno: Diurno\n"
+        f"{rotulo}: 6360/-2 - 2024.2\nReconhecimento do Curso: Portaria 123"
+    )
+    for value in (
+        "Ana Silva",
+        matricula,
+        "123.456",
+        "4.4321",
+        "4.321",
+        "Vestibular",
+        "MAT4321",
+    ):
+        assert value not in caplog.text
 
 
 def test_erro_ao_extrair_pdf_nao_registra_conteudo_da_excecao(monkeypatch, caplog):

@@ -1,5 +1,6 @@
 import re
 from collections.abc import Iterator
+from itertools import islice
 
 from ..exceptions import SigaaParseError
 from ..models import Grade, Transcript, TranscriptComponent, TranscriptStatus
@@ -16,6 +17,10 @@ _CURRICULUM_RE = re.compile(r"Currículo\s*:\s*(\S+)\s+-\s+(\d{4}\.\d)", re.IGNO
 _CURRICULUM_LABEL_RE = re.compile(
     r"\b(?:curr[ií]culo|matriz\s+curricular)\b", re.IGNORECASE
 )
+_ACADEMIC_HEADER_RE = re.compile(
+    r"^\s*(?:Dados do Vínculo\b|(?:Curso|Status|Ênfase)\s*:)", re.IGNORECASE
+)
+_INDICES_RE = re.compile(r"\b(?:Índices Acadêmicos\b|(?:IRA|MP)\s*:)", re.IGNORECASE)
 _HEADER_RE = re.compile(r"\b(?:Nota|Menção)\s+(?P<status>Situação)\b", re.IGNORECASE)
 _ENADE_RE = re.compile(r"^(?:(?:\d{4}\.\d|-+)\s+)?ENADE\b")
 _STATUSES = frozenset(status.value for status in TranscriptStatus)
@@ -33,6 +38,7 @@ _ROW_RE = re.compile(_ROW_PREFIX + r"(?:(?P<grade>\S+)\s+)?" + _ROW_STATUS)
 
 def _curriculum_error(text: str) -> SigaaParseError:
     lines = text.partition(_COURSEWORK)[0].splitlines()
+    context = None
     for number, line in enumerate(lines, 1):
         if label := _CURRICULUM_LABEL_RE.search(line):
             field = line[label.start() :].rstrip()
@@ -42,7 +48,16 @@ def _curriculum_error(text: str) -> SigaaParseError:
                 "Currículo fora do formato no histórico acadêmico.",
                 pdf_context=(number, field),
             )
-    return SigaaParseError("Currículo ausente no histórico acadêmico.")
+        if context is None and _ACADEMIC_HEADER_RE.match(line):
+            # A coluna de índices pode vir na mesma linha dos dados do vínculo.
+            rows = (
+                _INDICES_RE.split(row, maxsplit=1)[0] for row in lines[number - 1 :]
+            )
+            header = (" ".join(row.split()) for row in rows if row.strip())
+            context = (number, "\n".join(islice(header, 6)))
+    return SigaaParseError(
+        "Currículo ausente no histórico acadêmico.", pdf_context=context
+    )
 
 
 def parse_transcript(pdf: bytes, registration: str) -> Transcript:

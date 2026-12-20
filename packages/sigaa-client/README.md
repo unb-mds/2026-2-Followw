@@ -139,10 +139,12 @@ e menção opcional, preservando repetições), levantando
 `SigaaParseError` se o histórico for de outra matrícula. A situação `ESP` é preservada como
 `TranscriptStatus.ESP`.
 
-Se a matrícula confere e o parser localiza a falha, `SigaaParseError.pdf_line` indica a linha
-do texto extraído (a partir de 1) e `pdf_excerpt` traz até 240 caracteres. Fora dos rótulos de
-currículo reconhecidos, letras e dígitos viram `X`, `x` e `0`. A API registra esses campos como
-`sigaa_pdf_line` e `sigaa_pdf_excerpt` no evento `sigaa.parse_failed`.
+Se a matrícula confere e o parser localiza a falha, `SigaaParseError.pdf_line` indica a primeira
+linha do trecho no texto extraído (a partir de 1) e `pdf_excerpt` traz até 240 caracteres.
+Quando falta o rótulo do currículo, o parser usa até seis linhas não vazias do cabeçalho
+acadêmico reconhecido, compacta os espaços e exclui a coluna de índices acadêmicos.
+A API registra `sigaa_pdf_line` e `sigaa_pdf_excerpt` no evento `sigaa.parse_failed`.
+O trecho é registrado sem mascaramento e pode conter dados acadêmicos, inclusive menções.
 
 Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
 `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).

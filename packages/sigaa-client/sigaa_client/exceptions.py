@@ -1,29 +1,13 @@
 from datetime import datetime
 
 _MAX_PDF_EXCERPT = 240
-_PDF_SEPARATORS = " \t\n:;.,/|%#@&+§*()[]<>=-–—−…"
 
 
-def _mask_pdf_excerpt(line: str) -> str:
-    # Preserva a estrutura das colunas sem guardar o texto original na exceção.
-    if len(line) > _MAX_PDF_EXCERPT:
-        half = _MAX_PDF_EXCERPT // 2
-        line = line[:half] + "…" + line[-(half - 1) :]
-    label, colon, value = line.partition(":")
-    masked = []
-    if colon and label.casefold() in {"currículo", "curriculo", "matriz curricular"}:
-        masked.append(label + colon)
-        line = value
-    for char in line:
-        if char in _PDF_SEPARATORS:
-            masked.append(char)
-        elif char.isdigit():
-            masked.append("0")
-        elif char.isalpha():
-            masked.append("X" if char.isupper() else "x")
-        else:
-            masked.append("?")
-    return "".join(masked)
+def _pdf_excerpt(text: str) -> str:
+    if len(text) <= _MAX_PDF_EXCERPT:
+        return text
+    half = _MAX_PDF_EXCERPT // 2
+    return text[:half] + "…" + text[-(half - 1) :]
 
 
 class SigaaError(Exception):
@@ -60,7 +44,7 @@ class SigaaParseError(SigaaError):
         self.url = url
         self.status_code = status_code
         self.pdf_line = pdf_context[0] if pdf_context else None
-        self.pdf_excerpt = _mask_pdf_excerpt(pdf_context[1]) if pdf_context else None
+        self.pdf_excerpt = _pdf_excerpt(pdf_context[1]) if pdf_context else None
 
 
 class ProfileUnavailable(SigaaError):
