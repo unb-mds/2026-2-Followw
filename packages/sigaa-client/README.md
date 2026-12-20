@@ -136,7 +136,8 @@ original do histórico acadêmico, e `client.documents.get_transcript(registrati
 o currículo e todas as linhas de componentes de "Componentes Curriculares Cursados/Cursando" (com
 semestre, número da turma em `classroom_number` quando disponível, situação `TranscriptStatus`
 e menção opcional, preservando repetições), levantando
-`SigaaParseError` se o histórico for de outra matrícula.
+`SigaaParseError` se o histórico for de outra matrícula. A situação `ESP` é preservada como
+`TranscriptStatus.ESP`.
 
 Se a matrícula confere e o parser localiza a falha, `SigaaParseError.pdf_line` indica a linha
 do texto extraído (a partir de 1) e `pdf_excerpt` traz até 240 caracteres. Fora dos rótulos de
@@ -165,7 +166,11 @@ sessão estiver paginada.
 Tópicos expõem `starts_on`, `ends_on` e texto em Markdown. Como a lista do SIGAA não expõe seus IDs,
 a chave do tópico deriva do título e período; editar esses campos produz outra chave. Materiais
 preservam o identificador de origem em `sigaa_id`; `url` só é preenchida quando há um link HTTP
-direto. Arquivos que exigem postback não recebem URLs fictícias, e seus bytes não são armazenados.
+direto. Imagens que apontam para a raiz do AVA ficam no texto do tópico em Markdown,
+exceto quando fazem parte da descrição de um material. Vídeos incorporados usam o título
+do item e o endereço do `iframe`. Um vídeo de apoio com título dentro da descrição
+preserva o arquivo ou a tarefa original. A leitura não registra visualização.
+Arquivos que exigem postback não recebem URLs fictícias, e seus bytes não são armazenados.
 `material_kind` (`MaterialKind`) diz o que o material é: `file` (baixável pelo download abaixo),
 `link` (em `url`) ou `action` (ação do SIGAA, como enviar tarefa, só disponível lá; tarefas com
 período na descrição também expõem `starts_on` e `ends_on`). Avaliações preservam data e horário

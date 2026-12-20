@@ -351,6 +351,7 @@ class TranscriptStatus(str, enum.Enum):
     CANC = "CANC"
     CUMP = "CUMP"
     DISP = "DISP"
+    ESP = "ESP"
     MATR = "MATR"
     REP = "REP"
     REPF = "REPF"

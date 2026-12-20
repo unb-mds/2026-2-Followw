@@ -88,6 +88,7 @@ async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
             "2025.2 MAT0009 Redes 60 01 -- - TRANC",
             "2025.2 & MAT0010 Compiladores 60 01 -- - CANC",
             "2025.2 # MAT0012 Monitoria 30 -- -- -- MATR",
+            "2025.2 MAT0014 Estatística 60 01 100,0 - ESP",
             "Legenda",
             "MAT0006 Fora da tabela 60 -- -- -- CUMP",
         ],
@@ -118,6 +119,7 @@ async def test_le_todos_os_componentes_em_multiplas_paginas(monkeypatch):
         ("2025.2", "MAT0009", "TRANC", None),
         ("2025.2", "MAT0010", "CANC", None),
         ("2025.2", "MAT0012", "MATR", None),
+        ("2025.2", "MAT0014", "ESP", None),
     ]
 
 
