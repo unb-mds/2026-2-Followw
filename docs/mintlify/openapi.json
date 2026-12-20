@@ -2861,7 +2861,8 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "minimum": 1,
+              "maximum": 32767,
+              "exclusiveMinimum": 0,
               "default": 1,
               "title": "Page"
             }
