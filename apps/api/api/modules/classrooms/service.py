@@ -24,7 +24,6 @@ from api.db.models import ClassroomParticipant, OwnLink, User
 from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.me.profile import sync_profile
 from api.modules.me.repository import UserRepository
-from api.modules.me.transcript_sync import resolve_grade_conflicts
 from api.modules.oauth.scopes import Scope, insufficient_scope, scoped
 from api.modules.recommendations.ranking import Component, subject_kind
 from api.modules.recommendations.repository import RecommendationRepository
@@ -156,15 +155,11 @@ async def sync_teaching_plan(ctx: Context[OwnLink]) -> None:
 
 async def sync_grades(ctx: Context[None]) -> None:
     grades = await ctx.client.classrooms.list_grades()
-    synced_at = datetime.now(UTC)
-    resolved = await resolve_grade_conflicts(ctx, grades, synced_at)
 
     async def write(session: AsyncSession) -> None:
         user = await _user(ctx.sync.registration, session)
         assert user is not None
-        await ClassroomRepository(session).save_grades(
-            user, grades, synced_at, resolved
-        )
+        await ClassroomRepository(session).save_grades(user, grades, datetime.now(UTC))
 
     await ctx.sync.db.write(write)
 

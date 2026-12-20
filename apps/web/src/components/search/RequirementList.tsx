@@ -15,8 +15,11 @@ export function RequirementList({
 }) {
     if (!requirements.length) return null;
     const alternatives = requirements.length > 1;
-    const groups = (
-        <>
+    return (
+        <SubjectDisclosure
+            expanded={expanded}
+            count={new Set(requirements.flat().map(({ code }) => code)).size}
+        >
             {(alternatives || requirements[0].length > 1) && (
                 <p className="text-xs text-muted-foreground">
                     {alternatives
@@ -49,12 +52,6 @@ export function RequirementList({
                     </ul>
                 </div>
             ))}
-        </>
-    );
-    if (expanded) return <div className="flex min-w-0 flex-col gap-2 font-normal">{groups}</div>;
-    return (
-        <SubjectDisclosure count={new Set(requirements.flat().map(({ code }) => code)).size}>
-            {groups}
         </SubjectDisclosure>
     );
 }

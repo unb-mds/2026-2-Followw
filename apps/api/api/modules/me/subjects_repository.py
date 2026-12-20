@@ -57,7 +57,10 @@ class ProjectionCurriculum:
 
 
 async def mandatory_splits(
-    session: AsyncSession, required: set[str], rules: dict[str, Equivalence]
+    session: AsyncSession,
+    curriculum_id: UUID,
+    required: set[str],
+    rules: dict[str, Equivalence],
 ) -> dict[str, list[str]]:
     """Uma origem substitui várias obrigatórias só com grupo inverso e carga coincidentes."""
     targets = defaultdict(set)
@@ -73,11 +76,17 @@ async def mandatory_splits(
             Subject.code.in_(candidates)
         )
     )
+    specific = await load_curriculum_equivalences(
+        session, curriculum_id, candidates.keys()
+    )
     return {
         source: sorted(candidates[source])
         for source, hours, groups in rows
         if hours == sum(rules[c].hours for c in candidates[source])
-        and any(set(group) == candidates[source] for group in groups or [])
+        and any(
+            set(group) == candidates[source]
+            for group in merge_equivalences(groups, specific.get(source)) or []
+        )
     }
 
 
@@ -262,5 +271,5 @@ class SubjectsRepository:
                 )
         indexed = components_by_code(components)
         required = {code for code, item in indexed.items() if item.kind == "required"}
-        splits = await mandatory_splits(self._session, required, rules)
+        splits = await mandatory_splits(self._session, curriculum_id, required, rules)
         return ProjectionCurriculum(indexed, rules, splits, hours=hours)

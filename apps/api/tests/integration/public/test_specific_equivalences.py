@@ -72,6 +72,12 @@ def test_busca_e_curriculo_isolam_equivalencias_especificas_e_preservam_sobrepos
         "MAT0038",
     ]
 
+    scene.user(curriculum_id=None)
+    sem_matriz = client.get("/public/subjects", params={"code": "FGA0108"}).json()[
+        "items"
+    ][0]
+    assert sem_matriz["specific_equivalences"] is None
+
     # Trocando para outra matriz, a equivalência deixa de valer.
     scene.user(curriculum_id=outra)
     other = client.get("/public/subjects", params={"code": "FGA0108"}).json()["items"][

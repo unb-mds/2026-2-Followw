@@ -2,14 +2,11 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import time
-from functools import lru_cache
 
 from api.modules.classrooms.lessons import Timetable
 
 _BLOCK = r"[1-7]+(?:M[1-5]+|T[1-6]+|N[1-4]+)"
 _CODE = re.compile(rf"{_BLOCK}(?: +{_BLOCK})*")
-
-_timetable = lru_cache(maxsize=2048)(Timetable.parse)
 
 
 @dataclass(frozen=True)
@@ -26,7 +23,7 @@ class ScheduleFilter:
         )
 
     def matches(self, schedule: str) -> bool:
-        sessions = _timetable(schedule).sessions
+        sessions = Timetable.parse(schedule).sessions
         return bool(sessions) and (
             (not self.weekdays or sessions.keys() <= self.weekdays)
             and (
@@ -46,7 +43,10 @@ class ScheduleCodeSearch:
 
     def matches(self, schedule: str) -> bool:
         code = " ".join(schedule.upper().split())
-        return _CODE.fullmatch(code) is not None and _timetable(code) == self.timetable
+        return (
+            _CODE.fullmatch(code) is not None
+            and Timetable.parse(code) == self.timetable
+        )
 
 
 type ScheduleSearch = ScheduleFilter | ScheduleCodeSearch

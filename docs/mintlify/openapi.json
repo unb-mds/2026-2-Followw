@@ -2027,7 +2027,7 @@
         "tags": [
           "Public Courses"
         ],
-        "summary": "Consultar currículo do curso",
+        "summary": "Consultar currículo do curso pelo ingresso",
         "description": "Matérias agrupadas por período, com optativas no período 0 e complementares em lista própria.",
         "operationId": "get_curriculum_public_courses__course_id__curriculum_get",
         "parameters": [
@@ -2047,21 +2047,14 @@
           {
             "name": "entry_semester",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^[0-9]{4}\\.[0-9]$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Semestre de ingresso. Sem ele, usa a matriz ativa mais recente ou, se todas estiverem inativas, a mais recente.",
+              "type": "string",
+              "pattern": "^[0-9]{4}\\.[0-9]$",
+              "description": "Semestre de ingresso.",
               "title": "Entry Semester"
             },
-            "description": "Semestre de ingresso. Sem ele, usa a matriz ativa mais recente ou, se todas estiverem inativas, a mais recente."
+            "description": "Semestre de ingresso."
           },
           {
             "name": "curriculum_sigaa_id",
@@ -5269,14 +5262,7 @@
             "title": "Modality"
           },
           "entry_semester": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Entry Semester"
           },
           "periods": {
@@ -8892,17 +8878,6 @@
               }
             ],
             "title": "Curriculum Sigaa Id"
-          },
-          "estimated_curriculum_sigaa_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Estimated Curriculum Sigaa Id"
           },
           "curriculum_subject_codes": {
             "anyOf": [

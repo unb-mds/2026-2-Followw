@@ -475,7 +475,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Consultar currículo do curso
+         * Consultar currículo do curso pelo ingresso
          * @description Matérias agrupadas por período, com optativas no período 0 e complementares em lista própria.
          */
         get: operations["get_curriculum_public_courses__course_id__curriculum_get"];
@@ -1299,7 +1299,7 @@ export interface components {
             /** Modality */
             modality: string | null;
             /** Entry Semester */
-            entry_semester: string | null;
+            entry_semester: string;
             /** Periods */
             periods: components["schemas"]["CurriculumPeriod"][];
             /** Complementary */
@@ -2491,8 +2491,6 @@ export interface components {
             transcript_synced_at?: string | null;
             /** Curriculum Sigaa Id */
             curriculum_sigaa_id?: number | null;
-            /** Estimated Curriculum Sigaa Id */
-            estimated_curriculum_sigaa_id?: number | null;
             /** Curriculum Subject Codes */
             curriculum_subject_codes?: string[] | null;
             /** Integralization */
@@ -4118,9 +4116,9 @@ export interface operations {
     };
     get_curriculum_public_courses__course_id__curriculum_get: {
         parameters: {
-            query?: {
-                /** @description Semestre de ingresso. Sem ele, usa a matriz ativa mais recente ou, se todas estiverem inativas, a mais recente. */
-                entry_semester?: string | null;
+            query: {
+                /** @description Semestre de ingresso. */
+                entry_semester: string;
                 /** @description ID de uma das matrizes do curso no SIGAA. */
                 curriculum_sigaa_id?: number | null;
             };

@@ -85,7 +85,7 @@ def test_busca_e_recomendacoes_informam_apenas_semestre_positivo_do_fluxo(
         )
         if results is catalog:
             assert items["FREE"]["curriculum_period"] is None
-    scene.user(curriculum_id=None, entry_semester=None)
+    scene.user(curriculum_id=None)
     assert all(
         item["curriculum_period"] is None
         for item in scene.client.get(CATALOG_URL, params={"unit": "673"}).json()[

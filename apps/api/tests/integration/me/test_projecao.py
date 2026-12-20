@@ -408,7 +408,8 @@ def test_equivalencia_mista_usa_carga_do_destino_descontando_o_que_ja_contou(alu
 
 
 @pytest.mark.parametrize(
-    ("inversa", "horas", "ganho"), [(True, 90, 90), (False, 90, 30), (True, 60, 30)]
+    ("inversa", "horas", "ganho"),
+    [("geral", 90, 90), ("específica", 90, 90), (None, 90, 30), ("geral", 60, 30)],
 )
 def test_perfil_e_fluxograma_so_desmembram_grupo_reciproco_com_mesma_carga(
     aluno, inversa, horas, ganho
@@ -417,8 +418,17 @@ def test_perfil_e_fluxograma_so_desmembram_grupo_reciproco_com_mesma_carga(
         "CIC",
         kind=None,
         hours=horas,
-        equivalences=[["PRA", "TEO"]] if inversa else None,
+        equivalences=[["PRA", "TEO"]] if inversa == "geral" else None,
     )
+    if inversa == "específica":
+        with aluno.db.begin() as session:
+            session.add(
+                CurriculumEquivalence(
+                    curriculum_id=aluno.matrix,
+                    subject_code="CIC",
+                    equivalences=[["PRA", "TEO"]],
+                )
+            )
     for code, h in (("PRA", 30), ("TEO", 60)):
         aluno.subject(code, kind="required", period=3, hours=h, equivalences=[["CIC"]])
     aluno.history("CIC", enrolled=True)

@@ -478,15 +478,6 @@ def test_lista_matrizes_sem_inferir_uma_pelo_ingresso(catalog):
     assert catalog.get("/public/courses/99/curricula").status_code == 404
 
 
-def test_sem_ingresso_seleciona_a_ativa_mais_recente_mesmo_futura(catalog):
-    result = catalog.get(URL).json()
-    assert result["sigaa_id"] == 301
-    assert result["entry_semester"] is None
-    assert (
-        catalog.get(URL, params={"curriculum_sigaa_id": 401}).json()["sigaa_id"] == 401
-    )
-
-
 def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
     response = _get(catalog)
     assert response.status_code == 200, response.text
@@ -810,7 +801,7 @@ def test_curso_sem_matriz_ou_inexistente_retorna_404(catalog, course):
 
 def test_parametros_invalidos_retorna_422(api, subtests):
     for params in [
-        {"entry_semester": ""},
+        {},
         {"entry_semester": "2026"},
         {"entry_semester": "2026-1"},
         {"entry_semester": "2026.11"},
@@ -839,6 +830,7 @@ def test_openapi_documenta_selecao(api):
     assert set(operation["responses"]) == {"200", "404", "422"}
     assert {item["name"] for item in operation["parameters"] if item["required"]} == {
         "course_id",
+        "entry_semester",
     }
 
 

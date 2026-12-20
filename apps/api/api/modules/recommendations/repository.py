@@ -9,7 +9,6 @@ from api.db.enums import ClassroomStatus
 from api.db.models import CurriculumComponent, OwnLink, Subject
 from api.equivalences import effective_equivalences, load_curriculum_equivalences
 from api.modules.classrooms.repository import ClassroomRepository
-from api.modules.me.profile import student_curriculum
 from api.modules.me.repository import UserRepository
 from api.modules.me.subjects_repository import SubjectsRepository
 from api.modules.recommendations.ranking import (
@@ -35,9 +34,11 @@ class RecommendationRepository:
         self._session = session
 
     async def curriculum(self, registration: str) -> dict[str, Component] | None:
+        """Os componentes da matriz gravada do aluno."""
         user = await UserRepository(self._session).get_by_registration(registration)
-        matrix = await student_curriculum(self._session, user) if user else None
-        return await self.components(matrix.id) if matrix else None
+        if user is None or user.curriculum_id is None:
+            return None
+        return await self.components(user.curriculum_id)
 
     async def done(self, user_id: UUID, semester: str | None = None) -> set[str]:
         """Como no ranking: concluídas e em andamento até `semester` ou a oferta mais recente."""

@@ -1,3 +1,4 @@
+import { getCurrentSemester } from '@followw/core/calendar.ts';
 import { describe, expect, test } from 'bun:test';
 
 import { validateFlowSearch } from '#/lib/curriculum/navigation';
@@ -35,7 +36,7 @@ describe('rota de curso (/cursos/$id)', () => {
             expect(error).toMatchObject({ isNotFound: true, routeId: '__root__' });
         }
     );
-    test('outro curso usa a matriz ativa mais recente e carrega o histórico do aluno', async () => {
+    test('loader usa o curso do caminho e o histórico do aluno', async () => {
         const keys: unknown[] = [];
         await runLoader(Route, {
             params: { id: 99 },
@@ -58,7 +59,7 @@ describe('rota de curso (/cursos/$id)', () => {
             {
                 params: {
                     path: { course_id: 99 },
-                    query: { entry_semester: undefined }
+                    query: { entry_semester: getCurrentSemester()?.semester }
                 }
             }
         ]);
@@ -116,7 +117,7 @@ describe('rota de curso (/cursos/$id)', () => {
                 {
                     params: {
                         path: { course_id: 99 },
-                        query: { entry_semester: undefined }
+                        query: { entry_semester: getCurrentSemester()?.semester }
                     }
                 }
             ]);

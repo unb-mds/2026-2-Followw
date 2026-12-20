@@ -36,6 +36,14 @@ function groupKey(group: Requirements[number]) {
     return [...new Set(group.map(({ code }) => code.trim().toUpperCase()))].toSorted().join('|');
 }
 
+export function effectiveEquivalences({
+    equivalences,
+    specific_equivalences
+}: Pick<CatalogSubject, 'equivalences' | 'specific_equivalences'>) {
+    const groups = [...(equivalences ?? []), ...(specific_equivalences ?? [])];
+    return [...new Map(groups.map((group) => [groupKey(group), group])).values()];
+}
+
 /** Sem grupo completo com oferta recente, preserva os pré-requisitos do SIGAA. */
 export function displayedRequirements(subject: RequirementFields) {
     const recent = subject.offered_prerequisites;
@@ -80,17 +88,14 @@ export function takenCodes(history: Classroom[], approved: Set<string>): Set<str
 /** Feita pela própria matéria ou por um grupo inteiro de equivalências (grupo vazio não vale). */
 export function covered(
     codes: Set<string> | null | undefined,
-    {
-        code,
-        equivalences,
-        specific_equivalences
-    }: Pick<CatalogSubject, 'code' | 'equivalences' | 'specific_equivalences'>
+    subject: Pick<CatalogSubject, 'code' | 'equivalences' | 'specific_equivalences'>
 ): boolean {
     if (!codes) return false;
-    const all = [...(equivalences ?? []), ...(specific_equivalences ?? [])];
     return (
-        codes.has(code) ||
-        all.some((group) => group.length > 0 && group.every((r) => codes.has(r.code)))
+        codes.has(subject.code) ||
+        effectiveEquivalences(subject).some(
+            (group) => group.length > 0 && group.every((r) => codes.has(r.code))
+        )
     );
 }
 

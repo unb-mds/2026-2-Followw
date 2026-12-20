@@ -115,9 +115,6 @@ def test_grafo_de_dependencias_ignora_pre_requisito_legado():
 @pytest.mark.parametrize(
     ("entry", "active_dates", "expected"),
     [
-        (None, {"2019.1", "2027.1"}, "2027.1"),
-        (None, {"2019.1"}, "2019.1"),
-        (None, set(), "2027.1"),
         ("2026.2", {"2027.1"}, "2019.1"),
         ("2026.2", {"2014.1", "2027.1"}, "2014.1"),
         ("2026.2", set(), "2019.1"),

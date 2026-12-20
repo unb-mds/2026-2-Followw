@@ -26,7 +26,6 @@ class TopicMaterial:
     id: str | None  # None quando o item não traz `id` nem link
     item: Tag
     anchor: Tag
-    title: str
     params: dict[str, str]
     url: str | None
     kind: MaterialKind
@@ -72,24 +71,11 @@ def _read_materials(topic_id: str, topic: Tag) -> Iterator[TopicMaterial]:
     """Repetições do mesmo item no tópico ganham `#n` no ID."""
     seen: Counter[str] = Counter()
     for item in topic.select(".item"):
-        frame = item.find("iframe")
-        heading = item.find("h1") if frame else None
-        if frame and heading and not heading.find_parent(class_="descricao-item"):
-            anchor = frame
-            title = clean_text(heading)
-            url = _external_url(str(frame.get("src") or ""))
-            params = {}
-        else:
-            anchor = item.find("a")
-            if not isinstance(anchor, Tag):
-                continue
-            title = clean_text(anchor)
-            params = link_params(anchor)
-            url = _external_url(str(anchor.get("href") or ""))
-            if not title and url and anchor.find("img"):
-                caption = anchor.find_next_sibling()
-                if caption and caption.name == "p":
-                    title = clean_text(caption)
+        anchor = item.find("a")
+        if not isinstance(anchor, Tag):
+            continue
+        params = link_params(anchor)
+        url = _external_url(anchor)
         kind = _kind(anchor, url)
         source_id = params.get("id") or url or _action_id(anchor, params, kind)
         material_id = None
@@ -102,7 +88,6 @@ def _read_materials(topic_id: str, topic: Tag) -> Iterator[TopicMaterial]:
             id=material_id,
             item=item,
             anchor=anchor,
-            title=title,
             params=params,
             url=url,
             kind=kind,
@@ -123,8 +108,8 @@ def _action_id(anchor: Tag, params: dict[str, str], kind: MaterialKind) -> str |
     return f"action:{anchor_id.rsplit(':', 1)[-1]}:{title}"
 
 
-def _external_url(href: str) -> str | None:
-    href = href.strip()
+def _external_url(anchor: Tag) -> str | None:
+    href = str(anchor.get("href") or "").strip()
     if not href or href == "#":
         return None
     try:

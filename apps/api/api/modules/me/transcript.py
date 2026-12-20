@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from datetime import datetime
 from uuid import UUID
 
@@ -24,8 +23,6 @@ from api.db.models import (
 from api.logger import event
 from api.modules.classrooms.repository import ClassroomRepository
 from api.schemas import normalize
-
-type GradeConflicts = dict[tuple[str, str], frozenset[Grade | None]]
 
 COMPLETED_TRANSCRIPT_STATUSES = frozenset(
     (TranscriptStatus.CUMP, TranscriptStatus.DISP)
@@ -53,49 +50,26 @@ def completed_components(transcript: Transcript) -> dict[str, TranscriptComponen
     return completed
 
 
-def _graded_components(
-    transcript: Transcript,
-) -> Iterator[tuple[str, str, str | None, Grade]]:
-    for item in transcript.components:
-        if (
-            item.status in GRADED_TRANSCRIPT_STATUSES
-            and item.semester
-            and item.grade is not None
-        ):
-            yield normalize(item.code), item.semester, item.classroom_number, item.grade
-
-
 def transcript_grades(transcript: Transcript) -> list[ClassroomGrade]:
     """Extrai menções consolidadas por `(código, semestre)`, descartando conflitos."""
     grades: dict[tuple[str, str], Grade | None] = {}
-    for code, semester, _, grade in _graded_components(transcript):
-        key = (code, semester)
-        if grades.setdefault(key, grade) != grade:
+    for item in transcript.components:
+        if (
+            item.status not in GRADED_TRANSCRIPT_STATUSES
+            or item.semester is None
+            or item.grade is None
+        ):
+            continue
+        key = (normalize(item.code), item.semester)
+        if key in grades and grades[key] != item.grade:
             grades[key] = None
+        else:
+            grades[key] = item.grade
     return [
         ClassroomGrade(subject_code=code, semester=semester, grade=grade)
         for (code, semester), grade in grades.items()
         if grade is not None
     ]
-
-
-def grades_by_classroom(
-    transcript: Transcript,
-    conflicts: GradeConflicts,
-) -> dict[tuple[str, str, str], Grade]:
-    """Confirma uma única menção do relatório por código, semestre e turma."""
-    results: dict[tuple[str, str, str], Grade | None] = {}
-    for code, semester, number, grade in _graded_components(transcript):
-        if not number or (code, semester) not in conflicts:
-            continue
-        key = (code, semester, number)
-        if results.setdefault(key, grade) != grade:
-            results[key] = None
-    return {
-        key: grade
-        for key, grade in results.items()
-        if grade is not None and grade in conflicts[key[:2]]
-    }
 
 
 class TranscriptRepository:
@@ -117,7 +91,6 @@ class TranscriptRepository:
         synced_at: datetime,
         *,
         sync_grades: bool = False,
-        pending_conflicts: tuple[datetime, GradeConflicts] | None = None,
     ) -> None:
         user = await self._session.scalar(
             select(User)
@@ -179,13 +152,6 @@ class TranscriptRepository:
                 )
             if rows:
                 await self._session.execute(insert(UserCompletedSubject), rows)
-        if pending_conflicts and user.grades_synced_at == pending_conflicts[0]:
-            report_time, conflicts = pending_conflicts
-            resolved = grades_by_classroom(transcript, conflicts)
-            if resolved:
-                await ClassroomRepository(self._session).save_grades(
-                    user, (), report_time, resolved
-                )
         if sync_grades:
             await ClassroomRepository(self._session).fill_missing_grades(
                 user.id, transcript_grades(transcript)

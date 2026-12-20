@@ -155,12 +155,6 @@ def test_extrai_apenas_mencoes_consolidadas_sem_conflito():
                 semester="2024.2",
             ),
             TranscriptComponent(
-                code="MAT0012",
-                status=TranscriptStatus.ESP,
-                grade=Grade.SS,
-                semester="2024.2",
-            ),
-            TranscriptComponent(
                 code="MAT0009", status=TranscriptStatus.APR, grade=Grade.SS
             ),
             TranscriptComponent(

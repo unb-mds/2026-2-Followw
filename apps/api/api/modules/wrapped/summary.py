@@ -215,15 +215,7 @@ def build_wrapped(
     shared_classrooms: Mapping[str, int] | None = None,
 ) -> Wrapped:
     """Junta as turmas do ano numa retrospectiva; só conta a chamada do SIGAA até `today`."""
-    own = sorted(
-        (item for item in classrooms if item.semester in wrapped_semesters(year)),
-        key=lambda item: (
-            item.semester,
-            item.subject.name,
-            item.subject.code,
-            item.id,
-        ),
-    )
+    own = [item for item in classrooms if item.semester in wrapped_semesters(year)]
     lessons = {item.id: _counted(item.lessons, today) for item in own}
     per_subject = [
         _subject_attendance(item, lessons[item.id]) for item in own if item.lessons

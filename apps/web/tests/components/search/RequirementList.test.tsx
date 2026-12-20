@@ -1,11 +1,18 @@
 import type { CatalogSubject, Requirements } from '@followw/core/queries/subjects.ts';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+    RouterContextProvider,
+    createRootRoute,
+    createRouter,
+    createMemoryHistory
+} from '@tanstack/react-router';
 import { expect, test } from 'bun:test';
 
 import { RequirementList } from '#/components/search/RequirementList';
 import { TurmaDetails } from '#/components/search/TurmaDetails';
 
+import { useDom } from '../../helpers/dom';
 import { renderWithRouter } from '../../helpers/router';
 
 const requirements: Requirements = [
@@ -146,4 +153,36 @@ test('oculta a seção de equivalências quando nenhuma alternativa tem turmas',
     expect(markup).not.toContain('Equivalências');
     expect(markup).not.toContain('Nome antigo');
     expect(markup).not.toContain('Nome atual');
+});
+
+const dom = useDom();
+test('Sinais e Sistemas mantém a contagem e a lista aberta ao alternar os pré-requisitos', () => {
+    const groups = ['APC', 'ICC', 'CB'].map((code) => [{ code: 'MAT0031' }, { code }]);
+    const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() });
+    const page = dom.testing.render(
+        <RouterContextProvider router={router}>
+            <QueryClientProvider client={new QueryClient()}>
+                <TurmaDetails
+                    subject={{
+                        code: 'FGA',
+                        name: 'SINAIS E SISTEMAS PARA ENGENHARIA',
+                        classrooms: [],
+                        prerequisites: groups,
+                        offered_prerequisites: groups.slice(0, 2)
+                    }}
+                    classroom={{ number: '01', semester: '2026.2', professors: [] }}
+                />
+            </QueryClientProvider>
+        </RouterContextProvider>
+    );
+    const details = page.getByText('3 matérias').closest('details')!;
+    details.open = true;
+    dom.testing.fireEvent.click(page.getByText('Ver outras alternativas'));
+    expect(page.getByText('4 matérias').closest('details')).toBe(details);
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain('CB');
+    dom.testing.fireEvent.click(page.getByText('Ocultar outras alternativas'));
+    expect(page.getByText('3 matérias').closest('details')).toBe(details);
+    expect(details.open).toBe(true);
+    page.unmount();
 });

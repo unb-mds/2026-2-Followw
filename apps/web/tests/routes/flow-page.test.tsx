@@ -2,11 +2,15 @@ import type { PublicCourse } from '@followw/core/queries/courses.ts';
 import type { components } from '@followw/core/queries/schema.gen.ts';
 import type { Middleware } from 'openapi-fetch';
 
+import { getCurrentSemester } from '@followw/core/calendar.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
 import { courseQueryOptions } from '@followw/core/queries/courses.ts';
-import { curriculumQueryOptions } from '@followw/core/queries/curriculum.ts';
+import {
+    curriculumOptionsQuery,
+    curriculumQueryOptions
+} from '@followw/core/queries/curriculum.ts';
 import { toApiError } from '@followw/core/queries/errors.ts';
 import { curriculum, type RawCurriculum } from '@followw/core/tests/helpers/curriculum.ts';
 import { QueryClient, QueryClientProvider, environmentManager } from '@tanstack/react-query';
@@ -237,6 +241,10 @@ describe('fluxograma integrado', () => {
         for (const course of courses)
             client.setQueryData(courseQueryOptions(course.id).queryKey, course);
         client.setQueryData(curriculumQueryOptions(42, '2026.2', 1).queryKey, matrix);
+        client.setQueryData(
+            curriculumQueryOptions(42, getCurrentSemester()?.semester).queryKey,
+            matrix
+        );
         client.setQueryData(allClassroomsQueryOptions.queryKey, [
             {
                 id: 'A',
@@ -530,7 +538,8 @@ describe('fluxograma integrado', () => {
         expect(page.queryByRole('button', { name: /Ver requisitos/ })).toBeNull();
     });
     test('abre a matriz do outro curso clicado sem aplicar estados do curso do aluno', async () => {
-        client.setQueryData(curriculumQueryOptions(99).queryKey, {
+        const semester = getCurrentSemester()!.semester;
+        client.setQueryData(curriculumQueryOptions(99, semester).queryKey, {
             ...matrix,
             course_id: 99
         });
@@ -543,24 +552,18 @@ describe('fluxograma integrado', () => {
         expect(page.queryByRole('list', { name: 'Legenda dos estados acadêmicos' })).toBeNull();
         expect(page.queryByText(/Período atual indisponível/)).toBeNull();
     });
-    test('abre a matriz oficial sem semestre de ingresso', async () => {
-        client.setQueryData(meQueryOptions.queryKey, { ...user, entry_semester: null });
-        client.setQueryData(curriculumQueryOptions(42, undefined, 1).queryKey, matrix);
+    test('sem matriz oficial permite escolha manual e não exibe fluxo estimado', async () => {
+        client.setQueryData(meQueryOptions.queryKey, { ...user, curriculum_sigaa_id: null });
+        client.setQueryData(curriculumOptionsQuery(42).queryKey, [matrix]);
         const page = await renderPage('/cursos/42');
-        await page.findByRole('button', { name: /A, Base/ });
-    });
-    test('abre a matriz estimada automaticamente e identifica a previsão', async () => {
-        client.setQueryData(meQueryOptions.queryKey, {
-            ...user,
-            curriculum_sigaa_id: null,
-            estimated_curriculum_sigaa_id: 1,
-            transcript_synced_at: null
+        await page.findByText(/Matriz oficial não identificada/);
+        expect(page.getByLabelText('Escolher matriz curricular')).toBeTruthy();
+        expect(page.queryByRole('button', { name: /A, Base/ })).toBeNull();
+        await testing.act(async () => {
+            page.router.history.push('/cursos/42?matrix=1');
+            await page.router.load();
         });
-        const page = await renderPage('/cursos/42');
         await page.findByRole('button', { name: /A, Base/ });
-        expect(page.getByText('Matriz estimada 2026.1')).toBeTruthy();
-        expect(page.queryByLabelText('Escolher matriz curricular')).toBeNull();
-        expect(page.queryByText(/Integralização no SIGAA/)).toBeNull();
     });
     test('resolve a matriz pelo perfil mesmo se as menções falharem', async () => {
         client.setQueryData(meQueryOptions.queryKey, {
@@ -640,23 +643,28 @@ describe('fluxograma integrado', () => {
         });
         expect(calls).toEqual([]);
     });
-    test.each([
-        [null, /Histórico ainda indisponível/],
-        [user.transcript_synced_at, /Não foi possível identificar a matriz/]
-    ] as const)(
-        'sem matriz nem previsão informa a ausência sem exigir escolha (%s)',
-        async (timestamp, message) => {
-            client.setQueryData(meQueryOptions.queryKey, {
-                ...user,
-                curriculum_sigaa_id: null,
-                transcript_synced_at: timestamp
-            });
-            const page = await renderPage('/cursos/42');
-            await page.findByText(message);
-            expect(page.queryByLabelText('Escolher matriz curricular')).toBeNull();
-            expect(page.queryByRole('button', { name: /A, Base/ })).toBeNull();
-        }
-    );
+    test('oferece escolha manual enquanto o histórico ainda está indisponível', async () => {
+        client.setQueryData(meQueryOptions.queryKey, {
+            ...user,
+            curriculum_sigaa_id: null,
+            transcript_synced_at: null
+        });
+        client.setQueryData(curriculumOptionsQuery(42).queryKey, [matrix]);
+        const page = await renderPage('/cursos/42');
+        await page.findByText(/Histórico ainda indisponível/);
+        expect(page.getByLabelText('Escolher matriz curricular')).toBeTruthy();
+    });
+    test('carrega as alternativas antes de oferecer escolha manual', async () => {
+        client.setQueryData(meQueryOptions.queryKey, { ...user, curriculum_sigaa_id: null });
+        client.removeQueries({ queryKey: curriculumOptionsQuery(42).queryKey });
+        const { promise, resolve } = Promise.withResolvers<Response>();
+        middleware.onRequest = () => promise;
+        const page = await renderPage('/cursos/42');
+        await page.findByText(/Carregando matrizes/);
+        expect(page.queryByText(/Escolha uma matriz/)).toBeNull();
+        resolve(Response.json([matrix]));
+        await page.findByLabelText('Escolher matriz curricular');
+    });
     test('dispensa aparece no fluxo sem uma turma vinculada', async () => {
         client.setQueryData(completedSubjectsQueryOptions.queryKey, {
             A: { status: 'dispensed', hours: 60 }
@@ -666,6 +674,20 @@ describe('fluxograma integrado', () => {
         await page.findByRole('button', { name: /A, Base, Dispensada/ });
     });
 
+    test.each([404, 503])(
+        'sem opções de matriz trata a resposta %i sem mandar escolher',
+        async (status) => {
+            client.setQueryData(meQueryOptions.queryKey, { ...user, curriculum_sigaa_id: null });
+            client.removeQueries({ queryKey: curriculumOptionsQuery(42).queryKey });
+            middleware.onRequest = () => {
+                throw toApiError(status, { detail: 'Indisponível' });
+            };
+            const page = await renderPage('/cursos/42');
+            if (status === 404) await page.findByText(/Não há matrizes disponíveis/);
+            else await page.findByRole('button', { name: 'Tentar novamente' });
+            expect(page.queryByText(/Escolha uma matriz/)).toBeNull();
+        }
+    );
     test('matéria cumprida no histórico aparece como concluída sem turma', async () => {
         width = 1200;
         client.setQueryData(completedSubjectsQueryOptions.queryKey, {
@@ -683,10 +705,13 @@ describe('fluxograma integrado', () => {
     describe('outro curso com aluno logado', () => {
         beforeEach(() => {
             width = 1200;
-            client.setQueryData(curriculumQueryOptions(99).queryKey, {
-                ...matrix,
-                course_id: 99
-            });
+            client.setQueryData(
+                curriculumQueryOptions(99, getCurrentSemester()!.semester).queryKey,
+                {
+                    ...matrix,
+                    course_id: 99
+                }
+            );
         });
         test('aplica o histórico do aluno aos cards', async () => {
             const page = await renderPage('/cursos/99');
@@ -696,15 +721,18 @@ describe('fluxograma integrado', () => {
             'exibe integralização e download no resumo em %i px',
             async (screenWidth) => {
                 width = screenWidth;
-                client.setQueryData(curriculumQueryOptions(99).queryKey, {
-                    ...matrix,
-                    course_id: 99,
-                    total_workload: 240,
-                    required_workload: 120,
-                    optional_min_workload: 120,
-                    complementary_min_workload: 0,
-                    elective_max_workload: 60
-                });
+                client.setQueryData(
+                    curriculumQueryOptions(99, getCurrentSemester()!.semester).queryKey,
+                    {
+                        ...matrix,
+                        course_id: 99,
+                        total_workload: 240,
+                        required_workload: 120,
+                        optional_min_workload: 120,
+                        complementary_min_workload: 0,
+                        elective_max_workload: 60
+                    }
+                );
                 client.setQueryData(completedSubjectsQueryOptions.queryKey, {
                     A: { status: 'approved', hours: 60 }
                 });
@@ -727,10 +755,6 @@ describe('fluxograma integrado', () => {
     });
     test('visitante abre o curso do catálogo sem exigir login', async () => {
         client.setQueryData(meQueryOptions.queryKey, null);
-        client.setQueryData(curriculumQueryOptions(42).queryKey, {
-            ...matrix,
-            entry_semester: null
-        });
         const page = await renderPage('/cursos/42');
         await page.findByRole('heading', { name: 'CURSO TESTE' });
         await page.findByRole('button', { name: 'A, Base. Ver requisitos' });

@@ -100,7 +100,7 @@ class CourseCurriculum(CurriculumOption):
     course_id: int
     degree: str | None
     modality: str | None
-    entry_semester: str | None
+    entry_semester: str
     periods: list[CurriculumPeriod]
     complementary: list[CurriculumSubject]
     equivalence_splits: dict[str, list[str]] = Field(
@@ -134,7 +134,7 @@ class PublicCourseService:
     async def get_curriculum(
         self,
         course_id: int,
-        entry_semester: str | None,
+        entry_semester: str,
         curriculum_sigaa_id: int | None = None,
     ) -> CourseCurriculum:
         return await self._db.read(
@@ -201,7 +201,7 @@ async def _curricula(session: AsyncSession, course_id: int) -> list[Curriculum]:
 async def _load(
     session: AsyncSession,
     course_id: int,
-    entry_semester: str | None,
+    entry_semester: str,
     curriculum_sigaa_id: int | None,
 ) -> CourseCurriculum:
     repository = PublicCourseRepository(session)
@@ -244,7 +244,9 @@ async def _load(
         and (groups := effective_equivalences(s, specific))
     }
     return CourseCurriculum(
-        equivalence_splits=await mandatory_splits(session, required, rules),
+        equivalence_splits=await mandatory_splits(
+            session, selected.id, required, rules
+        ),
         **_curriculum_option(selected).model_dump(),
         total_workload=selected.total_workload,
         required_workload=selected.mandatory_hours,
@@ -295,9 +297,9 @@ def by_shift[T: Versioned](curricula: Iterable[T], shift: str | None) -> list[T]
 
 
 def select_curriculum[T: Versioned](
-    curricula: Iterable[T], entry_semester: str | None, shift: str | None
+    curricula: Iterable[T], entry_semester: str, shift: str | None
 ) -> T | None:
-    """Prioriza a ativa mais recente, limitada pelo ingresso quando informado."""
+    """Prefere uma ativa vigente no ingresso e recorre à mais antiga se todas forem futuras."""
     dated = [
         (term, c)
         for c in by_shift(curricula, shift)
@@ -305,12 +307,8 @@ def select_curriculum[T: Versioned](
     ]
     if not dated:
         return None
-    previous = dated
-    if entry_semester is not None:
-        entry = parse_semester(entry_semester)
-        previous = [
-            (term, c) for term, c in dated if entry is not None and term <= entry
-        ]
+    entry = parse_semester(entry_semester)
+    previous = [(term, c) for term, c in dated if entry is not None and term <= entry]
     if previous:
         return max(
             previous, key=lambda item: (item[1].active, item[0], revision(item[1]))

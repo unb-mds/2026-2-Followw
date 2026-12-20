@@ -192,9 +192,6 @@ def log_parse_error(error: BaseException, *, route: str | None = None) -> None:
         payload["sigaa_url"] = sanitize_sigaa_url(parse_error.url)
     if parse_error.html is not None:
         payload["sigaa_html"] = sanitize_sigaa_html(parse_error.html)
-    if parse_error.pdf_excerpt is not None:
-        payload["sigaa_pdf_line"] = parse_error.pdf_line
-        payload["sigaa_pdf_excerpt"] = parse_error.pdf_excerpt
 
     _log.log(
         logging.ERROR,

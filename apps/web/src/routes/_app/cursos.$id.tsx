@@ -11,7 +11,7 @@ import { createFileRoute, notFound, rootRouteId } from '@tanstack/react-router';
 
 import type { UserProfile } from '#/queries/me';
 
-import { CourseSummary } from '#/components/curriculum/CourseSummary';
+import { CourseSummary, MatrixChoice } from '#/components/curriculum/CourseSummary';
 import { CurriculumView } from '#/components/curriculum/CurriculumView';
 import { useDesktop } from '#/components/DesktopContext';
 import { ErrorCard, ErrorState } from '#/components/ErrorState';
@@ -49,11 +49,17 @@ export const Route = createFileRoute('/_app/cursos/$id')({
             ownCourse
                 ? user?.course
                 : loadQuery(queryClient, courseQueryOptions(courseId)).catch(noop),
-            loadQuery(queryClient, curriculumQueryOptions(courseId, entrySemester, matrixId)).catch(
-                noop
-            ),
-            loggedIn && loadQuery(queryClient, allClassroomsQueryOptions).catch(noop),
-            loggedIn && loadQuery(queryClient, completedSubjectsQueryOptions).catch(noop)
+            entrySemester &&
+                loadQuery(
+                    queryClient,
+                    curriculumQueryOptions(courseId, entrySemester, matrixId)
+                ).catch(noop),
+            loggedIn &&
+                entrySemester &&
+                loadQuery(queryClient, allClassroomsQueryOptions).catch(noop),
+            loggedIn &&
+                entrySemester &&
+                loadQuery(queryClient, completedSubjectsQueryOptions).catch(noop)
         ]);
         return {
             courseName:
@@ -105,7 +111,7 @@ function FlowContent({
     ownCourse: boolean;
     loggedIn: boolean;
     course: UserProfile['course'] | undefined;
-    entrySemester?: string;
+    entrySemester?: string | null;
     matrixId?: number;
     currentPeriod: number | null;
     subject?: string | null;
@@ -125,6 +131,17 @@ function FlowContent({
         );
     }
     if (!course) return <p className="p-4">Curso não encontrado no catálogo.</p>;
+    if (!entrySemester) {
+        return (
+            <>
+                {renderSummary()}
+                <p className="p-4">
+                    Semestre de referência indisponível. Não foi possível identificar a matriz deste
+                    curso.
+                </p>
+            </>
+        );
+    }
     return (
         <CurriculumView
             key={`${course.id}:${matrixId ?? ''}`}
@@ -149,7 +166,7 @@ function FlowPage() {
     const [{ subject, matrix }, setSearch] = useFlowSearch();
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const { id: courseId } = Route.useParams();
-    const { ownCourse, loggedIn, entrySemester, currentPeriod, matrixId, estimated } = flowTarget(
+    const { ownCourse, loggedIn, entrySemester, currentPeriod, matrixId } = flowTarget(
         user,
         courseId,
         matrix
@@ -166,8 +183,7 @@ function FlowPage() {
                     course={course}
                     entrySemester={entrySemester}
                     matrixId={matrixId}
-                    estimated={estimated}
-                    onMatrixChange={ownCourse ? undefined : selectMatrix}
+                    onMatrixChange={selectMatrix}
                     progress={user ? (official ? user : 'estimate') : undefined}
                     download={download}
                 />
@@ -179,11 +195,13 @@ function FlowPage() {
                 <FlowHeader />
             </div>
             {user && ownCourse && course && !matrixId ? (
-                <p className="p-4 lg:px-8">
-                    {needsTranscript(user)
-                        ? 'Histórico ainda indisponível. A matriz aparecerá após a sincronização.'
-                        : 'Não foi possível identificar a matriz curricular deste curso.'}
-                </p>
+                <div className="p-4 lg:px-8">
+                    <MatrixChoice
+                        course={course}
+                        pending={needsTranscript(user)}
+                        onChange={selectMatrix}
+                    />
+                </div>
             ) : (
                 <FlowContent
                     ownCourse={ownCourse}

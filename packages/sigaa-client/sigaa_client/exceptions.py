@@ -1,14 +1,5 @@
 from datetime import datetime
 
-_MAX_PDF_EXCERPT = 240
-
-
-def _pdf_excerpt(text: str) -> str:
-    if len(text) <= _MAX_PDF_EXCERPT:
-        return text
-    half = _MAX_PDF_EXCERPT // 2
-    return text[:half] + "…" + text[-(half - 1) :]
-
 
 class SigaaError(Exception):
     """Base de todos os erros do pacote."""
@@ -27,7 +18,7 @@ class SessionRenewed(SessionExpired):
 
 
 class SigaaParseError(SigaaError):
-    """O HTML ou PDF não tem a estrutura esperada."""
+    """O HTML não tem a estrutura esperada — provável mudança de layout."""
 
     def __init__(
         self,
@@ -36,19 +27,12 @@ class SigaaParseError(SigaaError):
         method: str | None = None,
         url: str | None = None,
         status_code: int | None = None,
-        pdf_context: tuple[int, str] | None = None,
     ) -> None:
         super().__init__(*args)
         self.html = html
         self.method = method
         self.url = url
         self.status_code = status_code
-        self.pdf_line = pdf_context[0] if pdf_context else None
-        self.pdf_excerpt = _pdf_excerpt(pdf_context[1]) if pdf_context else None
-
-
-class ProfileUnavailable(SigaaError):
-    """O SIGAA exibiu uma página de erro no lugar do perfil."""
 
 
 class ProfileReadFailedAfterEdit(SigaaError):

@@ -129,14 +129,18 @@ export function WrappedPlayer({
             const next = Math.min(Math.max(index, 0), last);
             const element = feed.current;
             const desiredTop = element ? next * element.clientHeight : 0;
-            const aligned =
-                !element ||
-                (target.current === null && Math.abs(element.scrollTop - desiredTop) < 1);
-            target.current = aligned ? null : next;
+            if (
+                next === activeIndex &&
+                (!element || Math.abs(element.scrollTop - desiredTop) < 1)
+            ) {
+                target.current = null;
+                return;
+            }
+            target.current = next;
             show(next);
-            if (!aligned) element.scrollTo({ top: desiredTop, behavior: 'smooth' });
+            element?.scrollTo({ top: desiredTop, behavior: 'smooth' });
         },
-        [last, show]
+        [activeIndex, last, show]
     );
     const go = useCallback(
         (delta: number) => scrollTo(activeIndex + delta),

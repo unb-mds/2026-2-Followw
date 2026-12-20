@@ -155,22 +155,17 @@ class ClassroomRepository:
         user: User,
         grades: Sequence[sigaa_client.ClassroomGrade],
         synced_at: datetime,
-        resolved: Mapping[tuple[str, str, str], sigaa_client.Grade],
     ) -> None:
         by_subject = {
-            (normalize(item.subject_code), item.semester): item.grade
+            (item.subject_code.strip().upper(), item.semester): item.grade
             for item in grades
-            if not item.conflicting_grades
         }
         for link in await self.list_by_user_id(user.id):
             classroom = link.row.classroom
             key = (classroom.subject_code, classroom.semester)
-            classroom_key = (*key, classroom.number)
             # Disciplina ausente do relatório mantém a menção gravada.
             if key in by_subject:
                 link.row.grade = by_subject[key]
-            elif link.row.role == ClassroomRole.ALUNO and classroom_key in resolved:
-                link.row.grade = resolved[classroom_key]
         user.grades_synced_at = synced_at
         await self._session.flush()
 

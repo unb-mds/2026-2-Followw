@@ -1,5 +1,5 @@
-import { focusManager, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import type { OwnedBadge } from '../queries/followw-profile.ts';
 import type { UserProfile } from '../queries/me.ts';
@@ -240,8 +240,8 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
 export const WRAPPED_YEAR = 2026;
 export const wrappedYear = () => WRAPPED_YEAR;
 
+// consulta o progresso enquanto falta turma no cache da API
 export const WRAPPED_POLL_MS = 1000;
-const STALL_MS = 120_000;
 
 type Loading = { status: 'loading'; progress: WrappedProgress | null };
 
@@ -256,8 +256,7 @@ export type WrappedState = Loading | { status: 'error' } | { status: 'success'; 
  * A retrospectiva do ano, uma vez por aba. Tenta só o cache da API junto com o progresso;
  * se faltar turma ou menção, espera sincronizar e busca de novo.
  */
-export function useWrappedSummary({ poll = true } = {}): WrappedSummaryState {
-    const [stalled, setStalled] = useState(false);
+export function useWrappedSummary(): WrappedSummaryState {
     const queryClient = useQueryClient();
     const options = wrappedQueryOptions();
     const cachedOptions = wrappedCachedQueryOptions();
@@ -270,32 +269,15 @@ export function useWrappedSummary({ poll = true } = {}): WrappedSummaryState {
         instant.data !== undefined || queryClient.getQueryData(options.queryKey) !== undefined;
     const progress = useQuery({
         ...progressOptions,
-        enabled: !cached && !stalled,
-        refetchOnWindowFocus: false,
-        refetchInterval: ({ state }) =>
-            poll && state.status !== 'error' && !isWrappedSynced(state.data)
-                ? WRAPPED_POLL_MS
-                : false
+        enabled: !cached,
+        refetchInterval: (query) => (isWrappedSynced(query.state.data) ? false : WRAPPED_POLL_MS)
     });
     const synced = isWrappedSynced(progress.data);
     const summary = useQuery({ ...options, enabled: synced && !cached });
-    const failed = stalled || (synced ? summary.isLoadingError : progress.isError);
-    const watching = useSyncExternalStore(
-        (callback) => focusManager.subscribe(callback),
-        () => poll && !cached && !failed && focusManager.isFocused(),
-        () => false
-    );
-
-    // A aba oculta pausa o polling e não deve contar como tempo sem progresso.
-    useEffect(() => {
-        if (!watching || isWrappedSynced(progress.data)) return undefined;
-        const timer = setTimeout(() => setStalled(true), STALL_MS);
-        return () => clearTimeout(timer);
-    }, [watching, progress.data]);
 
     const data = instant.data ?? summary.data;
     if (data) return { status: 'success', summary: data };
-    if (failed) return { status: 'error' };
+    if (progress.isLoadingError || summary.isLoadingError) return { status: 'error' };
     return { status: 'loading', progress: progress.data ?? null };
 }
 

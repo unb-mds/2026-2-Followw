@@ -9,7 +9,6 @@ from api.db.main import DatabaseDep
 from api.db.models import Subject
 from api.db.units import find_unit_id
 from api.equivalences import load_curriculum_equivalences
-from api.modules.me.profile import student_curriculum
 from api.modules.me.repository import UserRepository
 from api.modules.public_subjects.filters import SubjectFilters
 from api.modules.public_subjects.repository import (
@@ -80,7 +79,7 @@ class CatalogSubject(UserSubject, DisplayedRequirements):
     equivalences: CatalogRequirements | None = None
     specific_equivalences: CatalogRequirements | None = None
     classrooms: list[SubjectClassroom]
-    # Tipo na matriz estimada de quem está logado; nulo sem login ou sem matriz.
+    # Tipo na matriz oficial de quem está logado; nulo sem login ou sem matriz.
     kind: SubjectKind | None = None
     unlocks: list[SubjectReference] = Field(default_factory=list)
     curriculum_period: int | None = None
@@ -132,8 +131,8 @@ async def _search(
         curriculum_id = ranking.curriculum_id
     elif registration:
         user = await UserRepository(session).get_by_registration(registration)
-        if user and (matrix := await student_curriculum(session, user)):
-            curriculum_id = matrix.id
+        if user and user.curriculum_id:
+            curriculum_id = user.curriculum_id
             curriculum = await students.components(curriculum_id)
     semester = (
         filters.semester

@@ -1,11 +1,9 @@
 import re
 from collections.abc import Iterable
-from copy import copy
 from datetime import date
 
 from bs4 import BeautifulSoup, Tag
 
-from ..config import CLASSROOM_BASE_PATH
 from ..exceptions import SigaaParseError
 from ..models import Classroom, ClassroomPost, DashboardPost, MaterialKind, PostType
 from ..utils.jsf import link_params
@@ -58,33 +56,17 @@ def _task_period(
     )
 
 
-def _keep_inline_images(form: Tag) -> None:
-    # O link para a raiz do AVA envolve uma imagem do texto, sem material próprio.
-    selector = f'.conteudotopico .item a[href="{CLASSROOM_BASE_PATH}"]:has(img)'
-    for anchor in form.select(selector):
-        if anchor.find_parent(class_="descricao-item"):
-            continue
-        item = anchor.find_parent(class_="item")
-        if not item or item.find("a") is not anchor or clean_text(anchor):
-            continue
-        anchor.unwrap()
-        for spinner in item.select('img[src$="/indicator.gif"]'):
-            spinner.decompose()
-        item.unwrap()
-
-
 def _parse_topics(soup: BeautifulSoup) -> list[ClassroomPost]:
     form = soup.find("form", id=TOPICS_FORM_ID)
     if not isinstance(form, Tag):
         raise SigaaParseError(f"Página principal da turma sem {TOPICS_FORM_ID}.")
-    form = copy(form)
-    _keep_inline_images(form)
     posts = []
     for topic in read_topics(form):
-        content = topic.tag.select_one(".conteudotopico")
+        body = topic.tag.select_one(".conteudotopico")
+        content = BeautifulSoup(str(body), "lxml") if body else None
         if content is not None:
             for item in content.select(".item, script, .drag_indicator"):
-                item.extract()
+                item.decompose()
         posts.append(
             ClassroomPost(
                 id=topic.id,
@@ -96,7 +78,8 @@ def _parse_topics(soup: BeautifulSoup) -> list[ClassroomPost]:
             )
         )
         for material in topic.materials:
-            if not material.title or material.id is None:
+            name = clean_text(material.anchor)
+            if not name or material.id is None:
                 raise SigaaParseError("Material do tópico sem título ou identificador.")
             description = material.item.select_one(".descricao-item")
             starts_on, ends_on = _task_period(material, description)
@@ -106,7 +89,7 @@ def _parse_topics(soup: BeautifulSoup) -> list[ClassroomPost]:
                     type=PostType.MATERIAL,
                     sigaa_id=material.params.get("id"),
                     topic_id=topic.id,
-                    title=material.title,
+                    title=name,
                     starts_on=starts_on,
                     ends_on=ends_on,
                     content=to_markdown(description) if description else None,

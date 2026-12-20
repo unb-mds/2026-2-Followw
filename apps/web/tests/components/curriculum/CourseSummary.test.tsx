@@ -133,7 +133,7 @@ test('consulta a matriz do curso exibido sem reaproveitar a de outro curso', asy
 
 test('sem semestre nem catálogo exibe apenas o que está disponível', () => {
     client.removeQueries({ queryKey: courseQueryOptions(course.id).queryKey });
-    const page = renderSummary({ course: { ...course, shift: null }, entrySemester: null });
+    const page = renderSummary({ course: { ...course, shift: null } });
     expect(page.getByText('Turno não informado')).toBeDefined();
     expect(page.queryByText('Unidade não informada')).toBeNull();
     expect(page.queryByText(/semestres/)).toBeNull();
