@@ -56,13 +56,9 @@ def completed_components(transcript: Transcript) -> dict[str, TranscriptComponen
 
 def _graded_components(
     transcript: Transcript,
-) -> Iterator[tuple[str, str, str | None, Grade]]:
+) -> Iterator[tuple[str, str | None, str | None, Grade]]:
     for item in transcript.components:
-        if (
-            item.status in GRADED_TRANSCRIPT_STATUSES
-            and item.semester
-            and item.grade is not None
-        ):
+        if item.status in GRADED_TRANSCRIPT_STATUSES and item.grade is not None:
             yield normalize(item.code), item.semester, item.classroom_number, item.grade
 
 
@@ -70,6 +66,8 @@ def transcript_grades(transcript: Transcript) -> list[ClassroomGrade]:
     """Extrai menções consolidadas por `(código, semestre)`, descartando conflitos."""
     grades: dict[tuple[str, str], Grade | None] = {}
     for code, semester, _, grade in _graded_components(transcript):
+        if not semester:
+            continue
         key = (code, semester)
         if grades.setdefault(key, grade) != grade:
             grades[key] = None
@@ -86,38 +84,36 @@ def grades_by_classroom(
 ) -> GradeResolution:
     """Confirma uma única menção do relatório por código, semestre e turma."""
     resolution = GradeResolution()
-    reasons = resolution.reasons
-    incomplete = {
-        normalize(item.code)
-        for item in transcript.components
-        if not item.semester
-        and item.status in GRADED_TRANSCRIPT_STATUSES
-        and item.grade is not None
-    }
-    for pair in conflicts:
-        reasons[pair] = (
-            "incomplete_semester" if pair[0] in incomplete else "no_graded_component"
-        )
-    results: dict[tuple[str, str, str], Grade | None] = {}
+    incomplete = set()
+    candidates: dict[tuple[str, str, str], set[Grade]] = {}
     for code, semester, number, grade in _graded_components(transcript):
-        pair = (code, semester)
-        if pair not in conflicts:
-            continue
-        if not number:
-            reasons[pair] = "missing_classroom"
-            continue
-        key = (code, semester, number)
-        if results.setdefault(key, grade) != grade:
-            results[key] = None
-    for key, grade in results.items():
+        if not semester:
+            incomplete.add(code)
+        elif (code, semester) in conflicts:
+            if number:
+                candidates.setdefault((code, semester, number), set()).add(grade)
+            else:
+                resolution.reasons.setdefault((code, semester), set()).add(
+                    "missing_classroom"
+                )
+
+    for key, grades in candidates.items():
         pair = key[:2]
-        reasons[pair] = "classroom_mismatch"
-        if grade is None:
+        resolution.reasons.setdefault(pair, set()).add("classroom_mismatch")
+        if len(grades) > 1:
             resolution.rejected[key] = "contradictory_grades"
-        elif grade not in conflicts[pair]:
-            resolution.rejected[key] = "grade_not_in_report"
-        else:
+            continue
+        (grade,) = grades
+        if grade in conflicts[pair]:
             resolution.grades[key] = grade
+        else:
+            resolution.rejected[key] = "grade_not_in_report"
+
+    for pair in conflicts:
+        resolution.reasons.setdefault(
+            pair,
+            {"incomplete_semester" if pair[0] in incomplete else "no_graded_component"},
+        )
     return resolution
 
 

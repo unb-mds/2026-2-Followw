@@ -13,7 +13,17 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 from uuid import uuid4
 from weakref import WeakSet
 
+import httpx
 from sigaa_client import SigaaParseError
+from sigaa_client.config import (
+    CAS_LOGIN_URL,
+    CAS_SERVICE_URL,
+    DASHBOARD_PATH,
+    LOGIN_LANDING_PATH,
+    LOGON_NOTICE_PATH,
+    PORTAL_PATH,
+    PROFILE_EDIT_PATH,
+)
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _context: ContextVar[dict | None] = ContextVar("log_context", default=None)
@@ -34,6 +44,9 @@ _FIELDS = {
     "status_code",
     "duration_ms",
     "error_type",
+    "origin_status_code",
+    "origin_method",
+    "origin_path",
     "task",
     "attempt",
     "step_count",
@@ -63,6 +76,17 @@ _FIELDS = {
     "wrapped_pending_members",
 }
 
+
+# Somente caminhos fixos, sem identificadores da URL, sessão ou parâmetros.
+_ORIGIN_PATHS = {
+    urlsplit(CAS_LOGIN_URL).path,
+    urlsplit(CAS_SERVICE_URL).path,
+    DASHBOARD_PATH,
+    LOGIN_LANDING_PATH,
+    LOGON_NOTICE_PATH,
+    PORTAL_PATH,
+    PROFILE_EDIT_PATH,
+}
 
 _REDACTED = "[REDACTED]"
 _INPUT_TAG_RE = re.compile(r"""<input\b(?:"[^"]*"|'[^']*'|[^>"'])*>""", re.IGNORECASE)
@@ -161,12 +185,12 @@ def sanitize_sigaa_url(url: str) -> str:
     )
 
 
-def _find_parse_error(error: BaseException) -> SigaaParseError | None:
+def _find_error[T: BaseException](error: BaseException, kind: type[T]) -> T | None:
     seen: set[int] = set()
     current: BaseException | None = error
     while current is not None and id(current) not in seen:
         seen.add(id(current))
-        if isinstance(current, SigaaParseError):
+        if isinstance(current, kind):
             return current
         current = current.__cause__
     return None
@@ -174,7 +198,7 @@ def _find_parse_error(error: BaseException) -> SigaaParseError | None:
 
 def log_parse_error(error: BaseException, *, route: str | None = None) -> None:
     """Emite `sigaa.parse_failed` uma única vez por instância de `SigaaParseError`."""
-    parse_error = _find_parse_error(error)
+    parse_error = _find_error(error, SigaaParseError)
     if parse_error is None or parse_error in _logged_parse_errors:
         return
     _logged_parse_errors.add(parse_error)
@@ -226,7 +250,14 @@ def log_parse_error(error: BaseException, *, route: str | None = None) -> None:
 
 
 def error_fields(error: BaseException) -> dict:
-    fields = {"error_type": type(error).__name__}
+    fields: dict[str, str | int] = {"error_type": type(error).__name__}
+    origin = _find_error(error, httpx.HTTPStatusError)
+    if origin is not None:
+        fields["origin_status_code"] = origin.response.status_code
+        fields["origin_method"] = origin.request.method
+        path = origin.request.url.path.partition(";")[0]
+        if path in _ORIGIN_PATHS:
+            fields["origin_path"] = path
     frame = error.__traceback__
     if frame is not None:
         while frame.tb_next is not None:

@@ -1,6 +1,6 @@
 import type { CatalogSubject } from '@followw/core/queries/subjects.ts';
 
-import { getCurrentSemester } from '@followw/core/calendar.ts';
+import { getCurrentSemester, getOfferSemesters } from '@followw/core/calendar.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import {
     completedCodes,
@@ -37,11 +37,11 @@ export function useSubjectListing() {
         (subjects: CatalogSubject[]) => withoutScheduleConflicts(subjects, planned),
         [planned]
     );
+    const semester = getCurrentSemester()?.semester;
+    // No verão, a primeira oferta é o próximo semestre regular.
+    const reference = semester?.endsWith('.4') ? getOfferSemesters()[0] : semester;
     return {
-        currentPeriod: currentCurriculumPeriod(
-            user?.entry_semester,
-            getCurrentSemester()?.semester
-        ),
+        currentPeriod: currentCurriculumPeriod(user?.entry_semester, reference),
         taken,
         visible
     };

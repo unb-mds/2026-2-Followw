@@ -76,22 +76,36 @@ class GradeResolution:
     grades: dict[tuple[str, str, str], sigaa_client.Grade] = data_field(
         default_factory=dict
     )
-    reasons: dict[tuple[str, str], str] = data_field(default_factory=dict)
+    reasons: dict[tuple[str, str], set[str]] = data_field(default_factory=dict)
     rejected: dict[tuple[str, str, str], str] = data_field(default_factory=dict)
 
-    def log(self, applied: set[tuple[str, str]]) -> None:
+    def log(self, links: Sequence[OwnLink] = ()) -> None:
         if not self.reasons:
             return
-        pending = Counter(
-            reason for key, reason in self.reasons.items() if key not in applied
-        )
+        # Uma disciplina no semestre pode ter várias turmas e mais de um motivo.
+        pending: dict[tuple[str, str], set[str]] = {}
+        for link in links:
+            classroom = link.row.classroom
+            pair = (classroom.subject_code, classroom.semester)
+            if link.row.role != ClassroomRole.ALUNO or pair not in self.reasons:
+                continue
+            reasons = pending.setdefault(pair, set())
+            key = (*pair, classroom.number)
+            if key in self.rejected:
+                reasons.add(self.rejected[key])
+                reasons.update(self.reasons[pair] - {"classroom_mismatch"})
+            elif key not in self.grades:
+                reasons.update(self.reasons[pair])
+
+        counts = Counter()
+        for pair, fallback in self.reasons.items():
+            counts.update(pending.get(pair, fallback))
+        resolved = sum(not reasons for reasons in pending.values())
         log_result(
             grade_conflicts=len(self.reasons),
-            resolved_conflicts=len(self.reasons) - pending.total(),
-            unresolved_conflicts=pending.total(),
-            conflict_reasons=",".join(
-                f"{key}={pending[key]}" for key in sorted(pending)
-            ),
+            resolved_conflicts=resolved,
+            unresolved_conflicts=len(self.reasons) - resolved,
+            conflict_reasons=",".join(f"{key}={counts[key]}" for key in sorted(counts)),
         )
 
 
@@ -190,27 +204,23 @@ class ClassroomRepository:
             for item in grades
             if not item.conflicting_grades
         }
-        applied = set()
-        missing = set()
-        for link in await self.list_by_user_id(user.id):
+        links = await self.list_by_user_id(user.id)
+        for link in links:
             classroom = link.row.classroom
             key = (classroom.subject_code, classroom.semester)
             classroom_key = (*key, classroom.number)
             # Disciplina ausente do relatório mantém a menção gravada.
             if key in by_subject:
                 link.row.grade = by_subject[key]
-            elif link.row.role == ClassroomRole.ALUNO:
-                if classroom_key in resolved.grades:
-                    link.row.grade = resolved.grades[classroom_key]
-                    applied.add(key)
-                elif key in resolved.reasons:
-                    missing.add(key)
-                    if classroom_key in resolved.rejected:
-                        resolved.reasons[key] = resolved.rejected[classroom_key]
+            elif (
+                link.row.role == ClassroomRole.ALUNO
+                and classroom_key in resolved.grades
+            ):
+                link.row.grade = resolved.grades[classroom_key]
         if synced_at is not None:
             user.grades_synced_at = synced_at
         await self._session.flush()
-        resolved.log(applied - missing)
+        resolved.log(links)
 
     async def fill_missing_grades(
         self, user_id: UUID, grades: Sequence[sigaa_client.ClassroomGrade]

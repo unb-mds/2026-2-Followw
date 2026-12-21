@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from httpx import ReadTimeout
+from httpx import HTTPStatusError, ReadTimeout, Request, Response
 from sigaa_client import (
     ClassroomGrade,
     Grade,
@@ -88,6 +88,42 @@ def test_conflito_usa_numero_da_turma_e_reaproveita_historico_do_login(
     turmas.classrooms.list_grades.assert_awaited_once_with()
 
 
+def test_falha_do_historico_preserva_status_da_origem_no_conflito(
+    client, turmas, eventos
+):
+    turmas.classrooms.list_grades.return_value = [CONFLITO]
+    request = Request(
+        "GET", "https://sigaa.unb.br/sigaa/verPortalDiscente.do?ticket=segredo"
+    )
+    turmas.documents.get_transcript.side_effect = HTTPStatusError(
+        "indisponível", request=request, response=Response(503, request=request)
+    )
+
+    _login(client)
+
+    logs = eventos(
+        "sync.task.failed", task="sync_grades", error_type="PendingGradeConflicts"
+    )
+    assert logs
+    for log in logs:
+        assert log["origin_status_code"] == 503
+        assert log["origin_method"] == "GET"
+        assert log["origin_path"] == "/sigaa/verPortalDiscente.do"
+        assert "segredo" not in str(log)
+
+
+@pytest.mark.parametrize("numeros", [(None, "02"), ("02", None)])
+def test_conflito_preserva_turma_ausente_e_divergente(client, turmas, eventos, numeros):
+    turmas.classrooms.list_grades.return_value = [CONFLITO]
+    _historico(turmas, *(_componente(numero, "SS") for numero in numeros))
+
+    _login(client)
+
+    (log,) = eventos("sync.task.completed", task="sync_grades")
+    assert log["grade_conflicts"] == log["unresolved_conflicts"] == 1
+    assert log["conflict_reasons"] == "classroom_mismatch=1,missing_classroom=1"
+
+
 def test_conflito_com_apenas_uma_das_duas_turmas_confirmada(client, turmas, eventos):
     segunda = ATUAL.model_copy(update={"id": "CCC", "number": "02"})
     turmas.classrooms.list_classrooms.return_value = [ATUAL, segunda]
@@ -103,6 +139,37 @@ def test_conflito_com_apenas_uma_das_duas_turmas_confirmada(client, turmas, even
     assert {
         c["number"]: c["grade"] for c in client.get("/classrooms?semester=all").json()
     } == {"01": "SS", "02": None}
+
+
+@pytest.mark.parametrize("ordem", [("01", "02"), ("02", "01")])
+def test_motivos_do_mesmo_conflito_independem_da_ordem_das_turmas(
+    client, turmas, eventos, ordem, monkeypatch
+):
+    from api.modules.classrooms.repository import ClassroomRepository
+
+    listar = ClassroomRepository.list_by_user_id
+
+    async def ordenar(repo, user_id):
+        links = await listar(repo, user_id)
+        return sorted(links, key=lambda link: ordem.index(link.row.classroom.number))
+
+    monkeypatch.setattr(ClassroomRepository, "list_by_user_id", ordenar)
+    segunda = ATUAL.model_copy(update={"id": "CCC", "number": "02"})
+    turmas.classrooms.list_classrooms.return_value = [ATUAL, segunda]
+    turmas.classrooms.list_grades.return_value = [CONFLITO]
+    _historico(
+        turmas,
+        _componente("01", "MS"),
+        _componente("01", "SS"),
+        _componente("02", "MM"),
+    )
+
+    _login(client)
+
+    (log,) = eventos("sync.task.completed", task="sync_grades")
+    assert log["grade_conflicts"] == log["unresolved_conflicts"] == 1
+    assert log["resolved_conflicts"] == 0
+    assert log["conflict_reasons"] == "contradictory_grades=1,grade_not_in_report=1"
 
 
 def test_historico_recuperado_descarta_conflitos_de_relatorio_superado(

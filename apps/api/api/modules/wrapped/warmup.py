@@ -45,9 +45,13 @@ def missing_tasks(link: OwnLink) -> list[Task[OwnLink]]:
     return missing
 
 
-def pending_links(links: Sequence[OwnLink], year: int) -> list[OwnLink]:
+def pending_links(
+    links: Sequence[OwnLink], year: int
+) -> list[tuple[OwnLink, list[Task[OwnLink]]]]:
     return [
-        link for link in links if counts_in_year(link, year) and missing_tasks(link)
+        (link, tasks)
+        for link in links
+        if counts_in_year(link, year) and (tasks := missing_tasks(link))
     ]
 
 

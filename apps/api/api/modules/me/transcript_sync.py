@@ -58,10 +58,12 @@ async def resolve_grade_conflicts(
     if not conflicts:
         return GradeResolution()
     if not ctx.sync.access.allows(Scope.TRANSCRIPT):
-        return GradeResolution(reasons=dict.fromkeys(conflicts, "missing_scope"))
+        return GradeResolution(reasons={key: {"missing_scope"} for key in conflicts})
     user = await ctx.sync.db.read(partial(_user, ctx.sync.registration))
     if not user or user.level != UserLevel.GRADUACAO or not user.registration:
-        return GradeResolution(reasons=dict.fromkeys(conflicts, "ineligible_profile"))
+        return GradeResolution(
+            reasons={key: {"ineligible_profile"} for key in conflicts}
+        )
     try:
         if ctx.sync.transcript_error is not None:
             raise ctx.sync.transcript_error
@@ -71,9 +73,9 @@ async def resolve_grade_conflicts(
     except ORIGIN_ERRORS:
         # A etapa da matriz ainda pode obter o histórico neste mesmo job.
         ctx.sync.pending_conflicts = (synced_at, conflicts)
-        GradeResolution(reasons=dict.fromkeys(conflicts, "transcript_unavailable")).log(
-            set()
-        )
+        GradeResolution(
+            reasons={key: {"transcript_unavailable"} for key in conflicts}
+        ).log()
         raise
     return grades_by_classroom(transcript, conflicts)
 
