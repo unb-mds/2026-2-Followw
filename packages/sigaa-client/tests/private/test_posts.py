@@ -185,6 +185,30 @@ def test_agenda_preserva_horario_sem_inventar_hora_nem_data_publicacao():
     assert "grade" not in first.model_dump()
 
 
+def test_noticia_sozinha_exige_painel_de_topicos_vazio():
+    news = '<div id="ultimaNoticia"><span class="conteudoNoticia">Plano do curso</span></div>'
+    panel = '<span id="formAva:panelTopicosNaoSelecionados"></span>'
+
+    def parse(content, retry=True):
+        return _parse_topics(
+            BeautifulSoup(f'<form id="formAva">{content}</form>', "lxml"),
+            allow_empty_panel=retry,
+        )
+
+    with pytest.raises(SigaaParseError):
+        parse(news + panel, retry=False)
+    assert parse(news + panel) == []
+    for invalid in (
+        news,
+        panel,
+        news + panel + '<div class="item">Material</div>',
+        news + panel + '<div id="painel-erro">Erro no SIGAA</div>',
+        news + panel.replace("</span>", "Erro</span>"),
+    ):
+        with pytest.raises(SigaaParseError):
+            parse(invalid)
+
+
 def test_turma_sem_topicos_e_agenda_vazia():
     assert (
         _parse_topics(

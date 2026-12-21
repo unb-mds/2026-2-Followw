@@ -1,4 +1,7 @@
+from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass
+from dataclasses import field as data_field
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
@@ -39,6 +42,7 @@ from api.db.professors import (
     save_professors,
 )
 from api.db.units import unit_ids
+from api.logger import log_result
 from api.modules.classrooms.lessons import (
     FrequencySummary,
     Period,
@@ -65,6 +69,44 @@ def _lock(link: ClassroomParticipant, locked_at: datetime) -> None:
     if link.role == ClassroomRole.ALUNO and link.status in _ENROLLED:
         link.status = ClassroomStatus.TRANCADO
         link.locked_at = locked_at
+
+
+@dataclass
+class GradeResolution:
+    grades: dict[tuple[str, str, str], sigaa_client.Grade] = data_field(
+        default_factory=dict
+    )
+    reasons: dict[tuple[str, str], set[str]] = data_field(default_factory=dict)
+    rejected: dict[tuple[str, str, str], str] = data_field(default_factory=dict)
+
+    def log(self, links: Sequence[OwnLink] = ()) -> None:
+        if not self.reasons:
+            return
+        # Uma disciplina no semestre pode ter várias turmas e mais de um motivo.
+        pending: dict[tuple[str, str], set[str]] = {}
+        for link in links:
+            classroom = link.row.classroom
+            pair = (classroom.subject_code, classroom.semester)
+            if link.row.role != ClassroomRole.ALUNO or pair not in self.reasons:
+                continue
+            reasons = pending.setdefault(pair, set())
+            key = (*pair, classroom.number)
+            if key in self.rejected:
+                reasons.add(self.rejected[key])
+                reasons.update(self.reasons[pair] - {"classroom_mismatch"})
+            elif key not in self.grades:
+                reasons.update(self.reasons[pair])
+
+        counts = Counter()
+        for pair, fallback in self.reasons.items():
+            counts.update(pending.get(pair, fallback))
+        resolved = sum(not reasons for reasons in pending.values())
+        log_result(
+            grade_conflicts=len(self.reasons),
+            resolved_conflicts=resolved,
+            unresolved_conflicts=len(self.reasons) - resolved,
+            conflict_reasons=",".join(f"{key}={counts[key]}" for key in sorted(counts)),
+        )
 
 
 class ClassroomRepository:
@@ -154,20 +196,31 @@ class ClassroomRepository:
         self,
         user: User,
         grades: Sequence[sigaa_client.ClassroomGrade],
-        synced_at: datetime,
+        synced_at: datetime | None,
+        resolved: GradeResolution,
     ) -> None:
         by_subject = {
-            (item.subject_code.strip().upper(), item.semester): item.grade
+            (normalize(item.subject_code), item.semester): item.grade
             for item in grades
+            if not item.conflicting_grades
         }
-        for link in await self.list_by_user_id(user.id):
+        links = await self.list_by_user_id(user.id)
+        for link in links:
             classroom = link.row.classroom
             key = (classroom.subject_code, classroom.semester)
+            classroom_key = (*key, classroom.number)
             # Disciplina ausente do relatório mantém a menção gravada.
             if key in by_subject:
                 link.row.grade = by_subject[key]
-        user.grades_synced_at = synced_at
+            elif (
+                link.row.role == ClassroomRole.ALUNO
+                and classroom_key in resolved.grades
+            ):
+                link.row.grade = resolved.grades[classroom_key]
+        if synced_at is not None:
+            user.grades_synced_at = synced_at
         await self._session.flush()
+        resolved.log(links)
 
     async def fill_missing_grades(
         self, user_id: UUID, grades: Sequence[sigaa_client.ClassroomGrade]
@@ -340,32 +393,35 @@ class ClassroomRepository:
         synced_at: datetime,
     ) -> None:
         classroom = await self._session.get_one(Classroom, classroom_id)
-        professor_members = [
-            m for m in members if m.role == sigaa_client.ClassroomRole.PROFESSOR
-        ]
         # Só discente tem matrícula, e é ela que identifica o usuário.
         students = [
             m
             for m in members
             if m.role != sigaa_client.ClassroomRole.PROFESSOR and m.registration
         ]
-        units = await unit_ids(
-            self._session, {_department(m) for m in professor_members}
-        )
-        professors = await save_professors(
-            self._session,
-            [
-                SeenProfessor(
-                    name=m.name,
-                    email=m.email,
-                    person_id=m.person_id,
-                    photo=m.photo,
-                    unit_id=units.get(_department(m) or ""),
-                )
-                for m in professor_members
-            ],
-        )
-        await save_classroom_professors(self._session, {classroom_id: professors})
+        if isinstance(members, sigaa_client.ClassroomMembersWithoutFaculty):
+            log_result(reason="missing_faculty_section")
+        else:
+            professor_members = [
+                m for m in members if m.role == sigaa_client.ClassroomRole.PROFESSOR
+            ]
+            units = await unit_ids(
+                self._session, {_department(m) for m in professor_members}
+            )
+            professors = await save_professors(
+                self._session,
+                [
+                    SeenProfessor(
+                        name=m.name,
+                        email=m.email,
+                        person_id=m.person_id,
+                        photo=m.photo,
+                        unit_id=units.get(_department(m) or ""),
+                    )
+                    for m in professor_members
+                ],
+            )
+            await save_classroom_professors(self._session, {classroom_id: professors})
 
         links = {link.user_id: link for link in await self._links(classroom_id)}
         # Turma grande tem milhares de participantes: os usuários vêm de uma vez.

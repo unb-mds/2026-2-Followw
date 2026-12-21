@@ -446,6 +446,8 @@ export function Portrait({
             {photo && !failed && (
                 <img
                     src={proxiedImage(photo)}
+                    // O WebKit pode omitir a foto no PNG se a decodificação ficar assíncrona.
+                    decoding="sync"
                     alt=""
                     className="absolute inset-0 size-full object-cover"
                     onError={() => setFailed(true)}

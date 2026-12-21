@@ -9,6 +9,7 @@ from api.db.models import OwnLink, User
 from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.classrooms.service import (
     ClassroomService,
+    PendingGradeConflicts,
     grades_freshness,
     sync_grades,
 )
@@ -40,21 +41,33 @@ async def resolve_grades(sync: Sync, user_id: UUID) -> list[OwnLink]:
     """Sincroniza turmas e menções até a oferta mais recente."""
     await ClassroomService(sync).sync_links()
 
+    async def student_links(session: AsyncSession) -> list[OwnLink]:
+        classrooms = ClassroomRepository(session)
+        return await classrooms.list_student_links(
+            user_id, await classrooms.offer_semester()
+        )
+
     async def load(session: AsyncSession) -> Cached[list[OwnLink]] | None:
         user = await session.get(User, user_id)
         if user is None or user.classrooms_synced_at is None:
             return None
-        classrooms = ClassroomRepository(session)
-        links = await classrooms.list_student_links(
-            user_id, await classrooms.offer_semester()
-        )
+        links = await student_links(session)
         synced_at = user.grades_synced_at if links else user.classrooms_synced_at
         if synced_at is None:
             return None
         freshness = grades_freshness(synced_at) if links else past_grades_freshness()
         return Cached(links, synced_at, freshness)
 
-    return await sync.resolve(sync_grades, None, load)
+    try:
+        links = await sync.resolve(sync_grades, None, load)
+    except PendingGradeConflicts:
+        pass
+    else:
+        if not sync.pending_conflicts:
+            return links
+    # O relatório parcial já foi gravado, mas ainda não pode renovar o cache.
+    sync.schedule(sync_grades, None)
+    return await sync.db.read(student_links)
 
 
 SubjectsServiceDep = Annotated[SubjectsService, Depends()]

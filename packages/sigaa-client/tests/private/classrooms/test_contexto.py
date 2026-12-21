@@ -72,3 +72,14 @@ async def test_turma_anual_sem_periodo_no_cabecalho_valida_contexto(semestre_his
 
     assert {m.name for m in membros} == {"NOME DOCENTE", "NOME DISCENTE"}
     assert session.entries == 1
+
+
+async def test_erro_interno_do_sigaa_ao_abrir_turma_informa_causa():
+    erro = (
+        '<div id="painel-erro"><div id="mensagem-erro">'
+        "<h3>Comportamento Inesperado!</h3></div></div>"
+    )
+    session = SharedSession(erro, history=HISTORY_FORM)
+
+    with pytest.raises(SigaaParseError, match="Comportamento Inesperado"):
+        await Classrooms(session).list_classroom_members("AAA")  # type: ignore[arg-type]

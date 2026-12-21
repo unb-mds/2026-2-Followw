@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 from http.cookies import SimpleCookie
@@ -27,6 +28,19 @@ def caplog(caplog):
         yield caplog
     finally:
         logger.removeHandler(caplog.handler)
+
+
+@pytest.fixture
+def eventos(caplog):
+    def filtrar(nome, **campos):
+        logs = (json.loads(r.message) for r in caplog.records if r.name == "followw")
+        return [
+            log
+            for log in logs
+            if log["event"] == nome and campos.items() <= log.items()
+        ]
+
+    return filtrar
 
 
 @pytest.fixture(autouse=True)

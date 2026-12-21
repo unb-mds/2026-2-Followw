@@ -8,11 +8,13 @@ from uuid import UUID
 from fastapi import Depends
 from pydantic import BaseModel, ConfigDict, Field
 from sigaa_client import (
+    AuthenticationFailed,
     Classroom,
     ClassroomNotFound,
     ClassroomTeachingPlan,
     Grade,
     MaterialFile,
+    SigaaError,
     StatisticsShare,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,9 +23,10 @@ from api import academic_calendar
 from api.cache import Freshness, freshness
 from api.db.enums import ClassroomRole, ClassroomStatus
 from api.db.models import ClassroomParticipant, OwnLink, User
-from api.modules.classrooms.repository import ClassroomRepository
+from api.modules.classrooms.repository import ClassroomRepository, GradeResolution
 from api.modules.me.profile import sync_profile
 from api.modules.me.repository import UserRepository
+from api.modules.me.transcript_sync import resolve_grade_conflicts
 from api.modules.oauth.scopes import Scope, insufficient_scope, scoped
 from api.modules.recommendations.ranking import Component, subject_kind
 from api.modules.recommendations.repository import RecommendationRepository
@@ -38,7 +41,7 @@ from api.schemas import (
     unit_ref,
 )
 from api.sync import Cached, Context, SyncDep
-from api.sync.engine import Task
+from api.sync.engine import ORIGIN_ERRORS, Task
 
 CLASSROOMS_TTL = timedelta(hours=72)
 # Detalhes das turmas atuais; os de semestres passados não mudam.
@@ -125,7 +128,9 @@ async def sync_classrooms(ctx: Context[None]) -> None:
 
 async def sync_members(ctx: Context[OwnLink]) -> None:
     link = ctx.target
-    members = await ctx.client.classrooms.list_classroom_members(link.front_end_id)
+    members = await ctx.client.classrooms.list_classroom_members(
+        link.front_end_id, allow_missing_faculty=ctx.sync.retry
+    )
     await ctx.sync.db.write(
         lambda session: ClassroomRepository(session).save_members(
             link.row.classroom_id, members, datetime.now(UTC)
@@ -153,14 +158,38 @@ async def sync_teaching_plan(ctx: Context[OwnLink]) -> None:
     )
 
 
+class PendingGradeConflicts(SigaaError):
+    """O relatório foi salvo, mas falta confirmar as menções conflitantes."""
+
+
 async def sync_grades(ctx: Context[None]) -> None:
     grades = await ctx.client.classrooms.list_grades()
+    synced_at = datetime.now(UTC)
 
     async def write(session: AsyncSession) -> None:
-        user = await _user(ctx.sync.registration, session)
+        user = await UserRepository(session).get_by_registration(
+            ctx.sync.registration, for_update=True
+        )
         assert user is not None
-        await ClassroomRepository(session).save_grades(user, grades, datetime.now(UTC))
+        if user.grades_synced_at and user.grades_synced_at >= synced_at:
+            return
+        await ClassroomRepository(session).save_grades(
+            user,
+            grades,
+            synced_at if resolved is not None else None,
+            resolved or GradeResolution(),
+        )
 
+    resolved = None
+    try:
+        resolved = await resolve_grade_conflicts(ctx, grades, synced_at)
+    except AuthenticationFailed:
+        raise
+    except ORIGIN_ERRORS as error:
+        await ctx.sync.db.write(write)
+        raise PendingGradeConflicts(
+            "Histórico indisponível para confirmar menções."
+        ) from error
     await ctx.sync.db.write(write)
 
 

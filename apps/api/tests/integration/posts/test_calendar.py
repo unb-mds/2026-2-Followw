@@ -132,7 +132,7 @@ def test_calendario_atualiza_tarefa_da_home_apesar_de_outra_turma_em_falha(
     fetch.return_value = [task]
     posts_client.get("/classrooms/124/posts")
 
-    async def ler(turma):
+    async def ler(turma, *, allow_empty_panel):
         if turma == "AAA":
             raise SigaaError("turma indisponível")
         return [task]
@@ -152,6 +152,11 @@ def test_calendario_atualiza_tarefa_da_home_apesar_de_outra_turma_em_falha(
 
     first = posts_client.get("/posts/calendar", params=params).json()
     assert first["items"] == {turma_b: []}
+    assert [
+        call.kwargs["allow_empty_panel"]
+        for call in fetch.await_args_list
+        if call.args == ("AAA",)
+    ] == [False, True]
     response = posts_client.get("/posts/calendar", params=params).json()
     assert response["items"][turma_b][0]["ends_on"] == "2026-12-02"
 

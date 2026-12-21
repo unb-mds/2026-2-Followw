@@ -50,7 +50,7 @@ class SubjectFilters(BaseModel):
         False,
         description="Somente as matérias recomendadas ao aluno de graduação autenticado, da mais à menos prioritária, com os motivos em `recommendation`. Combina com os demais filtros. Exige login.",
     )
-    page: int = Field(1, ge=1)
+    page: PositiveSmallInteger = 1
 
     @model_validator(mode="after")
     def _require_criteria(self) -> SubjectFilters:

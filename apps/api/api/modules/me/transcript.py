@@ -1,4 +1,7 @@
+import re
+from collections.abc import Iterator
 from datetime import datetime
+from itertools import islice
 from uuid import UUID
 
 from sigaa_client import (
@@ -20,9 +23,11 @@ from api.db.models import (
     User,
     UserCompletedSubject,
 )
-from api.logger import event
-from api.modules.classrooms.repository import ClassroomRepository
+from api.logger import event, log_result
+from api.modules.classrooms.repository import ClassroomRepository, GradeResolution
 from api.schemas import normalize
+
+type GradeConflicts = dict[tuple[str, str], frozenset[Grade | None]]
 
 COMPLETED_TRANSCRIPT_STATUSES = frozenset(
     (TranscriptStatus.CUMP, TranscriptStatus.DISP)
@@ -50,26 +55,67 @@ def completed_components(transcript: Transcript) -> dict[str, TranscriptComponen
     return completed
 
 
+def _graded_components(
+    transcript: Transcript,
+) -> Iterator[tuple[str, str | None, str | None, Grade]]:
+    for item in transcript.components:
+        if item.status in GRADED_TRANSCRIPT_STATUSES and item.grade is not None:
+            yield normalize(item.code), item.semester, item.classroom_number, item.grade
+
+
 def transcript_grades(transcript: Transcript) -> list[ClassroomGrade]:
     """Extrai menções consolidadas por `(código, semestre)`, descartando conflitos."""
     grades: dict[tuple[str, str], Grade | None] = {}
-    for item in transcript.components:
-        if (
-            item.status not in GRADED_TRANSCRIPT_STATUSES
-            or item.semester is None
-            or item.grade is None
-        ):
+    for code, semester, _, grade in _graded_components(transcript):
+        if not semester:
             continue
-        key = (normalize(item.code), item.semester)
-        if key in grades and grades[key] != item.grade:
+        key = (code, semester)
+        if grades.setdefault(key, grade) != grade:
             grades[key] = None
-        else:
-            grades[key] = item.grade
     return [
         ClassroomGrade(subject_code=code, semester=semester, grade=grade)
         for (code, semester), grade in grades.items()
         if grade is not None
     ]
+
+
+def grades_by_classroom(
+    transcript: Transcript,
+    conflicts: GradeConflicts,
+) -> GradeResolution:
+    """Confirma uma única menção do relatório por código, semestre e turma."""
+    resolution = GradeResolution()
+    incomplete = set()
+    candidates: dict[tuple[str, str, str], set[Grade]] = {}
+    for code, semester, number, grade in _graded_components(transcript):
+        if not semester:
+            incomplete.add(code)
+        elif (code, semester) in conflicts:
+            if number:
+                candidates.setdefault((code, semester, number), set()).add(grade)
+            else:
+                resolution.reasons.setdefault((code, semester), set()).add(
+                    "missing_classroom"
+                )
+
+    for key, grades in candidates.items():
+        pair = key[:2]
+        resolution.reasons.setdefault(pair, set()).add("classroom_mismatch")
+        if len(grades) > 1:
+            resolution.rejected[key] = "contradictory_grades"
+            continue
+        (grade,) = grades
+        if grade in conflicts[pair]:
+            resolution.grades[key] = grade
+        else:
+            resolution.rejected[key] = "grade_not_in_report"
+
+    for pair in conflicts:
+        resolution.reasons.setdefault(
+            pair,
+            {"incomplete_semester" if pair[0] in incomplete else "no_graded_component"},
+        )
+    return resolution
 
 
 class TranscriptRepository:
@@ -91,6 +137,7 @@ class TranscriptRepository:
         synced_at: datetime,
         *,
         sync_grades: bool = False,
+        pending_conflicts: tuple[datetime, GradeConflicts] | None = None,
     ) -> None:
         user = await self._session.scalar(
             select(User)
@@ -106,18 +153,25 @@ class TranscriptRepository:
         ):
             return
         components = completed_components(transcript)
-        matches = (
-            await self._session.scalars(
-                select(Curriculum.id)
-                .where(
-                    Curriculum.course_id == user.course_id,
-                    Curriculum.code == transcript.curriculum_code,
-                    Curriculum.valid_from == transcript.valid_from,
-                )
-                .limit(2)
-            )
-        ).all()
+        query = select(Curriculum.id).where(
+            Curriculum.course_id == user.course_id,
+            Curriculum.code == transcript.curriculum_code,
+        )
+        if transcript.valid_from is not None:
+            query = query.where(Curriculum.valid_from == transcript.valid_from)
+        matches = (await self._session.scalars(query.limit(2))).all()
         user.curriculum_id = matches[0] if len(matches) == 1 else None
+        if user.curriculum_id is None:
+            code = transcript.curriculum_code
+            match = "ambiguous" if matches else "not_found"
+            log_result(
+                course_id=user.course_id,
+                curriculum_code=code
+                if re.fullmatch(r"[0-9]{1,6}(?:(?:/-?|-)[0-9]{1,2})?", code)
+                else None,
+                curriculum_valid_from=transcript.valid_from,
+                curriculum_match="missing_course" if user.course_id is None else match,
+            )
         user.transcript_synced_at = synced_at
         await self.clear(user.id)
         approvals = [
@@ -146,12 +200,34 @@ class TranscriptRepository:
                 for code in known
             ]
             if len(rows) < len(components):
+                skipped = sorted(
+                    components.keys() - {row["subject_code"] for row in rows}
+                )
                 event(
                     "transcript.unknown_subjects",
-                    skipped_count=len(components) - len(rows),
+                    skipped_count=len(skipped),
+                    skipped_subjects=", ".join(
+                        islice(
+                            (
+                                code
+                                for code in skipped
+                                if re.fullmatch(r"[A-Z]{2,10}[0-9]{2,8}", code)
+                            ),
+                            20,
+                        )
+                    ),
                 )
             if rows:
                 await self._session.execute(insert(UserCompletedSubject), rows)
+        if pending_conflicts and (
+            user.grades_synced_at is None
+            or user.grades_synced_at < pending_conflicts[0]
+        ):
+            report_time, conflicts = pending_conflicts
+            resolved = grades_by_classroom(transcript, conflicts)
+            await ClassroomRepository(self._session).save_grades(
+                user, (), report_time, resolved
+            )
         if sync_grades:
             await ClassroomRepository(self._session).fill_missing_grades(
                 user.id, transcript_grades(transcript)

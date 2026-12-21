@@ -207,7 +207,10 @@ class Credentials(BaseModel):
 class UserLevel(str, enum.Enum):
     GRADUACAO = "Graduação"
     POS_GRADUACAO = "Pós-graduação"
+    LATO_SENSU = "Lato Sensu"
+    STRICTO_SENSU = "Stricto Sensu"
     MESTRADO = "Mestrado"
+    DOUTORADO = "Doutorado"
 
 
 class CourseShift(str, enum.Enum):
@@ -351,6 +354,7 @@ class TranscriptStatus(str, enum.Enum):
     CANC = "CANC"
     CUMP = "CUMP"
     DISP = "DISP"
+    ESP = "ESP"
     MATR = "MATR"
     REP = "REP"
     REPF = "REPF"
@@ -365,12 +369,13 @@ class TranscriptComponent(BaseModel):
     hours: int | None = Field(default=None, ge=0)
     grade: Grade | None = None
     semester: str | None = None
+    classroom_number: str | None = None
 
 
 class Transcript(BaseModel):
     model_config = ConfigDict(frozen=True)
     curriculum_code: str
-    valid_from: str
+    valid_from: str | None
     components: tuple[TranscriptComponent, ...]
 
 
@@ -416,6 +421,7 @@ class ClassroomGrade(BaseModel):
     subject_code: str
     semester: str
     grade: Grade | None = None
+    conflicting_grades: frozenset[Grade | None] = frozenset()
 
 
 class ClassroomMember(BaseModel):
@@ -431,6 +437,10 @@ class ClassroomMember(BaseModel):
     course: str | None = None
     unit: str | None = None
     person_id: int | None = None
+
+
+class ClassroomMembersWithoutFaculty(list[ClassroomMember]):
+    """Discentes conferidos, mas o SIGAA omitiu a seção de docentes."""
 
 
 class AttendanceStatus(str, enum.Enum):

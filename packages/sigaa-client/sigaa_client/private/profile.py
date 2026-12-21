@@ -5,7 +5,12 @@ import httpx
 from bs4 import BeautifulSoup, Tag
 
 from ..config import DASHBOARD_PATH
-from ..exceptions import ProfileReadFailedAfterEdit, SessionExpired, SigaaParseError
+from ..exceptions import (
+    ProfileReadFailedAfterEdit,
+    ProfileUnavailable,
+    SessionExpired,
+    SigaaParseError,
+)
 from ..models import CurriculumWorkload, UserLevel, UserProfile
 from ..utils.parse_context import capture_parse_error
 from ..utils.parsing import (
@@ -32,7 +37,12 @@ _WORKLOAD_LABELS = {
 _LEVELS = {
     "graduacao": UserLevel.GRADUACAO,
     "pos-graduacao": UserLevel.POS_GRADUACAO,
+    "lato sensu": UserLevel.LATO_SENSU,
+    "lato-sensu": UserLevel.LATO_SENSU,
+    "stricto sensu": UserLevel.STRICTO_SENSU,
+    "stricto-sensu": UserLevel.STRICTO_SENSU,
     "mestrado": UserLevel.MESTRADO,
+    "doutorado": UserLevel.DOUTORADO,
 }
 
 
@@ -58,7 +68,12 @@ class Profile:
         confirmed_at = datetime.now(UTC)
         try:
             profile = await self.get_profile()
-        except (SigaaParseError, SessionExpired, httpx.HTTPError) as error:
+        except (
+            SigaaParseError,
+            ProfileUnavailable,
+            SessionExpired,
+            httpx.HTTPError,
+        ) as error:
             raise ProfileReadFailedAfterEdit(
                 photo=saved_photo, bio=saved_bio, confirmed_at=confirmed_at
             ) from error
@@ -73,8 +88,14 @@ class Profile:
     async def get_profile(self) -> UserProfile:
         page = await self._session.get(DASHBOARD_PATH)
         with capture_parse_error(page):
-            card = BeautifulSoup(page.text, "lxml").select_one("#perfil-docente")
+            soup = BeautifulSoup(page.text, "lxml")
+            card = soup.select_one("#perfil-docente")
             if card is None:
+                title = soup.select_one("#painel-erro #mensagem-erro h3")
+                if title and clean_text(title) == "Comportamento Inesperado!":
+                    raise ProfileUnavailable(
+                        "O SIGAA informou erro interno ao abrir o perfil."
+                    )
                 raise SigaaParseError(
                     "Bloco de perfil não encontrado no portal do discente."
                 )

@@ -29,12 +29,12 @@ from ..models import (
     ClassroomFrequency,
     ClassroomGrade,
     ClassroomMember,
+    ClassroomMembersWithoutFaculty,
     ClassroomPost,
     ClassroomProgress,
     ClassroomRole,
     ClassroomTeachingPlan,
     DashboardPost,
-    Grade,
     MaterialFile,
     News,
     NewsAttachment,
@@ -43,10 +43,8 @@ from ..models import (
     Subject,
 )
 from ..utils.jsf import (
-    build_menu_action,
     build_postback,
     link_params,
-    read_form,
     read_viewstate,
 )
 from ..utils.parse_context import capture_parse_error, html_page
@@ -63,6 +61,7 @@ from ..utils.parsing import (
     visible_text,
 )
 from .classroom_navigation import open_menu, open_topics
+from .grades import _open_grades, _parse_grades
 from .materials import download_material
 from .posts import (
     _parse_assessments,
@@ -75,12 +74,6 @@ from .teaching_plan import _parse_teaching_plan
 
 CLASSROOM_ID_FIELD = "frontEndIdTurma"
 FREQUENCY_MENU_LABEL = "Frequência"
-GRADES_FORM_ID = "menu:form_menu_discente"
-GRADES_MENU_ACTION = (
-    "menu_form_menu_discente_discente_menu:A]#{ relatorioNotasAluno.gerarRelatorio }"
-)
-GRADES_REPORT_TITLE = "Relatório de Notas do(a) Aluno(a)"
-GRADES_RESULT_LABEL = "Resultado"
 STATISTICS_MENU_LABEL = "Situação dos Discentes"
 NEWS_MENU_LABEL = "Notícias"
 NEWS_ID_FIELD = "id"
@@ -110,7 +103,6 @@ OpenScreen = Callable[[Session, bool, str], Awaitable[str]]
 _SCREEN_ATTEMPTS = 3
 
 _SEMESTER_RE = re.compile(r"^\d{4}\.\d$")
-_MONTH_YEAR_RE = re.compile(r"^(\d{1,2})/(\d{4})$")
 _ROW_ID_RE = re.compile(r"^linha_(\d+)$")
 _HOURS_RE = re.compile(r"(\d+)")
 _PERSON_ID_RE = re.compile(r"'idPessoa'\s*:\s*(\d+)")
@@ -119,7 +111,6 @@ _CONTEXT_RE = re.compile(r'var nomeTurma\s*=\s*"(.*?)";')
 _CONTEXT_CLASSROOM_RE = re.compile(
     r"Turma:\s*(?P<code>\w+).*\((?P<semester>\d{4}(?:\.\d)?)\s*-\s*T?(?P<number>[\w-]+)\)"
 )
-_NO_GRADE = ("", "-", "--")
 _NUMBER_RE = re.compile(r"(\d+)")
 _LEADING_NUMBER_RE = re.compile(r"^\s*(\d+)")
 _COUNTS_RE = re.compile(r"(\d+)\s*/\s*(\d+)")
@@ -156,10 +147,14 @@ class Classrooms:
                 BeautifulSoup(page, "lxml"), _parse_dashboard(page).values()
             )
 
-    async def list_classroom_members(self, classroom_id: str) -> list[ClassroomMember]:
+    async def list_classroom_members(
+        self, classroom_id: str, *, allow_missing_faculty: bool = False
+    ) -> list[ClassroomMember]:
         page = await self._read_screen(classroom_id, _open_participants)
         with capture_parse_error(page):
             soup = BeautifulSoup(page, "lxml")
+            if allow_missing_faculty and not _heading(soup, "Docentes"):
+                return _students_without_faculty(soup)
             return [
                 *_parse_members(soup, "Docentes", ClassroomRole.PROFESSOR),
                 *_parse_members(soup, "Discentes", ClassroomRole.ALUNO),
@@ -178,7 +173,7 @@ class Classrooms:
             return _parse_teaching_plan(BeautifulSoup(page, "lxml"))
 
     async def list_grades(self) -> list[ClassroomGrade]:
-        """Todas as menções de todos os semestres, num único relatório."""
+        """Menções e resultados conflitantes por código e semestre."""
         # O relogin invalida o ViewState do postback: relê o portal uma vez.
         try:
             page = await _open_grades(self._session, allow_renewal=True)
@@ -204,14 +199,19 @@ class Classrooms:
         with capture_parse_error(page):
             return _parse_news_list(BeautifulSoup(page, "lxml"))
 
-    async def list_classroom_posts(self, classroom_id: str) -> list[ClassroomPost]:
+    async def list_classroom_posts(
+        self, classroom_id: str, *, allow_empty_panel: bool = False
+    ) -> list[ClassroomPost]:
         async def read_all(
             expected: Classroom, entry: str, allow_renewal: bool
         ) -> list[ClassroomPost]:
             topics_page = await open_topics(self._session, allow_renewal, page=entry)
             with capture_parse_error(topics_page):
                 _assert_context(topics_page, expected)
-                posts = _parse_topics(BeautifulSoup(topics_page, "lxml"))
+                posts = _parse_topics(
+                    BeautifulSoup(topics_page, "lxml"),
+                    allow_empty_panel=allow_empty_panel,
+                )
 
             assessments_page = await open_menu(
                 self._session, ASSESSMENTS_MENU_LABEL, allow_renewal, page=topics_page
@@ -355,17 +355,6 @@ async def _open_teaching_plan(
     session: Session, allow_renewal: bool, entry: str | None = None
 ) -> str:
     return await open_menu(session, TEACHING_PLAN_MENU_LABEL, allow_renewal, page=entry)
-
-
-async def _open_grades(session: Session, allow_renewal: bool) -> str:
-    page = await session.get(DASHBOARD_PATH, allow_renewal=allow_renewal)
-    with capture_parse_error(page):
-        form = read_form(BeautifulSoup(page.text, "lxml"), GRADES_FORM_ID)
-        # Falha antes do postback: sem ViewState, o SIGAA devolveria outra tela.
-        read_viewstate(form)
-        action, payload = build_menu_action(form, GRADES_MENU_ACTION)
-    response = await session.post(action, data=payload, allow_renewal=allow_renewal)
-    return html_page(response)
 
 
 async def _open_statistics(
@@ -599,107 +588,6 @@ def _total(totals: Tag, label: str) -> int:
     raise SigaaParseError(f"`{label}` não encontrado no mapa de frequências.")
 
 
-def _parse_grades(soup: BeautifulSoup) -> list[ClassroomGrade]:
-    title = soup.find(
-        lambda tag: tag.name == "h3" and clean_text(tag) == GRADES_REPORT_TITLE
-    )
-    if title is None:
-        raise SigaaParseError("Título do relatório de notas não encontrado.")
-
-    grades: list[ClassroomGrade] = []
-    seen: set[tuple[str, str]] = set()
-    for table in soup.select("table.tabelaRelatorio"):
-        caption = table.find("caption")
-        header = table.find("tr")
-        labels = [clean_text(cell) for cell in header.find_all("th")] if header else []
-        if caption is None and [lookup_key(label) for label in labels[:4]] == [
-            "inicio",
-            "fim",
-            "codigo",
-            "disciplina",
-        ]:
-            if GRADES_RESULT_LABEL not in labels:
-                raise SigaaParseError(
-                    "Colunas de código, disciplina ou resultado ausentes nas notas."
-                )
-            from_end = len(labels) - labels.index(GRADES_RESULT_LABEL)
-            for row in table.select("tbody tr"):
-                cells = row.find_all("td", recursive=False)
-                if len(cells) < 4 + from_end:
-                    raise SigaaParseError(
-                        "Linha de notas incompleta no relatório de pós-graduação."
-                    )
-                semester = _month_year_semester(clean_text(cells[0]))
-                code = clean_text(cells[2])
-                if not code or (code, semester) in seen:
-                    raise SigaaParseError(
-                        f"Código ausente ou duplicado nas notas de `{semester}`."
-                    )
-                seen.add((code, semester))
-                grades.append(
-                    ClassroomGrade(
-                        subject_code=code,
-                        semester=semester,
-                        grade=_grade(clean_text(cells[-from_end])),
-                    )
-                )
-            continue
-
-        semester = clean_text(caption) if caption else ""
-        if not _SEMESTER_RE.fullmatch(semester):
-            raise SigaaParseError("Semestre ausente ou inválido no relatório de notas.")
-        if labels[:2] != ["Código", "Disciplina"] or GRADES_RESULT_LABEL not in labels:
-            raise SigaaParseError(
-                "Colunas de código, disciplina ou resultado ausentes nas notas."
-            )
-        # O SIGAA omite células de avaliações não lançadas: contar o resultado do fim.
-        from_end = len(labels) - labels.index(GRADES_RESULT_LABEL)
-        for row in table.select("tbody tr"):
-            cells = row.find_all("td", recursive=False)
-            if len(cells) < 2 + from_end:
-                raise SigaaParseError(
-                    f"Linha de notas incompleta no semestre `{semester}`."
-                )
-            code = clean_text(cells[0])
-            if not code or (code, semester) in seen:
-                raise SigaaParseError(
-                    f"Código ausente ou duplicado nas notas de `{semester}`."
-                )
-            seen.add((code, semester))
-            grades.append(
-                ClassroomGrade(
-                    subject_code=code,
-                    semester=semester,
-                    grade=_grade(clean_text(cells[-from_end])),
-                )
-            )
-    return grades
-
-
-def _month_year_semester(value: str) -> str:
-    """`8/2026` -> `2026.2`; usado pelo relatório de notas da pós-graduação."""
-    match = _MONTH_YEAR_RE.fullmatch(value)
-    if match is None:
-        raise SigaaParseError(
-            f"Período inicial `{value}` inválido no relatório de notas."
-        )
-    month, year = int(match.group(1)), match.group(2)
-    if not 1 <= month <= 12:
-        raise SigaaParseError(
-            f"Período inicial `{value}` inválido no relatório de notas."
-        )
-    return f"{year}.{1 if month <= 6 else 2}"
-
-
-def _grade(value: str) -> Grade | None:
-    if value in _NO_GRADE:
-        return None
-    try:
-        return Grade(value)
-    except ValueError:
-        raise SigaaParseError(f"Menção `{value}` desconhecida nas notas.") from None
-
-
 class _ContextSwitched(SigaaParseError):
     """A sessão está em outra turma: alguém a trocou entre a entrada e a leitura."""
 
@@ -724,6 +612,11 @@ def _assert_context(page: str, expected: Classroom) -> None:
 def _current_classroom(page: str) -> re.Match[str]:
     match = _CONTEXT_RE.search(page)
     if match is None:
+        title = BeautifulSoup(page, "lxml").select_one("#painel-erro #mensagem-erro h3")
+        if title and clean_text(title) == "Comportamento Inesperado!":
+            raise SigaaParseError(
+                "Erro interno do SIGAA ao abrir a turma (Comportamento Inesperado)."
+            )
         raise SigaaParseError("Página da turma não declara a turma atual.")
 
     current = _CONTEXT_CLASSROOM_RE.search(match.group(1))
@@ -865,10 +758,8 @@ def _merge(base: Classroom | None, extra: Classroom | None) -> Classroom:
     )
 
 
-def _parse_members(
-    soup: BeautifulSoup, legend: str, role: ClassroomRole
-) -> list[ClassroomMember]:
-    heading = next(
+def _heading(soup: BeautifulSoup, legend: str) -> Tag | None:
+    return next(
         (
             tag
             for tag in soup.find_all("legend")
@@ -876,18 +767,54 @@ def _parse_members(
         ),
         None,
     )
+
+
+def _students_without_faculty(soup: BeautifulSoup) -> ClassroomMembersWithoutFaculty:
+    students = _parse_members(soup, "Discentes", ClassroomRole.ALUNO)
+    heading = _heading(soup, "Discentes")
+    registrations = {
+        m.registration for m in students if m.registration and m.registration.isdigit()
+    }
+    if (
+        not students
+        or not heading
+        or clean_text(heading) != f"Discentes ({len(students)})"
+        or len(registrations) != len(students)
+        or len(soup.select("table.participantes")) != 1
+        or soup.select_one("#painel-erro, #painel-erros .erros li")
+    ):
+        raise SigaaParseError("Lista de discentes incompleta sem seção de docentes.")
+    return ClassroomMembersWithoutFaculty(students)
+
+
+def _parse_members(
+    soup: BeautifulSoup, legend: str, role: ClassroomRole
+) -> list[ClassroomMember]:
+    heading = _heading(soup, legend)
     if heading is None:
         raise SigaaParseError(f"Lista de {legend.lower()} não encontrada na turma.")
 
     # O `</fieldset>` fecha antes da tabela (HTML malformado): só `find_next` serve.
-    table = heading.find_next("table", class_="participantes")
-    if not isinstance(table, Tag):
+    table = heading.find_next(
+        lambda tag: (
+            tag.name == "legend"
+            or (tag.name == "table" and "participantes" in tag.get("class", []))
+        )
+    )
+    if not isinstance(table, Tag) or table.name != "table":
         raise SigaaParseError(f"Tabela de {legend.lower()} não encontrada na turma.")
 
     members = [
         _member(card, role) for card in table.find_all("td", attrs={"valign": "top"})
     ]
-    return [member for member in members if member is not None]
+    parsed = [member for member in members if member is not None]
+    if (
+        role == ClassroomRole.PROFESSOR
+        and not parsed
+        and clean_text(heading) != "Docentes (0)"
+    ):
+        raise SigaaParseError("Tabela de docentes sem participantes reconhecíveis.")
+    return parsed
 
 
 def _member(card: Tag, role: ClassroomRole) -> ClassroomMember | None:

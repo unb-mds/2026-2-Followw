@@ -1,8 +1,11 @@
+import { completedSubjectsQueryOptions } from '@followw/core/queries/completed-subjects.ts';
 import { searchQueryOptions } from '@followw/core/queries/search.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test';
 
-import { describeSearchPage, makeCourse } from '../../helpers/search-page';
+import { meQueryOptions } from '#/queries/me';
+
+import { describeSearchPage, electiveStudent, makeCourse, turma } from '../../helpers/search-page';
 
 describeSearchPage('Semestre da busca', (fixture) => {
     beforeEach(() => setSystemTime(new Date('2026-12-02T12:00:00-03:00')));
@@ -10,6 +13,58 @@ describeSearchPage('Semestre da busca', (fixture) => {
 
     const selectedTab = (page: ReturnType<typeof fixture.renderPage>) =>
         page.getByRole('tab', { selected: true }).textContent;
+
+    test.each([
+        ['2026-12-19', '2025.1', 4],
+        ['2026-12-20', '2025.1', 4],
+        ['2026-12-22', '2025.2', 3],
+        ['2027-01-15', '2026.2', 1],
+        ['2027-02-23', '2025.1', 5]
+    ] as const)(
+        'colore as recomendações em %s para ingresso em %s',
+        async (date, entry, period) => {
+            setSystemTime(new Date(`${date}T12:00:00-03:00`));
+            fixture.client.setQueryData(meQueryOptions.queryKey, {
+                ...electiveStudent,
+                entry_semester: entry
+            });
+            fixture.client.setQueryData(completedSubjectsQueryOptions.queryKey, {
+                MAT0008: { status: 'approved', hours: 60 }
+            });
+            fixture.recommended = [period, period + 1, 8].map((p) => ({
+                code: `MAT000${p}`,
+                name: `Cálculo ${p}`,
+                curriculum_period: p,
+                classrooms: [turma('01', '24M12')]
+            }));
+            const page = fixture.renderPage('?category=classrooms');
+            expect((await page.findByText(`${period}º semestre`)).className).toContain(
+                'text-destructive'
+            );
+            expect(page.getByText(`${period + 1}º semestre`).className).toContain('text-primary');
+            expect(page.getByText('8º semestre').className).toContain('text-accent-blue');
+        }
+    );
+
+    test('no verão não marca como atrasado quem ingressa no próximo semestre', async () => {
+        setSystemTime(new Date('2027-02-22T12:00:00-03:00'));
+        fixture.client.setQueryData(meQueryOptions.queryKey, {
+            ...electiveStudent,
+            entry_semester: '2027.1'
+        });
+        fixture.recommended = [
+            {
+                code: 'MAT0001',
+                name: 'Cálculo 1',
+                curriculum_period: 1,
+                classrooms: [turma('01', '24M12')]
+            }
+        ];
+        const page = fixture.renderPage('?category=classrooms');
+        const badge = await page.findByText('1º semestre');
+        expect(badge.className).not.toContain('text-destructive');
+        expect(badge.className).not.toContain('text-primary');
+    });
 
     test('o cabeçalho oferece os três semestres', () => {
         const page = fixture.renderPage('?category=classrooms');

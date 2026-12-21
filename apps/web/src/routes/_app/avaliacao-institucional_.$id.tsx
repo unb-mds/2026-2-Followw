@@ -73,7 +73,8 @@ function QuestionnairePage() {
 
     const conflict = questionnaire.error instanceof ApiError && questionnaire.error.isConflict;
     const answered = knownAnswered || conflict;
-    const unavailable = questionnaire.error instanceof ApiError && questionnaire.error.isNotFound;
+    const error = questionnaire.error;
+    const unavailable = error instanceof ApiError && error.isNotFound;
     // o cache da lista dizia que faltava responder: corrige sem nova consulta
     useEffect(() => {
         if (conflict) markEvaluationAnswered(queryClient, id);
@@ -103,7 +104,11 @@ function QuestionnairePage() {
     if (unavailable) {
         return (
             <Card className="mx-auto max-w-3xl items-start gap-3 p-5">
-                <p className="text-sm">Esta avaliação já não está disponível para preenchimento.</p>
+                <p className="text-sm">
+                    {typeof error.detail === 'string' && error.detail
+                        ? error.detail
+                        : 'Esta avaliação já não está disponível para preenchimento.'}
+                </p>
                 {backToHome}
             </Card>
         );

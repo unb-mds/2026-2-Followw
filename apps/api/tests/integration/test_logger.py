@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sigaa_client import SigaaParseError
 
 from api.errors import EXCEPTION_HANDLERS
-from api.logger import RequestLoggingMiddleware, event, operation
+from api.logger import RequestLoggingMiddleware, event, log_result, operation
 
 
 def test_evento_sai_uma_vez_quando_o_runtime_tem_handler_na_raiz(monkeypatch):
@@ -32,6 +32,21 @@ def test_evento_sai_uma_vez_quando_o_runtime_tem_handler_na_raiz(monkeypatch):
 
 def records(caplog):
     return [json.loads(r.message) for r in caplog.records if r.name == "followw"]
+
+
+def test_diagnostico_so_aparece_no_fim_da_operacao_correta(caplog):
+    with operation("job"):
+        with operation("sync.task", task="sync_grades"):
+            log_result(grade_conflicts=1)
+            event("transcript.unknown_subjects", skipped_count=1)
+        with operation("sync.task", task="sync_transcript"):
+            pass
+
+    logs = records(caplog)
+    assert [r["event"] for r in logs if "grade_conflicts" in r] == [
+        "sync.task.completed"
+    ]
+    assert next(r for r in logs if "grade_conflicts" in r)["task"] == "sync_grades"
 
 
 def test_login_registra_tarefas_aninhadas_sem_segredos(client, sigaa, caplog):
@@ -77,6 +92,44 @@ def test_conexao_com_falha_registra_so_o_tipo_da_excecao(client, stub_sigaa, cap
     assert any(r.get("error_type") == "ConnectError" for r in records(caplog))
     assert "secret-error" not in caplog.text
     assert all(r.exc_info is None for r in caplog.records if r.name == "followw")
+
+
+@pytest.mark.parametrize(
+    "status, caminho, esperado",
+    [
+        (503, "/sso-server/login;jsessionid=secret-id", "/sso-server/login"),
+        (429, "/sigaa/verPortalDiscente.do", "/sigaa/verPortalDiscente.do"),
+        (403, "/arquivo/secret-id", None),
+    ],
+)
+def test_status_da_origem_fica_separado_do_502_sem_expor_url(
+    client, stub_sigaa, caplog, status, caminho, esperado
+):
+    request = httpx.Request(
+        "POST", f"https://sigaa.unb.br{caminho}?ticket=secret-ticket"
+    )
+    with pytest.raises(httpx.HTTPStatusError) as exc:
+        httpx.Response(status, request=request, text="secret-body").raise_for_status()
+    stub_sigaa.authenticate.side_effect = exc.value
+
+    response = client.post(
+        "/auth/sigaa", json={"registration": "251000000", "password": "senha123"}
+    )
+
+    assert response.status_code == 502
+    logs = records(caplog)
+    failures = [
+        r for r in logs if r["event"] in ("sigaa.connect.failed", "origin.failed")
+    ]
+    assert len(failures) == 2
+    for log in failures:
+        assert log["origin_status_code"] == status
+        assert log["origin_method"] == "POST"
+        assert log.get("origin_path") == esperado
+    assert (
+        next(r for r in logs if r["event"] == "request.completed")["status_code"] == 502
+    )
+    assert "secret-" not in caplog.text
 
 
 def test_erro_de_requisicao_e_rota_desconhecida_nao_registram_a_entrada(caplog):

@@ -118,7 +118,7 @@ async def run_job(db: Database, job: Job) -> list[Job]:
     """Loga numa sessão própria, roda as tarefas, sai e devolve os próximos jobs."""
     with operation("job", attempt=job.attempt, step_count=len(job.steps)):
         sigaa = SigaaConnection(job.credentials)
-        sync = Sync(db, sigaa)
+        sync = Sync(db, sigaa, retry=job.attempt > 1)
         try:
             failed = await _run(job, sigaa, sync)
         finally:
@@ -167,6 +167,7 @@ async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]
             event("sync.task.discarded", task=step.task)
         except ORIGIN_ERRORS as error:
             log_parse_error(error)
-            event("sync.task.retry_pending", level=logging.WARNING, task=step.task)
+            if job.attempt < MAX_ATTEMPTS:
+                event("sync.task.retry_pending", level=logging.WARNING, task=step.task)
             failed.append(step)
     return tuple(failed)

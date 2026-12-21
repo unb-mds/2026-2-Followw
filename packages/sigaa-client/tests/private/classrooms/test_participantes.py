@@ -1,8 +1,11 @@
+from unittest.mock import AsyncMock
+
 import httpx
 import pytest
 from bs4 import BeautifulSoup
 
 from sigaa_client import (
+    ClassroomMembersWithoutFaculty,
     ClassroomRole,
     SessionExpired,
     SigaaClient,
@@ -100,6 +103,29 @@ def test_lista_ausente_e_barulhenta():
 
     with pytest.raises(SigaaParseError):
         _parse_members(soup, "Discentes", ClassroomRole.ALUNO)
+
+
+async def test_sem_secao_de_docentes_exige_discentes_completos(monkeypatch):
+    only = PARTICIPANTS.split("</table>", 1)[1]
+    client = Classrooms(AsyncMock())
+    screen = AsyncMock(return_value=only)
+    monkeypatch.setattr(client, "_read_screen", screen)
+    with pytest.raises(SigaaParseError):
+        await client.list_classroom_members("AAA")
+    members = await client.list_classroom_members("AAA", allow_missing_faculty=True)
+    assert isinstance(members, ClassroomMembersWithoutFaculty)
+    assert [m.registration for m in members] == ["251034885"]
+    for bad in (
+        only.replace("Discentes (1)", "Discentes (2)"),
+        only.replace("251034885", ""),
+        '<div id="painel-erro">Erro no SIGAA</div>' + only,
+        "<legend>Docentes (1)</legend>" + only,
+        "<legend>Docentes (1)</legend><table class='participantes'></table>" + only,
+        "<legend>Discentes (0)</legend><table class='participantes'></table>",
+    ):
+        screen.return_value = bad
+        with pytest.raises(SigaaParseError):
+            await client.list_classroom_members("AAA", allow_missing_faculty=True)
 
 
 class ParticipantsSigaa:

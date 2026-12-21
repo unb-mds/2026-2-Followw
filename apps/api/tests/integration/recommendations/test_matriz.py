@@ -12,7 +12,8 @@ from .helpers import (
 
 
 @pytest.mark.parametrize("active", [True, False])
-def test_matriz_oficial_independe_do_ingresso(scene, stub_sigaa, active):
+@pytest.mark.parametrize("vigencia", ["2026.1", None])
+def test_matriz_oficial_independe_do_ingresso(scene, stub_sigaa, active, vigencia):
     from sigaa_client import Transcript
 
     scene.subject("A", kind=None)
@@ -24,28 +25,72 @@ def test_matriz_oficial_independe_do_ingresso(scene, stub_sigaa, active):
     read = stub_sigaa.documents.get_transcript
     read.side_effect = None
     read.return_value = Transcript(
-        curriculum_code="100/2", valid_from="2026.1", components=()
+        curriculum_code="100/2", valid_from=vigencia, components=()
     )
     assert codes(scene.get()) == ["A"]
     assert scene.client.get("/me").json()["curriculum_sigaa_id"] == 12
     read.assert_awaited_once()
 
 
-@pytest.mark.parametrize("matches", [0, 2])
-def test_matriz_sem_correspondencia_unica(scene, stub_sigaa, matches):
+@pytest.mark.parametrize(
+    ("vigencias", "informada"),
+    [
+        ([], "2024.2"),
+        (["2024.2", "2024.2"], "2024.2"),
+        (["2024.2"], "2025.1"),
+        (["2024.2", "2025.1"], None),
+        ([], None),
+    ],
+)
+def test_matriz_sem_correspondencia_unica(
+    scene, stub_sigaa, vigencias, informada, eventos
+):
     from sigaa_client import Transcript
 
-    for _ in range(matches):
-        scene.curriculum(code="100/2", valid_from="2024.2")
+    for vigencia in vigencias:
+        scene.curriculum(code="100/2", valid_from=vigencia)
     scene.user(transcript_synced_at=None)
     read = stub_sigaa.documents.get_transcript
     read.side_effect = None
     read.return_value = Transcript(
-        curriculum_code="100/2", valid_from="2024.2", components=()
+        curriculum_code="100/2", valid_from=informada, components=()
     )
     assert scene.request().status_code == 422
+    assert scene.request().status_code == 422
+    assert (
+        len(
+            eventos(
+                "request.completed",
+                status_code=422,
+                reason="curriculum_not_found",
+                transcript_synced=True,
+            )
+        )
+        == 2
+    )
+    (log,) = eventos("sync.task.completed", curriculum_code="100/2")
+    assert log["curriculum_valid_from"] == informada
+    assert log["course_id"] is not None
+    assert log["curriculum_match"] == (
+        "ambiguous" if len(vigencias) > 1 else "not_found"
+    )
     assert scene.client.get("/me").json()["curriculum_sigaa_id"] is None
     read.assert_awaited_once()
+
+
+def test_log_sem_curso_nao_expoe_texto_inesperado_do_pdf(scene, stub_sigaa, eventos):
+    from sigaa_client import Transcript
+
+    scene.user(transcript_synced_at=None, course_id=None, curriculum_id=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="251000000", valid_from=None, components=()
+    )
+    assert scene.client.get("/me").status_code == 200
+    (log,) = eventos("sync.task.completed", curriculum_match="missing_course")
+    assert log["course_id"] is None
+    assert log["curriculum_code"] is None
 
 
 def test_sem_matriz_nao_sincroniza_turmas_nem_mencoes(scene, stub_sigaa):
@@ -84,14 +129,15 @@ async def test_historico_identifica_matriz_sem_ingresso(scene, assign, stub_siga
         assert session.get(User, scene.user_id).curriculum_id == scene.matrix
 
 
-async def test_matriz_de_outro_curso_nao_serve(scene, assign, stub_sigaa):
+@pytest.mark.parametrize("vigencia", ["2020.1", None])
+async def test_matriz_de_outro_curso_nao_serve(scene, assign, stub_sigaa, vigencia):
     from sigaa_client import Transcript
 
     await assign(course="OUTRO CURSO")
     read = stub_sigaa.documents.get_transcript
     read.side_effect = None
     read.return_value = Transcript(
-        curriculum_code="100/1", valid_from="2020.1", components=()
+        curriculum_code="100/1", valid_from=vigencia, components=()
     )
     assert scene.request().status_code == 422
     read.assert_awaited_once()
