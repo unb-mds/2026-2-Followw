@@ -275,7 +275,7 @@ class SubjectCatalogRepository:
                 )
                 .raiseload(Professor.unit)
             )
-            .order_by(*order)
+            .order_by(*order, Classroom.number, Classroom.id)
         )
         rows = result.unique().all()
         if not rows and offset:
