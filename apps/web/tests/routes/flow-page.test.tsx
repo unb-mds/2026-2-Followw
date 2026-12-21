@@ -22,7 +22,16 @@ import {
     Outlet,
     RouterProvider
 } from '@tanstack/react-router';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import {
+    afterAll,
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    setSystemTime,
+    test
+} from 'bun:test';
 import { Window } from 'happy-dom';
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router';
 import { renderToString } from 'react-dom/server';
@@ -233,6 +242,7 @@ describe('fluxograma integrado', () => {
     let client: QueryClient;
     let middleware: Middleware;
     beforeEach(() => {
+        setSystemTime(new Date('2026-10-20T12:00:00-03:00'));
         width = 390;
         client = new QueryClient({
             defaultOptions: { queries: { staleTime: Infinity, retry: false } }
@@ -261,6 +271,7 @@ describe('fluxograma integrado', () => {
         apiClient.use(middleware);
     });
     afterEach(() => {
+        setSystemTime();
         testing.cleanup();
         client.clear();
         apiClient.eject(middleware);
@@ -433,11 +444,20 @@ describe('fluxograma integrado', () => {
         centerOn(1);
         await page.findByRole('heading', { name: '2º semestre' });
     });
-    test('mobile abre o curso do aluno no semestre atual sem depender da matéria selecionada', async () => {
-        const student: components['schemas']['UserProfile'] = { ...user, entry_semester: '2026.1' };
+    function renderOwnCourse(entry: string) {
+        const student: components['schemas']['UserProfile'] = { ...user, entry_semester: entry };
         client.setQueryData(meQueryOptions.queryKey, student);
-        client.setQueryData(curriculumQueryOptions(42, '2026.1', 1).queryKey, matrix);
-        const page = await renderPage('/cursos/42');
+        client.setQueryData(curriculumQueryOptions(42, entry, 1).queryKey, matrix);
+        return renderPage('/cursos/42');
+    }
+    test('mobile abre o curso do aluno no primeiro período durante o verão', async () => {
+        setSystemTime(new Date('2026-12-20T12:00:00-03:00'));
+        const page = await renderOwnCourse('2026.1');
+        await page.findByRole('heading', { name: '1º semestre' });
+        expect(page.getByText(/Período atual indisponível/)).toBeDefined();
+    });
+    test('mobile abre o curso do aluno no semestre atual sem depender da matéria selecionada', async () => {
+        const page = await renderOwnCourse('2026.1');
         await page.findByRole('heading', { name: '2º semestre' });
         testing.fireEvent.click(page.getByRole('button', { name: 'Semestre anterior' }));
         await page.findByRole('heading', { name: '1º semestre' });

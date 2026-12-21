@@ -1,5 +1,6 @@
 import re
 from collections.abc import Iterator
+from itertools import islice
 
 from ..exceptions import SigaaParseError
 from ..models import Grade, Transcript, TranscriptComponent, TranscriptStatus
@@ -13,16 +14,50 @@ _END_OF_COURSEWORK_RE = re.compile(
     re.IGNORECASE,
 )
 _CURRICULUM_RE = re.compile(r"Currículo\s*:\s*(\S+)\s+-\s+(\d{4}\.\d)", re.IGNORECASE)
-_HEADER_RE = re.compile(r"\b(?:Nota|Menção)\s+Situação\b", re.IGNORECASE)
+_CURRICULUM_LABEL_RE = re.compile(
+    r"\b(?:curr[ií]culo|matriz\s+curricular)\b", re.IGNORECASE
+)
+_ACADEMIC_HEADER_RE = re.compile(
+    r"^\s*(?:Dados do Vínculo\b|(?:Curso|Status|Ênfase)\s*:)", re.IGNORECASE
+)
+_INDICES_RE = re.compile(r"\b(?:Índices Acadêmicos\b|(?:IRA|MP)\s*:)", re.IGNORECASE)
+_HEADER_RE = re.compile(r"\b(?:Nota|Menção)\s+(?P<status>Situação)\b", re.IGNORECASE)
 _ENADE_RE = re.compile(r"^(?:(?:\d{4}\.\d|-+)\s+)?ENADE\b")
 _STATUSES = frozenset(status.value for status in TranscriptStatus)
 _ROW_START_RE = re.compile(
     r"^(?:(?:\d{4}\.\d|-+)\s+)?(?:[*#@&%+e§]+\s*)?[A-Z]{2,}[0-9]{2,}(?:\s|$)"
 )
-_ROW_RE = re.compile(
+_ROW_PREFIX = (
     r"^(?:(?P<semester>\d{4}\.\d)\s+|-+\s+)?(?:[*#@&%+e§]+\s*)?(?P<code>[A-Z]{2,}[0-9]+)"
-    r"(?:\s+.+)?\s+(?P<hours>\d+)\s+\S+\s+(?:-+|\d+(?:[.,]\d+)?%?)\s+(?:(?P<grade>\S+)\s+)?(?P<status>[A-Z]{2,})$"
+    r"(?:\s+.+)?\s+(?P<hours>\d+)\s+(?P<number>\S+)\s+(?:-+|\d+(?:[.,]\d+)?%?)\s+"
 )
+_ROW_STATUS = r"(?P<status>[A-Z]{2,})$"
+_DASH_GRADE_RE = re.compile(_ROW_PREFIX + r"(?P<grade>-+)\s+" + _ROW_STATUS)
+_ROW_RE = re.compile(_ROW_PREFIX + r"(?:(?P<grade>\S+)\s+)?" + _ROW_STATUS)
+
+
+def _curriculum_error(text: str) -> SigaaParseError:
+    lines = text.partition(_COURSEWORK)[0].splitlines()
+    context = None
+    for number, line in enumerate(lines, 1):
+        if label := _CURRICULUM_LABEL_RE.search(line):
+            field = line[label.start() :].rstrip()
+            if number < len(lines) and field.endswith((":", "-", "–", "—")):
+                field += "\n" + lines[number]
+            return SigaaParseError(
+                "Currículo fora do formato no histórico acadêmico.",
+                pdf_context=(number, field),
+            )
+        if context is None and _ACADEMIC_HEADER_RE.match(line):
+            # A coluna de índices pode vir na mesma linha dos dados do vínculo.
+            rows = (
+                _INDICES_RE.split(row, maxsplit=1)[0] for row in lines[number - 1 :]
+            )
+            header = (" ".join(row.split()) for row in rows if row.strip())
+            context = (number, "\n".join(islice(header, 6)))
+    return SigaaParseError(
+        "Currículo ausente no histórico acadêmico.", pdf_context=context
+    )
 
 
 def parse_transcript(pdf: bytes, registration: str) -> Transcript:
@@ -37,28 +72,36 @@ def parse_transcript(pdf: bytes, registration: str) -> Transcript:
 
     curriculum = _CURRICULUM_RE.search(text)
     if not curriculum:
-        raise SigaaParseError("Currículo ausente no histórico acadêmico.")
+        raise _curriculum_error(text)
     components: list[TranscriptComponent] = []
-    for line in _coursework(text):
+    for number, raw, grade_width in _coursework(text):
+        line = raw.strip()
         tokens = line.split()
         if not tokens or _ENADE_RE.match(line):
             continue
         if tokens[-1] not in _STATUSES and not _ROW_START_RE.match(line):
             continue
-        row = _ROW_RE.fullmatch(line)
+        # Se a coluna da menção está vazia, o traço anterior é da frequência.
+        row = _DASH_GRADE_RE.fullmatch(line)
+        if not row or row.start("status") - row.start("grade") > grade_width:
+            row = _ROW_RE.fullmatch(line)
         if not row:
-            raise SigaaParseError("Componente inválido no histórico acadêmico.")
+            raise SigaaParseError(
+                "Componente inválido no histórico acadêmico.", pdf_context=(number, raw)
+            )
         value = row["grade"] or ""
         try:
             grade = Grade(value) if value.strip("-") else None
-        except ValueError as error:
-            raise SigaaParseError("Menção inválida no histórico acadêmico.") from error
+        except ValueError:
+            raise SigaaParseError(
+                "Menção inválida no histórico acadêmico.", pdf_context=(number, raw)
+            ) from None
         try:
             status = TranscriptStatus(row["status"])
-        except ValueError as error:
+        except ValueError:
             raise SigaaParseError(
-                f"Situação `{row['status']}` inválida no histórico acadêmico."
-            ) from error
+                "Situação inválida no histórico acadêmico.", pdf_context=(number, raw)
+            ) from None
         components.append(
             TranscriptComponent(
                 code=row["code"],
@@ -66,6 +109,7 @@ def parse_transcript(pdf: bytes, registration: str) -> Transcript:
                 status=status,
                 grade=grade,
                 semester=row["semester"],
+                classroom_number=row["number"] if row["number"].strip("-") else None,
             )
         )
     return Transcript(
@@ -75,23 +119,30 @@ def parse_transcript(pdf: bytes, registration: str) -> Transcript:
     )
 
 
-def _coursework(text: str) -> Iterator[str]:
+def _coursework(text: str) -> Iterator[tuple[int, str, int]]:
     # Cada página pode mudar a largura das colunas. Leia os campos pelo fim da linha.
     in_table = False
-    header = False
-    for raw in text.splitlines():
+    grade_width = 0
+    context = None
+    for number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if line.startswith(_COURSEWORK):
-            if in_table and not header:
+            if in_table and not grade_width:
                 break
             in_table = True
-            header = False
+            grade_width = 0
+            context = None
         elif in_table and _END_OF_COURSEWORK_RE.match(line):
-            if header:
+            if grade_width:
                 return
             break
-        elif in_table and _HEADER_RE.search(line):
-            header = True
-        elif in_table and header:
-            yield line
-    raise SigaaParseError("Tabela de componentes incompleta no histórico acadêmico.")
+        elif in_table and line:
+            if header := _HEADER_RE.search(line):
+                grade_width = header.start("status") - header.start()
+            elif grade_width:
+                yield number, raw, grade_width
+            if grade_width or context is None:
+                context = (number, raw)
+    raise SigaaParseError(
+        "Tabela de componentes incompleta no histórico acadêmico.", pdf_context=context
+    )

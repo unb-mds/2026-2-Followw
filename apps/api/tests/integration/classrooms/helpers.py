@@ -93,7 +93,7 @@ def _login(client) -> None:
     )
 
 
-def _mencoes_sincronizadas_em(database, synced_at: datetime) -> None:
+def _mencoes_sincronizadas_em(database, synced_at: datetime | None) -> None:
     with database() as session:
         session.execute(update(User).values(grades_synced_at=synced_at))
         session.commit()

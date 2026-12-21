@@ -59,6 +59,24 @@ test('todos os stories ficam no feed, mas só o da tela é montado', async () =>
     expect(page.queryByText('Recomeçar Terceira')).toBeNull();
 });
 
+test('mudar de story não renderiza os slides distantes', async () => {
+    let renders = 0;
+    const third: Story = {
+        ...stories[2],
+        get className() {
+            renders++;
+            return stories[2].className;
+        }
+    };
+    await renderPlayer([stories[0], stories[1], third]);
+    const initial = renders;
+    expect(initial).toBeGreaterThan(0);
+    await press('ArrowDown');
+    expect(renders).toBe(initial);
+    await press('ArrowDown');
+    expect(renders).toBeGreaterThan(initial);
+});
+
 test('o feed é limitado à altura visível no celular', async () => {
     const page = await renderPlayer();
     const feed = page.getByRole('feed');

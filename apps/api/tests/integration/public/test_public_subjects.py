@@ -366,6 +366,7 @@ def test_filtros_invalidos_sao_422(catalog, subtests):
         {"kind": "other"},
         {"hours": 0},
         {"page": 0},
+        {"offered": True, "page": 32768},
         {"hours": 32768},
     ],
 )
