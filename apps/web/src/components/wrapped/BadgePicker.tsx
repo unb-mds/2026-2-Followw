@@ -7,7 +7,7 @@ import { ApiError } from '@followw/core/queries/errors.ts';
 import { useClaimWrappedBadge } from '@followw/core/queries/wrapped.ts';
 import { Check, Loader2 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import { type PointerEvent, useRef, useState } from 'react';
+import { type PointerEvent, type ReactNode, useRef, useState } from 'react';
 
 import { PERSONAS } from '#/components/wrapped/PersonaArt';
 import { PersonaCard } from '#/components/wrapped/PersonaCard';
@@ -39,7 +39,7 @@ function arrangement(count: number): {
         };
     if (count === 4)
         return {
-            list: 'grid-cols-2 content-center-safe',
+            list: 'grid-cols-2 content-center-safe py-12',
             // colunas desencontradas: a da direita fica um terço de carta abaixo
             shift: (index) => (index % 2 ? 'translate-y-1/6' : '-translate-y-1/6')
         };
@@ -87,7 +87,7 @@ export function BadgePicker({
     };
 
     return (
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-5">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-4">
             <m.div
                 className="flex flex-col gap-2 text-center"
                 initial={reduce ? false : { opacity: 0, y: 16 }}
@@ -103,7 +103,7 @@ export function BadgePicker({
                 data-wrapped-control=""
                 aria-label="Emblemas desbloqueados"
                 className={cn(
-                    '-mx-5 -my-3 grid min-h-0 flex-1 auto-rows-min gap-x-3 gap-y-4 overflow-y-auto px-5 py-6',
+                    '-mx-5 -my-4 no-scrollbar grid min-h-0 flex-1 auto-rows-min gap-x-3 gap-y-4 overflow-y-auto px-5 py-6',
                     layout.list
                 )}
             >
@@ -143,28 +143,35 @@ export function BadgePicker({
                                     >
                                         <div
                                             className={cn(
-                                                'relative rotate-x-6 rounded-3xl transition-transform duration-500 transform-3d group-focus-visible:ring-2 group-focus-visible:ring-white group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-wrapped-black',
+                                                'relative rotate-x-6 transition-transform duration-500 transform-3d',
                                                 index % 2 ? '-rotate-y-10' : 'rotate-y-10',
-                                                active &&
-                                                    'rotate-x-0 rotate-y-0 ring-2 ring-white ring-offset-2 ring-offset-wrapped-black'
+                                                active && 'rotate-x-0 rotate-y-0'
                                             )}
                                         >
-                                            <BadgeCard badge={badge} year={year} />
-                                            {active && (
-                                                <m.span
+                                            <BadgeCard badge={badge} year={year}>
+                                                <span
                                                     aria-hidden
-                                                    className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-white text-wrapped-ink shadow-lg"
-                                                    initial={reduce ? false : { scale: 0 }}
-                                                    animate={{ scale: 1 }}
-                                                    transition={{
-                                                        type: 'spring',
-                                                        bounce: 0.5,
-                                                        visualDuration: 0.3
-                                                    }}
-                                                >
-                                                    <Check className="size-4" strokeWidth={3} />
-                                                </m.span>
-                                            )}
+                                                    className={cn(
+                                                        'persona-compact-ring opacity-0 transition-opacity duration-200 group-focus-visible:opacity-100',
+                                                        active && 'opacity-100'
+                                                    )}
+                                                />
+                                                {active && (
+                                                    <m.span
+                                                        aria-hidden
+                                                        className="absolute top-2 right-2 z-10 flex size-7 items-center justify-center rounded-full bg-white text-wrapped-ink shadow-lg"
+                                                        initial={reduce ? false : { scale: 0 }}
+                                                        animate={{ scale: 1 }}
+                                                        transition={{
+                                                            type: 'spring',
+                                                            bounce: 0.5,
+                                                            visualDuration: 0.3
+                                                        }}
+                                                    >
+                                                        <Check className="size-4" strokeWidth={3} />
+                                                    </m.span>
+                                                )}
+                                            </BadgeCard>
                                         </div>
                                     </div>
                                 </m.button>
@@ -175,7 +182,7 @@ export function BadgePicker({
             </ul>
             <m.div
                 data-wrapped-control=""
-                className="flex flex-col items-center gap-2"
+                className="relative z-10 flex flex-col items-center gap-2"
                 initial={reduce ? false : { opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ ...SPRING, delay: 0.3 + badges.length * 0.07 }}
@@ -214,21 +221,32 @@ export function BadgePicker({
     );
 }
 
-function BadgeCard({ badge, year }: { badge: WrappedBadge; year: number }) {
+function BadgeCard({
+    badge,
+    year,
+    children
+}: {
+    badge: WrappedBadge;
+    year: number;
+    children?: ReactNode;
+}) {
     const persona = PERSONAS.find((key) => key === badge.key);
 
     return (
-        <div aria-hidden className="@container aspect-5/7 w-full">
-            {persona ? (
-                <PersonaCard card={previewPersona(persona)} year={year} compact />
-            ) : (
-                <img
-                    src={badge.imageUrl}
-                    alt=""
-                    draggable={false}
-                    className="size-full rounded-3xl object-contain shadow-2xl"
-                />
-            )}
+        <div className="@container relative aspect-5/7 w-full">
+            <div aria-hidden className="size-full">
+                {persona ? (
+                    <PersonaCard card={previewPersona(persona)} year={year} compact />
+                ) : (
+                    <img
+                        src={badge.imageUrl}
+                        alt=""
+                        draggable={false}
+                        className="size-full rounded-[10cqw] object-contain shadow-2xl"
+                    />
+                )}
+            </div>
+            {children}
         </div>
     );
 }

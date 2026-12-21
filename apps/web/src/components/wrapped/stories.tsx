@@ -1601,7 +1601,7 @@ export function buildStories(
             label: 'Emblema',
             className: 'bg-wrapped-black text-white',
             render: () => (
-                <Page className="pt-20 pb-10">
+                <Page className="pt-16 pb-10">
                     <BadgePicker
                         badges={wrapped.badges}
                         year={wrapped.year}
