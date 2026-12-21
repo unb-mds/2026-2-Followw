@@ -43,6 +43,11 @@ _SAVE_COMMAND = "Salvar"
 _FINALIZE_COMMAND = "Finalizar"
 _PROFILE_COLUMN = "Perfil Entrevistado"
 _ALREADY_ANSWERED_MESSAGE = "avaliacao institucional ja realizada"
+_INELIGIBLE_RE = re.compile(
+    r"somente discentes de graduacao ativos podem preencher a avaliacao institucional\.?"
+    r"|nao e possivel realizar a avaliacao porque voce nao esta matriculado "
+    r"em alguma turma de graduacao em \d{4}\.\d\.?"
+)
 
 
 @dataclass(frozen=True)
@@ -128,21 +133,18 @@ class InstitutionalEvaluations:
         page = await self._open_listing(_CURRENT, allow_renewal=allow_renewal)
         with capture_parse_error(page):
             evaluations = [item for item, _ in _parse_evaluations(page, _CURRENT)]
-        return [
-            await self._with_answered(item, allow_renewal=allow_renewal)
-            for item in evaluations
-        ]
-
-    async def _with_answered(
-        self, evaluation: InstitutionalEvaluation, *, allow_renewal: bool
-    ) -> InstitutionalEvaluation:
-        try:
-            await self._follow_evaluation(
-                evaluation.sigaa_id, allow_renewal=allow_renewal
-            )
-        except InstitutionalEvaluationAlreadyAnswered:
-            return evaluation.model_copy(update={"answered": True})
-        return evaluation
+        visible = []
+        for item in evaluations:
+            try:
+                await self._follow_evaluation(
+                    item.sigaa_id, allow_renewal=allow_renewal
+                )
+            except InstitutionalEvaluationAlreadyAnswered:
+                item = item.model_copy(update={"answered": True})
+            except InstitutionalEvaluationNotFound:
+                continue
+            visible.append(item)
+        return visible
 
     async def _list(self, listing: _Listing) -> list[InstitutionalEvaluation]:
         async with self._lock:
@@ -230,13 +232,15 @@ class InstitutionalEvaluations:
         intro = await self._follow_link(
             form, link, source=page, allow_renewal=allow_renewal
         )
-        if any(
-            _ALREADY_ANSWERED_MESSAGE in lookup_key(clean_text(item))
-            for item in intro.select("#painel-erros li")
-        ):
-            raise InstitutionalEvaluationAlreadyAnswered(
-                "O SIGAA informa que a avaliação já foi respondida."
-            )
+        for item in intro.select("#painel-erros li"):
+            message = clean_text(item)
+            key = lookup_key(message)
+            if _ALREADY_ANSWERED_MESSAGE in key:
+                raise InstitutionalEvaluationAlreadyAnswered(
+                    "O SIGAA informa que a avaliação já foi respondida."
+                )
+            if _INELIGIBLE_RE.fullmatch(key):
+                raise InstitutionalEvaluationNotFound(message)
         return evaluation, intro
 
     async def _open_questionnaire(

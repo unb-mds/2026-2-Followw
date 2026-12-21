@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from api.core.config import settings
 from api.db import models  # noqa: F401 — registra os modelos em Base.metadata
 from api.db.base import Base
+from api.db.enums import UserLevel
 from api.db.seed.run import seed_database
 
 # A instância da Vercel congela entre requisições: a conexão parada pode ter caído.
@@ -64,6 +65,11 @@ DatabaseDep = Annotated[Database, Depends(get_database)]
 def create_schema(conn: Connection) -> None:
     conn.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm")
     Base.metadata.create_all(conn)
+    # create_all não atualiza enums de bancos existentes.
+    for level in UserLevel:
+        conn.exec_driver_sql(
+            f"ALTER TYPE user_level ADD VALUE IF NOT EXISTS '{level.value}'"
+        )
     # O `create_all` só cria os índices junto de uma tabela nova.
     for table in Base.metadata.sorted_tables:
         for index in table.indexes:

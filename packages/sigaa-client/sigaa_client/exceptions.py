@@ -36,6 +36,7 @@ class SigaaParseError(SigaaError):
         method: str | None = None,
         url: str | None = None,
         status_code: int | None = None,
+        redirect_path: str | None = None,
         pdf_context: tuple[int, str] | None = None,
     ) -> None:
         super().__init__(*args)
@@ -43,6 +44,7 @@ class SigaaParseError(SigaaError):
         self.method = method
         self.url = url
         self.status_code = status_code
+        self.redirect_path = redirect_path
         self.pdf_line = pdf_context[0] if pdf_context else None
         self.pdf_excerpt = _pdf_excerpt(pdf_context[1]) if pdf_context else None
 

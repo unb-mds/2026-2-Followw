@@ -29,6 +29,7 @@ from ..models import (
     ClassroomFrequency,
     ClassroomGrade,
     ClassroomMember,
+    ClassroomMembersWithoutFaculty,
     ClassroomPost,
     ClassroomProgress,
     ClassroomRole,
@@ -146,10 +147,14 @@ class Classrooms:
                 BeautifulSoup(page, "lxml"), _parse_dashboard(page).values()
             )
 
-    async def list_classroom_members(self, classroom_id: str) -> list[ClassroomMember]:
+    async def list_classroom_members(
+        self, classroom_id: str, *, allow_missing_faculty: bool = False
+    ) -> list[ClassroomMember]:
         page = await self._read_screen(classroom_id, _open_participants)
         with capture_parse_error(page):
             soup = BeautifulSoup(page, "lxml")
+            if allow_missing_faculty and not _heading(soup, "Docentes"):
+                return _students_without_faculty(soup)
             return [
                 *_parse_members(soup, "Docentes", ClassroomRole.PROFESSOR),
                 *_parse_members(soup, "Discentes", ClassroomRole.ALUNO),
@@ -194,14 +199,19 @@ class Classrooms:
         with capture_parse_error(page):
             return _parse_news_list(BeautifulSoup(page, "lxml"))
 
-    async def list_classroom_posts(self, classroom_id: str) -> list[ClassroomPost]:
+    async def list_classroom_posts(
+        self, classroom_id: str, *, allow_empty_panel: bool = False
+    ) -> list[ClassroomPost]:
         async def read_all(
             expected: Classroom, entry: str, allow_renewal: bool
         ) -> list[ClassroomPost]:
             topics_page = await open_topics(self._session, allow_renewal, page=entry)
             with capture_parse_error(topics_page):
                 _assert_context(topics_page, expected)
-                posts = _parse_topics(BeautifulSoup(topics_page, "lxml"))
+                posts = _parse_topics(
+                    BeautifulSoup(topics_page, "lxml"),
+                    allow_empty_panel=allow_empty_panel,
+                )
 
             assessments_page = await open_menu(
                 self._session, ASSESSMENTS_MENU_LABEL, allow_renewal, page=topics_page
@@ -602,6 +612,11 @@ def _assert_context(page: str, expected: Classroom) -> None:
 def _current_classroom(page: str) -> re.Match[str]:
     match = _CONTEXT_RE.search(page)
     if match is None:
+        title = BeautifulSoup(page, "lxml").select_one("#painel-erro #mensagem-erro h3")
+        if title and clean_text(title) == "Comportamento Inesperado!":
+            raise SigaaParseError(
+                "Erro interno do SIGAA ao abrir a turma (Comportamento Inesperado)."
+            )
         raise SigaaParseError("Página da turma não declara a turma atual.")
 
     current = _CONTEXT_CLASSROOM_RE.search(match.group(1))
@@ -743,10 +758,8 @@ def _merge(base: Classroom | None, extra: Classroom | None) -> Classroom:
     )
 
 
-def _parse_members(
-    soup: BeautifulSoup, legend: str, role: ClassroomRole
-) -> list[ClassroomMember]:
-    heading = next(
+def _heading(soup: BeautifulSoup, legend: str) -> Tag | None:
+    return next(
         (
             tag
             for tag in soup.find_all("legend")
@@ -754,18 +767,54 @@ def _parse_members(
         ),
         None,
     )
+
+
+def _students_without_faculty(soup: BeautifulSoup) -> ClassroomMembersWithoutFaculty:
+    students = _parse_members(soup, "Discentes", ClassroomRole.ALUNO)
+    heading = _heading(soup, "Discentes")
+    registrations = {
+        m.registration for m in students if m.registration and m.registration.isdigit()
+    }
+    if (
+        not students
+        or not heading
+        or clean_text(heading) != f"Discentes ({len(students)})"
+        or len(registrations) != len(students)
+        or len(soup.select("table.participantes")) != 1
+        or soup.select_one("#painel-erro, #painel-erros .erros li")
+    ):
+        raise SigaaParseError("Lista de discentes incompleta sem seção de docentes.")
+    return ClassroomMembersWithoutFaculty(students)
+
+
+def _parse_members(
+    soup: BeautifulSoup, legend: str, role: ClassroomRole
+) -> list[ClassroomMember]:
+    heading = _heading(soup, legend)
     if heading is None:
         raise SigaaParseError(f"Lista de {legend.lower()} não encontrada na turma.")
 
     # O `</fieldset>` fecha antes da tabela (HTML malformado): só `find_next` serve.
-    table = heading.find_next("table", class_="participantes")
-    if not isinstance(table, Tag):
+    table = heading.find_next(
+        lambda tag: (
+            tag.name == "legend"
+            or (tag.name == "table" and "participantes" in tag.get("class", []))
+        )
+    )
+    if not isinstance(table, Tag) or table.name != "table":
         raise SigaaParseError(f"Tabela de {legend.lower()} não encontrada na turma.")
 
     members = [
         _member(card, role) for card in table.find_all("td", attrs={"valign": "top"})
     ]
-    return [member for member in members if member is not None]
+    parsed = [member for member in members if member is not None]
+    if (
+        role == ClassroomRole.PROFESSOR
+        and not parsed
+        and clean_text(heading) != "Docentes (0)"
+    ):
+        raise SigaaParseError("Tabela de docentes sem participantes reconhecíveis.")
+    return parsed
 
 
 def _member(card: Tag, role: ClassroomRole) -> ClassroomMember | None:

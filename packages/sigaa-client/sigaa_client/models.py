@@ -208,6 +208,7 @@ class UserLevel(str, enum.Enum):
     GRADUACAO = "Graduação"
     POS_GRADUACAO = "Pós-graduação"
     LATO_SENSU = "Lato Sensu"
+    STRICTO_SENSU = "Stricto Sensu"
     MESTRADO = "Mestrado"
     DOUTORADO = "Doutorado"
 
@@ -422,6 +423,10 @@ class ClassroomMember(BaseModel):
     course: str | None = None
     unit: str | None = None
     person_id: int | None = None
+
+
+class ClassroomMembersWithoutFaculty(list[ClassroomMember]):
+    """Discentes conferidos, mas o SIGAA omitiu a seção de docentes."""
 
 
 class AttendanceStatus(str, enum.Enum):

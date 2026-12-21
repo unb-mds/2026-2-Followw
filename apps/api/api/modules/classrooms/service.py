@@ -128,7 +128,9 @@ async def sync_classrooms(ctx: Context[None]) -> None:
 
 async def sync_members(ctx: Context[OwnLink]) -> None:
     link = ctx.target
-    members = await ctx.client.classrooms.list_classroom_members(link.front_end_id)
+    members = await ctx.client.classrooms.list_classroom_members(
+        link.front_end_id, allow_missing_faculty=ctx.sync.retry
+    )
     await ctx.sync.db.write(
         lambda session: ClassroomRepository(session).save_members(
             link.row.classroom_id, members, datetime.now(UTC)

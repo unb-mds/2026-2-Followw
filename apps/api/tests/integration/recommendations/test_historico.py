@@ -36,14 +36,19 @@ def _fulfilled(*codes):
     return {code: {"status": "fulfilled", "hours": 60} for code in codes}
 
 
-def test_cumpridas_saem_das_recomendacoes_e_satisfazem_requisitos(scene, stub_sigaa):
+def test_cumpridas_saem_das_recomendacoes_e_satisfazem_requisitos(
+    scene, stub_sigaa, eventos
+):
     scene.subject("CUMPRIDA", kind="required")
     scene.subject("POSTERIOR", kind="required", prerequisites=[["CUMPRIDA"]])
     read = stub_sigaa.documents.get_transcript
     read.side_effect = None
-    read.return_value = _history("CUMPRIDA", "FORA_DO_CATALOGO")
+    read.return_value = _history("CUMPRIDA", "FORA_DO_CATALOGO", "XYZ9999")
 
     assert _me(scene) == _fulfilled("CUMPRIDA")
+    (log,) = eventos("transcript.unknown_subjects")
+    assert log["skipped_count"] == 2
+    assert log["skipped_subjects"] == "XYZ9999"
     assert codes(scene.get()) == ["POSTERIOR"]
 
 

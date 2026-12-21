@@ -11,6 +11,8 @@ from sigaa_client.private.profile import _level
         ("PÓS-GRADUAÇÃO", UserLevel.POS_GRADUACAO),
         ("LATO SENSU", UserLevel.LATO_SENSU),
         ("LATO-SENSU", UserLevel.LATO_SENSU),
+        ("STRICTO SENSU", UserLevel.STRICTO_SENSU),
+        ("STRICTO-SENSU", UserLevel.STRICTO_SENSU),
         ("MESTRADO", UserLevel.MESTRADO),
         ("DOUTORADO", UserLevel.DOUTORADO),
     ],

@@ -3,6 +3,11 @@
 Biblioteca Python que consulta os portais públicos e autenticados do SIGAA UnB e retorna modelos
 Pydantic.
 
+Na retentativa, com `allow_missing_faculty=True`, quando o SIGAA omite a seção de docentes e a contagem de discentes confere,
+`list_classroom_members` devolve uma lista `ClassroomMembersWithoutFaculty`.
+Quem mantém cache deve preservar os docentes anteriores nesse caso.
+Em `list_classroom_posts`, reserve `allow_empty_panel=True` para a retentativa de uma turma com notícia e painel de tópicos vazio.
+
 ## Coletas em lote
 
 Os CSVs de `data/` são gerados por scripts; veja o [guia de coletas](../../docs/coletas-sigaa.md).

@@ -82,6 +82,19 @@ def test_download_recusado_pelo_sigaa_retorna_422_com_motivo(
     }
 
 
+def test_recusa_do_documento_registra_so_a_categoria(
+    client, cookies, documents, eventos
+):
+    client.cookies.update(cookies(refresh=CREDENCIAIS))
+    documents.get_student_card_pdf.side_effect = DocumentUnavailable(
+        "Discente 251000000 sem vínculo ativo"
+    )
+    assert client.post("/me/student-card").status_code == 422
+    (log,) = eventos("request.completed", status_code=422)
+    assert log["reason"] == "document_enrollment_restriction"
+    assert "251000000" not in str(log)
+
+
 def test_carteirinha_sem_foto_explica_o_motivo(
     client, cookies, documents, restaurant, eventos
 ):

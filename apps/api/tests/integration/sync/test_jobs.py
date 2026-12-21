@@ -99,7 +99,9 @@ def test_segundo_aluno_aproveita_as_turmas_ja_sincronizadas(client, conta, datab
 def test_turma_com_falha_nao_impede_o_sync_das_outras(
     client, conta, database, fila, erro
 ):
-    async def members(classroom_id: str) -> list[ClassroomMember]:
+    async def members(
+        classroom_id: str, *, allow_missing_faculty=False
+    ) -> list[ClassroomMember]:
         if classroom_id == "AAA":
             raise erro
         return [COLEGA]
@@ -253,13 +255,19 @@ def test_tarefa_que_falha_na_origem_tem_uma_unica_retentativa(
         2,
     )
     # A retentativa também falhou e não gerou uma terceira.
-    assert turma.classrooms.list_classroom_members.await_count == 2
+    assert [
+        call.kwargs["allow_missing_faculty"]
+        for call in turma.classrooms.list_classroom_members.await_args_list
+    ] == [False, True]
     with database() as session:
         classroom = session.scalar(select(Classroom))
         assert classroom.members_synced_at is None
         assert classroom.statistics_synced_at is not None
 
     logs = [json.loads(r.message) for r in caplog.records if r.name == "followw"]
+    assert [r["attempt"] for r in logs if r["event"] == "sync.task.retry_pending"] == [
+        1
+    ]
     failures = [r for r in logs if r["event"] == "sync.task.failed"]
     assert [(r["task"], r["attempt"]) for r in failures] == [
         ("sync_members", 1),

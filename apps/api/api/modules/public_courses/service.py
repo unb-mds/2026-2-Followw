@@ -10,6 +10,7 @@ from api.academic_calendar import parse_semester
 from api.db.main import DatabaseDep
 from api.db.models import Course, Curriculum, Subject
 from api.db.units import find_unit_id
+from api.logger import log_result
 from api.modules.me.subjects_repository import Equivalence, mandatory_splits
 from api.modules.public_courses.repository import (
     PublicCourseRepository,
@@ -187,9 +188,14 @@ def _course(course: Course) -> PublicCourse:
     )
 
 
-async def _curricula(session: AsyncSession, course_id: int) -> list[Curriculum]:
+async def _curricula(
+    session: AsyncSession, course_id: int, entry_semester: str | None = None
+) -> list[Curriculum]:
     curricula = await PublicCourseRepository(session).list_curricula(course_id)
     if not curricula:
+        log_result(
+            reason="no_curricula", course_id=course_id, entry_semester=entry_semester
+        )
         raise HTTPException(404, "Curso sem currículos cadastrados.")
     return curricula
 
@@ -203,14 +209,32 @@ async def _load(
     repository = PublicCourseRepository(session)
     course = await repository.get_course(course_id)
     if course is None:
+        log_result(
+            reason="course_not_found",
+            course_id=course_id,
+            entry_semester=entry_semester,
+        )
         raise HTTPException(404, "Curso não encontrado.")
-    curricula = await _curricula(session, course_id)
+    curricula = await _curricula(session, course_id, entry_semester)
     selected = (
         _select(curricula, curriculum_sigaa_id)
         if curriculum_sigaa_id is not None
         else select_curriculum(curricula, entry_semester, course.shift)
     )
     if selected is None:
+        if curriculum_sigaa_id is not None:
+            log_result(
+                reason="curriculum_not_in_course",
+                course_id=course_id,
+                entry_semester=entry_semester,
+                curriculum_sigaa_id=curriculum_sigaa_id,
+            )
+            raise HTTPException(404, "Matriz não disponível para o curso informado.")
+        log_result(
+            reason="no_matching_curriculum",
+            course_id=course_id,
+            entry_semester=entry_semester,
+        )
         raise HTTPException(404, "Curso sem currículos cadastrados.")
     components = await repository.list_components(selected.id)
     catalog = SubjectCatalogRepository(session)
@@ -258,11 +282,11 @@ def _curriculum_option(item: Curriculum) -> CurriculumOption:
     return CurriculumOption.model_validate(item)
 
 
-def _select(options: list[Curriculum], wanted: int) -> Curriculum:
+def _select(options: list[Curriculum], wanted: int) -> Curriculum | None:
     for item in options:
         if item.sigaa_id == wanted:
             return item
-    raise HTTPException(404, "Matriz não disponível para o curso informado.")
+    return None
 
 
 class Versioned(Protocol):

@@ -1,6 +1,7 @@
 import re
 from collections.abc import Iterator
 from datetime import datetime
+from itertools import islice
 from uuid import UUID
 
 from sigaa_client import (
@@ -199,9 +200,22 @@ class TranscriptRepository:
                 for code in known
             ]
             if len(rows) < len(components):
+                skipped = sorted(
+                    components.keys() - {row["subject_code"] for row in rows}
+                )
                 event(
                     "transcript.unknown_subjects",
-                    skipped_count=len(components) - len(rows),
+                    skipped_count=len(skipped),
+                    skipped_subjects=", ".join(
+                        islice(
+                            (
+                                code
+                                for code in skipped
+                                if re.fullmatch(r"[A-Z]{2,10}[0-9]{2,8}", code)
+                            ),
+                            20,
+                        )
+                    ),
                 )
             if rows:
                 await self._session.execute(insert(UserCompletedSubject), rows)

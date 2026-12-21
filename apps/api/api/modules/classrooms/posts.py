@@ -95,7 +95,9 @@ async def sync_posts(
     ctx: Context[OwnLink], *, home: Sequence[DashboardPost] = ()
 ) -> None:
     link = ctx.target
-    posts = await ctx.client.classrooms.list_classroom_posts(link.front_end_id)
+    posts = await ctx.client.classrooms.list_classroom_posts(
+        link.front_end_id, allow_empty_panel=ctx.sync.retry
+    )
     if home:
         deadlines = {
             task.id: task.model_copy(update={"ends_on": activity.ends_on})

@@ -727,8 +727,11 @@ def test_empate_usa_maior_revisao_e_permite_escolher_matriz(
 
 
 @pytest.mark.parametrize("wanted", [501, 999])
-def test_id_escolhido_deve_pertencer_ao_curso(catalog, wanted):
+def test_id_escolhido_deve_pertencer_ao_curso(catalog, wanted, eventos):
     assert _get(catalog, curriculum_sigaa_id=wanted).status_code == 404
+    (log,) = eventos("request.completed", status_code=404, course_id=77)
+    assert log["reason"] == "curriculum_not_in_course"
+    assert log["curriculum_sigaa_id"] == wanted
 
 
 def test_matriz_inativa_pode_ser_escolhida_sem_mudar_o_padrao_ativo(catalog):
@@ -784,13 +787,16 @@ def test_matriz_do_turno_do_curso_tem_prioridade_na_mesma_vigencia(client, datab
 
 
 @pytest.mark.parametrize("course", [79, 999])
-def test_curso_sem_matriz_ou_inexistente_retorna_404(catalog, course):
+def test_curso_sem_matriz_ou_inexistente_retorna_404(catalog, course, eventos):
     assert (
         catalog.get(
             f"/public/courses/{course}/curriculum", params={"entry_semester": "2026.1"}
         ).status_code
         == 404
     )
+    (log,) = eventos("request.completed", status_code=404, course_id=course)
+    assert log["entry_semester"] == "2026.1"
+    assert log["reason"] == ("no_curricula" if course == 79 else "course_not_found")
 
 
 def test_parametros_invalidos_retorna_422(api, subtests):

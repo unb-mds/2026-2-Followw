@@ -128,7 +128,10 @@ class Sync:
         db: Database,
         sigaa: SigaaConnection,
         cache: CacheControl = NO_DIRECTIVES,
+        *,
+        retry: bool = False,
     ) -> None:
+        self.retry = retry
         self.db = db
         self._sigaa = sigaa
         self._cache = cache

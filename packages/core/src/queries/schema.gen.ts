@@ -2458,7 +2458,7 @@ export interface components {
          * UserLevel
          * @enum {string}
          */
-        UserLevel: "Graduação" | "Pós-graduação" | "Lato Sensu" | "Mestrado" | "Doutorado";
+        UserLevel: "Graduação" | "Pós-graduação" | "Lato Sensu" | "Stricto Sensu" | "Mestrado" | "Doutorado";
         /**
          * UserProfile
          * @description Perfil acadêmico do usuário.
