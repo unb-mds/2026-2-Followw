@@ -1,13 +1,29 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 
 import { flowTarget } from '../../../src/lib/curriculum/target.ts';
 
 const user = { course: { id: 7, name: 'Computação', shift: null }, entry_semester: '2020.1' };
 
 describe('flowTarget', () => {
+    afterEach(() => setSystemTime());
+
     test('curso do aluno usa o ingresso dele', () => {
         const target = flowTarget(user, 7);
         expect(target).toMatchObject({ ownCourse: true, loggedIn: true, entrySemester: '2020.1' });
+    });
+
+    test('no verão mantém o período do semestre anterior para o próprio curso', () => {
+        setSystemTime(new Date('2026-12-21T12:00:00-03:00'));
+        expect(flowTarget({ ...user, entry_semester: '2025.1' }, 7)).toMatchObject({
+            ownCourse: true,
+            entrySemester: '2025.1',
+            currentPeriod: 4
+        });
+        expect(flowTarget(user, 8)).toMatchObject({
+            ownCourse: false,
+            entrySemester: '2026.4',
+            currentPeriod: null
+        });
     });
 
     test('outro curso usa o semestre atual e não calcula período', () => {

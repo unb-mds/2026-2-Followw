@@ -16,10 +16,9 @@ describeSearchPage('Semestre da busca', (fixture) => {
 
     test.each([
         ['2026-12-19', '2025.1', 4],
-        ['2026-12-20', '2025.1', 5],
-        ['2026-12-22', '2025.2', 4],
-        ['2027-01-15', '2026.2', 2],
-        ['2027-02-22', '2027.1', 1],
+        ['2026-12-20', '2025.1', 4],
+        ['2026-12-22', '2025.2', 3],
+        ['2027-01-15', '2026.2', 1],
         ['2027-02-23', '2025.1', 5]
     ] as const)(
         'colore as recomendações em %s para ingresso em %s',
@@ -46,6 +45,26 @@ describeSearchPage('Semestre da busca', (fixture) => {
             expect(page.getByText('8º semestre').className).toContain('text-accent-blue');
         }
     );
+
+    test('no verão não marca como atrasado quem ingressa no próximo semestre', async () => {
+        setSystemTime(new Date('2027-02-22T12:00:00-03:00'));
+        fixture.client.setQueryData(meQueryOptions.queryKey, {
+            ...electiveStudent,
+            entry_semester: '2027.1'
+        });
+        fixture.recommended = [
+            {
+                code: 'MAT0001',
+                name: 'Cálculo 1',
+                curriculum_period: 1,
+                classrooms: [turma('01', '24M12')]
+            }
+        ];
+        const page = fixture.renderPage('?category=classrooms');
+        const badge = await page.findByText('1º semestre');
+        expect(badge.className).not.toContain('text-destructive');
+        expect(badge.className).not.toContain('text-primary');
+    });
 
     test('o cabeçalho oferece os três semestres', () => {
         const page = fixture.renderPage('?category=classrooms');

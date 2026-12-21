@@ -3,6 +3,7 @@ import type { Classroom } from './classrooms.ts';
 import type { components, operations } from './schema.gen.ts';
 
 import { scheduleConflictFinder } from '../lib/planned-schedule.ts';
+import { coursePeriod } from '../lib/profile.ts';
 import { api } from './api.ts';
 
 export type CatalogSubject = components['schemas']['CatalogSubject'];
@@ -119,10 +120,5 @@ export function currentCurriculumPeriod(
     entry: string | null | undefined,
     semester: string | undefined
 ): number | null {
-    if (!entry || !semester || !/^\d{4}\.[12]$/.test(entry) || !/^\d{4}\.[12]$/.test(semester))
-        return null;
-    const [entryYear, entryTerm] = entry.split('.').map(Number);
-    const [year, term] = semester.split('.').map(Number);
-    const period = (year - entryYear) * 2 + term - entryTerm + 1;
-    return period > 0 ? period : null;
+    return coursePeriod(entry ?? null, semester);
 }

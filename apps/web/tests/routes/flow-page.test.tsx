@@ -450,11 +450,11 @@ describe('fluxograma integrado', () => {
         client.setQueryData(curriculumQueryOptions(42, entry, 1).queryKey, matrix);
         return renderPage('/cursos/42');
     }
-    test('mobile abre o curso do aluno no primeiro período durante o verão', async () => {
+    test('mobile mantém o período do semestre anterior durante o verão', async () => {
         setSystemTime(new Date('2026-12-20T12:00:00-03:00'));
         const page = await renderOwnCourse('2026.1');
-        await page.findByRole('heading', { name: '1º semestre' });
-        expect(page.getByText(/Período atual indisponível/)).toBeDefined();
+        await page.findByRole('heading', { name: '2º semestre' });
+        expect(page.queryByText(/Período atual indisponível/)).toBeNull();
     });
     test('mobile abre o curso do aluno no semestre atual sem depender da matéria selecionada', async () => {
         const page = await renderOwnCourse('2026.1');
