@@ -207,7 +207,9 @@ class Credentials(BaseModel):
 class UserLevel(str, enum.Enum):
     GRADUACAO = "Graduação"
     POS_GRADUACAO = "Pós-graduação"
+    LATO_SENSU = "Lato Sensu"
     MESTRADO = "Mestrado"
+    DOUTORADO = "Doutorado"
 
 
 class CourseShift(str, enum.Enum):

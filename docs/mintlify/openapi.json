@@ -8730,7 +8730,9 @@
         "enum": [
           "Graduação",
           "Pós-graduação",
-          "Mestrado"
+          "Lato Sensu",
+          "Mestrado",
+          "Doutorado"
         ],
         "title": "UserLevel"
       },
