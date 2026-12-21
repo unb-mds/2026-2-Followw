@@ -66,6 +66,38 @@ test('ignora carga ausente e distingue SR de disciplina sem menção', () => {
     ).toEqual({ ira: null, mp: null, evolution: [] });
 });
 
+test('semestre de verão usa o mesmo peso do semestre anterior e respeita o teto de seis', () => {
+    const anterior = turma('A', '2026.2', 'MM');
+    const verao = turma('B', '2026.4', null);
+    const abaixoDoTeto = simulateIndexes(
+        groupBySemester([anterior, verao]),
+        '2025.1',
+        '2026.4',
+        null,
+        { [simulationKey(verao)]: 'SS' }
+    );
+    expect(abaixoDoTeto.ira).toBeCloseTo(4);
+    expect(abaixoDoTeto.evolution).toEqual([
+        { semester: '2026.2', ira: 3, projected: false },
+        { semester: '2026.4', ira: 4, projected: true }
+    ]);
+
+    const inicio = turma('C', '2023.1', 'II');
+    const noTeto = simulateIndexes(
+        groupBySemester([inicio, anterior, turma('B', '2026.4', 'SS')]),
+        '2023.1',
+        '2026.4',
+        null,
+        {}
+    );
+    expect(noTeto.ira).toBeCloseTo((60 + 3 * 360 + 5 * 360) / (60 + 360 + 360));
+    expect(noTeto.evolution.map(({ semester }) => semester)).toEqual([
+        '2023.1',
+        '2026.2',
+        '2026.4'
+    ]);
+});
+
 test('filtra vínculos fora da simulação e usa uma linha por matéria e semestre', () => {
     const matriculada = turma('A', '2026.2', 'MS');
     expect(
