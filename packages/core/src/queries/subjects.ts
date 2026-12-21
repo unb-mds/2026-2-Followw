@@ -4,6 +4,7 @@ import type { components, operations } from './schema.gen.ts';
 
 import { scheduleConflictFinder } from '../lib/planned-schedule.ts';
 import { coursePeriod } from '../lib/profile.ts';
+import { labelHomonyms } from '../lib/subject-display.ts';
 import { api } from './api.ts';
 
 export type CatalogSubject = components['schemas']['CatalogSubject'];
@@ -21,8 +22,7 @@ type RequirementFields = Pick<
     | 'offered_prerequisites'
     | 'offered_corequisites'
     | 'offered_equivalences'
-    | 'offered_specific_equivalences'
->;
+> & { code?: string; name?: string | null };
 
 export const subjectKindLabels: Record<SubjectKind, string> = {
     mandatory: 'Obrigatória',
@@ -53,11 +53,18 @@ export function displayedRequirements(subject: RequirementFields) {
     const specific = subject.specific_equivalences?.filter(
         (group) => group.length > 0 && !shown.has(groupKey(group))
     );
+    const [general, specificShown] = labelHomonyms(
+        [equivalences, specific?.length ? specific : null],
+        {
+            code: subject.code,
+            name: subject.name ?? undefined
+        }
+    );
     return {
         prerequisites: recent?.length ? recent : subject.prerequisites,
         corequisites: subject.offered_corequisites ?? subject.corequisites,
-        equivalences,
-        specificEquivalences: specific?.length ? specific : null
+        equivalences: general,
+        specificEquivalences: specificShown
     };
 }
 

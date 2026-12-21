@@ -261,11 +261,9 @@ async def catalog_subjects(
             corequisites=named_requirements(subject.corequisites, refs),
             equivalences=named_requirements(subject.equivalences, refs),
             specific_equivalences=named_requirements(
-                (specific_groups := specific.get(normalize(subject.code))), refs
+                specific.get(normalize(subject.code)), refs
             ),
-            **displayed_requirements(
-                subject, refs, offers, specific_equivalences=specific_groups
-            ),
+            **displayed_requirements(subject, refs, offers),
             classrooms=[
                 SubjectClassroom.model_validate(classroom)
                 for classroom in sorted(subject.classrooms, key=lambda c: c.number)

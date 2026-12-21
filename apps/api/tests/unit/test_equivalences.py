@@ -5,9 +5,6 @@ from api.equivalences import (
 )
 from api.modules.recommendations.ranking import CatalogSubject, Component, rank
 from api.schemas import (
-    RequirementOffers,
-    SubjectReference,
-    displayed_requirements,
     requirement_codes,
 )
 
@@ -46,18 +43,6 @@ def test_md2_varia_entre_curriculos_ausencia_de_curriculo_e_equivalencia_geral()
 
     codes = requirement_codes([md2], software_2024.values())
     assert codes == {"CIC0999", "MAT0038"}
-
-    names = {"CIC0999": "GERAL", "MAT0038": "TEORIA DOS NÚMEROS"}
-    displayed = displayed_requirements(
-        md2,
-        {code: SubjectReference(code=code, name=name) for code, name in names.items()},
-        RequirementOffers(recent=set(), semester={"MAT0038"}),
-        specific_equivalences=software_2024["FGA0108"],
-    )
-    assert displayed["offered_specific_equivalences"] is not None
-    assert [
-        [r.code for r in g] for g in displayed["offered_specific_equivalences"]
-    ] == [["MAT0038"]]
 
 
 def test_ranking_md2_respeita_equivalencia_especifica_e_direcao_da_regra():

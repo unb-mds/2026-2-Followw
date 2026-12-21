@@ -369,9 +369,7 @@ def _subject(
         corequisites=named_requirements(subject.corequisites, refs),
         equivalences=named_requirements(subject.equivalences, refs),
         specific_equivalences=named_requirements(specific_groups, refs),
-        **displayed_requirements(
-            subject, refs, offers, specific_equivalences=specific_groups
-        ),
+        **displayed_requirements(subject, refs, offers),
     )
 
 

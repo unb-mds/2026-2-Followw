@@ -60,5 +60,4 @@ async def search(
         q, type, unit, sync, offered=offered, available=available, semester=semester
     )
     no_store(response)
-    response.headers["Vary"] = "Cookie, Authorization"
     return result

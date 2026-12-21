@@ -111,19 +111,15 @@ class DisplayedRequirements(BaseModel):
     offered_prerequisites: CatalogRequirements | None = None
     offered_corequisites: CatalogRequirements | None = None
     offered_equivalences: CatalogRequirements | None = None
-    offered_specific_equivalences: CatalogRequirements | None = None
 
 
 def displayed_requirements(
     subject: Subject,
     refs: dict[str, SubjectReference],
     offers: RequirementOffers,
-    *,
-    equivalences: Requirements | None = None,
-    specific_equivalences: Requirements | None = None,
 ) -> dict[str, CatalogRequirements | None]:
+    """Campos de `DisplayedRequirements`."""
     offered = offers.semester
-    resolved = subject.equivalences if equivalences is None else equivalences
     return {
         "offered_prerequisites": _requirements_within(
             subject.prerequisites, refs, offers.recent
@@ -131,9 +127,8 @@ def displayed_requirements(
         "offered_corequisites": _requirements_within(
             subject.corequisites, refs, offered
         ),
-        "offered_equivalences": _requirements_within(resolved, refs, offered),
-        "offered_specific_equivalences": _requirements_within(
-            specific_equivalences, refs, offered
+        "offered_equivalences": _requirements_within(
+            subject.equivalences, refs, offered
         ),
     }
 

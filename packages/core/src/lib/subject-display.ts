@@ -22,6 +22,24 @@ function homonyms(items: Named[]) {
     return repeated;
 }
 
+function withCodes(groups: Requirements, repeated: Set<string>): DisplayRequirements {
+    return groups.map((group) =>
+        group.map((item) =>
+            item.subject && repeated.has(item.subject.name) ? { ...item, showCode: true } : item
+        )
+    );
+}
+
+/** Mostra o código quando outra matéria das listas, ou a própria, tem o mesmo nome. */
+export function labelHomonyms(lists: (Requirements | null | undefined)[], own: Partial<Named>) {
+    const items: Named[] = lists.flatMap((list) =>
+        (list ?? []).flat().flatMap((item) => item.subject ?? [])
+    );
+    if (own.code && own.name) items.push({ code: own.code, name: own.name });
+    const repeated = homonyms(items);
+    return lists.map((list) => (list ? withCodes(list, repeated) : null));
+}
+
 function representatives(items: Reference[]) {
     const groups: Reference[][] = [];
     const byCode = new Map<string, Reference>();
@@ -87,10 +105,5 @@ export function prerequisiteGroups(
     });
     const visible = expanded ? [...recent, ...others] : recent;
     const repeated = homonyms(visible.flat().flatMap((item) => item.subject ?? []));
-    const requirements: DisplayRequirements = visible.map((group) =>
-        group.map((item) =>
-            item.subject && repeated.has(item.subject.name) ? { ...item, showCode: true } : item
-        )
-    );
-    return { requirements, hasOthers: others.length > 0 };
+    return { requirements: withCodes(visible, repeated), hasOthers: others.length > 0 };
 }

@@ -36,6 +36,10 @@ const subject: CatalogSubject = {
     classrooms: [morning, night]
 };
 
+const named = (code: string, name = 'MATEMATICA 1') => ({ code, subject: { code, name } });
+const codesShown = (groups: ReturnType<typeof displayedRequirements>['equivalences']) =>
+    groups?.flat().map(({ code, showCode }) => (showCode ? code : null));
+
 describe('busca de matérias', () => {
     let middleware: Middleware;
     let client: QueryClient;
@@ -136,6 +140,28 @@ describe('pré-requisitos', () => {
             specific_equivalences: requirements([['SOL0036']])
         });
         expect(allShown.specificEquivalences).toBeNull();
+    });
+});
+
+describe('homônimas nas equivalências', () => {
+    test('mostra o código da equivalente com o mesmo nome da própria matéria', () => {
+        const { equivalences } = displayedRequirements({
+            code: 'MAT0022',
+            name: 'MATEMATICA 1',
+            equivalences: [[named('MAT0021')], [named('MAT0025', 'CÁLCULO 1')]]
+        });
+        expect(codesShown(equivalences)).toEqual(['MAT0021', null]);
+    });
+
+    test('diferencia homônimas entre as listas gerais e específicas', () => {
+        const shown = displayedRequirements({
+            code: 'FAV0274',
+            name: 'SOLOS',
+            equivalences: [[named('EFL0081')]],
+            specific_equivalences: [[named('EFL0082')]]
+        });
+        expect(codesShown(shown.equivalences)).toEqual(['EFL0081']);
+        expect(codesShown(shown.specificEquivalences)).toEqual(['EFL0082']);
     });
 });
 

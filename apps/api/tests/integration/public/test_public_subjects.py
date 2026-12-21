@@ -272,7 +272,6 @@ def test_componente_traz_as_turmas_do_semestre_mais_recente(catalog):
             "offered_prerequisites": [],
             "offered_corequisites": None,
             "offered_equivalences": [],
-            "offered_specific_equivalences": None,
             "classrooms": [
                 {
                     "sigaa_id": 10,
