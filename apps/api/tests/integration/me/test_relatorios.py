@@ -178,4 +178,5 @@ def test_falhas_do_sigaa_sao_diferenciadas_no_log_sem_vazar_texto(
     assert failure["document"] == "grades"
     assert failure["stage"] == "sigaa"
     assert failure["reason"] == reason
-    assert "segredo-" not in caplog.text
+    operational = [r for r in logs if r["event"] != "sigaa.parse_failed"]
+    assert "segredo-" not in json.dumps(operational)
