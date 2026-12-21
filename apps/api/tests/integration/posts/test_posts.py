@@ -42,7 +42,9 @@ def test_noticias_de_turma_do_historico(client, cookies, posts_sigaa, id_da_turm
     response = client.get(f"/classrooms/{id_da_turma('BBB')}/posts")
     assert response.status_code == 200
     assert response.json()[0]["classroom_sigaa_id"] is None
-    posts_sigaa.classrooms.list_classroom_posts.assert_awaited_once_with("BBB")
+    posts_sigaa.classrooms.list_classroom_posts.assert_awaited_once_with(
+        "BBB", allow_empty_panel=False
+    )
 
 
 def test_detalhe_recusa_noticia_ausente_na_turma(client, cookies, posts_sigaa):

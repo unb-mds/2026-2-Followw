@@ -7,6 +7,7 @@ import pytest
 from sigaa_client import (
     InstitutionalEvaluation,
     InstitutionalEvaluationAlreadyAnswered,
+    InstitutionalEvaluationNotFound,
     SessionRenewed,
     SigaaClient,
     SigaaParseError,
@@ -85,6 +86,32 @@ async def test_abrir_questionario_de_avaliacao_ja_respondida_gera_erro_proprio()
     sigaa = SigaaLista(JA_RESPONDIDA)
     async with sigaa.client() as client:
         with pytest.raises(InstitutionalEvaluationAlreadyAnswered):
+            await client.institutional_evaluations.get_questionnaire(123)
+
+
+@pytest.mark.parametrize(
+    "motivo",
+    [
+        "Somente discentes de graduação ativos podem preencher a Avaliação Institucional.",
+        "Não é possível realizar a avaliação porque você não está matriculado em alguma turma de graduação em 2027.1.",
+    ],
+)
+async def test_oculta_avaliacao_recusada_e_informa_motivo_no_acesso_direto(motivo):
+    sigaa = SigaaLista(f'<div id="painel-erros"><ul><li>{motivo}</li></ul></div>')
+    async with sigaa.client() as client:
+        assert await client.institutional_evaluations.list_evaluations() == []
+        with pytest.raises(InstitutionalEvaluationNotFound) as error:
+            await client.institutional_evaluations.get_questionnaire(123)
+        assert str(error.value) == motivo
+
+
+async def test_recusa_desconhecida_nao_oculta_avaliacao():
+    sigaa = SigaaLista('<div id="painel-erros"><li>Erro interno.</li></div>')
+    async with sigaa.client() as client:
+        assert await client.institutional_evaluations.list_evaluations() == [
+            _avaliacao(answered=False)
+        ]
+        with pytest.raises(SigaaParseError):
             await client.institutional_evaluations.get_questionnaire(123)
 
 

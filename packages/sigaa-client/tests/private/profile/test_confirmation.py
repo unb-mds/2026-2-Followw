@@ -157,15 +157,24 @@ async def test_resposta_incerta_confirma_no_sigaa_sem_repetir_post(
     )
 
 
-async def test_redirecionamento_de_gravacao_recusa_outro_host():
+@pytest.mark.parametrize(
+    ("target", "path"),
+    [
+        (f"https://example.org{PROFILE_EDIT_PATH}", "external"),
+        (
+            "/sigaa/aviso.jsf;jsessionid=segredo?token=privado#detalhe",
+            "/sigaa/aviso.jsf",
+        ),
+        ("/sigaa/251000000/perfil.jsf", "other"),
+    ],
+)
+async def test_redirecionamento_de_gravacao_recusa_destino_inesperado(target, path):
     requests = []
 
     def handle(request):
         requests.append(request)
         if request.method == "POST":
-            return httpx.Response(
-                302, headers={"location": f"https://example.org{PROFILE_EDIT_PATH}"}
-            )
+            return httpx.Response(302, headers={"location": target})
         if request.url.path == DASHBOARD_PATH:
             return httpx.Response(200, text=_DASHBOARD)
         return httpx.Response(200, text=_SUCCESS + _FORM)
@@ -173,6 +182,9 @@ async def test_redirecionamento_de_gravacao_recusa_outro_host():
     async with SigaaClient(
         session_token="tok", transport=httpx.MockTransport(handle)
     ) as client:
-        with pytest.raises(SigaaParseError, match="Redirecionamento inesperado"):
+        with pytest.raises(
+            SigaaParseError, match="Redirecionamento inesperado"
+        ) as error:
             await client.profile.update_profile(password="segredo", photo=b"foto")
+        assert error.value.redirect_path == path
     assert len(requests) == 2

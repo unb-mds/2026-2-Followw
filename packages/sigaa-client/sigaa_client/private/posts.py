@@ -73,7 +73,9 @@ def _keep_inline_images(form: Tag) -> None:
         item.unwrap()
 
 
-def _parse_topics(soup: BeautifulSoup) -> list[ClassroomPost]:
+def _parse_topics(
+    soup: BeautifulSoup, *, allow_empty_panel: bool = False
+) -> list[ClassroomPost]:
     form = soup.find("form", id=TOPICS_FORM_ID)
     if not isinstance(form, Tag):
         raise SigaaParseError(f"Página principal da turma sem {TOPICS_FORM_ID}.")
@@ -115,6 +117,18 @@ def _parse_topics(soup: BeautifulSoup) -> list[ClassroomPost]:
                 )
             )
     if not posts and "não criou nenhum tópico" not in clean_text(form).lower():
+        news = form.select_one("#ultimaNoticia .conteudoNoticia")
+        panel = form.find(id="formAva:panelTopicosNaoSelecionados")
+        if (
+            allow_empty_panel
+            and news
+            and clean_text(news)
+            and panel
+            and not clean_text(panel)
+            and not soup.select_one("#painel-erro, #painel-erros .erros li")
+            and not form.select_one(".item, .conteudotopico")
+        ):
+            return []
         raise SigaaParseError("Página principal sem tópicos nem aviso de turma vazia.")
     return posts
 

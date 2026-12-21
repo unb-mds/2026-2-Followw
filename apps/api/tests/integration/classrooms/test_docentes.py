@@ -1,4 +1,4 @@
-from sigaa_client import ClassroomRole
+from sigaa_client import ClassroomMembersWithoutFaculty, ClassroomRole
 
 from api.db.models import Professor
 from api.db.professors import SeenProfessor, save_professors
@@ -183,6 +183,12 @@ async def test_docente_que_saiu_da_turma_perde_o_vinculo(async_database, usuario
     docente = _membro("DOCENTE", role=ClassroomRole.PROFESSOR, email="d@unb.br")
 
     await _salvar_membros(async_database, classroom_id, [eu, docente])
+    assert [d.name for d in await _docentes(async_database, classroom_id)] == [
+        "DOCENTE"
+    ]
+    await _salvar_membros(
+        async_database, classroom_id, ClassroomMembersWithoutFaculty([eu])
+    )
     assert [d.name for d in await _docentes(async_database, classroom_id)] == [
         "DOCENTE"
     ]

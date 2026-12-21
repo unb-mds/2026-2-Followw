@@ -166,6 +166,28 @@ async def test_historico_sem_componentes_retorna_tupla_vazia(monkeypatch):
     assert result.curriculum_code == "6271/-2"
 
 
+@pytest.mark.parametrize(
+    "resultado", ["MI REP", "II REPF", "II REPMF", "SR APR", "SR REPF"]
+)
+def test_frequencia_negativa_apenas_em_reprovacao_ou_sr(resultado):
+    pdf = _pdf(
+        [
+            "Matrícula: 251000000",
+            "Currículo: 6360/2 - 2024.2",
+            "Componentes Curriculares Cursados/Cursando",
+            "CH Turma Freq % Nota Situação",
+            f"2022.2 MAT0001 Cálculo 90 01 -10,0 {resultado}",
+            "Legenda",
+        ]
+    )
+    (item,) = parse_transcript(pdf, "251000000").components
+    assert (item.hours, item.classroom_number, item.grade, item.status) == (
+        90,
+        "01",
+        *resultado.split(),
+    )
+
+
 @pytest.mark.parametrize("coluna", ["Nota", "Menção"])
 async def test_le_apenas_a_coluna_de_mencao_do_historico(monkeypatch, coluna):
     def linha(codigo, frequencia, mencao, situacao):
@@ -203,6 +225,9 @@ async def test_le_apenas_a_coluna_de_mencao_do_historico(monkeypatch, coluna):
         (["CUMP", "Legenda"], "Componente inválido"),
         (["APR", "Legenda"], "Componente inválido"),
         (["MAT0001 Cálculo CUMP", "Legenda"], "Componente inválido"),
+        (["MAT0001 Cálculo 60 01 -1,0 SS APR", "Legenda"], "Componente inválido"),
+        (["MAT0001 Cálculo 60 01 -1,0 - MATR", "Legenda"], "Componente inválido"),
+        (["MAT0001 Cálculo 60 01 --1,0 SR REPF", "Legenda"], "Componente inválido"),
         (["MAT0001 Cálculo 60 01 100,0 SS", "Legenda"], "Situação inválida"),
         (["MAT0001 Cálculo 60 -- -- - FOO", "Legenda"], "Situação inválida"),
         (["MAT0001 Cálculo 60 -- -- XX DISP", "Legenda"], "Menção inválida"),

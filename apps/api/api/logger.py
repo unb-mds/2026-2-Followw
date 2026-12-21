@@ -61,6 +61,8 @@ _FIELDS = {
     "error_line",
     "reason",
     "course_id",
+    "entry_semester",
+    "curriculum_sigaa_id",
     "curriculum_code",
     "curriculum_valid_from",
     "curriculum_match",
@@ -74,6 +76,7 @@ _FIELDS = {
     "wrapped_grades_synced",
     "wrapped_pending_frequency",
     "wrapped_pending_members",
+    "wrapped_missing_faculty",
 }
 
 
@@ -229,6 +232,8 @@ def log_parse_error(error: BaseException, *, route: str | None = None) -> None:
         payload["sigaa_status_code"] = parse_error.status_code
     if parse_error.url is not None:
         payload["sigaa_url"] = sanitize_sigaa_url(parse_error.url)
+    if parse_error.redirect_path is not None:
+        payload["sigaa_redirect_path"] = parse_error.redirect_path
     if parse_error.html is not None:
         payload["sigaa_html"] = sanitize_sigaa_html(parse_error.html)
     if parse_error.pdf_excerpt is not None:

@@ -33,7 +33,8 @@ _ROW_START = _PERIOD + r"(?:[*#@&%+e§]+\s*)?"
 _ROW_START_RE = re.compile(_ROW_START + r"[A-Z]{2,}[0-9]{2,}(?:\s|$)")
 _ROW_PREFIX = (
     _ROW_START + r"(?P<code>[A-Z]{2,}[0-9]+)"
-    r"(?:\s+.+)?\s+(?P<hours>\d+)\s+(?P<number>\S+)\s+(?:-+|\d+(?:[.,]\d+)?%?)\s+"
+    r"(?:\s+.+)?\s+(?P<hours>\d+)\s+(?P<number>\S+)\s+"
+    r"(?:-+|(?P<negative>-)?\d+(?:[.,]\d+)?%?)\s+"
 )
 _ROW_STATUS = r"(?P<status>[A-Z]{2,})$"
 _DASH_GRADE_RE = re.compile(_ROW_PREFIX + r"(?P<grade>-+)\s+" + _ROW_STATUS)
@@ -89,7 +90,11 @@ def parse_transcript(pdf: bytes, registration: str) -> Transcript:
         row = _DASH_GRADE_RE.fullmatch(line)
         if not row or row.start("status") - row.start("grade") > grade_width:
             row = _ROW_RE.fullmatch(line)
-        if not row:
+        if not row or (
+            row["negative"]
+            and row["status"] not in {"REP", "REPF", "REPMF"}
+            and row["grade"] != "SR"
+        ):
             raise SigaaParseError(
                 "Componente inválido no histórico acadêmico.", pdf_context=(number, raw)
             )

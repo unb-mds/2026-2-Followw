@@ -393,32 +393,35 @@ class ClassroomRepository:
         synced_at: datetime,
     ) -> None:
         classroom = await self._session.get_one(Classroom, classroom_id)
-        professor_members = [
-            m for m in members if m.role == sigaa_client.ClassroomRole.PROFESSOR
-        ]
         # Só discente tem matrícula, e é ela que identifica o usuário.
         students = [
             m
             for m in members
             if m.role != sigaa_client.ClassroomRole.PROFESSOR and m.registration
         ]
-        units = await unit_ids(
-            self._session, {_department(m) for m in professor_members}
-        )
-        professors = await save_professors(
-            self._session,
-            [
-                SeenProfessor(
-                    name=m.name,
-                    email=m.email,
-                    person_id=m.person_id,
-                    photo=m.photo,
-                    unit_id=units.get(_department(m) or ""),
-                )
-                for m in professor_members
-            ],
-        )
-        await save_classroom_professors(self._session, {classroom_id: professors})
+        if isinstance(members, sigaa_client.ClassroomMembersWithoutFaculty):
+            log_result(reason="missing_faculty_section")
+        else:
+            professor_members = [
+                m for m in members if m.role == sigaa_client.ClassroomRole.PROFESSOR
+            ]
+            units = await unit_ids(
+                self._session, {_department(m) for m in professor_members}
+            )
+            professors = await save_professors(
+                self._session,
+                [
+                    SeenProfessor(
+                        name=m.name,
+                        email=m.email,
+                        person_id=m.person_id,
+                        photo=m.photo,
+                        unit_id=units.get(_department(m) or ""),
+                    )
+                    for m in professor_members
+                ],
+            )
+            await save_classroom_professors(self._session, {classroom_id: professors})
 
         links = {link.user_id: link for link in await self._links(classroom_id)}
         # Turma grande tem milhares de participantes: os usuários vêm de uma vez.

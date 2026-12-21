@@ -19,6 +19,7 @@ from sigaa_client import (
     NewsNotFound,
     SigaaError,
     SigaaSearchError,
+    lookup_key,
 )
 from unb_browser import UnbBrowserError
 
@@ -57,9 +58,22 @@ async def _authentication_failed(request: Request, __: Exception) -> JSONRespons
 
 async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
     missing_photo = isinstance(error, MissingProfilePhoto)
+    message = lookup_key(str(error))
+    # A resposta do SIGAA pode incluir dados do discente.
+    reason = "document_unavailable"
+    if missing_photo:
+        reason = "missing_profile_photo"
+    elif "vinculo ativo" in message or "vinculo inativo" in message:
+        reason = "document_enrollment_restriction"
+    elif "nao esta matriculad" in message or "sem matricula" in message:
+        reason = "document_not_enrolled"
+    elif "pendencia" in message:
+        reason = "document_pending_requirements"
+    elif "temporariamente indisponivel" in message:
+        reason = "document_temporarily_unavailable"
     log_result(
         error_type=type(error).__name__,
-        reason="missing_profile_photo" if missing_photo else "document_unavailable",
+        reason=reason,
     )
     detail = (
         "Não foi possível emitir a carteirinha pois você não possui foto de perfil."
@@ -75,9 +89,7 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
     AuthenticationFailed: _authentication_failed,
     ClassroomNotFound: _error(404, "Classroom not found"),
     InternshipNotFound: _error(404, "Internship not found"),
-    InstitutionalEvaluationNotFound: _error(
-        404, "Avaliação indisponível para o discente."
-    ),
+    InstitutionalEvaluationNotFound: _error(404),
     InstitutionalEvaluationAlreadyAnswered: _error(409, "Avaliação já respondida."),
     InstitutionalEvaluationInvalidAnswer: _error(422),
     InstitutionalEvaluationRejected: _error(422),

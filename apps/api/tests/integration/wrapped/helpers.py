@@ -81,7 +81,9 @@ def aluno(name: str, registration: str) -> ClassroomMember:
     )
 
 
-def participantes(front_end_id: str) -> list[ClassroomMember]:
+def participantes(
+    front_end_id: str, *, allow_missing_faculty=False
+) -> list[ClassroomMember]:
     colegas = [aluno("NOME DISCENTE", "251000000"), aluno("EDUARDO", "1")]
     if front_end_id == "HASH-ATUAL":
         colegas += [aluno("ANA", "2"), aluno("CARLA", "3")]
@@ -89,7 +91,12 @@ def participantes(front_end_id: str) -> list[ClassroomMember]:
         colegas.append(aluno("CARLA", "3"))
     if front_end_id == "HASH-NUNCA-ABERTA":
         colegas.append(aluno("ANA", "2"))
-    return colegas
+    return [
+        *colegas,
+        ClassroomMember(
+            name="DOCENTE", role=ClassroomRole.PROFESSOR, email="docente@unb.br"
+        ),
+    ]
 
 
 LOGIN = {"registration": "251000000", "password": "senha123"}

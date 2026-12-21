@@ -13,6 +13,7 @@ def test_wrapped_nao_busca_posts(logado, conta):
 
 def test_com_tudo_no_cache_nao_vai_ao_sigaa(logado, conta):
     primeira = logado.get("/me/wrapped").json()
+    assert [p["name"] for p in primeira["professors"]] == ["DOCENTE"]
     conta.reset()
 
     assert logado.get("/me/wrapped").json() == primeira

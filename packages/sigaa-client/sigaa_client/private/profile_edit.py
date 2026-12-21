@@ -1,3 +1,4 @@
+import re
 from urllib.parse import urljoin, urlsplit
 
 import httpx
@@ -83,7 +84,17 @@ async def _confirm(session: Session, response: httpx.Response) -> bool:
                 or target._replace(query="", fragment="").geturl()
                 != SIGAA_BASE_URL + path
             ):
-                raise SigaaParseError("Redirecionamento inesperado após editar perfil.")
+                destination = path.partition(";")[0]
+                if target.netloc != urlsplit(SIGAA_BASE_URL).netloc:
+                    destination = "external"
+                elif not re.fullmatch(
+                    r"/sigaa/(?:[a-zA-Z_-]+/)*[a-zA-Z_-]+\.(?:jsf|do|jsp)", destination
+                ):
+                    destination = "other"
+                raise SigaaParseError(
+                    "Redirecionamento inesperado após editar perfil.",
+                    redirect_path=destination,
+                )
         response = await session.get(path)
     with capture_parse_error(response):
         soup = BeautifulSoup(response.text, "lxml")

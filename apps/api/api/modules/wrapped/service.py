@@ -1,14 +1,15 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from functools import partial
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api import academic_calendar
-from api.db.models import OwnLink, User
+from api.db.models import ClassroomProfessor, OwnLink, Professor, User
 from api.logger import log_result
 from api.modules.badges.repository import BadgeRepository
 from api.modules.badges.service import OwnedBadge, badge_view, owned_badge
@@ -43,6 +44,7 @@ from api.modules.wrapped.warmup import (
     pending_links,
     sync_wrapped,
 )
+from api.schemas import ProfessorRef
 from api.sync import SyncDep
 
 
@@ -50,6 +52,10 @@ class WrappedProgress(BaseModel):
     synced: int
     total: int
     grades_synced: bool
+
+
+def _faculty_limit(missing: int, total: int) -> bool:
+    return total > 0 and 4 * missing >= total
 
 
 class WrappedService:
@@ -71,9 +77,22 @@ class WrappedService:
             raise insufficient_scope()
         user = await resolve_profile(self._sync)
         links = await self._classrooms.sync_links()
-        total = sum(counts_in_year(link, year) for link in links)
+        annual = [link for link in links if counts_in_year(link, year)]
+        total = len(annual)
+        absent = [
+            link
+            for link in annual
+            if link.row.classroom.members_synced_at is not None
+            and not link.row.classroom.professors
+        ]
         pending = pending_links(links, year)
         missing = Counter()
+        pending_ids = {link.row.classroom_id for link, _ in pending}
+        if _faculty_limit(len(absent), total):
+            pending_ids.update(link.row.classroom_id for link in absent)
+            missing[sync_members] += len(absent)
+            for link in absent:
+                self._sync.schedule(sync_members, link)
         for link, tasks in pending:
             missing.update(tasks)
             self._sync.schedule(sync_wrapped, link)
@@ -82,16 +101,17 @@ class WrappedService:
         )
         if grades_pending:
             self._sync.schedule(sync_grades, None)
-        if (pending or grades_pending) and stale_transcript(user):
+        if (pending_ids or grades_pending) and stale_transcript(user):
             self._sync.schedule(sync_transcript, None)
         progress = WrappedProgress(
-            synced=total - len(pending),
+            synced=total - len(pending_ids),
             total=total,
             grades_synced=not grades_pending,
         )
 
         log_result(
             wrapped_total=progress.total,
+            wrapped_missing_faculty=len(absent),
             wrapped_synced=progress.synced,
             wrapped_grades_synced=progress.grades_synced,
             wrapped_pending_frequency=missing[sync_frequency],
@@ -110,8 +130,28 @@ class WrappedService:
         views = await self._frequency.views(links)
         course = await self._sync.db.read(partial(_course, user, every_link, year))
         students = await self._classrooms.students(links)
+        # A leitura dos alunos pode ter atualizado os docentes depois da carga dos vínculos.
+        professors = (
+            await self._sync.db.read(partial(_professors, links)) if links else {}
+        )
+        absent = len(links) - len(professors)
+        if _faculty_limit(absent, len(links)):
+            log_result(
+                reason="missing_faculty_limit",
+                task="sync_members",
+                wrapped_total=len(links),
+                wrapped_missing_faculty=absent,
+            )
+            raise HTTPException(
+                504, "Listas de docentes incompletas para a retrospectiva."
+            )
         classrooms = [
-            _year_classroom(to_classroom(link), view, members)
+            _year_classroom(
+                to_classroom(link),
+                view,
+                members,
+                professors.get(link.row.classroom_id, []),
+            )
             for link, view, members in zip(links, views, students, strict=True)
         ]
         # depois dos alunos: os membros das turmas do ano já estão no cache
@@ -261,16 +301,33 @@ async def _course(
     )
 
 
+async def _professors(
+    links: list[OwnLink], session: AsyncSession
+) -> dict[UUID, list[ProfessorRef]]:
+    by_classroom = defaultdict(list)
+    column = ClassroomProfessor.classroom_id
+    rows = await session.execute(
+        select(column, Professor)
+        .join(Professor, Professor.id == ClassroomProfessor.professor_id)
+        .where(column.in_([link.row.classroom_id for link in links]))
+        .order_by(Professor.name)
+    )
+    for classroom_id, professor in rows:
+        by_classroom[classroom_id].append(ProfessorRef.model_validate(professor))
+    return by_classroom
+
+
 def _year_classroom(
     classroom: ParticipantClassroom,
     view: ClassroomFrequencyView,
     students: list[Student],
+    professors: list[ProfessorRef],
 ) -> YearClassroom:
     return YearClassroom(
         id=classroom.id,
         semester=classroom.semester,
         subject=classroom.subject,
-        professors=classroom.professors,
+        professors=professors,
         grade=classroom.grade,
         current=bool(classroom.current)
         and pending_grade(classroom.status, classroom.semester),

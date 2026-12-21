@@ -25,14 +25,16 @@ afterEach(() => {
     apiClient.eject(middleware);
 });
 
-async function renderConfirmation(answered: boolean) {
+async function renderConfirmation(answered: boolean, refusal?: string) {
     const requests: string[] = [];
     middleware = {
         onRequest: ({ request }) => {
             const path = new URL(request.url).pathname;
             requests.push(path);
-            if (path.endsWith('/institutional-evaluations/7'))
+            if (path.endsWith('/institutional-evaluations/7')) {
+                if (refusal) throw new ApiError(404, refusal);
                 throw new ApiError(409, 'Avaliação já respondida.');
+            }
             return Response.json({});
         }
     };
@@ -55,9 +57,18 @@ async function renderConfirmation(answered: boolean) {
             <RouterProvider router={router} />
         </QueryClientProvider>
     );
-    await page.findByText('Esta avaliação já foi respondida.');
+    await page.findByText(refusal ?? 'Esta avaliação já foi respondida.');
     return { page, requests };
 }
+
+test('acesso direto mostra a recusa do SIGAA sem oferecer reenvio', async () => {
+    const { page } = await renderConfirmation(
+        false,
+        'Somente discentes de graduação ativos podem preencher a Avaliação Institucional.'
+    );
+    expect(page.getByRole('link', { name: 'Voltar ao início' })).toBeTruthy();
+    expect(page.queryByRole('button', { name: /tentar novamente/i })).toBeNull();
+});
 
 test('abre a confirmação do cache sem carregar o formulário e oferece voltar ao início', async () => {
     const { page, requests } = await renderConfirmation(true);

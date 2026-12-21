@@ -253,6 +253,7 @@
     inset: 0;
     z-index: -10;
     pointer-events: none;
+    border-radius: inherit;
     box-shadow:
         inset 1px 2px 2px rgb(255 255 255 / 92%),
         inset -1px -3px 5px rgb(0 0 0 / 39%);
@@ -431,6 +432,20 @@
     padding: 7cqw;
     border-radius: 10cqw;
     text-align: center;
+    box-shadow:
+        inset 1px 2px 2px rgb(255 255 255 / 92%),
+        inset -1px -3px 5px rgb(0 0 0 / 39%),
+        0 12px 24px rgb(0 0 0 / 42%),
+        0 0 32px color-mix(in oklab, var(--persona-metal) 24%, transparent);
+}
+
+/* contorno concêntrico à borda `10cqw` do card compacto, pintado acima da sombra dele */
+.persona-compact-ring {
+    position: absolute;
+    inset: -5px;
+    pointer-events: none;
+    border-radius: calc(10cqw + 5px);
+    border: 2px solid white;
 }
 
 .persona-foil[data-compact]::before {
