@@ -175,10 +175,15 @@ def test_stale_if_error_nao_mascara_credencial_invalida(logado, stub_sigaa):
     assert response.status_code == 401
 
 
-def test_only_if_cached_sem_cache_retorna_504_sem_ir_ao_sigaa(logado, stub_sigaa):
+def test_only_if_cached_sem_cache_retorna_504_sem_ir_ao_sigaa(
+    logado, stub_sigaa, eventos
+):
     response = logado.get("/me", headers={"Cache-Control": "only-if-cached"})
 
     assert response.status_code == 504
+    assert eventos(
+        "request.completed", status_code=504, reason="not_cached", task="sync_profile"
+    )
     stub_sigaa.profile.get_profile.assert_not_awaited()
 
 

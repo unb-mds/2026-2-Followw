@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cache import NO_DIRECTIVES, CacheControl, Freshness
 from api.db.main import Database
 from api.db.models import OwnLink
-from api.logger import event, log_parse_error, operation
+from api.logger import event, log_parse_error, log_result, operation
 from api.modules.oauth.scopes import AccessPolicy
 from api.sigaa import SigaaConnection
 
@@ -214,6 +214,7 @@ class Sync:
     ) -> None:
         """Roda a tarefa agora, com a sessão desta conexão."""
         if self._cache.only_if_cached:
+            log_result(task=task.__name__, reason="not_cached")
             raise HTTPException(
                 status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail="Not cached"
             )

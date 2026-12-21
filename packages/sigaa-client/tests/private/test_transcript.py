@@ -231,6 +231,42 @@ async def test_rejeita_curriculo_ausente(monkeypatch):
     assert exc.value.pdf_excerpt is None
 
 
+@pytest.mark.parametrize(
+    ("continuacao", "vigencia"),
+    [("Reconhecimento do Curso: Portaria MEC", None), ("2021.2", "2021.2")],
+)
+def test_curriculo_com_vigencia_ausente_ou_na_linha_seguinte(continuacao, vigencia):
+    pdf = _pdf(
+        [
+            "Matrícula: 251000000",
+            "Currículo: 60836/2 -",
+            continuacao,
+            "Componentes Curriculares Cursados/Cursando",
+            "Nota Situação",
+            "Legenda",
+        ]
+    )
+    result = parse_transcript(pdf, "251000000")
+    assert (result.curriculum_code, result.valid_from) == ("60836/2", vigencia)
+
+
+def test_ano_sem_periodo_preserva_aprovacao_sem_inventar_semestre():
+    pdf = _pdf(
+        [
+            "Matrícula: 251000000",
+            "Currículo: 6360/2 - 2024.2",
+            "Componentes Curriculares Cursados/Cursando",
+            "Nota Situação",
+            "2017. LET0071 Leitura Crítica 30 A 100,0 SS APR",
+            "Legenda",
+        ]
+    )
+    [item] = parse_transcript(pdf, "251000000").components
+    assert item.semester is None
+    assert (item.code, item.hours, item.classroom_number) == ("LET0071", 30, "A")
+    assert (item.grade, item.status) == ("SS", "APR")
+
+
 def test_curriculo_fora_do_formato_mostra_so_o_campo_original():
     pdf = _pdf(
         [

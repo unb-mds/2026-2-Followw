@@ -18,10 +18,11 @@ from .helpers import (
 )
 
 
-def test_somente_graduacao(scene):
+def test_somente_graduacao(scene, eventos):
     with scene.db.begin() as session:
         session.get(User, scene.user_id).level = UserLevel.MESTRADO
     assert scene.request().status_code == 422
+    assert eventos("request.completed", status_code=422, reason="not_undergraduate")
 
 
 async def test_toda_a_oferta_entra_no_ranking_com_historico_vazio(scene, ranked):

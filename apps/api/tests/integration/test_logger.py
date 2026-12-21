@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sigaa_client import SigaaParseError
 
 from api.errors import EXCEPTION_HANDLERS
-from api.logger import RequestLoggingMiddleware, event, operation
+from api.logger import RequestLoggingMiddleware, event, log_result, operation
 
 
 def test_evento_sai_uma_vez_quando_o_runtime_tem_handler_na_raiz(monkeypatch):
@@ -32,6 +32,21 @@ def test_evento_sai_uma_vez_quando_o_runtime_tem_handler_na_raiz(monkeypatch):
 
 def records(caplog):
     return [json.loads(r.message) for r in caplog.records if r.name == "followw"]
+
+
+def test_diagnostico_so_aparece_no_fim_da_operacao_correta(caplog):
+    with operation("job"):
+        with operation("sync.task", task="sync_grades"):
+            log_result(grade_conflicts=1)
+            event("transcript.unknown_subjects", skipped_count=1)
+        with operation("sync.task", task="sync_transcript"):
+            pass
+
+    logs = records(caplog)
+    assert [r["event"] for r in logs if "grade_conflicts" in r] == [
+        "sync.task.completed"
+    ]
+    assert next(r for r in logs if "grade_conflicts" in r)["task"] == "sync_grades"
 
 
 def test_login_registra_tarefas_aninhadas_sem_segredos(client, sigaa, caplog):

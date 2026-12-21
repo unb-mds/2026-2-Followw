@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterator
 from datetime import datetime
 from uuid import UUID
@@ -21,8 +22,8 @@ from api.db.models import (
     User,
     UserCompletedSubject,
 )
-from api.logger import event
-from api.modules.classrooms.repository import ClassroomRepository
+from api.logger import event, log_result
+from api.modules.classrooms.repository import ClassroomRepository, GradeResolution
 from api.schemas import normalize
 
 type GradeConflicts = dict[tuple[str, str], frozenset[Grade | None]]
@@ -82,20 +83,42 @@ def transcript_grades(transcript: Transcript) -> list[ClassroomGrade]:
 def grades_by_classroom(
     transcript: Transcript,
     conflicts: GradeConflicts,
-) -> dict[tuple[str, str, str], Grade]:
+) -> GradeResolution:
     """Confirma uma única menção do relatório por código, semestre e turma."""
+    resolution = GradeResolution()
+    reasons = resolution.reasons
+    incomplete = {
+        normalize(item.code)
+        for item in transcript.components
+        if not item.semester
+        and item.status in GRADED_TRANSCRIPT_STATUSES
+        and item.grade is not None
+    }
+    for pair in conflicts:
+        reasons[pair] = (
+            "incomplete_semester" if pair[0] in incomplete else "no_graded_component"
+        )
     results: dict[tuple[str, str, str], Grade | None] = {}
     for code, semester, number, grade in _graded_components(transcript):
-        if not number or (code, semester) not in conflicts:
+        pair = (code, semester)
+        if pair not in conflicts:
+            continue
+        if not number:
+            reasons[pair] = "missing_classroom"
             continue
         key = (code, semester, number)
         if results.setdefault(key, grade) != grade:
             results[key] = None
-    return {
-        key: grade
-        for key, grade in results.items()
-        if grade is not None and grade in conflicts[key[:2]]
-    }
+    for key, grade in results.items():
+        pair = key[:2]
+        reasons[pair] = "classroom_mismatch"
+        if grade is None:
+            resolution.rejected[key] = "contradictory_grades"
+        elif grade not in conflicts[pair]:
+            resolution.rejected[key] = "grade_not_in_report"
+        else:
+            resolution.grades[key] = grade
+    return resolution
 
 
 class TranscriptRepository:
@@ -133,18 +156,25 @@ class TranscriptRepository:
         ):
             return
         components = completed_components(transcript)
-        matches = (
-            await self._session.scalars(
-                select(Curriculum.id)
-                .where(
-                    Curriculum.course_id == user.course_id,
-                    Curriculum.code == transcript.curriculum_code,
-                    Curriculum.valid_from == transcript.valid_from,
-                )
-                .limit(2)
-            )
-        ).all()
+        query = select(Curriculum.id).where(
+            Curriculum.course_id == user.course_id,
+            Curriculum.code == transcript.curriculum_code,
+        )
+        if transcript.valid_from is not None:
+            query = query.where(Curriculum.valid_from == transcript.valid_from)
+        matches = (await self._session.scalars(query.limit(2))).all()
         user.curriculum_id = matches[0] if len(matches) == 1 else None
+        if user.curriculum_id is None:
+            code = transcript.curriculum_code
+            match = "ambiguous" if matches else "not_found"
+            log_result(
+                course_id=user.course_id,
+                curriculum_code=code
+                if re.fullmatch(r"[0-9]{1,6}(?:(?:/-?|-)[0-9]{1,2})?", code)
+                else None,
+                curriculum_valid_from=transcript.valid_from,
+                curriculum_match="missing_course" if user.course_id is None else match,
+            )
         user.transcript_synced_at = synced_at
         await self.clear(user.id)
         approvals = [

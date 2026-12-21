@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api import academic_calendar
 from api.db.models import OwnLink, User
+from api.logger import log_result
 from api.modules.badges.repository import BadgeRepository
 from api.modules.badges.service import OwnedBadge, badge_view, owned_badge
 from api.modules.classrooms.frequency import FrequencyServiceDep
@@ -79,11 +80,24 @@ class WrappedService:
             self._sync.schedule(sync_grades, None)
         if (pending or grades_pending) and stale_transcript(user):
             self._sync.schedule(sync_transcript, None)
-        return WrappedProgress(
+        progress = WrappedProgress(
             synced=total - len(pending),
             total=total,
             grades_synced=not grades_pending,
         )
+
+        log_result(
+            wrapped_total=progress.total,
+            wrapped_synced=progress.synced,
+            wrapped_grades_synced=progress.grades_synced,
+            wrapped_pending_frequency=sum(
+                link.row.frequency_synced_at is None for link in pending
+            ),
+            wrapped_pending_members=sum(
+                link.row.classroom.members_synced_at is None for link in pending
+            ),
+        )
+        return progress
 
     async def get_wrapped(self, year: int) -> Wrapped:
         """Lê cada turma do ano pelos services dela, com o mesmo cache das telas."""

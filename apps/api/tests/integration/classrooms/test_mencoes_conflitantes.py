@@ -48,7 +48,7 @@ def _historico(turmas, *componentes):
 
 @pytest.mark.parametrize("falha_inicial", [False, True])
 def test_conflito_usa_numero_da_turma_e_reaproveita_historico_do_login(
-    client, turmas, falha_inicial
+    client, turmas, falha_inicial, eventos
 ):
     segunda = ATUAL.model_copy(update={"id": "CCC", "number": "02"})
     turmas.classrooms.list_classrooms.return_value = [ATUAL, segunda, ANTIGA]
@@ -79,9 +79,30 @@ def test_conflito_usa_numero_da_turma_e_reaproveita_historico_do_login(
         (c["semester"], c["number"]): c["grade"]
         for c in client.get("/classrooms?semester=all").json()
     } == {("2026.2", "01"): "SS", ("2026.2", "02"): "MS", ("2025.2", "02"): "MM"}
+    (log,) = eventos("sync.task.completed", grade_conflicts=1)
+    assert log["resolved_conflicts"] == 1
+    assert log["unresolved_conflicts"] == 0
+    assert log["task"] == ("sync_transcript" if falha_inicial else "sync_grades")
     assert leitura.await_count == (2 if falha_inicial else 1)
     leitura.assert_awaited_with("251000000")
     turmas.classrooms.list_grades.assert_awaited_once_with()
+
+
+def test_conflito_com_apenas_uma_das_duas_turmas_confirmada(client, turmas, eventos):
+    segunda = ATUAL.model_copy(update={"id": "CCC", "number": "02"})
+    turmas.classrooms.list_classrooms.return_value = [ATUAL, segunda]
+    turmas.classrooms.list_grades.return_value = [CONFLITO]
+    _historico(turmas, _componente("02", "MM"), _componente("01", "SS"))
+
+    _login(client)
+
+    (log,) = eventos("sync.task.completed", task="sync_grades")
+    assert log["grade_conflicts"] == log["unresolved_conflicts"] == 1
+    assert log["resolved_conflicts"] == 0
+    assert log["conflict_reasons"] == "grade_not_in_report=1"
+    assert {
+        c["number"]: c["grade"] for c in client.get("/classrooms?semester=all").json()
+    } == {"01": "SS", "02": None}
 
 
 def test_historico_recuperado_descarta_conflitos_de_relatorio_superado(
@@ -106,18 +127,19 @@ def test_historico_recuperado_descarta_conflitos_de_relatorio_superado(
 
 
 @pytest.mark.parametrize(
-    "componentes",
+    "componentes,motivo",
     [
-        (_componente(None, "SS"),),
-        (_componente("02", "MS"),),
-        (_componente("01", "MM"),),
-        (_componente("01", "MS"), _componente("01", "SS")),
-        (_componente("01", "SS", situacao="CUMP"),),
-        (),
+        ((_componente(None, "SS"),), "missing_classroom"),
+        ((_componente("02", "MS"),), "classroom_mismatch"),
+        ((_componente("01", "MM"),), "grade_not_in_report"),
+        ((_componente("01", "MS"), _componente("01", "SS")), "contradictory_grades"),
+        ((_componente("01", "SS", situacao="CUMP"),), "no_graded_component"),
+        ((_componente("01", "SS", semestre=None),), "incomplete_semester"),
+        ((), "transcript_unavailable"),
     ],
 )
 def test_conflito_sem_confirmacao_preserva_mencao_e_atualiza_as_demais(
-    client, turmas, database, componentes
+    client, turmas, database, componentes, motivo, eventos
 ):
     turmas.classrooms.list_grades.return_value = [
         ClassroomGrade(subject_code="FGA0146", semester="2026.2", grade=Grade.MI)
@@ -134,6 +156,16 @@ def test_conflito_sem_confirmacao_preserva_mencao_e_atualiza_as_demais(
 
     _login(client)
 
+    logs = eventos(
+        "sync.task.completed" if componentes else "sync.task.failed",
+        task="sync_grades",
+        grade_conflicts=1,
+    )
+    assert logs
+    for log in logs:
+        assert log["resolved_conflicts"] == 0
+        assert log["unresolved_conflicts"] == 1
+        assert log["conflict_reasons"] == f"{motivo}=1"
     assert leitura.await_count == (1 if componentes else 2)
     if not componentes:
         assert _mencoes_sincronizadas(database) < datetime.now(UTC) - timedelta(days=1)

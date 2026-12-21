@@ -1,4 +1,7 @@
+from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass
+from dataclasses import field as data_field
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
@@ -39,6 +42,7 @@ from api.db.professors import (
     save_professors,
 )
 from api.db.units import unit_ids
+from api.logger import log_result
 from api.modules.classrooms.lessons import (
     FrequencySummary,
     Period,
@@ -65,6 +69,30 @@ def _lock(link: ClassroomParticipant, locked_at: datetime) -> None:
     if link.role == ClassroomRole.ALUNO and link.status in _ENROLLED:
         link.status = ClassroomStatus.TRANCADO
         link.locked_at = locked_at
+
+
+@dataclass
+class GradeResolution:
+    grades: dict[tuple[str, str, str], sigaa_client.Grade] = data_field(
+        default_factory=dict
+    )
+    reasons: dict[tuple[str, str], str] = data_field(default_factory=dict)
+    rejected: dict[tuple[str, str, str], str] = data_field(default_factory=dict)
+
+    def log(self, applied: set[tuple[str, str]]) -> None:
+        if not self.reasons:
+            return
+        pending = Counter(
+            reason for key, reason in self.reasons.items() if key not in applied
+        )
+        log_result(
+            grade_conflicts=len(self.reasons),
+            resolved_conflicts=len(self.reasons) - pending.total(),
+            unresolved_conflicts=pending.total(),
+            conflict_reasons=",".join(
+                f"{key}={pending[key]}" for key in sorted(pending)
+            ),
+        )
 
 
 class ClassroomRepository:
@@ -155,13 +183,15 @@ class ClassroomRepository:
         user: User,
         grades: Sequence[sigaa_client.ClassroomGrade],
         synced_at: datetime | None,
-        resolved: Mapping[tuple[str, str, str], sigaa_client.Grade],
+        resolved: GradeResolution,
     ) -> None:
         by_subject = {
             (normalize(item.subject_code), item.semester): item.grade
             for item in grades
             if not item.conflicting_grades
         }
+        applied = set()
+        missing = set()
         for link in await self.list_by_user_id(user.id):
             classroom = link.row.classroom
             key = (classroom.subject_code, classroom.semester)
@@ -169,11 +199,18 @@ class ClassroomRepository:
             # Disciplina ausente do relatório mantém a menção gravada.
             if key in by_subject:
                 link.row.grade = by_subject[key]
-            elif link.row.role == ClassroomRole.ALUNO and classroom_key in resolved:
-                link.row.grade = resolved[classroom_key]
+            elif link.row.role == ClassroomRole.ALUNO:
+                if classroom_key in resolved.grades:
+                    link.row.grade = resolved.grades[classroom_key]
+                    applied.add(key)
+                elif key in resolved.reasons:
+                    missing.add(key)
+                    if classroom_key in resolved.rejected:
+                        resolved.reasons[key] = resolved.rejected[classroom_key]
         if synced_at is not None:
             user.grades_synced_at = synced_at
         await self._session.flush()
+        resolved.log(applied - missing)
 
     async def fill_missing_grades(
         self, user_id: UUID, grades: Sequence[sigaa_client.ClassroomGrade]

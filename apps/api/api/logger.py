@@ -46,6 +46,21 @@ _FIELDS = {
     "error_file",
     "error_function",
     "error_line",
+    "reason",
+    "course_id",
+    "curriculum_code",
+    "curriculum_valid_from",
+    "curriculum_match",
+    "transcript_synced",
+    "grade_conflicts",
+    "resolved_conflicts",
+    "unresolved_conflicts",
+    "conflict_reasons",
+    "wrapped_total",
+    "wrapped_synced",
+    "wrapped_grades_synced",
+    "wrapped_pending_frequency",
+    "wrapped_pending_members",
 }
 
 
@@ -243,9 +258,19 @@ def event(name: str, *, level: int = logging.INFO, **fields) -> None:
     )
 
 
+def log_result(**fields) -> None:
+    """Acrescenta dados apenas ao encerramento da tarefa ou requisição atual."""
+    if (context := _context.get()) is not None:
+        _context.set(context | {"_result": context.get("_result", {}) | fields})
+
+
+def _result_fields() -> dict:
+    return (_context.get() or {}).get("_result", {})
+
+
 @contextmanager
 def operation(name: str, **fields) -> Iterator[None]:
-    token = _context.set((_context.get() or {}) | fields)
+    token = _context.set((_context.get() or {}) | fields | {"_result": {}})
     started = perf_counter()
     event(f"{name}.started")
     try:
@@ -255,13 +280,15 @@ def operation(name: str, **fields) -> Iterator[None]:
         event(
             f"{name}.failed",
             level=logging.WARNING,
-            **error_fields(error),
+            **(_result_fields() | error_fields(error)),
             duration_ms=round((perf_counter() - started) * 1000, 2),
         )
         raise
     else:
         event(
-            f"{name}.completed", duration_ms=round((perf_counter() - started) * 1000, 2)
+            f"{name}.completed",
+            **_result_fields(),
+            duration_ms=round((perf_counter() - started) * 1000, 2),
         )
     finally:
         _context.reset(token)
@@ -285,6 +312,7 @@ class RequestLoggingMiddleware:
             completed = True
             event(
                 "request.completed",
+                **_result_fields(),
                 route=route_template(scope),
                 status_code=status_code,
                 duration_ms=round((perf_counter() - started) * 1000, 2),

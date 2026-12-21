@@ -137,7 +137,8 @@ o currículo e todas as linhas de componentes de "Componentes Curriculares Cursa
 semestre, número da turma em `classroom_number` quando disponível, situação `TranscriptStatus`
 e menção opcional, preservando repetições), levantando
 `SigaaParseError` se o histórico for de outra matrícula. A situação `ESP` é preservada como
-`TranscriptStatus.ESP`.
+`TranscriptStatus.ESP`. Quando o PDF omite a vigência após o hífen, `valid_from` é `None`.
+Um período incompleto como `2017.` mantém o componente com `semester=None`.
 
 Se a matrícula confere e o parser localiza a falha, `SigaaParseError.pdf_line` indica a primeira
 linha do trecho no texto extraído (a partir de 1) e `pdf_excerpt` traz até 240 caracteres.
