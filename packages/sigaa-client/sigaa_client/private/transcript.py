@@ -13,7 +13,11 @@ _END_OF_COURSEWORK_RE = re.compile(
     r"Equivalências\s*:|Observações\s*:)",
     re.IGNORECASE,
 )
-_CURRICULUM_RE = re.compile(r"Currículo\s*:\s*(\S+)\s+-\s+(\d{4}\.\d)", re.IGNORECASE)
+# A vigência pode vir na linha seguinte ou faltar após o separador.
+_CURRICULUM_RE = re.compile(
+    r"Currículo\s*:\s*(\S+)\s+-(?:\s+(\d{4}\.\d)\b|[ \t]*\r?$(?!\s*\d))",
+    re.IGNORECASE | re.MULTILINE,
+)
 _CURRICULUM_LABEL_RE = re.compile(
     r"\b(?:curr[ií]culo|matriz\s+curricular)\b", re.IGNORECASE
 )
@@ -22,13 +26,13 @@ _ACADEMIC_HEADER_RE = re.compile(
 )
 _INDICES_RE = re.compile(r"\b(?:Índices Acadêmicos\b|(?:IRA|MP)\s*:)", re.IGNORECASE)
 _HEADER_RE = re.compile(r"\b(?:Nota|Menção)\s+(?P<status>Situação)\b", re.IGNORECASE)
-_ENADE_RE = re.compile(r"^(?:(?:\d{4}\.\d|-+)\s+)?ENADE\b")
+_PERIOD = r"^(?:(?P<semester>\d{4}\.\d)\s+|(?:\d{4}\.|-+)\s+)?"
+_ENADE_RE = re.compile(_PERIOD + r"ENADE\b")
 _STATUSES = frozenset(status.value for status in TranscriptStatus)
-_ROW_START_RE = re.compile(
-    r"^(?:(?:\d{4}\.\d|-+)\s+)?(?:[*#@&%+e§]+\s*)?[A-Z]{2,}[0-9]{2,}(?:\s|$)"
-)
+_ROW_START = _PERIOD + r"(?:[*#@&%+e§]+\s*)?"
+_ROW_START_RE = re.compile(_ROW_START + r"[A-Z]{2,}[0-9]{2,}(?:\s|$)")
 _ROW_PREFIX = (
-    r"^(?:(?P<semester>\d{4}\.\d)\s+|-+\s+)?(?:[*#@&%+e§]+\s*)?(?P<code>[A-Z]{2,}[0-9]+)"
+    _ROW_START + r"(?P<code>[A-Z]{2,}[0-9]+)"
     r"(?:\s+.+)?\s+(?P<hours>\d+)\s+(?P<number>\S+)\s+(?:-+|\d+(?:[.,]\d+)?%?)\s+"
 )
 _ROW_STATUS = r"(?P<status>[A-Z]{2,})$"

@@ -24,7 +24,7 @@ from unb_browser import UnbBrowserError
 
 from api.cookies import clear_cookies
 from api.db.units import UnitNotFound
-from api.logger import error_fields, event, log_parse_error, route_template
+from api.logger import error_fields, event, log_parse_error, log_result, route_template
 from api.modules.oauth.auth import is_bearer_request
 
 Handler = Callable[[Request, Exception], Awaitable[JSONResponse]]
@@ -56,7 +56,16 @@ async def _authentication_failed(request: Request, __: Exception) -> JSONRespons
 
 
 async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
-    detail = f"Não foi possível emitir o documento: {error}"
+    missing_photo = isinstance(error, MissingProfilePhoto)
+    log_result(
+        error_type=type(error).__name__,
+        reason="missing_profile_photo" if missing_photo else "document_unavailable",
+    )
+    detail = (
+        "Não foi possível emitir a carteirinha pois você não possui foto de perfil."
+        if missing_photo
+        else f"Não foi possível emitir o documento: {error}"
+    )
     return JSONResponse({"detail": detail}, status_code=422)
 
 
@@ -80,10 +89,6 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
     MaterialNotFound: _error(404, "Material not found"),
     SigaaSearchError: _error(422),
     UnitNotFound: _error(422),
-    MissingProfilePhoto: _error(
-        422,
-        "Não foi possível emitir a carteirinha pois você não possui foto de perfil.",
-    ),
     DocumentUnavailable: _document_unavailable,
     SigaaError: _error(502, "SIGAA is unavailable"),
     httpx.HTTPError: _error(502, "SIGAA is unavailable"),

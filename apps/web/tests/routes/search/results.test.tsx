@@ -93,7 +93,7 @@ describeSearchPage('Resultados da busca', (fixture) => {
             expect(page.queryByRole('heading', { name: 'Docentes' })).toBeNull()
         );
         expect(page.queryByRole('region', { name: 'Cursos' })).toBeNull();
-        expect(page.getByText('Cálculo 1')).toBeDefined();
+        await page.findByText('Cálculo 1');
         expect(fixture.updates.at(-1)?.searchParams.get('category')).toBe('classrooms');
         fixture.testing.fireEvent.click(tab('Cursos'));
         await page.findByRole('heading', { name: 'Estudos Carlos Silva' });

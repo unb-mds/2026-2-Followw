@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.enums import UserLevel
 from api.db.models import User
+from api.logger import log_result
 from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.me.profile import resolve_profile
 from api.modules.me.subjects import resolve_grades
@@ -37,6 +38,18 @@ class Student(NamedTuple):
     curriculum: dict[str, Component]
 
 
+def _unavailable(user: User | None) -> HTTPException:
+    if user and user.level != UserLevel.GRADUACAO:
+        log_result(reason="not_undergraduate")
+        return HTTPException(422, "Recomendações disponíveis somente para graduação.")
+    log_result(
+        reason="curriculum_not_found" if user else "profile_not_found",
+        course_id=user.course_id if user else None,
+        transcript_synced=bool(user and user.transcript_synced_at),
+    )
+    return HTTPException(422, "Matriz curricular do aluno não identificada.")
+
+
 class RecommendationService:
     def __init__(self, sync: Sync) -> None:
         self._sync = sync
@@ -45,12 +58,10 @@ class RecommendationService:
         """As matérias da oferta de `semester` (ou da mais recente), ordenadas para o aluno."""
         user = await resolve_profile(self._sync)
         if user.level != UserLevel.GRADUACAO:
-            raise HTTPException(
-                422, "Recomendações disponíveis somente para graduação."
-            )
+            raise _unavailable(user)
         user = await resolve_transcript(self._sync, user)
         if user.curriculum_id is None:
-            raise HTTPException(422, "Matriz curricular do aluno não identificada.")
+            raise _unavailable(user)
         await resolve_grades(self._sync, user.id)
         return await self._sync.db.read(
             lambda session: _ranking(session, user.id, semester)
@@ -70,7 +81,7 @@ async def _ranking(
         else None
     )
     if student is None:
-        raise HTTPException(422, "Matriz curricular do aluno não identificada.")
+        raise _unavailable(user)
     reference, items = await _rank(session, student, semester)
     return Ranking(reference, items, student.curriculum)
 

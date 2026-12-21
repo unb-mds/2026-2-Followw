@@ -23,7 +23,7 @@ from api import academic_calendar
 from api.cache import Freshness, freshness
 from api.db.enums import ClassroomRole, ClassroomStatus
 from api.db.models import ClassroomParticipant, OwnLink, User
-from api.modules.classrooms.repository import ClassroomRepository
+from api.modules.classrooms.repository import ClassroomRepository, GradeResolution
 from api.modules.me.profile import sync_profile
 from api.modules.me.repository import UserRepository
 from api.modules.me.transcript_sync import resolve_grade_conflicts
@@ -172,7 +172,10 @@ async def sync_grades(ctx: Context[None]) -> None:
         if user.grades_synced_at and user.grades_synced_at >= synced_at:
             return
         await ClassroomRepository(session).save_grades(
-            user, grades, synced_at if resolved is not None else None, resolved or {}
+            user,
+            grades,
+            synced_at if resolved is not None else None,
+            resolved or GradeResolution(),
         )
 
     resolved = None

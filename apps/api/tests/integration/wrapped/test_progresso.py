@@ -11,7 +11,7 @@ from api.sync.engine import Step
 from .helpers import ANTIGA, ATUAL, CREDENCIAIS, LOGIN, PASSADA
 
 
-def test_progresso_conta_as_turmas_do_ano_ja_no_cache(logado, conta):
+def test_progresso_conta_as_turmas_do_ano_ja_no_cache(logado, conta, eventos):
     # Os jobs agendados pela primeira consulta rodam antes da segunda.
     assert logado.get("/me/wrapped/progress").json() == {
         "synced": 0,
@@ -23,6 +23,15 @@ def test_progresso_conta_as_turmas_do_ano_ja_no_cache(logado, conta):
         "total": 2,
         "grades_synced": True,
     }
+
+    antes, depois = eventos("request.completed", route="/me/wrapped/progress")
+    assert antes["wrapped_total"] == depois["wrapped_total"] == 2
+    assert antes["wrapped_synced"] == 0
+    assert antes["wrapped_grades_synced"] is False
+    assert antes["wrapped_pending_frequency"] == antes["wrapped_pending_members"] == 2
+    assert depois["wrapped_synced"] == 2
+    assert depois["wrapped_grades_synced"] is True
+    assert depois["wrapped_pending_frequency"] == depois["wrapped_pending_members"] == 0
 
 
 def test_progresso_agenda_um_passo_por_turma_que_falta_e_as_mencoes(
@@ -118,7 +127,7 @@ def test_progresso_preaquece_perfil_de_usuario_sem_profile_synced_at(
 
 
 def test_sync_wrapped_continua_frequencia_se_participantes_falhar_com_integrity_error(
-    logado, conta, database, monkeypatch
+    logado, conta, database, monkeypatch, eventos
 ):
     from api.modules.classrooms.repository import ClassroomRepository
 
@@ -128,6 +137,10 @@ def test_sync_wrapped_continua_frequencia_se_participantes_falhar_com_integrity_
     monkeypatch.setattr(ClassroomRepository, "save_members", falhar)
 
     logado.get("/me/wrapped/progress")
+    logado.get("/me/wrapped/progress")
+    ultimo = eventos("request.completed", route="/me/wrapped/progress")[-1]
+    assert ultimo["wrapped_pending_frequency"] == 0
+    assert ultimo["wrapped_pending_members"] == 2
 
     lidas = conta.classrooms.get_classroom_frequency.await_args_list
     assert sorted(call.args for call in lidas) == [("HASH-ATUAL",), ("HASH-PASSADA",)]

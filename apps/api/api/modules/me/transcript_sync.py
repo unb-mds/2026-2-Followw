@@ -4,7 +4,6 @@ from functools import partial
 from sigaa_client import (
     AuthenticationFailed,
     ClassroomGrade,
-    Grade,
     SigaaError,
     Transcript,
 )
@@ -14,6 +13,7 @@ from api.cache import CacheControl, Freshness, freshness
 from api.db.enums import UserLevel
 from api.db.models import User
 from api.logger import log_parse_error
+from api.modules.classrooms.repository import GradeResolution
 from api.modules.me.repository import UserRepository
 from api.modules.me.transcript import (
     TranscriptRepository,
@@ -49,17 +49,21 @@ async def _read_transcript(
 
 async def resolve_grade_conflicts(
     ctx: Context[None], grades: list[ClassroomGrade], synced_at: datetime
-) -> dict[tuple[str, str, str], Grade]:
+) -> GradeResolution:
     conflicts = {
         (normalize(item.subject_code), item.semester): item.conflicting_grades
         for item in grades
         if item.conflicting_grades
     }
-    if not conflicts or not ctx.sync.access.allows(Scope.TRANSCRIPT):
-        return {}
+    if not conflicts:
+        return GradeResolution()
+    if not ctx.sync.access.allows(Scope.TRANSCRIPT):
+        return GradeResolution(reasons={key: {"missing_scope"} for key in conflicts})
     user = await ctx.sync.db.read(partial(_user, ctx.sync.registration))
     if not user or user.level != UserLevel.GRADUACAO or not user.registration:
-        return {}
+        return GradeResolution(
+            reasons={key: {"ineligible_profile"} for key in conflicts}
+        )
     try:
         if ctx.sync.transcript_error is not None:
             raise ctx.sync.transcript_error
@@ -69,6 +73,9 @@ async def resolve_grade_conflicts(
     except ORIGIN_ERRORS:
         # A etapa da matriz ainda pode obter o histórico neste mesmo job.
         ctx.sync.pending_conflicts = (synced_at, conflicts)
+        GradeResolution(
+            reasons={key: {"transcript_unavailable"} for key in conflicts}
+        ).log()
         raise
     return grades_by_classroom(transcript, conflicts)
 

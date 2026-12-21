@@ -1,3 +1,4 @@
+from collections import Counter
 from functools import partial
 from typing import Annotated
 from uuid import UUID
@@ -8,9 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api import academic_calendar
 from api.db.models import OwnLink, User
+from api.logger import log_result
 from api.modules.badges.repository import BadgeRepository
 from api.modules.badges.service import OwnedBadge, badge_view, owned_badge
-from api.modules.classrooms.frequency import FrequencyServiceDep
+from api.modules.classrooms.frequency import FrequencyServiceDep, sync_frequency
 from api.modules.classrooms.lessons import ClassroomFrequencyView
 from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.classrooms.service import (
@@ -18,6 +20,7 @@ from api.modules.classrooms.service import (
     ParticipantClassroom,
     Student,
     sync_grades,
+    sync_members,
     to_classroom,
 )
 from api.modules.me.profile import ProfileServiceDep, profile_workload, resolve_profile
@@ -70,7 +73,9 @@ class WrappedService:
         links = await self._classrooms.sync_links()
         total = sum(counts_in_year(link, year) for link in links)
         pending = pending_links(links, year)
-        for link in pending:
+        missing = Counter()
+        for link, tasks in pending:
+            missing.update(tasks)
             self._sync.schedule(sync_wrapped, link)
         grades_pending = bool(links) and await self._sync.db.read(
             partial(_needs_grades, user.id)
@@ -79,11 +84,20 @@ class WrappedService:
             self._sync.schedule(sync_grades, None)
         if (pending or grades_pending) and stale_transcript(user):
             self._sync.schedule(sync_transcript, None)
-        return WrappedProgress(
+        progress = WrappedProgress(
             synced=total - len(pending),
             total=total,
             grades_synced=not grades_pending,
         )
+
+        log_result(
+            wrapped_total=progress.total,
+            wrapped_synced=progress.synced,
+            wrapped_grades_synced=progress.grades_synced,
+            wrapped_pending_frequency=missing[sync_frequency],
+            wrapped_pending_members=missing[sync_members],
+        )
+        return progress
 
     async def get_wrapped(self, year: int) -> Wrapped:
         """Lê cada turma do ano pelos services dela, com o mesmo cache das telas."""

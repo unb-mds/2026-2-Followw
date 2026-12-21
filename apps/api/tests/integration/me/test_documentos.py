@@ -67,18 +67,24 @@ def test_download_documento_traduz_erros(client, cookies, documents, path, metho
 
 @pytest.mark.parametrize("path,method", DOCUMENT_DOWNLOADS)
 def test_download_recusado_pelo_sigaa_retorna_422_com_motivo(
-    client, cookies, documents, path, method
+    client, cookies, documents, path, method, eventos
 ):
     client.cookies.update(cookies(refresh=CREDENCIAIS))
     getattr(documents, method).side_effect = DocumentUnavailable("Motivo do SIGAA")
     response = client.post(f"/me/{path}")
     assert response.status_code == 422
+    (log,) = eventos("request.completed", status_code=422)
+    assert log["reason"] == "document_unavailable"
+    assert log["error_type"] == "DocumentUnavailable"
+    assert "Motivo do SIGAA" not in str(log)
     assert response.json() == {
         "detail": "Não foi possível emitir o documento: Motivo do SIGAA"
     }
 
 
-def test_carteirinha_sem_foto_explica_o_motivo(client, cookies, documents, restaurant):
+def test_carteirinha_sem_foto_explica_o_motivo(
+    client, cookies, documents, restaurant, eventos
+):
     client.cookies.update(cookies(refresh=CREDENCIAIS))
     error = MissingProfilePhoto("Discente não possui foto")
     documents.get_student_card_pdf.side_effect = error
@@ -86,6 +92,13 @@ def test_carteirinha_sem_foto_explica_o_motivo(client, cookies, documents, resta
     for response in (client.post("/me/student-card"), client.get("/me/ru-token")):
         assert response.status_code == 422
         assert response.json() == {"detail": _SEM_FOTO}
+    logs = eventos(
+        "request.completed",
+        status_code=422,
+        reason="missing_profile_photo",
+        error_type="MissingProfilePhoto",
+    )
+    assert [log["route"] for log in logs] == ["/me/student-card", "/me/ru-token"]
 
 
 @pytest.mark.parametrize("path", ["student-card", "transcript"])

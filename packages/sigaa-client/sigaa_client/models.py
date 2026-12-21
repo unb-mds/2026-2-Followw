@@ -358,7 +358,7 @@ class TranscriptComponent(BaseModel):
 class Transcript(BaseModel):
     model_config = ConfigDict(frozen=True)
     curriculum_code: str
-    valid_from: str
+    valid_from: str | None
     components: tuple[TranscriptComponent, ...]
 
 
