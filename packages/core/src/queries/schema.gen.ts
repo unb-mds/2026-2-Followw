@@ -5343,6 +5343,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Operações de matrícula não são permitidas via OAuth. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Turma não encontrada na oferta de matrícula. */
             404: {
                 headers: {
@@ -5386,6 +5393,13 @@ export interface operations {
             };
             /** @description Credenciais ausentes ou inválidas. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operações de matrícula não são permitidas via OAuth. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

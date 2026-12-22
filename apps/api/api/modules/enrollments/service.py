@@ -1,3 +1,4 @@
+from fastapi import HTTPException, status
 from sigaa_client import (
     EnrollmentClassroomNotFound,
     EnrollmentUnavailable,
@@ -29,6 +30,14 @@ def _resolve_summer_id(
     return classroom.sigaa_id
 
 
+def _require_first_party(connection: SigaaConnection) -> None:
+    if connection.access.delegated:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operações de matrícula não são permitidas via OAuth.",
+        )
+
+
 async def submit_summer_enrollment(
     connection: SigaaConnection,
     *,
@@ -37,6 +46,7 @@ async def submit_summer_enrollment(
     accept_terms: bool,
 ) -> None:
     """Aplica remoções e solicitações de matrícula de férias diretamente no SIGAA."""
+    _require_first_party(connection)
     all_items = [*removed, *classrooms]
     if any(
         not semester.endswith(_SUMMER_SEMESTER_SUFFIX) for _, _, semester in all_items
@@ -73,6 +83,7 @@ async def submit_summer_enrollment(
 
 async def download_enrollment_receipt_pdf(connection: SigaaConnection) -> bytes:
     """Obtém o comprovante real de matrícula (férias ou regular) e gera o PDF."""
+    _require_first_party(connection)
     client = await connection.client()
     try:
         receipt = await client.enrollments.get_summer_enrollment_receipt()

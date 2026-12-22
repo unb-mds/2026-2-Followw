@@ -208,6 +208,27 @@ def test_matricula_exige_login(api):
     assert api.post(f"{PATH}/receipt").status_code == 401
 
 
+def test_oauth_e_bloqueado_nas_rotas_de_matricula(api, cookies, stub_sigaa):
+    headers = {"Authorization": "Bearer token-oauth"}
+    assert (
+        api.post(PATH, json={"classrooms": [MDS]}, headers=headers).status_code == 403
+    )
+    assert api.post(f"{PATH}/receipt", headers=headers).status_code == 403
+
+    # Mesmo com cookies presentes, qualquer requisição com Authorization é recusada.
+    api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+    assert (
+        api.post(PATH, json={"classrooms": [MDS]}, headers=headers).status_code == 403
+    )
+    assert api.post(f"{PATH}/receipt", headers=headers).status_code == 403
+    stub_sigaa.created.assert_not_called()
+
+    schema = api.get("/openapi.json").json()
+    for path in ("/me/enrollments", "/me/enrollments/receipt"):
+        operation = schema["paths"][path]["post"]
+        assert "x-oauth-scope" not in operation
+
+
 def test_recusa_turmas_invalidas(api, cookies, subtests):
     api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
     cases = {

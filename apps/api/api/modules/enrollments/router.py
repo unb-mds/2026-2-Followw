@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Self
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from api.academic_calendar import now
@@ -14,7 +14,16 @@ from api.modules.enrollments.service import (
 )
 from api.sigaa import SigaaConnectionDep
 
-router = APIRouter(dependencies=[NoStore])
+
+def _forbid_oauth(request: Request) -> None:
+    if "authorization" in request.headers:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operações de matrícula não são permitidas via OAuth.",
+        )
+
+
+router = APIRouter(dependencies=[NoStore, Depends(_forbid_oauth)])
 
 MAX_CLASSROOMS = 20
 
@@ -70,6 +79,7 @@ class EnrollmentSubmission(BaseModel):
     ),
     responses={
         **SIGAA_ERRORS,
+        403: {"description": "Operações de matrícula não são permitidas via OAuth."},
         404: {"description": "Turma não encontrada na oferta de matrícula."},
         422: {"description": "Matrícula indisponível ou recusada pelo SIGAA."},
     },
@@ -105,6 +115,7 @@ async def request_enrollment(
                 "application/pdf": {"schema": {"type": "string", "format": "binary"}}
             }
         },
+        403: {"description": "Operações de matrícula não são permitidas via OAuth."},
         422: {"description": "Comprovante indisponível no SIGAA."},
     },
 )

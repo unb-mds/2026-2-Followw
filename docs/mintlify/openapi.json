@@ -3795,6 +3795,9 @@
           "502": {
             "description": "SIGAA indisponível."
           },
+          "403": {
+            "description": "Operações de matrícula não são permitidas via OAuth."
+          },
           "404": {
             "description": "Turma não encontrada na oferta de matrícula."
           },
@@ -3829,6 +3832,9 @@
           },
           "502": {
             "description": "SIGAA indisponível."
+          },
+          "403": {
+            "description": "Operações de matrícula não são permitidas via OAuth."
           },
           "422": {
             "description": "Comprovante indisponível no SIGAA."
