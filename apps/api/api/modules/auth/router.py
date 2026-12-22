@@ -103,7 +103,7 @@ async def sigaa_login(
         if not settings.multiple_links_enabled:
             # desligado, o login falha como antes
             raise SigaaParseError("Conta com mais de um vínculo.") from None
-        usable = [link for link in error.links if _supported(link)]
+        usable = [link for link in error.links if _supported(link) and link.active]
         automatic = settings.multiple_links_auto_select and body.link is None
         if not automatic or len(usable) != 1:
             return _choice(error.links)

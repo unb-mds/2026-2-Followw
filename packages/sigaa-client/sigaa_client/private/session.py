@@ -258,7 +258,7 @@ class Session:
         wanted = self._credentials.link if self._credentials else None
         chosen = (
             links[0]
-            if len(links) == 1
+            if wanted is None and len(links) == 1
             else next((link for link in links if link.id == wanted), None)
         )
         if chosen is None:
