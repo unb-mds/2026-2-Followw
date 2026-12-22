@@ -421,7 +421,8 @@ analisar concorrência de vagas, pré-requisitos, quadro de professores e recome
   cursos e consultar a matriz por ingresso, com períodos, carga horária e relações entre matérias.
 - **RF20 — Grade planejada:** o estudante pode adicionar e remover turmas, visualizar a grade por
   semestre e baixá-la como imagem. A seleção é salva no navegador.
-  A busca mostra a grade do semestre escolhido e mantém salvas as dos outros semestres.
+  A busca mostra a grade do semestre escolhido e mantém salvas as dos outros semestres;
+  o 2º semestre sai das opções quando abre a matrícula do verão.
   O estudante autenticado pode confirmar e enviar a solicitação de matrícula e baixar o
   comprovante, só para as turmas do semestre com matrícula aberta no calendário acadêmico; o envio
   ao SIGAA ainda não foi integrado. As turmas em curso ou com matrícula em

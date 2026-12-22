@@ -110,6 +110,16 @@ describeSearchPage('Semestre da busca', (fixture) => {
         ).toBeTruthy();
     });
 
+    test('com a matrícula do verão aberta, o 2º semestre sai e o link antigo abre o próximo', () => {
+        setSystemTime(new Date('2026-12-22T07:00:00-03:00'));
+        const page = fixture.renderPage('?semester=2026.2');
+        expect(page.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+            '2026.4',
+            '2027.1'
+        ]);
+        expect(selectedTab(page)).toBe('2027.1');
+    });
+
     test('o seletor marca o verão escolhido pela URL', () => {
         expect(selectedTab(fixture.renderPage('?semester=2026.4'))).toBe('2026.4');
     });

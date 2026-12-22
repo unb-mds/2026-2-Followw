@@ -13,14 +13,15 @@ export function Prerequisites({
 }: {
     preferred: Requirements;
     all?: Requirements | null;
-    children: (groups: DisplayRequirements, expanded: boolean) => React.ReactNode;
+    /** `start` numera as outras alternativas a partir das que já aparecem. */
+    children: (groups: DisplayRequirements, start?: number) => React.ReactNode;
 }) {
     const [expanded, setExpanded] = useState(false);
-    const { requirements, hasOthers } = prerequisiteGroups(preferred, all, expanded);
-    if (!hasOthers) return children(requirements, false);
+    const { recent, others } = prerequisiteGroups(preferred, all);
+    if (!others.length) return children(recent);
     return (
         <>
-            {children(requirements, expanded)}
+            {children(recent)}
             <Button
                 type="button"
                 variant="link"
@@ -31,6 +32,7 @@ export function Prerequisites({
             >
                 {expanded ? 'Ocultar outras alternativas' : 'Ver outras alternativas'}
             </Button>
+            {expanded && children(others, recent.length)}
         </>
     );
 }

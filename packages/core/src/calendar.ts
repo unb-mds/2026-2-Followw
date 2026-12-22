@@ -181,7 +181,13 @@ export function isEnrollmentProcessing(
     return Boolean(end) && calendarTime(date) <= end;
 }
 
-/** Na virada do ano, a busca oferece os dois semestres regulares e o verão entre eles. */
+function enrollmentStarted(semester: string, date: Date): boolean {
+    const event = getSemester(semester)?.events.find(({ id }) => id === 'regular_enrollment');
+    if (!event) return false;
+    return `${event.start_date} ${event.start_time ?? '00:00'}` <= calendarTime(date);
+}
+
+/** Na virada do ano, oferece o próximo semestre, o verão e, até abrir a matrícula do verão, o 2º. */
 export function getOfferSemesters(date: Date = new Date()): string[] {
     const current = getCurrentSemester(date);
     if (!current) return [];
@@ -191,7 +197,9 @@ export function getOfferSemesters(date: Date = new Date()): string[] {
           ? current.semester.replace(/\.2$/, '.4')
           : null;
     if (!summer || !getSemester(summer)) return [];
-    return [`${Number(summer.slice(0, 4)) + 1}.1`, summer, summer.replace(/\.4$/, '.2')];
+    const next = `${Number(summer.slice(0, 4)) + 1}.1`;
+    if (enrollmentStarted(summer, date)) return [next, summer];
+    return [next, summer, summer.replace(/\.4$/, '.2')];
 }
 
 /** O semestre da busca: o escolhido, se estiver em oferta, ou o mais recente. */
