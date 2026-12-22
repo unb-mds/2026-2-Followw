@@ -5,12 +5,26 @@ import { m } from 'motion/react';
 
 import type { Story } from '#/components/wrapped/WrappedPlayer';
 
-import { CountUp, Paper, Pop, Rise, Scribble, Words } from '#/components/wrapped/effects';
+import {
+    CalendarGrid,
+    CountUp,
+    Paper,
+    Pop,
+    Rise,
+    Scribble,
+    Words
+} from '#/components/wrapped/effects';
 import { monthLabel } from '#/lib/recap';
 import { cn } from '#/lib/shadcn';
 
 const ECHOES = ['text-white/20', 'text-white/12', 'text-white/6'];
 const SHARE_AFTER = 2.2;
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
+const SHIFTS = [
+    ['morning', 'Manhã'],
+    ['afternoon', 'Tarde'],
+    ['night', 'Noite']
+] as const;
 
 const monthName = ({ month }: Recap) => monthLabel(month).split(' ')[0];
 const fileName = ({ month }: Recap, card: string) => `followw-recap-${month}-${card}`;
@@ -133,7 +147,50 @@ function subjectsStory(recap: Recap): Story {
     };
 }
 
+function rhythmStory(recap: Recap): Story {
+    return {
+        id: 'ritmo',
+        label: 'Ritmo da semana',
+        file: fileName(recap, 'ritmo'),
+        shareAfter: SHARE_AFTER,
+        light: true,
+        className: 'bg-wrapped-paper text-wrapped-ink',
+        render: () => (
+            <>
+                <CalendarGrid highlightWeekdays={[recap.busiestWeekday]} />
+                <Page>
+                    <Title text="Seu dia mais puxado foi" />
+                    <Pop delay={0.9} className="relative w-fit">
+                        <span className="block text-7xl leading-none font-black tracking-tighter text-wrapped-red">
+                            {WEEKDAYS[recap.busiestWeekday]}
+                        </span>
+                        <Scribble
+                            shape="circle"
+                            className="-inset-x-4 -inset-y-3 h-[calc(100%+1.5rem)] w-[calc(100%+2rem)] text-wrapped-ink"
+                            delay={1.4}
+                        />
+                    </Pop>
+                    <div className="grid grid-cols-3 gap-3 pt-4">
+                        {SHIFTS.map(([key, label], index) => (
+                            <Rise
+                                key={key}
+                                delay={1.6 + index * 0.15}
+                                className="relative flex flex-col items-center bg-wrapped-ink py-4 text-white wrapped-torn"
+                            >
+                                <span className="text-3xl font-black">{recap.shifts[key]}h</span>
+                                <span className="text-sm font-bold">{label}</span>
+                            </Rise>
+                        ))}
+                    </div>
+                </Page>
+            </>
+        )
+    };
+}
+
 /** As cartas que este mês rende, na ordem. */
 export function buildRecapStories(recap: Recap): Story[] {
-    return [hoursStory(recap), subjectsStory(recap)].filter((story) => story !== null);
+    return [hoursStory(recap), subjectsStory(recap), rhythmStory(recap)].filter(
+        (story) => story !== null
+    );
 }
