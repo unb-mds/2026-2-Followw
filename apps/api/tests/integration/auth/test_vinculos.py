@@ -1,11 +1,14 @@
 """Contas com mais de um vínculo; a tela do SIGAA aqui é inventada."""
 
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 import respx
 
 from api.core.config import settings
 from api.cookies import REFRESH_COOKIE_NAME, decrypt_cookie
+from api.db.models import User
 
 from ..conftest import FakeSigaa
 
@@ -130,3 +133,27 @@ def test_pode_esconder_os_vinculos_nao_suportados(client, vinculos, monkeypatch)
     links = client.post("/auth/sigaa", json=LOGIN).json()["detail"]["links"]
 
     assert [item["kind"] for item in links] == ["Discente", "Discente"]
+
+
+@pytest.mark.parametrize(("escolhido", "relido"), [("1", False), ("2", True)])
+def test_outro_vinculo_vence_o_cache_da_conta(
+    client, vinculos, database, escolhido, relido
+):
+    agora = datetime.now(UTC)
+    with database.begin() as session:
+        session.add(
+            User(
+                name="Participante",
+                registration="251000001",
+                old_registration=LOGIN["registration"],
+                profile_synced_at=agora,
+                classrooms_synced_at=agora,
+                grades_synced_at=agora,
+            )
+        )
+    sigaa = vinculos("Discente", "Discente")
+
+    body = LOGIN | {"link": f"25100000{escolhido}"}
+    assert client.post("/auth/sigaa", json=body).status_code == 200
+
+    assert (sigaa.profile_requests > 0) is relido
