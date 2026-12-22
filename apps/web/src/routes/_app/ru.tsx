@@ -542,9 +542,11 @@ function MealDetails({ sections, cascade }: { sections: MenuSection[]; cascade: 
                                 />
                                 <dt className="text-xs text-muted-foreground">{section.name}</dt>
                                 <dd className="col-start-2 flex flex-col text-sm leading-snug font-medium text-foreground">
-                                    {section.items.map((item) => (
-                                        <p key={item}>{item}</p>
-                                    ))}
+                                    <ul>
+                                        {section.items.map((item) => (
+                                            <li key={item}>{item}</li>
+                                        ))}
+                                    </ul>
                                 </dd>
                             </m.div>
                         );
@@ -561,16 +563,16 @@ function MealHighlight({ main, alternatives }: { main: MenuSection; alternatives
             <Card className="bg-primary/5 py-3 ring-primary/30">
                 <CardContent className="px-3">
                     <p className="text-xs font-semibold text-primary">{main.name}</p>
-                    <div className="mt-1 flex flex-col gap-1">
+                    <ul className="mt-1 flex flex-col gap-1">
                         {main.items.map((item) => (
-                            <p
+                            <li
                                 key={item}
                                 className="text-lg leading-tight font-bold tracking-tight"
                             >
                                 {item}
-                            </p>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
 
                     {alternatives.length > 0 && (
                         <ul className="mt-3 flex flex-col gap-2 border-t border-primary/15 pt-3">

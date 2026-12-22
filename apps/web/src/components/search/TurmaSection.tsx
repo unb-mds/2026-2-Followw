@@ -48,12 +48,12 @@ export function TurmaSection({
                 </div>
             )}
             {subjects.length > 0 && (
-                <Accordion multiple className="gap-2" render={<m.div {...entrance} />}>
+                <Accordion multiple className="gap-2" render={<m.ul {...entrance} />}>
                     {(clientPagination ? subjects.slice(0, limit) : subjects).map(
                         (subject, index) => (
                             <TurmaItem
                                 key={subject.code}
-                                animation={<m.div custom={index % PAGE_SIZE} variants={rise} />}
+                                animation={<m.li custom={index % PAGE_SIZE} variants={rise} />}
                                 subject={subject}
                                 currentPeriod={currentPeriod}
                                 taken={taken}

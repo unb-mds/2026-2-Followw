@@ -88,16 +88,19 @@ export function InternshipSection({
                                 {vacanciesLabel(total)}
                             </span>
                         </div>
-                        {visible.map((internship) => (
-                            <InternshipCard
-                                key={internship.reference}
-                                internship={internship}
-                                onClick={() => {
-                                    setSelected(internship);
-                                    setDetailOpen(true);
-                                }}
-                            />
-                        ))}
+                        <ul aria-label={label} className="flex flex-col gap-2.5">
+                            {visible.map((internship) => (
+                                <li key={internship.reference} className="flex flex-col">
+                                    <InternshipCard
+                                        internship={internship}
+                                        onClick={() => {
+                                            setSelected(internship);
+                                            setDetailOpen(true);
+                                        }}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                 );
             })}

@@ -104,14 +104,18 @@ function Classrooms() {
                             {enrollment && items?.length === 0 && (
                                 <EnrollmentPrompt enrollment={enrollment} />
                             )}
-                            {items?.map((classroom, index) => (
-                                <m.div key={classroom.id} custom={index} variants={rise}>
-                                    <ClassroomCard
-                                        classroom={classroom}
-                                        onClick={() => open(classroom)}
-                                    />
-                                </m.div>
-                            ))}
+                            {items && items.length > 0 && (
+                                <ul aria-label="Turmas" className="flex flex-col gap-2">
+                                    {items.map((classroom, index) => (
+                                        <m.li key={classroom.id} custom={index} variants={rise}>
+                                            <ClassroomCard
+                                                classroom={classroom}
+                                                onClick={() => open(classroom)}
+                                            />
+                                        </m.li>
+                                    ))}
+                                </ul>
+                            )}
                         </m.div>
                     </SlideSwitch>
                 </section>

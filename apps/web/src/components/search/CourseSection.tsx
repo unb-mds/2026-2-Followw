@@ -28,9 +28,9 @@ export function CourseSection({
             onShowAll={onShowAll}
         >
             {(courses) => (
-                <m.div className="flex flex-col gap-3" {...entrance}>
+                <m.ul className="flex flex-col gap-3" {...entrance}>
                     {courses.map((course, index) => (
-                        <m.div
+                        <m.li
                             key={`${course.id}:${course.matrix ?? ''}`}
                             custom={index % page.items.length}
                             variants={rise}
@@ -59,9 +59,9 @@ export function CourseSection({
                                     </p>
                                 </div>
                             </Link>
-                        </m.div>
+                        </m.li>
                     ))}
-                </m.div>
+                </m.ul>
             )}
         </PagedSection>
     );

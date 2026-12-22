@@ -31,9 +31,9 @@ export function EnrollmentDone({ enrollment }: { enrollment: SubmittedEnrollment
                         : `Você não tem mais turmas solicitadas pelo Followw em ${semester}.`}
                 </output>
             </div>
-            <ListCard>
+            <ListCard as="ul">
                 {[...items, ...removed].map((item) => (
-                    <div key={classKey(item)} className="flex items-center gap-3 py-3">
+                    <li key={classKey(item)} className="flex items-center gap-3 py-3">
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className="leading-snug font-semibold">{item.name}</span>
                             <span className="text-xs text-muted-foreground tabular-nums">
@@ -47,7 +47,7 @@ export function EnrollmentDone({ enrollment }: { enrollment: SubmittedEnrollment
                                 Em processamento
                             </Badge>
                         )}
-                    </div>
+                    </li>
                 ))}
             </ListCard>
             <p className="text-center text-xs text-muted-foreground tabular-nums">

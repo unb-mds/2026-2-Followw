@@ -43,16 +43,17 @@ export function TurmaItem({
                 </span>
             </AccordionTrigger>
             <AccordionContent className="pb-0">
-                <div className="flex flex-col divide-y divide-border border-t border-border">
+                <ul className="flex flex-col divide-y divide-border border-t border-border">
                     {subject.classrooms.map((classroom) => (
-                        <TurmaCard
-                            key={`${classroom.semester}-${classroom.number}`}
-                            subject={subject}
-                            classroom={classroom}
-                            onOpenDetails={onOpenDetails}
-                        />
+                        <li key={`${classroom.semester}-${classroom.number}`}>
+                            <TurmaCard
+                                subject={subject}
+                                classroom={classroom}
+                                onOpenDetails={onOpenDetails}
+                            />
+                        </li>
                     ))}
-                </div>
+                </ul>
                 {footer}
             </AccordionContent>
         </AccordionItem>

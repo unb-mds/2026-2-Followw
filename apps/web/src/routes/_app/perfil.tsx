@@ -140,17 +140,17 @@ function AccountSection({
 }) {
     return (
         <ProfileSection title="Conta">
-            <ListCard>
-                <div className="-mx-3">
+            <ListCard as="ul">
+                <li className="-mx-3">
                     <EditProfile
                         user={user}
                         displayName={displayName}
                         showBadges={showBadges}
                         hasBadges={hasBadges}
                     />
-                </div>
+                </li>
                 {user.level === 'Graduação' && courseId != null && (
-                    <div className="-mx-3">
+                    <li className="-mx-3">
                         <Link
                             to="/cursos/$id"
                             params={{ id: courseId }}
@@ -169,9 +169,11 @@ function AccountSection({
                                 className="size-4 text-muted-foreground"
                             />
                         </Link>
-                    </div>
+                    </li>
                 )}
-                <LogoutButton />
+                <li className="flex flex-col">
+                    <LogoutButton />
+                </li>
             </ListCard>
         </ProfileSection>
     );

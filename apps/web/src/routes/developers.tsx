@@ -80,17 +80,20 @@ function DevelopersPage() {
             ) : items.length === 0 ? (
                 <EmptyClients disabled={!online} onCreate={() => setCreateOpen(true)} />
             ) : (
-                <section aria-label="Suas aplicações" className="flex flex-col gap-4">
-                    {items.map((item) => (
-                        <ClientCard
-                            key={item.client_id}
-                            client={item}
-                            disabled={!online || busy(item.client_id)}
-                            onEdit={() => setEditing(item)}
-                            onRotateSecret={() => rotate.mutate(item.client_id)}
-                            onDelete={() => remove.mutate(item.client_id)}
-                        />
-                    ))}
+                <section aria-label="Suas aplicações">
+                    <ul className="flex flex-col gap-4">
+                        {items.map((item) => (
+                            <li key={item.client_id} className="flex flex-col">
+                                <ClientCard
+                                    client={item}
+                                    disabled={!online || busy(item.client_id)}
+                                    onEdit={() => setEditing(item)}
+                                    onRotateSecret={() => rotate.mutate(item.client_id)}
+                                    onDelete={() => remove.mutate(item.client_id)}
+                                />
+                            </li>
+                        ))}
+                    </ul>
                 </section>
             )}
 

@@ -101,7 +101,7 @@ test('remover em processamento vira atualização e mostra o que sai e o que ent
             removed: [{ code: 'FGA0108', number: '01', semester: '2026.2' }]
         }
     ]);
-    expect(view.getByText('Retirada')).toBeTruthy();
+    expect(view.getByText('Retirada').closest('ul > li')?.textContent).toContain('FGA0108');
     expect(view.getAllByText('Em processamento')).toHaveLength(1);
 });
 

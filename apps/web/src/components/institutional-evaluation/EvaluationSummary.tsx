@@ -51,7 +51,7 @@ export function EvaluationSummary({
                     Confira suas respostas. Abra um docente para revisar ou editar.
                 </p>
             </div>
-            <Accordion multiple className="gap-3">
+            <Accordion multiple className="gap-3" render={<ul />}>
                 {questionnaire.targets.map((target, index) => {
                     const answered = answeredQuestions(target, edits);
                     const details = targetDetails(target, classrooms);
@@ -59,6 +59,7 @@ export function EvaluationSummary({
                         <AccordionItem
                             key={target.questions[0]?.field ?? index}
                             value={String(index)}
+                            render={<li />}
                             className="overflow-hidden rounded-2xl bg-card text-card-foreground shadow-card ring-1 ring-foreground/8 not-last:border-b-0"
                         >
                             <AccordionTrigger className="items-center gap-3 rounded-none px-3 py-3 hover:bg-primary/5 hover:no-underline focus-visible:ring-inset">

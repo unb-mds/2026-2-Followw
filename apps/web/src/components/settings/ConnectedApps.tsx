@@ -45,22 +45,23 @@ export function ConnectedApps() {
             <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8">
                 {list?.length === 0 && <NoGrants />}
                 {list && list.length > 0 && (
-                    <div className="flex flex-col divide-y">
+                    <ul className="flex flex-col divide-y">
                         {list.map((grant) => (
-                            <GrantItem
-                                key={grant.id}
-                                grant={grant}
-                                disabled={!online}
-                                onRevoke={() => {
-                                    revoke.reset();
-                                    setSelected({
-                                        id: grant.id,
-                                        name: grant.client_name ?? 'este aplicativo'
-                                    });
-                                }}
-                            />
+                            <li key={grant.id}>
+                                <GrantItem
+                                    grant={grant}
+                                    disabled={!online}
+                                    onRevoke={() => {
+                                        revoke.reset();
+                                        setSelected({
+                                            id: grant.id,
+                                            name: grant.client_name ?? 'este aplicativo'
+                                        });
+                                    }}
+                                />
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 )}
                 <DeveloperPortalLink />
             </div>

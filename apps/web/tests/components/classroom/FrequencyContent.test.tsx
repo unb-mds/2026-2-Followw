@@ -52,7 +52,7 @@ const render = (data: ClassroomFrequency) =>
     renderToStaticMarkup(<FrequencyContent data={data} onMark={() => {}} pending={false} />);
 
 const row = (item: Lesson) =>
-    render({ ...notRegistered, lessons: [item] }).match(/<div class="flex flex-wrap[^"]*"/)![0];
+    render({ ...notRegistered, lessons: [item] }).match(/<li class="flex flex-wrap[^"]*"/)![0];
 
 const tone = (percentage: number) =>
     render({ ...registered, totals: { ...registered.totals!, percentage } }).match(
