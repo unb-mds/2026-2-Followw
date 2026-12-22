@@ -18,6 +18,7 @@ import {
     Words
 } from '#/components/wrapped/effects';
 import { monthLabel } from '#/lib/recap';
+import { recapConfig } from '#/lib/recap-config';
 import { cn } from '#/lib/shadcn';
 
 const ECHOES = ['text-white/20', 'text-white/12', 'text-white/6'];
@@ -109,7 +110,8 @@ function hoursStory(recap: Recap): Story {
 }
 
 function subjectsStory(recap: Recap): Story {
-    const many = recap.subjects.length > 5;
+    const shown = recap.subjects.slice(0, recapConfig.maxSubjects);
+    const many = shown.length > 5;
     return {
         id: 'materias',
         label: 'Matérias do mês',
@@ -124,7 +126,7 @@ function subjectsStory(recap: Recap): Story {
                     delay={0.6}
                     paperClassName={cn('flex flex-col px-6', many ? 'gap-2 py-5' : 'gap-4 py-8')}
                 >
-                    {recap.subjects.map((subject, index) => (
+                    {shown.map((subject, index) => (
                         <Rise
                             key={subject.name}
                             delay={0.9 + index * 0.15}
