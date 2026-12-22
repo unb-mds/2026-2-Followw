@@ -55,6 +55,8 @@ _SIGAA = httpx.URL(SIGAA_BASE_URL)
 
 _MAX_STREAM_REDIRECTS = 5
 _MAX_LOGIN_REDIRECTS = 20
+# Só o painel do discente autenticado tem este bloco.
+_DASHBOARD_MARKER = 'id="perfil-docente"'
 
 
 class Session:
@@ -317,7 +319,15 @@ class Session:
         return response
 
     async def _session_opened(self) -> bool:
-        """Logado, o portal manda ao painel; sem sessão, ao login do CAS."""
+        """Logado, o SIGAA chega ao painel; sem sessão, à tela de login."""
+        return await self._portal_leads_to_dashboard() or await self._dashboard_opens()
+
+    async def _dashboard_opens(self) -> bool:
+        """Segunda prova, para contas em que o portal para antes (vários vínculos)."""
+        page = await self._http.get(DASHBOARD_PATH, follow_redirects=False)
+        return page.is_success and _DASHBOARD_MARKER in page.text
+
+    async def _portal_leads_to_dashboard(self) -> bool:
         probe = await self._http.get(PORTAL_PATH, follow_redirects=False)
         if not probe.is_redirect:
             probe.raise_for_status()
