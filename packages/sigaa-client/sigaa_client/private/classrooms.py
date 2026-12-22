@@ -502,7 +502,10 @@ def _parse_progress(soup: BeautifulSoup) -> ClassroomProgress:
     panel = label.find_next("div", class_="rich-stglpanel-body") if label else None
     bar = panel.find("div", class_="progress-bar") if isinstance(panel, Tag) else None
     counts = _COUNTS_RE.search(clean_text(panel)) if isinstance(panel, Tag) else None
-    percentage = _NUMBER_RE.search(clean_text(bar)) if isinstance(bar, Tag) else None
+    bar_text = clean_text(bar) if isinstance(bar, Tag) else None
+    if bar_text == "" and counts and counts.group(1) == "0":
+        bar_text = "0"
+    percentage = _NUMBER_RE.search(bar_text) if bar_text else None
     if counts is None or percentage is None:
         raise SigaaParseError(f"`{PROGRESS_PANEL_LABEL}` não encontrado na turma.")
 

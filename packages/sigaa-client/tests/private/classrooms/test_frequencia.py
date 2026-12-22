@@ -157,6 +157,22 @@ def test_frequencia_nao_lancada_vem_none_com_andamento():
     assert frequencia.progress == ClassroomProgress(taught=10, total=32, percentage=31)
 
 
+def test_barra_vazia_sem_aulas_ministradas_indica_zero_por_cento():
+    pagina = NOT_LAUNCHED.replace("10 / 32", "0 / 112").replace(
+        'width: 31.2%;">31%', 'width: 0.0%;">'
+    )
+    frequencia = _parse_frequency(BeautifulSoup(pagina, "lxml"))
+
+    assert frequencia.progress == ClassroomProgress(taught=0, total=112, percentage=0)
+    assert frequencia.frequency is None
+
+
+def test_barra_vazia_com_aulas_ministradas_continua_invalida():
+    pagina = NOT_LAUNCHED.replace(">31%<", "><")
+    with pytest.raises(SigaaParseError, match="Andamento das Aulas"):
+        _parse_frequency(BeautifulSoup(pagina, "lxml"))
+
+
 def test_resumo_separa_pendencias_dos_totais_do_sigaa():
     frequency = _parse_frequency(BeautifulSoup(FREQUENCY, "lxml"))
     assert frequency.frequency_status == "parcialmente_registrada"

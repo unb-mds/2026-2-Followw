@@ -17,7 +17,7 @@ CACHED = {"Cache-Control": "only-if-cached"}
 
 @pytest.mark.parametrize(("total", "libera"), [(5, True), (4, False), (15, True)])
 def test_falha_interna_duas_vezes_respeita_limite_e_recupera(
-    logado, conta, total, libera, database, monkeypatch
+    logado, conta, total, libera, database, monkeypatch, eventos
 ):
     turmas = [
         PASSADA.model_copy(update={"id": f"ABC{i}", "number": f"{i:02}"})
@@ -35,6 +35,9 @@ def test_falha_interna_duas_vezes_respeita_limite_e_recupera(
     conta.classrooms.list_classroom_members.side_effect = listar
     logado.get(PROGRESS)
     assert logado.get(PROGRESS).json()["synced"] == (total if libera else total - 1)
+    log = eventos("request.completed", route=PROGRESS)[-1]
+    assert log["wrapped_unavailable_members"] == 1
+    assert log["wrapped_pending_members"] == (0 if libera else 1)
     response = logado.get("/me/wrapped", headers=CACHED)
     assert response.status_code == (200 if libera else 504)
     if libera:

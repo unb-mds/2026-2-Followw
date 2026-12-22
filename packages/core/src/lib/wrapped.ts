@@ -264,7 +264,8 @@ export function useWrappedSummary({ poll = true } = {}): WrappedSummaryState {
     const options = wrappedQueryOptions();
     const cachedOptions = wrappedCachedQueryOptions();
     const progressOptions = wrappedProgressQueryOptions();
-    const hasSummary = queryClient.getQueryData(options.queryKey) !== undefined;
+    const previous = queryClient.getQueryData<WrappedSummary>(options.queryKey);
+    const hasSummary = previous !== undefined;
     const instant = useQuery({
         ...cachedOptions,
         enabled: !hasSummary,
@@ -283,8 +284,22 @@ export function useWrappedSummary({ poll = true } = {}): WrappedSummaryState {
     });
     const synced = isWrappedSynced(progress.data);
     const refreshPartial = poll && Boolean(instant.data?.partial_members && instant.isStale);
+    const current = previous ?? instant.data;
     const summary = useQuery({
         ...options,
+        queryFn: async (context) => {
+            if (current?.partial_members) {
+                // O progresso reagenda os participantes pelo worker, respeitando a pausa.
+                const fresh = await queryClient.query({
+                    ...progressOptions,
+                    staleTime: 0,
+                    retry: false
+                });
+                if (!isWrappedSynced(fresh)) return current;
+            }
+            return options.queryFn(context);
+        },
+        retry: false,
         enabled: hasSummary || (synced && !cached) || refreshPartial,
         refetchOnMount: poll,
         refetchOnWindowFocus: poll

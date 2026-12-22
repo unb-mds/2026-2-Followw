@@ -97,14 +97,16 @@ class WrappedService:
             for link in absent:
                 self._sync.schedule(sync_members, link)
         for link, tasks in pending:
-            missing.update(tasks)
             if link.row.classroom_id in unavailable:
+                if not blocked:
+                    tasks.remove(sync_members)
+                if not tasks:
+                    continue
                 if sync_frequency in tasks:
                     self._sync.schedule(sync_frequency, link)
-                elif not blocked:
-                    continue
             else:
                 self._sync.schedule(sync_wrapped, link)
+            missing.update(tasks)
             pending_ids.add(link.row.classroom_id)
         grades_pending = bool(links) and await self._sync.db.read(
             partial(_needs_grades, user.id)
@@ -137,13 +139,13 @@ class WrappedService:
         user = await self._profile.resolve_user()
         assert user.registration
         every_link = await resolve_grades(self._sync, user.id)
+        if self._sync.pending_conflicts:
+            raise HTTPException(504, "Menções ainda incompletas para a retrospectiva.")
         links = [link for link in every_link if counts_in_year(link, year)]
         views = await self._frequency.views(links)
         course = await self._sync.db.read(partial(_course, user, every_link, year))
         unavailable = await unavailable_members(links)
         available = [link for link in links if link.row.classroom_id not in unavailable]
-        if self._sync.pending_conflicts:
-            raise HTTPException(504, "Menções ainda incompletas para a retrospectiva.")
         rows = await self._classrooms.students(available)
         students = {
             link.row.classroom_id: group

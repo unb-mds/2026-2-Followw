@@ -57,8 +57,8 @@ async def course_ids(
             shift is not None and course.shift == shift,
             degree is not None and course.degree == degree,
             course.id == preferred_id,
-            course.shift == DEFAULT_SHIFT,
             course.modality == "Presencial",
+            course.shift == DEFAULT_SHIFT,
         )
 
     return {pair: max(found[key], key=priority).id for key, pair in keys.items()}

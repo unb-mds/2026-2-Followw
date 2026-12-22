@@ -194,6 +194,29 @@ test.each([true, false])(
     }
 );
 
+test.each([true, false])(
+    'parcial pendente renova a pausa sem forçar o resumo (cache %s)',
+    async (cache) => {
+        progress = [synced];
+        cachedInApi = cache;
+        partial = true;
+        pendingSummary = Promise.resolve(Response.json({ year: 2026, partial_members: true }));
+        const first = await render();
+        first.unmount();
+
+        requests = [];
+        progress = [initial];
+        await advance(300_000);
+        const page = await render();
+        expect(page.getByText('success')).toBeTruthy();
+        page.unmount();
+        await advance(10_000);
+        await render();
+        expect(progressRequests()).toHaveLength(1);
+        expect(wrappedRequests()).toHaveLength(0);
+    }
+);
+
 test('pré-carregamento não revalida o parcial em segundo plano', async () => {
     cachedInApi = true;
     partial = true;
