@@ -26,19 +26,28 @@ export const hasClasses = (month: string) =>
     );
 
 /** O mês que o recap resume em `today` (`AAAA-MM-DD`), ou `null` fora da janela. */
-export function recapMonth(today: string): string | null {
+export function recapMonth(
+    today: string,
+    { daysBefore = DAYS_BEFORE, daysAfter = DAYS_AFTER, alwaysOpen = false } = {}
+): string | null {
     const month = today.slice(0, 7);
     const day = Number(today.slice(8, 10));
     let recapped: string | null = null;
-    if (day <= DAYS_AFTER) recapped = shiftMonth(month, -1);
-    else if (day > daysIn(month) - DAYS_BEFORE) recapped = month;
+    if (day <= daysAfter) recapped = shiftMonth(month, -1);
+    else if (day > daysIn(month) - daysBefore) recapped = month;
+    // para testar fora da janela: o mês em curso, ou o anterior se ele não tiver aula
+    else if (alwaysOpen) recapped = hasClasses(month) ? month : shiftMonth(month, -1);
     return recapped && hasClasses(recapped) ? recapped : null;
 }
 
 /** Meses que dá para rever, do mais recente ao mais antigo; o atual só depois que abre. */
-export function recapHistory(today: string, count = 12): string[] {
+export function recapHistory(
+    today: string,
+    count = 12,
+    window: Parameters<typeof recapMonth>[1] = {}
+): string[] {
     const current = today.slice(0, 7);
     return Array.from({ length: count }, (_, index) => shiftMonth(current, -index)).filter(
-        (month) => hasClasses(month) && (month !== current || recapMonth(today) === current)
+        (month) => hasClasses(month) && (month !== current || recapMonth(today, window) === current)
     );
 }

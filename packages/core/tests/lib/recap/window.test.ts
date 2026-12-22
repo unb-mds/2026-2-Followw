@@ -37,3 +37,15 @@ describe('histórico do recap', () => {
         expect(recapHistory('2026-09-28')[0]).toBe('2026-09');
     });
 });
+
+describe('janela ajustada', () => {
+    test('usa os dias pedidos', () => {
+        const window = { daysBefore: 10, daysAfter: 0 };
+        expect(recapMonth('2026-09-21', window)).toBe('2026-09');
+        expect(recapMonth('2026-10-01', window)).toBeNull();
+    });
+
+    test('pode ficar sempre aberta, para testes', () => {
+        expect(recapMonth('2026-10-15', { alwaysOpen: true })).toBe('2026-10');
+    });
+});
