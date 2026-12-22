@@ -1,3 +1,4 @@
+import { linksFrom } from '@followw/core/lib/academic-links.ts';
 import { OFFLINE_MESSAGE, useOnline } from '@followw/core/lib/online.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
@@ -6,6 +7,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
 import { useState, useSyncExternalStore } from 'react';
 
+import { LinkChooser } from '#/components/auth/LinkChooser';
 import { LoginPrivacyInfo } from '#/components/auth/LoginPrivacyInfo';
 import { LoginSubmitButton } from '#/components/auth/LoginSubmitButton';
 import { CookiesBlockedPage } from '#/components/CookiesBlockedPage';
@@ -61,6 +63,13 @@ function LoginPage() {
 
     if (storageBlocked) return <CookiesBlockedPage />;
 
+    const links = linksFrom(login.error);
+    const signIn = (link?: string) =>
+        login.mutate(
+            { body: { registration, password, link } },
+            { onSuccess: () => router.history.replace(search.returnTo) }
+        );
+
     let error: string | undefined;
     if (!online) error = OFFLINE_MESSAGE;
     else if (login.error instanceof ApiError && login.error.isUnauthorized)
@@ -70,7 +79,7 @@ function LoginPage() {
     else if (login.error instanceof SessionNotStoredError)
         error =
             'Seu navegador bloqueou o login. Permita cookies para o Followw ou abra no navegador.';
-    else if (login.error) error = 'Não foi possível conectar ao SIGAA. Tente novamente.';
+    else if (login.error && !links) error = 'Não foi possível conectar ao SIGAA. Tente novamente.';
 
     return (
         <main className="flex min-h-dvh w-full flex-col items-center bg-background text-foreground shadow-2xl">
@@ -88,12 +97,7 @@ function LoginPage() {
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (login.isPending || !online) return;
-                        login.mutate(
-                            { body: { registration, password } },
-                            {
-                                onSuccess: () => router.history.replace(search.returnTo)
-                            }
-                        );
+                        signIn();
                     }}
                 >
                     <Label htmlFor="registration" className="sr-only">
@@ -170,6 +174,13 @@ function LoginPage() {
                 </Link>
 
                 <LoginPrivacyInfo />
+
+                <LinkChooser
+                    links={links}
+                    pending={login.isPending}
+                    onChoose={signIn}
+                    onClose={() => login.reset()}
+                />
             </div>
             <footer className="mt-auto flex max-w-sm gap-4 px-6 pt-8 pb-6 text-center text-xs text-muted-foreground">
                 <Link
