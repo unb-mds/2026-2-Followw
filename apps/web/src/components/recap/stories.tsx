@@ -5,6 +5,7 @@ import { m } from 'motion/react';
 
 import type { Story } from '#/components/wrapped/WrappedPlayer';
 
+import { RecapActions } from '#/components/recap/RecapActions';
 import {
     CalendarGrid,
     Confetti,
@@ -244,12 +245,54 @@ function holidaysStory(recap: Recap): Story {
     };
 }
 
+function summaryStory(recap: Recap): Story {
+    const rows: [string, string][] = [
+        ['Horas de aula', `${recap.hours}h`],
+        ['Dias de aula', String(recap.days)],
+        ['Matérias', String(recap.subjects.length)],
+        ['Dia mais puxado', WEEKDAYS[recap.busiestWeekday]]
+    ];
+    if (recap.attendance) rows.push(['Presença', `${recap.attendance.percentage}%`]);
+    return {
+        id: 'resumo',
+        label: 'Resumo do mês',
+        file: fileName(recap, 'resumo'),
+        className: 'bg-wrapped-chalkboard text-white',
+        render: ({ restart }) => (
+            <Page className="items-stretch gap-4 pt-16 pb-6">
+                <Title text={`${monthName(recap)} ${recap.month.slice(0, 4)}, resumido`} />
+                <Paper delay={0.6} rotate={2} paperClassName="flex flex-col px-6 py-4">
+                    {rows.map(([label, value], index) => (
+                        <Rise
+                            key={label}
+                            delay={0.9 + index * 0.15}
+                            className="flex items-baseline justify-between gap-3 border-b border-wrapped-ink/15 py-2 last:border-0"
+                        >
+                            <span className="font-bold">{label}</span>
+                            <span className="text-2xl font-black tracking-tighter">{value}</span>
+                        </Rise>
+                    ))}
+                    {recap.subjects[0] && (
+                        <Rise delay={1.8} className="pt-3 text-center text-sm font-bold">
+                            Matéria do mês: {recap.subjects[0].name}
+                        </Rise>
+                    )}
+                </Paper>
+                <Rise delay={0.6}>
+                    <RecapActions filename={`${fileName(recap, 'resumo')}.png`} restart={restart} />
+                </Rise>
+            </Page>
+        )
+    };
+}
+
 /** As cartas que este mês rende, na ordem. */
 export function buildRecapStories(recap: Recap): Story[] {
     return [
         hoursStory(recap),
         subjectsStory(recap),
         rhythmStory(recap),
-        attendanceStory(recap)
+        attendanceStory(recap),
+        summaryStory(recap)
     ].filter((story) => story !== null);
 }
