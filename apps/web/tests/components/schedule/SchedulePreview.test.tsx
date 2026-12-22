@@ -1,5 +1,4 @@
-import type { components } from '@followw/core/queries/schema.gen.ts';
-import type { CatalogSubject, SubjectClassroom } from '@followw/core/queries/subjects.ts';
+import type { SubjectClassroom } from '@followw/core/queries/subjects.ts';
 import type { Middleware } from 'openapi-fetch';
 
 import { STORAGE_KEYS } from '@followw/core/lib/storage-keys.ts';
@@ -19,6 +18,7 @@ let SchedulePreview: typeof import('#/components/schedule/SchedulePreview').Sche
 let Toaster: typeof import('#/components/ui/toast').Toaster;
 
 import { useDom } from '../../helpers/dom';
+import { classroom, subject, user } from './helpers';
 
 const dom = useDom();
 let restoreLayoutEffect: () => Promise<void>;
@@ -39,39 +39,6 @@ afterEach(() => {
     dom.testing.cleanup();
     localStorage.clear();
 });
-
-const classroom: SubjectClassroom = {
-    number: '01',
-    semester: '2026.2',
-    schedule: '35T23',
-    room: null,
-    professors: [],
-    vacancies: 30,
-    occupied: 10
-};
-const subject: CatalogSubject = {
-    code: 'FGA0108',
-    name: 'Matemática Discreta 2',
-    hours: 60,
-    unit: { id: 673, code: 'FCTE', name: 'CAMPUS UNB GAMA' },
-    classrooms: [classroom]
-};
-
-const user: components['schemas']['UserProfile'] = {
-    name: 'Discente',
-    registration: '202600001',
-    photo: null,
-    bio: null,
-    unit: null,
-    course: null,
-    entry_semester: null,
-    integralization: null,
-    workload: null,
-    period_max_workload: null,
-    ira: null,
-    mp: null,
-    level: 'Graduação'
-};
 
 // A carga máxima vem do /me, como na página.
 function render(ui: React.ReactNode, maxHours: number | null = null) {
@@ -388,6 +355,12 @@ describe('montagem da grade semanal', () => {
         await view.findByRole('dialog', { name: 'Minha grade semanal' });
         expect(view.getByText('FGA0001 · T01: horário a definir.')).toBeTruthy();
         expect(view.getByRole('heading', { name: 'Planejamento · 2027.1' })).toBeTruthy();
+        const classesOf = (semester: string) =>
+            dom.testing
+                .within(view.getByRole('list', { name: `Turmas de ${semester}` }))
+                .getAllByRole('listitem');
+        expect(classesOf('2027.1')).toHaveLength(1);
+        expect(classesOf('2027.1')[0].textContent).toContain('FGA0001');
         expect(view.getAllByRole('region', { name: /^Grade semanal/ })).toHaveLength(2);
         expect(view.queryByText('Choque de horário')).toBeNull();
     });

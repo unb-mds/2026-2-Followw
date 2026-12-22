@@ -3760,6 +3760,83 @@
         }
       }
     },
+    "/me/enrollments": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Solicitar matrícula em turmas",
+        "description": "Em desenvolvimento: valida as turmas e responde sucesso, sem registrar a solicitação no SIGAA.",
+        "operationId": "request_enrollment_me_enrollments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrollmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentSubmission"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/enrollments/receipt": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Baixar o comprovante da solicitação de matrícula em PDF",
+        "description": "Em desenvolvimento: devolve um PDF de exemplo, sem valor de comprovante.",
+        "operationId": "get_receipt_me_enrollments_receipt_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          }
+        }
+      }
+    },
     "/me/institutional-evaluations": {
       "get": {
         "tags": [
@@ -5725,6 +5802,75 @@
         ],
         "title": "DailyMenu",
         "description": "Refeição que o campus não serve (ou não publicou) no dia vem `None`."
+      },
+      "EnrollmentClassroom": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,4}[0-9]{4}$",
+            "title": "Code"
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 1,
+            "title": "Number"
+          },
+          "semester": {
+            "type": "string",
+            "pattern": "^[0-9]{4}\\.[0-9]$",
+            "title": "Semester"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "number",
+          "semester"
+        ],
+        "title": "EnrollmentClassroom"
+      },
+      "EnrollmentRequest": {
+        "properties": {
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentClassroom"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Classrooms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "classrooms"
+        ],
+        "title": "EnrollmentRequest"
+      },
+      "EnrollmentSubmission": {
+        "properties": {
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submitted At"
+          },
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentClassroom"
+            },
+            "type": "array",
+            "title": "Classrooms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submitted_at",
+          "classrooms"
+        ],
+        "title": "EnrollmentSubmission"
       },
       "EvaluationAnswers": {
         "properties": {

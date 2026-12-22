@@ -1,12 +1,16 @@
+import type { StudentClassroom } from '@followw/core/lib/planned-schedule.ts';
+
+import { getOpenEnrollment } from '@followw/core/calendar.ts';
 import { groupBySemester } from '@followw/core/lib/classroom-details.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
-import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { noop, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { m } from 'motion/react';
 import { useState } from 'react';
 
 import { ClassroomCard } from '#/components/classroom/ClassroomCard';
+import { EnrollmentPrompt } from '#/components/classroom/EnrollmentPrompt';
 import { useDesktop } from '#/components/DesktopContext';
 import { ErrorCard, ErrorState, SIGAA_DOWN_MESSAGE } from '#/components/ErrorState';
 import { HeaderBar, HeaderTitle } from '#/components/HeaderBar';
@@ -14,6 +18,7 @@ import { ClassCardSkeleton } from '#/components/home/ClassCard';
 import { LoginPromptCard } from '#/components/home/LoginPromptCard';
 import { LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { SlideSwitch } from '#/components/Motion';
+import { useStudentClassrooms } from '#/components/schedule/useStudentClassrooms';
 import { WeeklySchedule } from '#/components/schedule/WeeklySchedule';
 import { SectionHeader } from '#/components/SectionHeader';
 import { TabFilter } from '#/components/TabFilter';
@@ -49,20 +54,25 @@ function TurmasPage() {
 function Classrooms() {
     const desktop = useDesktop();
     const navigate = useNavigate();
-    const {
-        data: classrooms,
-        isPending,
-        isLoadingError,
-        refetch
-    } = useQuery(allClassroomsQueryOptions);
+    const { classrooms, isPending, isLoadingError, refetch } = useStudentClassrooms();
     const [selected, setSelected] = useState<string>();
     const entrance = useEntrance();
 
-    const groups = groupBySemester(classrooms ?? []);
+    const groups = groupBySemester(classrooms);
+    const enrollment = getOpenEnrollment();
+    // Só depois de carregar: antes disso, não dá para dizer que o semestre está sem turmas.
+    if (!isPending && enrollment && !groups.some(([name]) => name === enrollment.semester)) {
+        groups.push([enrollment.semester, []]);
+        groups.sort(([a], [b]) => b.localeCompare(a));
+    }
     const [semester, items] = groups.find(([name]) => name === selected) ?? groups[0] ?? [];
     const direction = useSlideDirection(
         semester ? groups.findIndex(([name]) => name === semester) : undefined
     );
+
+    // Solicitação que o SIGAA ainda não mostra não tem página própria.
+    const open = ({ id, submitted_at }: StudentClassroom) =>
+        submitted_at ? undefined : () => void navigate({ to: '/turmas/$id', params: { id } });
 
     if (isLoadingError) return <ErrorCard message={SIGAA_DOWN_MESSAGE} onRetry={() => refetch()} />;
 
@@ -84,16 +94,14 @@ function Classrooms() {
                             initial={direction ? false : entrance.initial}
                             animate={entrance.animate}
                         >
+                            {enrollment && items?.length === 0 && (
+                                <EnrollmentPrompt enrollment={enrollment} />
+                            )}
                             {items?.map((classroom, index) => (
                                 <m.div key={classroom.id} custom={index} variants={rise}>
                                     <ClassroomCard
                                         classroom={classroom}
-                                        onClick={() =>
-                                            navigate({
-                                                to: '/turmas/$id',
-                                                params: { id: classroom.id }
-                                            })
-                                        }
+                                        onClick={open(classroom)}
                                     />
                                 </m.div>
                             ))}
@@ -112,7 +120,10 @@ function Classrooms() {
                                 number: item.number,
                                 schedule: item.schedule
                             }))}
-                            onSelect={(id) => void navigate({ to: '/turmas/$id', params: { id } })}
+                            onSelect={(id) => {
+                                const item = items.find((entry) => entry.id === id);
+                                if (item) open(item)?.();
+                            }}
                         />
                     </aside>
                 )}
@@ -124,7 +135,7 @@ function Classrooms() {
                     ))}
                 </LoadingSkeleton>
             ) : (
-                classrooms.length === 0 && (
+                groups.length === 0 && (
                     <Card>
                         <CardContent className="text-center text-sm text-muted-foreground">
                             Nenhuma turma encontrada.

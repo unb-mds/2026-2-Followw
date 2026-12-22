@@ -874,6 +874,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Solicitar matrícula em turmas
+         * @description Em desenvolvimento: valida as turmas e responde sucesso, sem registrar a solicitação no SIGAA.
+         */
+        post: operations["request_enrollment_me_enrollments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/enrollments/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Baixar o comprovante da solicitação de matrícula em PDF
+         * @description Em desenvolvimento: devolve um PDF de exemplo, sem valor de comprovante.
+         */
+        post: operations["get_receipt_me_enrollments_receipt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/institutional-evaluations": {
         parameters: {
             query?: never;
@@ -1420,6 +1460,30 @@ export interface components {
             lunch?: components["schemas"]["MenuSection"][] | null;
             /** Dinner */
             dinner?: components["schemas"]["MenuSection"][] | null;
+        };
+        /** EnrollmentClassroom */
+        EnrollmentClassroom: {
+            /** Code */
+            code: string;
+            /** Number */
+            number: string;
+            /** Semester */
+            semester: string;
+        };
+        /** EnrollmentRequest */
+        EnrollmentRequest: {
+            /** Classrooms */
+            classrooms: components["schemas"]["EnrollmentClassroom"][];
+        };
+        /** EnrollmentSubmission */
+        EnrollmentSubmission: {
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Classrooms */
+            classrooms: components["schemas"]["EnrollmentClassroom"][];
         };
         /** EvaluationAnswers */
         EvaluationAnswers: {
@@ -5219,6 +5283,87 @@ export interface operations {
             };
             /** @description Emblema fora das personalidades desbloqueadas. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_enrollment_me_enrollments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentSubmission"];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_receipt_me_enrollments_receipt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

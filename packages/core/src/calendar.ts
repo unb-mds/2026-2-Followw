@@ -126,6 +126,61 @@ export function getCurrentSemester(date: Date = new Date()): SemesterCalendar | 
     );
 }
 
+const ENROLLMENT_WINDOWS: ReadonlySet<string | undefined> = new Set([
+    'regular_enrollment',
+    're_enrollment_period',
+    'extraordinary_enrollment'
+]);
+
+const ENROLLMENT_RESULTS: ReadonlySet<string | undefined> = new Set([
+    'enrollment_results',
+    're_enrollment_results'
+]);
+
+/** Data e hora de Brasília, comparáveis com as do calendário. */
+const calendarTime = (date: Date) =>
+    date.toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 16);
+
+export interface OpenEnrollment {
+    semester: string;
+    endDate: string;
+    endTime: string;
+}
+
+/** Semestre com matrícula, rematrícula ou extraordinária aberta agora, no horário de Brasília. */
+export function getOpenEnrollment(date: Date = new Date()): OpenEnrollment | undefined {
+    const now = calendarTime(date);
+    for (const { semester, events } of listSemesters()) {
+        for (const { id, start_date, start_time, end_date, end_time } of events) {
+            const endTime = end_time ?? '23:59';
+            if (
+                ENROLLMENT_WINDOWS.has(id) &&
+                `${start_date} ${start_time ?? '00:00'}` <= now &&
+                now <= `${end_date} ${endTime}`
+            )
+                return { semester, endDate: end_date, endTime };
+        }
+    }
+    return undefined;
+}
+
+/** Em processamento até o próximo resultado; a extraordinária não tem um, então vale até ela fechar. */
+export function isEnrollmentProcessing(
+    semester: string,
+    submittedAt: string,
+    date: Date = new Date()
+): boolean {
+    const submitted = new Date(submittedAt);
+    const result = getSemester(semester)
+        ?.events.filter(({ id }) => ENROLLMENT_RESULTS.has(id))
+        .map(({ end_date, end_time }) => `${end_date} ${end_time ?? '23:59'}`)
+        .toSorted()
+        .find((end) => end >= calendarTime(submitted));
+    const open = getOpenEnrollment(submitted);
+    const end = result ?? (open?.semester === semester && `${open.endDate} ${open.endTime}`);
+    return Boolean(end) && calendarTime(date) <= end;
+}
+
 /** Na virada do ano, a busca oferece os dois semestres regulares e o verão entre eles. */
 export function getOfferSemesters(date: Date = new Date()): string[] {
     const current = getCurrentSemester(date);

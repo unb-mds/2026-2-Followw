@@ -1,6 +1,6 @@
 import type { CatalogSubject, SubjectClassroom } from '@followw/core/queries/subjects.ts';
 
-import { Plus } from 'lucide-react';
+import { Check, Clock, Plus } from 'lucide-react';
 import { m } from 'motion/react';
 
 import { usePlannedSchedule } from '#/components/schedule/usePlannedSchedule';
@@ -15,14 +15,33 @@ export function AddToSchedule({
     subject: CatalogSubject;
     classroom: SubjectClassroom;
 }) {
-    const { has, toggle } = usePlannedSchedule();
+    const { find, toggle } = usePlannedSchedule();
     const item = {
         ...classroom,
         code: subject.code,
         name: subject.name,
         hours: subject.hours ?? null
     };
-    const selected = has(item);
+    const entry = find(item);
+    const selected = entry !== undefined;
+    const status = entry?.status;
+    if (status)
+        return (
+            <Button
+                variant="ghost"
+                size="icon"
+                disabled
+                className={cn(
+                    'rounded-lg',
+                    status === 'pending'
+                        ? 'bg-warning/10 text-warning'
+                        : 'bg-primary/15 text-primary'
+                )}
+                aria-label={`${status === 'pending' ? 'Em processamento' : 'Cursando'}: ${subject.code}, turma ${classroom.number}`}
+            >
+                {status === 'pending' ? <Clock aria-hidden="true" /> : <Check aria-hidden="true" />}
+            </Button>
+        );
 
     return (
         <Button

@@ -3,13 +3,25 @@ import { searchQueryOptions } from '@followw/core/queries/search.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test';
 
+import { plannedSchedule } from '#/lib/planned-schedule';
 import { meQueryOptions } from '#/queries/me';
 
 import { describeSearchPage, electiveStudent, makeCourse, turma } from '../../helpers/search-page';
 
+const planned = (code: string, semester: string) => ({
+    ...turma('01', '24M12'),
+    code,
+    name: code,
+    hours: 60,
+    semester
+});
+
 describeSearchPage('Semestre da busca', (fixture) => {
     beforeEach(() => setSystemTime(new Date('2026-12-02T12:00:00-03:00')));
-    afterEach(() => setSystemTime());
+    afterEach(() => {
+        setSystemTime();
+        plannedSchedule.clear();
+    });
 
     const selectedTab = (page: ReturnType<typeof fixture.renderPage>) =>
         page.getByRole('tab', { selected: true }).textContent;
@@ -45,6 +57,28 @@ describeSearchPage('Semestre da busca', (fixture) => {
             expect(page.getByText('8º semestre').className).toContain('text-accent-blue');
         }
     );
+
+    test('cada semestre tem sua grade, e limpar uma mantém as outras', async () => {
+        plannedSchedule.set([
+            planned('MAT0001', '2027.1'),
+            planned('MAT0002', '2027.1'),
+            planned('MAT0003', '2026.4')
+        ]);
+        const page = fixture.renderPage('?category=classrooms');
+        const count = () =>
+            page.queryAllByRole('toolbar', { name: 'Turmas selecionadas' }).at(-1)?.textContent;
+        const { fireEvent, waitFor } = fixture.testing;
+        await waitFor(() => expect(count()).toContain('2 turmas'));
+        fireEvent.click(page.getByRole('tab', { name: '2026.4' }));
+        await waitFor(() => expect(count()).toContain('1 turma'));
+        fireEvent.click(page.getByRole('button', { name: 'Limpar seleção' }));
+        expect(plannedSchedule.getSnapshot().map(({ code }) => code)).toEqual([
+            'MAT0001',
+            'MAT0002'
+        ]);
+        fireEvent.click(page.getByRole('tab', { name: '2027.1' }));
+        await waitFor(() => expect(count()).toContain('2 turmas'));
+    });
 
     test('no verão não marca como atrasado quem ingressa no próximo semestre', async () => {
         setSystemTime(new Date('2027-02-22T12:00:00-03:00'));

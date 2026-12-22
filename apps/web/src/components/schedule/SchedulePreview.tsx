@@ -1,13 +1,14 @@
-import { classKey, weeklyGrid } from '@followw/core/lib/planned-schedule.ts';
-import { describeSchedule } from '@followw/core/lib/schedule.ts';
-import { CalendarDays, Download, X } from 'lucide-react';
-import { AnimatePresence, m } from 'motion/react';
+import { weeklyGrid } from '@followw/core/lib/planned-schedule.ts';
+import { CalendarDays, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { useDesktop } from '#/components/DesktopContext';
-import { ClassCard } from '#/components/home/ClassCard';
+import { EnrollButton } from '#/components/schedule/EnrollButton';
+import { EnrollmentDone } from '#/components/schedule/EnrollmentDone';
+import { ScheduleActions } from '#/components/schedule/ScheduleActions';
+import { ScheduleOverview } from '#/components/schedule/ScheduleOverview';
+import { useEnrollment } from '#/components/schedule/useEnrollment';
 import { usePlannedSchedule } from '#/components/schedule/usePlannedSchedule';
-import { WeeklySchedule } from '#/components/schedule/WeeklySchedule';
 import { SelectionBar } from '#/components/SelectionBar';
 import { Button } from '#/components/ui/button';
 import {
@@ -18,127 +19,30 @@ import {
     DialogTitle,
     DialogTrigger
 } from '#/components/ui/dialog';
-import { Progress } from '#/components/ui/progress';
-import { saveFile } from '#/lib/download';
-import { easeIn, spring } from '#/lib/motion';
-import { createSchedulePng } from '#/lib/schedule-image';
+import { removePlanned } from '#/lib/planned-schedule';
 import { cn } from '#/lib/shadcn';
 
-export function SchedulePreview() {
+/** A grade do semestre escolhido na busca; as dos outros semestres continuam salvas. */
+export function SchedulePreview({ semester }: { semester?: string }) {
     const desktop = useDesktop();
-    const { items, maxHours, toggle, clear } = usePlannedSchedule();
-    const [exporting, setExporting] = useState(false);
-    const [exportError, setExportError] = useState(false);
+    const planned = usePlannedSchedule();
+    const items = semester
+        ? planned.items.filter((item) => item.semester === semester)
+        : planned.items;
+    const removable = items.filter((item) => !item.status);
+    const clear = removable.length ? () => removePlanned(removable) : undefined;
+    const enrollment = useEnrollment(items);
+    const { step, goTo, submitted } = enrollment;
+    const [open, setOpen] = useState(false);
     const grid = weeklyGrid(items);
-    const download = async () => {
-        setExporting(true);
-        setExportError(false);
-        try {
-            saveFile(await createSchedulePng(grid), 'minha-grade-followw.png');
-        } catch {
-            setExportError(true);
-        } finally {
-            setExporting(false);
-        }
-    };
+    const done = step === 'done';
 
-    const content = (
-        <>
-            {grid.map((semester) => (
-                <div key={semester.semester} className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between gap-3 text-sm">
-                        <h3>Planejamento · {semester.semester}</h3>
-                        <span
-                            className={cn(
-                                'text-muted-foreground tabular-nums',
-                                maxHours != null && semester.hours > maxHours && 'text-destructive'
-                            )}
-                        >
-                            {maxHours == null
-                                ? `${semester.hours}h`
-                                : `${semester.hours}h de ${maxHours}h`}
-                        </span>
-                    </div>
-                    {maxHours != null && maxHours > 0 && (
-                        <Progress
-                            aria-label={`Carga horária de ${semester.semester}`}
-                            value={Math.min(100, (semester.hours / maxHours) * 100)}
-                            className="h-1"
-                        />
-                    )}
-                    <WeeklySchedule
-                        label={`Grade semanal ${semester.semester}`}
-                        entries={semester.classes.map((entry) => ({
-                            ...entry,
-                            key: classKey(entry)
-                        }))}
-                    />
-                </div>
-            ))}
-            {items.length === 0 ? (
-                <div className="flex min-h-56 flex-col items-center justify-center gap-3 py-8 text-center">
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        <CalendarDays aria-hidden="true" className="size-5" />
-                    </span>
-                    <h3 className="text-sm font-medium">Monte sua grade</h3>
-                    <p className="max-w-56 text-xs leading-relaxed text-muted-foreground">
-                        Abra uma matéria e use o botão + para adicionar uma turma.
-                    </p>
-                </div>
-            ) : (
-                <ul className="relative flex flex-col gap-2">
-                    <AnimatePresence initial={false} mode="popLayout">
-                        {items.map((item) => (
-                            <m.li
-                                key={classKey(item)}
-                                layout
-                                initial={{ opacity: 0, y: 8 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{
-                                    opacity: 0,
-                                    scale: 0.96,
-                                    transition: { duration: 0.15, ease: easeIn }
-                                }}
-                                transition={spring}
-                            >
-                                <ClassCard
-                                    compact
-                                    variant="planned"
-                                    code={item.code}
-                                    title={item.name}
-                                    time={describeSchedule(item.schedule) ?? 'Horário a definir'}
-                                    location={item.room ?? undefined}
-                                    professors={item.professors.map(({ name }) => name)}
-                                    action={
-                                        <Button
-                                            variant="ghost"
-                                            size="icon-sm"
-                                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                            aria-label={`Remover da grade: ${item.code}, turma ${item.number}`}
-                                            onClick={() => toggle(item)}
-                                        >
-                                            <X aria-hidden="true" />
-                                        </Button>
-                                    }
-                                />
-                            </m.li>
-                        ))}
-                    </AnimatePresence>
-                </ul>
-            )}
-            {items.length > 0 && (
-                <Button variant="outline" disabled={exporting} onClick={() => void download()}>
-                    <Download aria-hidden="true" />
-                    {exporting ? 'Gerando imagem…' : 'Baixar imagem'}
-                </Button>
-            )}
-            {exportError && items.length > 0 && (
-                <p role="alert" className="text-sm text-destructive">
-                    Não foi possível baixar a grade. Tente novamente.
-                </p>
-            )}
-        </>
-    );
+    const content =
+        done && submitted ? (
+            <EnrollmentDone enrollment={submitted} />
+        ) : (
+            <ScheduleOverview grid={grid} />
+        );
 
     if (desktop)
         return (
@@ -148,27 +52,38 @@ export function SchedulePreview() {
             >
                 <div className="flex min-h-8 items-center justify-between gap-3">
                     <h2 className="text-xl font-bold tracking-tight">
-                        Minha grade{' '}
-                        {items.length > 0 && (
+                        {done ? 'Fazer matrícula' : 'Minha grade'}{' '}
+                        {!done && items.length > 0 && (
                             <span className="ml-1 text-sm font-normal text-muted-foreground">
                                 {items.length}
                             </span>
                         )}
                     </h2>
-                    {items.length > 0 && (
+                    {!done && clear && (
                         <Button variant="ghost" size="sm" onClick={clear}>
                             Limpar
                         </Button>
                     )}
                 </div>
-                <div className="schedule-content flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/8">
-                    {content}
+                <div className="schedule-content flex flex-col overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8">
+                    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 text-sm">
+                        {content}
+                    </div>
+                    <ScheduleActions
+                        grid={grid}
+                        enrollment={enrollment}
+                        finish={
+                            <Button className="h-10 flex-1" onClick={() => goTo('view')}>
+                                Concluir
+                            </Button>
+                        }
+                    />
                 </div>
             </aside>
         );
 
     return (
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
             <SelectionBar
                 label="Turmas selecionadas"
                 count={items.length}
@@ -179,26 +94,62 @@ export function SchedulePreview() {
                     variant="ghost"
                     size="sm"
                     className="rounded-full text-primary"
+                    onClick={() => goTo('view')}
                     render={<DialogTrigger />}
                 >
-                    <CalendarDays aria-hidden="true" />
+                    <CalendarDays aria-hidden="true" className="max-xs:hidden" />
                     Ver grade
                 </Button>
+                <EnrollButton
+                    enrollment={enrollment}
+                    size="sm"
+                    className="rounded-full"
+                    onSent={() => setOpen(true)}
+                />
+                {submitted && enrollment.items.length === 0 && (
+                    <Button
+                        size="sm"
+                        className="rounded-full"
+                        onClick={() => goTo('done')}
+                        render={<DialogTrigger />}
+                    >
+                        Ver comprovante
+                    </Button>
+                )}
             </SelectionBar>
             <DialogContent
-                className="max-h-9/10 grid-cols-1 overflow-y-auto rounded-2xl sm:max-w-3xl"
+                className={cn(
+                    'flex max-h-9/10 flex-col gap-0 overflow-hidden rounded-2xl p-0',
+                    done ? 'sm:max-w-lg' : 'sm:max-w-3xl'
+                )}
                 showCloseButton={false}
             >
-                <DialogHeader className="flex-row items-center justify-between gap-3">
-                    <DialogTitle>Minha grade semanal</DialogTitle>
-                    <DialogClose
-                        render={<Button variant="ghost" size="icon-sm" />}
-                        aria-label="Fechar grade semanal"
-                    >
-                        <X aria-hidden="true" />
-                    </DialogClose>
-                </DialogHeader>
-                {content}
+                <div className="flex flex-col gap-3 p-4">
+                    <DialogHeader className="flex-row items-center justify-between gap-3">
+                        <DialogTitle>
+                            {done ? 'Fazer matrícula' : 'Minha grade semanal'}
+                        </DialogTitle>
+                        <DialogClose
+                            render={<Button variant="ghost" size="icon-sm" />}
+                            aria-label={done ? 'Fechar matrícula' : 'Fechar grade semanal'}
+                        >
+                            <X aria-hidden="true" />
+                        </DialogClose>
+                    </DialogHeader>
+                </div>
+                {/* a folga lateral e no topo evita cortar a sombra dos cards */}
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
+                    {content}
+                </div>
+                <ScheduleActions
+                    grid={grid}
+                    enrollment={enrollment}
+                    finish={
+                        <DialogClose render={<Button className="h-10 flex-1" />}>
+                            Concluir
+                        </DialogClose>
+                    }
+                />
             </DialogContent>
         </Dialog>
     );

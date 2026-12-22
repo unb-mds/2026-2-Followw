@@ -1,5 +1,7 @@
+import type { Classroom } from '../queries/classrooms.ts';
 import type { SubjectClassroom } from '../queries/subjects.ts';
 
+import { isEnrollmentProcessing } from '../calendar.ts';
 import { groupBySemester } from './classroom-details.ts';
 import { overlaps, parseSchedule, visibleSlots, WEEKDAYS_SHORT } from './schedule.ts';
 
@@ -7,12 +9,93 @@ export interface PlannedClass extends SubjectClassroom {
     code: string;
     name: string;
     hours: number | null;
+    /** Quando a matrícula nesta turma foi solicitada. */
+    submitted_at?: string;
+    /** Em curso ou em processamento: não pode sair da grade. */
+    status?: PlannedStatus;
 }
 
-export const classKey = ({ code, semester, number }: PlannedClass) =>
-    `${code}-${semester}-${number}`;
+export type PlannedStatus = 'enrolled' | 'pending';
 
-const totalHours = (items: PlannedClass[]) =>
+export const classKey = ({
+    code,
+    semester,
+    number
+}: Pick<PlannedClass, 'code' | 'semester' | 'number'>) => `${code}-${semester}-${number}`;
+
+const classroomKey = ({ subject, semester, number }: Classroom) =>
+    classKey({ code: subject.code, semester, number });
+
+/** Turma do estudante; com `submitted_at`, foi solicitada aqui e o SIGAA ainda não a mostra. */
+export interface StudentClassroom extends Classroom {
+    submitted_at?: string;
+}
+
+/** Junta às turmas do SIGAA as solicitações em processamento que ele ainda não mostra. */
+export function studentClassrooms(
+    classrooms: readonly Classroom[],
+    planned: readonly PlannedClass[]
+): StudentClassroom[] {
+    const known = new Set(classrooms.map(classroomKey));
+    const submitted = planned.filter(
+        (item) =>
+            item.submitted_at &&
+            !known.has(classKey(item)) &&
+            isEnrollmentProcessing(item.semester, item.submitted_at)
+    );
+    return [
+        ...classrooms,
+        ...submitted.map((item) => ({
+            id: classKey(item),
+            subject: { code: item.code, name: item.name, hours: item.hours },
+            number: item.number,
+            semester: item.semester,
+            schedule: item.schedule,
+            room: item.room,
+            professors: item.professors,
+            current: true,
+            status: 'pending_enrollment' as const,
+            submitted_at: item.submitted_at
+        }))
+    ];
+}
+
+const PLANNED_STATUS: Partial<Record<NonNullable<Classroom['status']>, PlannedStatus>> = {
+    cursando: 'enrolled',
+    pending_enrollment: 'pending'
+};
+
+/** Grade completa: as turmas do estudante, travadas, e depois as que ele só planejou. */
+export function fullSchedule(
+    classrooms: readonly StudentClassroom[],
+    planned: readonly PlannedClass[]
+): PlannedClass[] {
+    const stored = new Map(planned.map((item) => [classKey(item), item]));
+    const locked = classrooms.flatMap((classroom): PlannedClass[] => {
+        const status = classroom.status && PLANNED_STATUS[classroom.status];
+        if (!status) return [];
+        const { subject, number, semester, schedule, room, professors } = classroom;
+        const key = classroomKey(classroom);
+        return [
+            {
+                code: subject.code,
+                name: subject.name,
+                hours: subject.hours ?? null,
+                number,
+                semester,
+                schedule,
+                room,
+                professors,
+                submitted_at: stored.get(key)?.submitted_at,
+                status
+            }
+        ];
+    });
+    const keys = new Set(locked.map(classKey));
+    return [...locked, ...planned.filter((item) => !keys.has(classKey(item)))];
+}
+
+export const totalHours = (items: readonly PlannedClass[]) =>
     items.reduce((total, item) => total + (item.hours ?? 0), 0);
 
 /** Compara as ofertas com os horários da grade, sem contar a turma contra ela mesma. */
