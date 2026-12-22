@@ -12,6 +12,8 @@ import {
 } from '@followw/core/queries/classrooms.ts';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
+import { recapConfig } from '#/lib/recap-config';
+
 const inMonth = (classroom: Classroom, month: string) => {
     const classes = getSemester(classroom.semester)?.classes;
     return (
@@ -37,9 +39,10 @@ export function useRecap({
     attendance?: boolean;
 }) {
     const today = nowInBrasilia().date;
+    const history = recapHistory(today, recapConfig.historyMonths, recapConfig);
     const month =
-        requested && recapHistory(today).includes(requested) ? requested : recapMonth(today);
-    const active = enabled && month !== null;
+        requested && history.includes(requested) ? requested : recapMonth(today, recapConfig);
+    const active = recapConfig.enabled && enabled && month !== null;
     const classrooms = useQuery({ ...allClassroomsQueryOptions, enabled: active });
     const own = active ? (classrooms.data ?? []).filter((item) => inMonth(item, month)) : [];
     const frequencies = useQueries({
@@ -59,7 +62,8 @@ export function useRecap({
                   })),
                   lessons: frequencies.flatMap((item) => item.data?.lessons ?? []),
                   month,
-                  today
+                  today,
+                  minLessons: recapConfig.minLessons
               })
             : null;
     return { month, recap, loading, failed: classrooms.isError };
@@ -67,7 +71,7 @@ export function useRecap({
 
 /** Os meses revisáveis em que a pessoa teve turma. */
 export function useRecapHistory(enabled: boolean) {
-    const released = recapHistory(nowInBrasilia().date);
+    const released = recapHistory(nowInBrasilia().date, recapConfig.historyMonths, recapConfig);
     const classrooms = useQuery({ ...allClassroomsQueryOptions, enabled });
     return {
         months: released.filter((month) =>
