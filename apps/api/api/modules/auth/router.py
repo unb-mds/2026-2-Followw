@@ -1,8 +1,14 @@
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sigaa_client import AcademicLink, Credentials, LinkChoiceRequired
+from sigaa_client import (
+    AcademicLink,
+    Credentials,
+    LinkChoiceRequired,
+    SigaaParseError,
+)
 
+from api.core.config import settings
 from api.db.main import DatabaseDep
 from api.errors import SIGAA_ERRORS
 from api.modules.auth.account import start_account
@@ -79,11 +85,16 @@ async def sigaa_login(
 ):
     await limit_registration(body.registration)
     credentials = Credentials(
-        registration=body.registration, password=body.password, link=body.link
+        registration=body.registration,
+        password=body.password,
+        link=body.link if settings.multiple_links_enabled else None,
     )
     try:
         await _log_in(credentials, response, db, queue)
     except LinkChoiceRequired as error:
+        if not settings.multiple_links_enabled:
+            # desligado, o login falha como antes
+            raise SigaaParseError("Conta com mais de um vínculo.") from None
         usable = [link for link in error.links if _supported(link)]
         if body.link is not None or len(usable) != 1:
             return _choice(error.links)

@@ -4,6 +4,7 @@ import httpx
 import pytest
 import respx
 
+from api.core.config import settings
 from api.cookies import REFRESH_COOKIE_NAME, decrypt_cookie
 
 from ..conftest import FakeSigaa
@@ -41,6 +42,11 @@ class SigaaComVinculos(FakeSigaa):
         if path == "/sigaa/login/cas":
             response.headers["location"] = LINKS
         return response
+
+
+@pytest.fixture(autouse=True)
+def ligado(monkeypatch):
+    monkeypatch.setattr(settings, "multiple_links_enabled", True)
 
 
 @pytest.fixture
@@ -98,3 +104,13 @@ def test_vinculo_que_nao_existe_devolve_a_lista(client, vinculos):
     response = client.post("/auth/sigaa", json=LOGIN | {"link": "999999999"})
 
     assert response.status_code == 409
+
+
+def test_desligado_o_login_falha_como_antes(client, vinculos, monkeypatch):
+    monkeypatch.setattr(settings, "multiple_links_enabled", False)
+    sigaa = vinculos("Discente", "Discente")
+
+    response = client.post("/auth/sigaa", json=LOGIN | {"link": "251000002"})
+
+    assert response.status_code == 502
+    assert sigaa.escolhido is None
