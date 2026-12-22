@@ -290,6 +290,8 @@ const Slide = memo(function Slide({
                         key={`share-${visit}`}
                         delay={story.shareAfter + SHARE_DELAY}
                         light={!!story.light}
+                        // sobe para não cobrir o "Deslize para cima"
+                        raised={(index === 0 || !!story.scrollHint) && index < count - 1}
                         filename={`${story.file}.png`}
                         capture={() => content.current ?? undefined}
                     />
@@ -345,11 +347,13 @@ function ScrollHint({ light }: { light: boolean }) {
 function ShareStory({
     delay,
     light,
+    raised,
     filename,
     capture
 }: {
     delay: number;
     light: boolean;
+    raised: boolean;
     filename: string;
     capture: () => HTMLElement | undefined;
 }) {
@@ -377,7 +381,10 @@ function ShareStory({
     const busy = state === 'busy';
     return (
         <m.div
-            className="absolute inset-x-0 bottom-8 z-20 flex justify-center"
+            className={cn(
+                'absolute inset-x-0 z-20 flex justify-center',
+                raised ? 'bottom-24' : 'bottom-8'
+            )}
             initial={{ y: 120 }}
             animate={{ y: 0 }}
             transition={{ ...spring, delay }}

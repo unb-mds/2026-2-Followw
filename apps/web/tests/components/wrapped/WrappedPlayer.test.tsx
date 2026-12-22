@@ -168,7 +168,8 @@ test('o compartilhar aparece como pílula compacta na parte de baixo', async () 
     expect(button.className).toContain('text-sm');
     expect(button.querySelector('span')?.className).toContain('leading-none');
     expect(button.querySelector('span')?.className).toContain('translate-y-px');
-    expect(button.closest('.bottom-8')).not.toBeNull();
+    // no primeiro story fica acima do "Deslize para cima"
+    expect(button.closest('.bottom-24')).not.toBeNull();
     expect(button.querySelector('.sr-only')).toBeNull();
 });
 
