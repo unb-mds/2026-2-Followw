@@ -1,7 +1,9 @@
 import pytest
 
 from api.db.models import (
+    Course,
     Curriculum,
+    TranscriptApproval,
     User,
 )
 
@@ -170,3 +172,147 @@ async def test_sync_do_perfil_zera_a_matriz_quando_o_curso_muda(scene, assign):
     assert curriculum_id() == scene.matrix
     await assign(course="OUTRO CURSO")
     assert curriculum_id() is None
+
+
+@pytest.mark.parametrize(
+    ("unidade", "vigencia", "duplicada", "corrige"),
+    [
+        (673, "2020.1", False, True),
+        (673, None, False, True),
+        (99, "2020.1", False, False),
+        (673, "2025.1", False, False),
+        (673, "2020.1", True, False),
+    ],
+)
+async def test_historico_so_troca_para_homonimo_com_matriz_unica(
+    scene, assign, stub_sigaa, unidade, vigencia, duplicada, corrige
+):
+    from sigaa_client import Transcript
+
+    with scene.db.begin() as session:
+        ead = Course(
+            name="ENGENHARIA DE SOFTWARE",
+            unit_id=unidade,
+            degree="Bacharelado",
+            shift="DIURNO",
+            modality="A Distância",
+            sigaa_id=123,
+        )
+        session.add(ead)
+        session.flush()
+        ead_id = ead.id
+        for i in range(1 + duplicada):
+            session.add(
+                Curriculum(
+                    course_id=ead_id,
+                    sigaa_id=50 + i,
+                    code="9296/2",
+                    valid_from="2020.1",
+                    created_year=2020,
+                    active=True,
+                    matrix="EAD",
+                )
+            )
+    scene.user(curriculum_id=None, transcript_synced_at=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="9296/2", valid_from=vigencia, components=()
+    )
+    assert scene.request().status_code == (200 if corrige else 422)
+    await assign()
+    with scene.db() as session:
+        user = session.get(User, scene.user_id)
+        assert user.course_id == (ead_id if corrige else scene.course_id)
+        assert (user.curriculum.sigaa_id if user.curriculum else None) == (
+            50 if corrige else None
+        )
+        assert user.transcript_synced_at is not None
+    read.assert_awaited_once()
+
+
+async def test_historico_corrige_vinculo_ead_para_presencial(scene, assign, stub_sigaa):
+    from sigaa_client import Transcript
+
+    with scene.db.begin() as session:
+        ead = Course(
+            name="ENGENHARIA DE SOFTWARE",
+            unit_id=673,
+            degree="Bacharelado",
+            shift="DIURNO",
+            modality="A Distância",
+            sigaa_id=123,
+        )
+        session.add(ead)
+        session.flush()
+        user = session.get(User, scene.user_id)
+        user.course_id = ead.id
+        user.curriculum_id = user.transcript_synced_at = None
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="100/1", valid_from="2020.1", components=()
+    )
+    assert scene.request().status_code == 200
+    await assign()
+    with scene.db() as session:
+        user = session.get(User, scene.user_id)
+        assert (user.course_id, user.curriculum_id) == (scene.course_id, scene.matrix)
+        assert user.transcript_synced_at is not None
+    read.assert_awaited_once()
+
+
+@pytest.mark.parametrize("confirmada", [False, True])
+async def test_perfil_ambiguo_preserva_historico_entre_homonimos(
+    scene, assign, confirmada
+):
+    with scene.db.begin() as session:
+        course = session.get(Course, scene.course_id)
+        course.modality = "A Distância"
+        if not confirmada:
+            session.get(User, scene.user_id).curriculum_id = None
+        session.add(
+            Course(
+                name=course.name,
+                unit_id=course.unit_id,
+                degree="Bacharelado",
+                shift="DIURNO",
+                modality="Presencial",
+                sigaa_id=123,
+            )
+        )
+        approval = TranscriptApproval(user_id=scene.user_id, subject_code="MAT0001")
+        session.add(approval)
+        session.flush()
+        approval_id = approval.id
+    await assign(modality=None)
+    with scene.db() as session:
+        user = session.get(User, scene.user_id)
+        assert user.course_id == scene.course_id
+        assert user.curriculum_id == (scene.matrix if confirmada else None)
+        assert user.transcript_synced_at is not None
+        assert session.get(TranscriptApproval, approval_id) is not None
+
+
+async def test_perfil_explicito_corrige_modalidade_entre_homonimos(scene, assign):
+    with scene.db.begin() as session:
+        course = session.get(Course, scene.course_id)
+        course.modality = "A Distância"
+        session.get(User, scene.user_id).curriculum_id = None
+        presencial = Course(
+            name=course.name,
+            unit_id=course.unit_id,
+            degree="Bacharelado",
+            shift="DIURNO",
+            modality="Presencial",
+            sigaa_id=123,
+        )
+        session.add(presencial)
+        session.flush()
+        presencial_id = presencial.id
+    await assign(modality="Presencial")
+    with scene.db() as session:
+        user = session.get(User, scene.user_id)
+        assert user.course_id == presencial_id
+        assert user.curriculum_id is None
+        assert user.transcript_synced_at is None

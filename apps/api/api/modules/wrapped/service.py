@@ -37,6 +37,7 @@ from api.modules.me.subjects_repository import (
 from api.modules.me.transcript_sync import stale_transcript, sync_transcript
 from api.modules.oauth.scopes import insufficient_scope
 from api.modules.wrapped.comparisons import compute_comparisons, load_benchmarks
+from api.modules.wrapped.missing_members import unavailable_members
 from api.modules.wrapped.summary import Course, Wrapped, YearClassroom, build_wrapped
 from api.modules.wrapped.warmup import (
     SKIPPED_STATUSES,
@@ -85,17 +86,26 @@ class WrappedService:
             if link.row.classroom.members_synced_at is not None
             and not link.row.classroom.professors
         ]
+        unavailable = await unavailable_members(annual)
         pending = pending_links(links, year)
         missing = Counter()
-        pending_ids = {link.row.classroom_id for link, _ in pending}
-        if _faculty_limit(len(absent), total):
+        pending_ids = set()
+        blocked = _faculty_limit(len(absent) + len(unavailable), total)
+        if blocked:
             pending_ids.update(link.row.classroom_id for link in absent)
             missing[sync_members] += len(absent)
             for link in absent:
                 self._sync.schedule(sync_members, link)
         for link, tasks in pending:
             missing.update(tasks)
-            self._sync.schedule(sync_wrapped, link)
+            if link.row.classroom_id in unavailable:
+                if sync_frequency in tasks:
+                    self._sync.schedule(sync_frequency, link)
+                elif not blocked:
+                    continue
+            else:
+                self._sync.schedule(sync_wrapped, link)
+            pending_ids.add(link.row.classroom_id)
         grades_pending = bool(links) and await self._sync.db.read(
             partial(_needs_grades, user.id)
         )
@@ -112,6 +122,7 @@ class WrappedService:
         log_result(
             wrapped_total=progress.total,
             wrapped_missing_faculty=len(absent),
+            wrapped_unavailable_members=len(unavailable),
             wrapped_synced=progress.synced,
             wrapped_grades_synced=progress.grades_synced,
             wrapped_pending_frequency=missing[sync_frequency],
@@ -129,18 +140,27 @@ class WrappedService:
         links = [link for link in every_link if counts_in_year(link, year)]
         views = await self._frequency.views(links)
         course = await self._sync.db.read(partial(_course, user, every_link, year))
-        students = await self._classrooms.students(links)
+        unavailable = await unavailable_members(links)
+        available = [link for link in links if link.row.classroom_id not in unavailable]
+        if self._sync.pending_conflicts:
+            raise HTTPException(504, "Menções ainda incompletas para a retrospectiva.")
+        rows = await self._classrooms.students(available)
+        students = {
+            link.row.classroom_id: group
+            for link, group in zip(available, rows, strict=True)
+        }
         # A leitura dos alunos pode ter atualizado os docentes depois da carga dos vínculos.
         professors = (
             await self._sync.db.read(partial(_professors, links)) if links else {}
         )
-        absent = len(links) - len(professors)
+        absent = len(links) - len(professors.keys() - unavailable)
         if _faculty_limit(absent, len(links)):
             log_result(
                 reason="missing_faculty_limit",
                 task="sync_members",
                 wrapped_total=len(links),
                 wrapped_missing_faculty=absent,
+                wrapped_unavailable_members=len(unavailable),
             )
             raise HTTPException(
                 504, "Listas de docentes incompletas para a retrospectiva."
@@ -149,10 +169,10 @@ class WrappedService:
             _year_classroom(
                 to_classroom(link),
                 view,
-                members,
+                students.get(link.row.classroom_id, []),
                 professors.get(link.row.classroom_id, []),
             )
-            for link, view, members in zip(links, views, students, strict=True)
+            for link, view in zip(links, views, strict=True)
         ]
         # depois dos alunos: os membros das turmas do ano já estão no cache
         shared = await self._classrooms.shared_classrooms(
@@ -168,6 +188,11 @@ class WrappedService:
             integralization=user.integralization,
             shared_classrooms=shared,
         )
+        if unavailable:
+            wrapped.partial_members = True
+            log_result(
+                wrapped_unavailable_members=len(unavailable), wrapped_total=len(links)
+            )
         wrapped = await self._sync.db.read(
             partial(_with_badges, user.registration, wrapped)
         )

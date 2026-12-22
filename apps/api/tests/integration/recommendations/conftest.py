@@ -45,6 +45,7 @@ def assign(scene, async_database):
         course="ENGENHARIA DE SOFTWARE",
         registration="251000000",
         login=None,
+        modality=None,
     ):
         profile = SigaaUserProfile(
             name="Aluno",
@@ -55,6 +56,7 @@ def assign(scene, async_database):
             course=course,
             degree="Bacharelado",
             shift=None,
+            modality=modality,
             entry_semester=entry,
             integralization=None,
             workload=None,

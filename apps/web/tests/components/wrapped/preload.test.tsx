@@ -20,6 +20,7 @@ const synced = { synced: 2, total: 2, grades_synced: true };
 let progress: WrappedProgress[];
 // o cache da API já tem todas as turmas: `only-if-cached` não dá 504
 let cachedInApi: boolean;
+let partial = false;
 let pendingSummary: Promise<Response> | undefined;
 let progressFailed: boolean;
 
@@ -30,6 +31,7 @@ beforeEach(async () => {
     requests = [];
     progress = [initial, synced];
     cachedInApi = false;
+    partial = false;
     pendingSummary = undefined;
     progressFailed = false;
     middleware = {
@@ -43,7 +45,7 @@ beforeEach(async () => {
             if (request.headers.get('Cache-Control') === 'only-if-cached') {
                 requests.push(`${pathname}?only-if-cached`);
                 return cachedInApi
-                    ? Response.json({ year: 2026 })
+                    ? Response.json({ year: 2026, partial_members: partial })
                     : Response.json({ detail: 'Not cached' }, { status: 504 });
             }
             requests.push(pathname);
@@ -126,6 +128,79 @@ test('o wrapped pré-carregado vale na aba sem consultar a API de novo', async (
     const second = await render();
     expect(second.getByText('success')).toBeTruthy();
     expect(requests).toEqual([]);
+});
+
+test.each([true, false])(
+    'revalida apenas o parcial ao reabrir após cinco minutos (cache da API %s)',
+    async (cache) => {
+        progress = [synced];
+        cachedInApi = cache;
+        partial = true;
+        pendingSummary = Promise.resolve(Response.json({ year: 2026, partial_members: true }));
+        const first = await render();
+        expect(first.getByText('success')).toBeTruthy();
+        first.unmount();
+
+        pendingSummary = undefined;
+        partial = false;
+        const before = wrappedRequests().length;
+        await advance(299_000);
+        const stillFresh = await render();
+        expect(stillFresh.getByText('success')).toBeTruthy();
+        expect(wrappedRequests()).toHaveLength(before);
+        stillFresh.unmount();
+
+        await advance(1_000);
+        const refreshed = await render();
+        expect(refreshed.getByText('success')).toBeTruthy();
+        expect(wrappedRequests()).toHaveLength(before + 1);
+        refreshed.unmount();
+
+        await advance(301_000);
+        const complete = await render();
+        expect(complete.getByText('success')).toBeTruthy();
+        expect(wrappedRequests()).toHaveLength(before + 1);
+    }
+);
+
+test.each([true, false])(
+    'mantém o parcial durante falha de revalidação e recupera depois (cache %s)',
+    async (cache) => {
+        progress = [synced];
+        cachedInApi = cache;
+        partial = true;
+        pendingSummary = Promise.resolve(Response.json({ year: 2026, partial_members: true }));
+        const first = await render();
+        expect(first.getByText('success')).toBeTruthy();
+        first.unmount();
+
+        pendingSummary = Promise.resolve(Response.json({}, { status: 502 }));
+        await advance(300_000);
+        const failed = await render();
+        expect(failed.getByText('success')).toBeTruthy();
+        failed.unmount();
+
+        pendingSummary = undefined;
+        partial = false;
+        const recovered = await render();
+        expect(recovered.getByText('success')).toBeTruthy();
+        recovered.unmount();
+
+        const count = requests.length;
+        await advance(301_000);
+        const done = await render();
+        expect(done.getByText('success')).toBeTruthy();
+        expect(requests).toHaveLength(count);
+    }
+);
+
+test('pré-carregamento não revalida o parcial em segundo plano', async () => {
+    cachedInApi = true;
+    partial = true;
+    await render(<WrappedPreload />);
+    const count = requests.length;
+    await advance(600_000);
+    expect(requests).toHaveLength(count);
 });
 
 test('wrapped não vai para o cache persistido', async () => {

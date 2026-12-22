@@ -208,6 +208,7 @@ test('o resgate marca a retrospectiva em cache como já resgatada', async () => 
         persona: 'foguete',
         unlocked_personas: ['foguete', 'sabado'],
         badges: [FOGUETE, SABADO],
+        partial_members: false,
         badge_claimed: false
     };
     client.setQueryData(queryKey, summary);

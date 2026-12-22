@@ -1,15 +1,27 @@
 import pytest
-from sigaa_client import ClassroomMembersWithoutFaculty, ClassroomRole, SigaaParseError
+from sigaa_client import (
+    ClassroomMembersWithoutFaculty,
+    ClassroomRole,
+    ClassroomUnavailable,
+    SigaaParseError,
+)
 
 from .helpers import ANTIGA, PASSADA, participantes
 
 
 @pytest.mark.parametrize(
-    ("total", "faltam", "libera"),
-    [(8, 1, True), (4, 1, False), (5, 2, False), (9, 2, True)],
+    ("total", "faltam", "misto", "libera"),
+    [
+        (8, 1, False, True),
+        (4, 1, False, False),
+        (5, 2, False, False),
+        (9, 2, False, True),
+        (8, 1, True, False),
+        (9, 1, True, True),
+    ],
 )
 def test_exige_menos_de_um_quarto_sem_docentes(
-    logado, conta, total, faltam, libera, eventos
+    logado, conta, total, faltam, misto, libera, eventos
 ):
     turmas = [
         PASSADA.model_copy(update={"id": f"HASH-{i}", "number": f"{i:02}"})
@@ -18,7 +30,12 @@ def test_exige_menos_de_um_quarto_sem_docentes(
     sem_docentes = {t.id for t in turmas[:faltam]}
     conta.classrooms.list_classrooms.return_value = [*turmas, ANTIGA]
 
+    rodadas = []
+
     def listar(codigo, *, allow_missing_faculty):
+        if misto and codigo == turmas[-1].id:
+            rodadas.append(allow_missing_faculty)
+            raise ClassroomUnavailable("Erro interno")
         if codigo in sem_docentes and not allow_missing_faculty:
             raise SigaaParseError("Sem docentes")
         membros = participantes(codigo)
@@ -31,12 +48,15 @@ def test_exige_menos_de_um_quarto_sem_docentes(
     conta.classrooms.list_classroom_members.side_effect = listar
     progress = "/me/wrapped/progress"
     logado.get(progress)
+    if misto:
+        assert rodadas == [False, True]
     assert logado.get(progress).json()["synced"] == (
-        total if libera else total - faltam
+        total if libera else total - faltam - int(misto)
     )
     result = eventos("request.completed", route=progress)[-1]
     assert result["wrapped_missing_faculty"] == faltam
     assert result["wrapped_total"] == total
+    assert result["wrapped_unavailable_members"] == int(misto)
     assert logado.get(
         "/me/wrapped", headers={"Cache-Control": "only-if-cached"}
     ).status_code == (200 if libera else 504)

@@ -10,8 +10,15 @@ import { meQueryOptions } from './me.ts';
 export type WrappedSummary = components['schemas']['Wrapped'];
 export type WrappedProgress = components['schemas']['WrappedProgress'];
 
-// a retrospectiva não muda durante a visita: vale até fechar a aba, sem ir ao disco
-const SESSION_ONLY = { staleTime: Infinity, meta: { persist: false } } as const;
+const PARTIAL_STALE_MS = 300_000;
+
+// a retrospectiva completa vale até fechar a aba; a parcial vence em 5 min
+const SESSION_ONLY = {
+    staleTime: ({ state }: { state: { data?: WrappedSummary } }) =>
+        state.data?.partial_members ? PARTIAL_STALE_MS : Infinity,
+    gcTime: Infinity,
+    meta: { persist: false }
+} as const;
 
 // O Safari pode enviar no-cache sem um cabeçalho explícito, forçando revalidação no SIGAA.
 const NO_HTTP_CACHE = {

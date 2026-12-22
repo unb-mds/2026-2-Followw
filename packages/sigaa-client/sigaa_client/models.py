@@ -261,9 +261,11 @@ class UserProfile(BaseModel):
     photo_absence_confirmed: bool = False
     email: str | None = None
     bio: str | None
-    unit: str
-    course: str
+    unit: str | None
+    course: str | None
+    program: str | None = None
     degree: str | None
+    modality: str | None = None
     shift: CourseShift | None
     entry_semester: str | None
     integralization: int | None

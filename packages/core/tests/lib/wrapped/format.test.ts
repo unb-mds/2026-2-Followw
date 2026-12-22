@@ -67,6 +67,7 @@ const summary: WrappedSummary = {
     persona: 'estrategista',
     unlocked_personas: ['estrategista'],
     badges: [],
+    partial_members: false,
     badge_claimed: false
 };
 

@@ -183,6 +183,7 @@ class WrappedComparisons(BaseModel):
 
 class Wrapped(BaseModel):
     year: int
+    partial_members: bool = False
     # Ano do aluno na UnB contando o de ingresso; nulo sem semestre de ingresso.
     campus_year: int | None
     subjects: SubjectsSummary

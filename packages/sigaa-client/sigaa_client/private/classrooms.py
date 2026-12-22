@@ -16,6 +16,7 @@ from ..config import (
 )
 from ..exceptions import (
     ClassroomNotFound,
+    ClassroomUnavailable,
     NewsNotFound,
     SessionExpired,
     SessionRenewed,
@@ -614,7 +615,7 @@ def _current_classroom(page: str) -> re.Match[str]:
     if match is None:
         title = BeautifulSoup(page, "lxml").select_one("#painel-erro #mensagem-erro h3")
         if title and clean_text(title) == "Comportamento Inesperado!":
-            raise SigaaParseError(
+            raise ClassroomUnavailable(
                 "Erro interno do SIGAA ao abrir a turma (Comportamento Inesperado)."
             )
         raise SigaaParseError("Página da turma não declara a turma atual.")

@@ -49,6 +49,10 @@ class SigaaParseError(SigaaError):
         self.pdf_excerpt = _pdf_excerpt(pdf_context[1]) if pdf_context else None
 
 
+class ClassroomUnavailable(SigaaParseError):
+    """O SIGAA exibiu sua tela de erro interno ao abrir a turma."""
+
+
 class ProfileUnavailable(SigaaError):
     """O SIGAA exibiu uma página de erro no lugar do perfil."""
 

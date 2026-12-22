@@ -291,6 +291,35 @@ def test_perfil_de_curso_ambiguo_fica_com_o_diurno(client, sigaa, database):
     )
 
 
+@pytest.mark.parametrize(
+    ("sufixo", "esperada"),
+    [
+        ("Bacharelado - MT", "Presencial"),
+        ("Bacharelado - Presencial - MT", "Presencial"),
+        ("Bacharelado - EAD", "A Distância"),
+        ("Bacharelado - A Distância", "A Distância"),
+        ("EAD", "A Distância"),
+    ],
+)
+def test_perfil_desempata_modalidade(client, sigaa, database, sufixo, esperada):
+    with database.begin() as session:
+        for i, modalidade in enumerate(("A Distância", "Presencial"), 1):
+            session.add(
+                Course(
+                    sigaa_id=i,
+                    name="TURISMO",
+                    unit_id=673,
+                    shift="DIURNO",
+                    degree="Bacharelado",
+                    modality=modalidade,
+                )
+            )
+    _login(client, sigaa, f"TURISMO/FCTE - {sufixo}")
+    with database() as session:
+        user = session.scalar(select(User).where(User.registration == "251000000"))
+        assert user.course.modality == esperada
+
+
 def test_perfil_noturno_liga_o_curso_noturno(client, sigaa, database):
     with database.begin() as session:
         session.add_all(

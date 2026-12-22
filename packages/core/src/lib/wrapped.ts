@@ -49,6 +49,7 @@ export type PersonaKey = components['schemas']['Persona'];
 
 export interface Wrapped {
     year: number;
+    partialMembers?: boolean;
     // ano na UnB contando o de ingresso
     campusYear: number | null;
     firstName: string;
@@ -200,6 +201,7 @@ export function toWrapped(summary: WrappedSummary, user: UserProfile): Wrapped {
     const { attendance, classmates, grades } = summary;
     return {
         year: summary.year,
+        partialMembers: summary.partial_members,
         campusYear: summary.campus_year,
         firstName: titleCase(user.name.split(/\s+/)[0] ?? user.name),
         photo: user.photo,
@@ -262,12 +264,14 @@ export function useWrappedSummary({ poll = true } = {}): WrappedSummaryState {
     const options = wrappedQueryOptions();
     const cachedOptions = wrappedCachedQueryOptions();
     const progressOptions = wrappedProgressQueryOptions();
+    const hasSummary = queryClient.getQueryData(options.queryKey) !== undefined;
     const instant = useQuery({
         ...cachedOptions,
-        enabled: queryClient.getQueryData(options.queryKey) === undefined
+        enabled: !hasSummary,
+        refetchOnMount: false,
+        refetchOnWindowFocus: false
     });
-    const cached =
-        instant.data !== undefined || queryClient.getQueryData(options.queryKey) !== undefined;
+    const cached = instant.data !== undefined || hasSummary;
     const progress = useQuery({
         ...progressOptions,
         enabled: !cached && !stalled,
@@ -278,7 +282,13 @@ export function useWrappedSummary({ poll = true } = {}): WrappedSummaryState {
                 : false
     });
     const synced = isWrappedSynced(progress.data);
-    const summary = useQuery({ ...options, enabled: synced && !cached });
+    const refreshPartial = poll && Boolean(instant.data?.partial_members && instant.isStale);
+    const summary = useQuery({
+        ...options,
+        enabled: hasSummary || (synced && !cached) || refreshPartial,
+        refetchOnMount: poll,
+        refetchOnWindowFocus: poll
+    });
     const failed = stalled || (synced ? summary.isLoadingError : progress.isError);
     const watching = useSyncExternalStore(
         (callback) => focusManager.subscribe(callback),
@@ -293,7 +303,7 @@ export function useWrappedSummary({ poll = true } = {}): WrappedSummaryState {
         return () => clearTimeout(timer);
     }, [watching, progress.data]);
 
-    const data = instant.data ?? summary.data;
+    const data = summary.data ?? instant.data;
     if (data) return { status: 'success', summary: data };
     if (failed) return { status: 'error' };
     return { status: 'loading', progress: progress.data ?? null };
