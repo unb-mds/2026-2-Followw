@@ -1,6 +1,7 @@
 import type { CatalogSubject } from '@followw/core/queries/subjects.ts';
 import type { ReactElement, ReactNode } from 'react';
 
+import { plural } from '@followw/core/lib/plural.ts';
 import { covered } from '@followw/core/queries/subjects.ts';
 
 import { SubjectSummary } from '#/components/search/SubjectSummary';
@@ -38,7 +39,7 @@ export function TurmaItem({
                     done={covered(taken, subject)}
                 />
                 <span className="shrink-0 text-xs text-muted-foreground">
-                    {`${count} ${count === 1 ? 'turma' : 'turmas'}`}
+                    {plural(count, 'turma', 'turmas')}
                 </span>
             </AccordionTrigger>
             <AccordionContent className="pb-0">

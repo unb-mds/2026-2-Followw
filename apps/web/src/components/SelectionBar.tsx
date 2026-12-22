@@ -1,3 +1,4 @@
+import { plural } from '@followw/core/lib/plural.ts';
 import { X } from 'lucide-react';
 import { m } from 'motion/react';
 
@@ -43,7 +44,9 @@ export function SelectionBar({
                 initial={{ scale: 0.85, opacity: 0.4 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={snappy}
-            >{`${count} ${units[count === 1 ? 0 : 1]}`}</m.span>
+            >
+                {plural(count, ...units)}
+            </m.span>
             {children}
         </FloatingBar>
     );

@@ -1,5 +1,6 @@
 import type { CatalogSubject } from '@followw/core/queries/subjects.ts';
 
+import { plural } from '@followw/core/lib/plural.ts';
 import { m } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 
@@ -42,8 +43,7 @@ export function TurmaSection({
                 <div className="flex items-baseline justify-between gap-3">
                     <h2 className="text-base font-bold text-foreground">{title}</h2>
                     <span className="shrink-0 text-xs text-muted-foreground">
-                        {summary ??
-                            `${subjects.length} ${subjects.length === 1 ? 'resultado' : 'resultados'}`}
+                        {summary ?? plural(subjects.length, 'resultado', 'resultados')}
                     </span>
                 </div>
             )}

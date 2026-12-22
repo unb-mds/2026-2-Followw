@@ -1,3 +1,4 @@
+import { plural } from '@followw/core/lib/plural.ts';
 import { type ProfessorPage, professorsQueryOptions } from '@followw/core/queries/professors.ts';
 import { m } from 'motion/react';
 
@@ -18,7 +19,7 @@ export function ProfessorSection({
     return (
         <PagedSection
             title="Docentes"
-            count={`${page.total} ${page.total === 1 ? 'docente encontrado' : 'docentes encontrados'}`}
+            count={plural(page.total, 'docente encontrado', 'docentes encontrados')}
             noun="docentes"
             first={page}
             pageOptions={(number) => professorsQueryOptions(q, number)}
