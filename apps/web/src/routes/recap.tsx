@@ -6,6 +6,7 @@ import { buildRecapStories } from '#/components/recap/stories';
 import { WRAPPED_TRANSITION_MS, useCardTransition } from '#/components/wrapped/card-transition';
 import { WrappedPlayer } from '#/components/wrapped/WrappedPlayer';
 import { useRecap } from '#/lib/recap';
+import { recapConfig } from '#/lib/recap-config';
 import { meQueryOptions } from '#/queries/me';
 
 export const Route = createFileRoute('/recap')({
@@ -17,7 +18,7 @@ export const Route = createFileRoute('/recap')({
             : {},
     loader: async ({ context: { queryClient } }) => {
         const user = await loadQuery(queryClient, meQueryOptions);
-        if (!user) throw redirect({ to: '/', replace: true });
+        if (!user || !recapConfig.enabled) throw redirect({ to: '/', replace: true });
     },
     head: () => ({ meta: [{ title: 'Recap do mês | Followw' }] }),
     errorComponent: ErrorState,

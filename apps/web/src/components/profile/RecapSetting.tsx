@@ -11,6 +11,7 @@ import {
     DialogTitle
 } from '#/components/ui/dialog';
 import { monthLabel, useRecapHistory } from '#/lib/recap';
+import { recapConfig } from '#/lib/recap-config';
 
 /** Item de Conta: rever o recap dos últimos 12 meses com aula. */
 export function RecapSetting() {
@@ -19,6 +20,7 @@ export function RecapSetting() {
     let empty = 'Ainda não há meses com aulas suas para rever.';
     if (loading) empty = 'Carregando os seus meses...';
     if (failed) empty = 'Não foi possível carregar as suas turmas. Tente de novo.';
+    if (!recapConfig.enabled || recapConfig.historyMonths === 0) return null;
     return (
         <>
             <Button
