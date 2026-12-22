@@ -21,6 +21,7 @@ from api.errors import SIGAA_ERRORS
 from api.modules.auth.session import WebSessionDep, end_web_session
 from api.modules.me.deletion import delete_account_data
 from api.modules.me.edit import edit_profile
+from api.modules.me.export import AccountDataExport, export_account_data
 from api.modules.me.followw_profile import (
     FollowwProfile,
     FollowwProfilePatch,
@@ -39,10 +40,31 @@ from api.modules.me.subjects import SubjectsServiceDep
 from api.modules.me.subjects_repository import CompletedSubject, CompletedSubjects
 from api.modules.oauth.redaction import json_response
 from api.modules.oauth.scopes import Scope, oauth
-from api.rate_limit import limit_profile_edits, limit_registration
+from api.rate_limit import limit_data_export, limit_profile_edits, limit_registration
 from api.sigaa import SigaaClientDep, SigaaConnection, SigaaConnectionDep
 
 router = APIRouter()
+
+
+@router.get(
+    "/data",
+    response_model=AccountDataExport,
+    summary="Exportar dados pessoais do Followw",
+    description="Retorna em JSON os dados pessoais armazenados no servidor para a conta autenticada. Restrito à sessão web.",
+    responses={
+        401: {"description": "Não autenticado ou requisição com OAuth."},
+        404: {"description": "Nenhum dado armazenado para esta conta."},
+    },
+    dependencies=[NoStore],
+)
+async def get_account_data(
+    session: WebSessionDep, db: DatabaseDep
+) -> AccountDataExport:
+    await limit_data_export(session.credentials.registration)
+    exported = await export_account_data(db, session.credentials.registration)
+    if exported is None:
+        raise HTTPException(404, "Usuário não encontrado.")
+    return exported
 
 
 @router.delete(

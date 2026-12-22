@@ -2996,6 +2996,32 @@
       }
     },
     "/me/data": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Exportar dados pessoais do Followw",
+        "description": "Retorna em JSON os dados pessoais armazenados no servidor para a conta autenticada. Restrito à sessão web.",
+        "operationId": "get_account_data_me_data_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDataExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado ou requisição com OAuth."
+          },
+          "404": {
+            "description": "Nenhum dado armazenado para esta conta."
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Me"
@@ -4112,6 +4138,74 @@
   },
   "components": {
     "schemas": {
+      "AccountDataExport": {
+        "properties": {
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exported At"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ExportedProfile"
+          },
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedClassroom"
+            },
+            "type": "array",
+            "title": "Classrooms"
+          },
+          "transcript": {
+            "$ref": "#/components/schemas/ExportedTranscript"
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedBadge"
+            },
+            "type": "array",
+            "title": "Badges"
+          },
+          "oauth_grants": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedOAuthGrant"
+            },
+            "type": "array",
+            "title": "Oauth Grants"
+          },
+          "oauth_clients": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedOAuthClient"
+            },
+            "type": "array",
+            "title": "Oauth Clients"
+          },
+          "last_deletion_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Deletion At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exported_at",
+          "profile",
+          "classrooms",
+          "transcript",
+          "badges",
+          "oauth_grants",
+          "oauth_clients",
+          "last_deletion_at"
+        ],
+        "title": "AccountDataExport",
+        "description": "Cópia completa dos dados pessoais armazenados pelo Followw no servidor."
+      },
       "AttendanceSummary": {
         "properties": {
           "lessons": {
@@ -5006,6 +5100,14 @@
         "title": "ClassroomProgress",
         "description": "O \"Andamento das Aulas\" da turma virtual: quanto da CH já foi ministrada."
       },
+      "ClassroomRole": {
+        "type": "string",
+        "enum": [
+          "aluno",
+          "monitor"
+        ],
+        "title": "ClassroomRole"
+      },
       "ClassroomStatus": {
         "type": "string",
         "enum": [
@@ -5120,6 +5222,14 @@
           "hours"
         ],
         "title": "CompletedSubject"
+      },
+      "CompletedSubjectStatus": {
+        "type": "string",
+        "enum": [
+          "CUMP",
+          "DISP"
+        ],
+        "title": "CompletedSubjectStatus"
       },
       "CourseCurriculum": {
         "properties": {
@@ -5762,6 +5872,791 @@
           "confirmation"
         ],
         "title": "EvaluationSubmission"
+      },
+      "ExportedAttendance": {
+        "properties": {
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Occurred On"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "scheduled": {
+            "type": "boolean",
+            "title": "Scheduled"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LessonStatus"
+          },
+          "marked": {
+            "type": "boolean",
+            "title": "Marked"
+          },
+          "absences": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "occurred_on",
+          "start_time",
+          "end_time",
+          "scheduled",
+          "status",
+          "marked",
+          "absences"
+        ],
+        "title": "ExportedAttendance"
+      },
+      "ExportedBadge": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "claimed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Claimed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "source",
+          "claimed_at"
+        ],
+        "title": "ExportedBadge"
+      },
+      "ExportedClassroom": {
+        "properties": {
+          "subject_code": {
+            "type": "string",
+            "title": "Subject Code"
+          },
+          "subject_name": {
+            "type": "string",
+            "title": "Subject Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ClassroomRole"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassroomStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked At"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Grade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          },
+          "member": {
+            "type": "boolean",
+            "title": "Member"
+          },
+          "frequency_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrequencyStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frequency_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency Synced At"
+          },
+          "attendances": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedAttendance"
+            },
+            "type": "array",
+            "title": "Attendances"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_code",
+          "subject_name",
+          "number",
+          "semester",
+          "role",
+          "status",
+          "locked_at",
+          "grade",
+          "current",
+          "member",
+          "frequency_status",
+          "frequency_synced_at",
+          "attendances"
+        ],
+        "title": "ExportedClassroom"
+      },
+      "ExportedCompletedSubject": {
+        "properties": {
+          "subject_code": {
+            "type": "string",
+            "title": "Subject Code"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CompletedSubjectStatus"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Grade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_code",
+          "status",
+          "grade"
+        ],
+        "title": "ExportedCompletedSubject"
+      },
+      "ExportedCourse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "shift": {
+            "type": "string",
+            "title": "Shift"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "modality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modality"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/ExportedUnit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "shift",
+          "degree",
+          "modality",
+          "unit"
+        ],
+        "title": "ExportedCourse"
+      },
+      "ExportedCurriculum": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "valid_from": {
+            "type": "string",
+            "title": "Valid From"
+          },
+          "matrix": {
+            "type": "string",
+            "title": "Matrix"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "valid_from",
+          "matrix",
+          "track"
+        ],
+        "title": "ExportedCurriculum"
+      },
+      "ExportedOAuthClient": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "homepage_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Homepage Url"
+          },
+          "confidential": {
+            "type": "boolean",
+            "title": "Confidential"
+          },
+          "redirect_uris": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Redirect Uris"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "name",
+          "description",
+          "homepage_url",
+          "confidential",
+          "redirect_uris",
+          "created_at"
+        ],
+        "title": "ExportedOAuthClient"
+      },
+      "ExportedOAuthGrant": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
+          "client_name": {
+            "type": "string",
+            "title": "Client Name"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "confidential": {
+            "type": "boolean",
+            "title": "Confidential"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "client_name",
+          "scopes",
+          "confidential",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "ExportedOAuthGrant"
+      },
+      "ExportedProfile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "registration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration"
+          },
+          "old_registration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Registration"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "course": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExportedCourse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "curriculum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExportedCurriculum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entry_semester": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Semester"
+          },
+          "integralization": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integralization"
+          },
+          "workload": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workload"
+          },
+          "ira": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ira"
+          },
+          "mp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mp"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "registered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered At"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          },
+          "synced_at": {
+            "$ref": "#/components/schemas/ExportedSyncTimestamps"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "registration",
+          "old_registration",
+          "photo",
+          "email",
+          "bio",
+          "course",
+          "curriculum",
+          "entry_semester",
+          "integralization",
+          "workload",
+          "ira",
+          "mp",
+          "level",
+          "registered_at",
+          "settings",
+          "synced_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ExportedProfile"
+      },
+      "ExportedSyncTimestamps": {
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "classrooms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classrooms"
+          },
+          "grades": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grades"
+          },
+          "dashboard": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashboard"
+          },
+          "transcript": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcript"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "classrooms",
+          "grades",
+          "dashboard",
+          "transcript"
+        ],
+        "title": "ExportedSyncTimestamps"
+      },
+      "ExportedTranscript": {
+        "properties": {
+          "approvals": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTranscriptApproval"
+            },
+            "type": "array",
+            "title": "Approvals"
+          },
+          "completed_subjects": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedCompletedSubject"
+            },
+            "type": "array",
+            "title": "Completed Subjects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approvals",
+          "completed_subjects"
+        ],
+        "title": "ExportedTranscript"
+      },
+      "ExportedTranscriptApproval": {
+        "properties": {
+          "subject_code": {
+            "type": "string",
+            "title": "Subject Code"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semester"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_code",
+          "semester",
+          "hours"
+        ],
+        "title": "ExportedTranscriptApproval"
+      },
+      "ExportedUnit": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "ExportedUnit"
       },
       "FeedPost": {
         "properties": {

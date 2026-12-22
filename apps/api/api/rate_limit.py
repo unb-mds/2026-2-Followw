@@ -63,6 +63,7 @@ class RateLimitMiddleware:
 def _quota(method: str, path: str) -> tuple[str, int]:
     return {
         ("PATCH", "/me"): ("profile-edit", 10),
+        ("GET", "/me/data"): ("data-export", 10),
         ("POST", "/auth/sigaa"): ("login", settings.rate_limit_login_requests),
         ("DELETE", "/me/data"): ("login", settings.rate_limit_login_requests),
         ("POST", "/oauth/token"): (
@@ -174,5 +175,11 @@ async def limit_profile_edits(registration: str) -> None:
 
 async def limit_evaluation_writes(registration: str) -> None:
     result = await _limit("evaluation-write-account", registration, 6, 60)
+    if result is not None and not result.allowed:
+        raise HTTPException(429, "Too many requests", headers=_retry_headers(result))
+
+
+async def limit_data_export(registration: str) -> None:
+    result = await _limit("data-export-account", registration, 5, 60)
     if result is not None and not result.allowed:
         raise HTTPException(429, "Too many requests", headers=_retry_headers(result))
