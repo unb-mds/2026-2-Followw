@@ -42,6 +42,16 @@
               }
             }
           },
+          "409": {
+            "description": "Escolha o vínculo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkChoice"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -6907,6 +6917,79 @@
         ],
         "title": "LessonStatus"
       },
+      "LinkChoice": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/LinkList"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "LinkChoice"
+      },
+      "LinkList": {
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkOption"
+            },
+            "type": "array",
+            "title": "Links"
+          }
+        },
+        "type": "object",
+        "required": [
+          "links"
+        ],
+        "title": "LinkList"
+      },
+      "LinkOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "registration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "registration",
+          "description",
+          "active",
+          "supported"
+        ],
+        "title": "LinkOption"
+      },
       "MaterialKind": {
         "type": "string",
         "enum": [
@@ -8410,6 +8493,19 @@
             "maxLength": 64,
             "minLength": 6,
             "title": "Password"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link",
+            "description": "Vínculo escolhido, para contas com mais de um."
           }
         },
         "type": "object",
