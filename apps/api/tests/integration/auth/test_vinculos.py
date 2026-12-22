@@ -6,8 +6,8 @@ import httpx
 import pytest
 import respx
 
-from api.core.config import settings
 from api.cookies import REFRESH_COOKIE_NAME, decrypt_cookie
+from api.core.config import settings
 from api.db.models import User
 
 from ..conftest import FakeSigaa
