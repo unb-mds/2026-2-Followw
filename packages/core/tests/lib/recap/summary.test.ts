@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
+import type { Lesson } from '../../../src/queries/classrooms.ts';
+
 import { buildRecap } from '../../../src/lib/recap/summary.ts';
 
 // terça e quinta, 14:00 às 15:50; 2026.2 está em aulas em setembro
@@ -34,5 +36,32 @@ describe('resumo do mês', () => {
 
     test('sem turma com horário não há resumo', () => {
         expect(recap({ classrooms: [{ ...classroom, schedule: null }] })).toBeNull();
+    });
+});
+
+const lesson = (index: number, status: Lesson['status']): Lesson => ({
+    id: String(index),
+    occurred_on: `2026-09-${String(index + 1).padStart(2, '0')}`,
+    start_time: '14:00:00',
+    end_time: '15:50:00',
+    status,
+    absences: status === 'falta' ? 2 : 0,
+    marked: false
+});
+
+describe('presença no resumo', () => {
+    test('soma presenças e faltas em horas-aula', () => {
+        const lessons = Array.from({ length: 10 }, (_, index) =>
+            lesson(index, index ? 'presente' : 'falta')
+        );
+        expect(recap({ lessons })?.attendance).toEqual({
+            percentage: 90,
+            presences: 18,
+            absences: 2
+        });
+    });
+
+    test('com pouca chamada lançada não mostra porcentagem', () => {
+        expect(recap({ lessons: [lesson(1, 'presente')] })?.attendance).toBeNull();
     });
 });

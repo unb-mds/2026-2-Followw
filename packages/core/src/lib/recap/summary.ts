@@ -1,4 +1,7 @@
+import type { Lesson } from '../../queries/classrooms.ts';
+
 import { getNoClassReason, getSemester } from '../../calendar.ts';
+import { lessonHours } from '../classroom-details.ts';
 import { minutesOf, parseSchedule } from '../schedule.ts';
 import { shiftMonth } from './window.ts';
 
@@ -18,7 +21,14 @@ export interface Recap {
     /** 0 = domingo. */
     busiestWeekday: number;
     shifts: { morning: number; afternoon: number; night: number };
+    /** Feriados e pontos facultativos que caíram em dia de aula. */
+    holidays: string[];
+    /** Só com chamada lançada em aulas suficientes. */
+    attendance: { percentage: number; presences: number; absences: number } | null;
 }
+
+/** Com menos aulas lançadas que isso, a porcentagem engana. */
+const MIN_REGISTERED = 8;
 
 const DAY_MS = 86_400_000;
 
@@ -83,13 +93,50 @@ function shiftsOf(classes: readonly { start: string; hours: number }[]) {
     };
 }
 
+/** Presenças e faltas em horas-aula, como a tela de frequência conta. */
+function attendanceOf(lessons: readonly Lesson[]): Recap['attendance'] {
+    const registered = lessons.filter(
+        (lesson) => lesson.status === 'presente' || lesson.status === 'falta'
+    );
+    if (registered.length < MIN_REGISTERED) return null;
+    let presences = 0;
+    let absences = 0;
+    for (const lesson of registered) {
+        absences += lesson.absences;
+        if (lesson.status === 'presente') presences += lessonHours(lesson) - lesson.absences;
+    }
+    const total = presences + absences;
+    return {
+        percentage: total ? Math.round((100 * presences) / total) : 0,
+        presences,
+        absences
+    };
+}
+
+/** Nomes das folgas que caíram num dia em que haveria aula. */
+function holidaysOf(classrooms: readonly RecapClassroom[], month: string, today: string) {
+    const names = daysOf(month, today).flatMap((day) => {
+        const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+        const expected = classrooms.some(({ semester, schedule }) => {
+            const classes = getSemester(semester)?.classes;
+            if (!classes || day < classes.start || day > classes.end) return false;
+            return parseSchedule(schedule).some((time) => time.weekday === weekday);
+        });
+        const reason = expected ? getNoClassReason(day) : undefined;
+        return reason ? [reason] : [];
+    });
+    return [...new Set(names)];
+}
+
 /** O resumo do mês, calculado no aparelho; `null` sem aulas para contar. */
 export function buildRecap({
     classrooms,
+    lessons = [],
     month,
     today
 }: {
     classrooms: readonly RecapClassroom[];
+    lessons?: readonly Lesson[];
     month: string;
     today: string;
 }): Recap | null {
@@ -104,6 +151,8 @@ export function buildRecap({
             hours: Math.round(hours)
         })),
         busiestWeekday: ranking(classes, (index) => classes[index].weekday)[0][0],
-        shifts: shiftsOf(classes)
+        shifts: shiftsOf(classes),
+        holidays: holidaysOf(classrooms, month, today),
+        attendance: attendanceOf(lessons.filter((lesson) => lesson.occurred_on.startsWith(month)))
     };
 }
