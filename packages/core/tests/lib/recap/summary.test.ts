@@ -24,6 +24,14 @@ describe('resumo do mês', () => {
         expect(names).toEqual(['Cálculo 2', 'Física 1']);
     });
 
+    test('acha o dia mais puxado e o turno das aulas', () => {
+        const extra = { name: 'Física 1', semester: '2026.2', schedule: '3N12' };
+        const result = recap({ classrooms: [classroom, extra] });
+        expect(result?.busiestWeekday).toBe(2);
+        expect(result?.shifts.morning).toBe(0);
+        expect(result?.shifts.night).toBeGreaterThan(0);
+    });
+
     test('sem turma com horário não há resumo', () => {
         expect(recap({ classrooms: [{ ...classroom, schedule: null }] })).toBeNull();
     });

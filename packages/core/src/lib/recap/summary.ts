@@ -15,6 +15,9 @@ export interface Recap {
     days: number;
     /** Da que mais ocupou o mês à que menos. */
     subjects: { name: string; hours: number }[];
+    /** 0 = domingo. */
+    busiestWeekday: number;
+    shifts: { morning: number; afternoon: number; night: number };
 }
 
 const DAY_MS = 86_400_000;
@@ -66,6 +69,20 @@ function ranking<K extends string | number>(
     return [...totals].toSorted((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
 }
 
+function shiftsOf(classes: readonly { start: string; hours: number }[]) {
+    const shifts = { morning: 0, afternoon: 0, night: 0 };
+    for (const { start, hours } of classes) {
+        if (start < '12:00') shifts.morning += hours;
+        else if (start < '18:00') shifts.afternoon += hours;
+        else shifts.night += hours;
+    }
+    return {
+        morning: Math.round(shifts.morning),
+        afternoon: Math.round(shifts.afternoon),
+        night: Math.round(shifts.night)
+    };
+}
+
 /** O resumo do mês, calculado no aparelho; `null` sem aulas para contar. */
 export function buildRecap({
     classrooms,
@@ -85,6 +102,8 @@ export function buildRecap({
         subjects: ranking(classes, (index) => classes[index].name).map(([name, hours]) => ({
             name,
             hours: Math.round(hours)
-        }))
+        })),
+        busiestWeekday: ranking(classes, (index) => classes[index].weekday)[0][0],
+        shifts: shiftsOf(classes)
     };
 }
