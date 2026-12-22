@@ -176,10 +176,16 @@ para JPEG de 800 × 1.000. Remover a foto exige requisição separada da ediçã
 
 - A política deve informar os dados mantidos em cache no servidor e no dispositivo, sua finalidade,
   a ausência de descarte automático no servidor e o prazo de até 14 dias do cache de dados offline.
-- O texto deve distinguir cookies e tarefas com credenciais cifradas da ausência de credenciais no
-  banco e nos logs da API, e informar o uso de métricas e gravação de sessões pelo PostHog.
-- A exclusão dos dados existentes deve ser solicitada por `removal@followw.app`, com aviso de que
-  não altera registros da UnB nem impede novas coletas em sincronizações futuras.
+- O texto deve explicar por que a senha do SIGAA é solicitada (ausência de OAuth oficial no
+  SIGAA/CAS), distinguir cookies cifrados com AES-256-GCM e tarefas em memória da ausência de
+  credenciais no banco e nos logs da API, e informar o uso de métricas no PostHog com gravação de
+  sessão (session replay) e pesquisas desativados.
+- A tela de login (`/login`) deve explicar de forma acessível por que a senha do SIGAA é solicitada
+  e como ela é protegida.
+- Usuários autenticados via sessão web devem poder exportar seus dados pessoais em JSON
+  (`GET /me/data` e botão em `/configuracoes`, combinando dados do servidor e do navegador, sem
+  credenciais ou tokens) e solicitar a exclusão em `/excluir-conta`, com aviso de que a exclusão não
+  altera registros da UnB nem impede novas coletas em sincronizações futuras.
 - Os termos devem permitir automações responsáveis e proibir sobrecarga, acesso indevido,
   manipulação mal-intencionada de informações, perseguição e assédio.
 
@@ -690,6 +696,10 @@ O desenvolvimento do Followw UnB é conduzido de forma incremental através de s
 - Acesso delegado por escopos OAuth e renovação de autorizações existentes com DPoP em
   `POST /oauth/token`; cadastro no portal de desenvolvedores, consentimento com PKCE S256 e
   revogação de acessos nas configurações.
+- Transparência e portabilidade: exportação de dados pessoais em JSON (`GET /me/data` e
+  `/configuracoes`, mesclando dados do servidor e do navegador), desativação do session replay no
+  PostHog, política de privacidade detalhada em `/privacidade` e explicação na tela `/login` sobre o
+  uso da senha do SIGAA.
 
 O desenvolvimento atual segue rolling release. As seções R1 e R2 acima são registros históricos; o
 comportamento atual é descrito nos requisitos e nos documentos técnicos.
