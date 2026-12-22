@@ -26,6 +26,7 @@ from .exceptions import (
     SigaaSearchError,
 )
 from .models import (
+    AcademicLink,
     AttendanceEntry,
     AttendanceStatus,
     AttendanceSummary,
@@ -106,6 +107,7 @@ from .transport import SigaaPool
 from .utils.parsing import institutional_email, lookup_key
 
 __all__ = [
+    "AcademicLink",
     "AttendanceEntry",
     "AttendanceStatus",
     "AttendanceSummary",

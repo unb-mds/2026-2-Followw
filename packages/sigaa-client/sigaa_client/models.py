@@ -202,6 +202,19 @@ class Credentials(BaseModel):
 
     registration: str
     password: SecretStr
+    # qual vínculo abrir, em contas com mais de um
+    link: str | None = None
+
+
+class AcademicLink(BaseModel):
+    """Um vínculo oferecido pelo SIGAA a quem tem mais de um."""
+
+    id: str
+    kind: str
+    registration: str | None
+    description: str
+    active: bool
+    path: str = Field(exclude=True)
 
 
 class UserLevel(str, enum.Enum):
