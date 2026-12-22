@@ -101,7 +101,7 @@ async def test_lista_turmas_de_ferias_com_solicitada_aberta_e_restrita() -> None
         schedule="4M12345 4T123456",
         room="FCTE - MOCAP",
         requested=True,
-        can_enroll=True,
+        can_enroll=False,
         can_remove=True,
         restriction=None,
     )

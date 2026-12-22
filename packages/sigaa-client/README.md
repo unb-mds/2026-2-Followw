@@ -130,9 +130,8 @@ restaurante indisponível" do SIGAA levanta `RestaurantStatementUnavailable`.
 `client.enrollments.list_summer_classrooms()` lê "Ensino > Matrícula On-Line > Realizar Matrícula em
 Turma de Férias" e devolve `SummerEnrollmentOffer` com o semestre e todas as turmas abertas (unidade,
 IDs do SIGAA, docentes, horário, local, restrição de reserva e flags `requested`, `can_enroll` e
-`can_remove`). `request_summer_enrollment(classroom_sigaa_id, password, *, cpf=None, birth_date=None)`
-abre o termo de matrícula de férias, aceita os termos e confirma com a senha (e `cpf` ou `birth_date`
-quando o SIGAA pedir esse campo adicional no bloco "Confirme Seus Dados"), devolvendo a mensagem de
+`can_remove`). Chame `request_summer_enrollment(classroom_sigaa_id, password, accept_terms=True)`
+após o aceite do estudante para a turma e o período escolhidos. O método devolve a mensagem de
 confirmação. `remove_summer_enrollment(classroom_sigaa_id)` remove uma solicitação de matrícula de
 férias e devolve a confirmação do SIGAA. `get_enrollment_receipt()` lê o comprovante de solicitação
 de matrícula regular (`EnrollmentReceipt`, com número, período, turmas, status e `re_enrollment`), e
@@ -140,7 +139,7 @@ de matrícula regular (`EnrollmentReceipt`, com número, período, turmas, statu
 (`SummerEnrollmentReceipt`, com período, código de verificação e turmas). Quando o SIGAA recusa a
 tela com aviso em `ul.erros` (ex.: fora do período), a abertura levanta `EnrollmentUnavailable`;
 turma ausente levanta `EnrollmentClassroomNotFound` e recusas na solicitação ou remoção levantam
-`EnrollmentRejected`.
+`EnrollmentRejected`. Veja o [fluxo observado na matrícula de férias](#matrícula-de-férias).
 
 `client.classrooms.list_grades()` lê "Ensino > Consultar Minhas Notas". Cada `ClassroomGrade`
 traz `subject_code`, `semester` e a menção (`Grade`) do "Resultado", ou `None` enquanto não houver
@@ -169,6 +168,46 @@ O trecho é registrado sem mascaramento e pode conter dados acadêmicos, inclusi
 
 Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
 `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).
+
+### Matrícula de férias
+
+Observações no SIGAA da UnB em 22/12/2026, período 2026.4. Cada operação altera uma turma.
+`can_enroll` exige seta verde, ausência de restrição e de solicitação anterior. Na linha amarela,
+`requested=True` impede um novo pedido mesmo quando a seta aparece. A retirada depende de
+`can_remove`. Choque de horários e pré-requisitos ainda podem impedir o pedido.
+
+Use `EnrollmentRejected.reason` (`EnrollmentRejectionReason`) para tratar as recusas.
+`original_message` guarda o texto do SIGAA quando disponível, inclusive se o motivo for
+`unknown`. Recusas locais podem vir sem mensagem original.
+
+| Etapa | Condição | Resposta observada |
+| --- | --- | --- |
+| Lista | Reserva de vagas, sem seta verde | Essa turma está reservada para matrizes curriculares específicas |
+| Seleção | Seta verde em linha amarela já solicitada | Você já solicitou matrícula nesta turma de férias. |
+| Seleção | Choque de horários | Ocorreram choque de horários com as solicitações de turmas realizada pelo discente [discente]: [disciplina, turma e horário] e [disciplina, turma e horário] |
+| Confirmação | Termo em “Não”, valor inicial | Para efetuar a matrícula, é necessário aceitar os Termos de Matrícula em Turmas de Férias. |
+| Confirmação | Senha incorreta no formulário que só pede senha | Dados Incorretos, a operação não foi realizada. |
+| Confirmação | Falta de pré-requisito | O Discente [discente] não pode cursar ou integralizar o componente [código e nome], pois não possui os pré-requisitos necessários. |
+| Confirmação | Solicitação registrada | Operação realizada com sucesso! |
+| Remoção | Diálogo do navegador | Confirma a remoção desta informação? |
+| Remoção | Solicitação retirada | Solicitação de Matrícula removido(a) com sucesso. |
+
+A reserva está na própria linha. Duplicidade e choque voltam à lista antes do termo. As demais
+recusas aparecem em `ul.erros` na confirmação. O texto de choque e de pré-requisito contém nome
+e matrícula. Evite repassá-lo integralmente a logs ou à API. A mensagem de dados incorretos é
+genérica e não permite identificar qual campo falhou.
+
+Na mesma turma, o SIGAA mostrou senha e CPF (`inputHiddenOpcaoExibir=3`) e, em outra abertura,
+só senha (`2`). O cliente só confirma com senha. Se a tela exigir mais dados, interrompe com
+`additional_confirmation_required` sem recarregar o termo. A variante com data de nascimento
+só foi coberta em teste local. O argumento obrigatório `accept_terms=False` resulta em
+`terms_not_accepted` antes de acessar o SIGAA.
+
+O sucesso em `ul.info` confirma o pedido. O atestado pode mostrar `EM ESPERA` enquanto a vaga
+está pendente. A remoção observada vale para uma solicitação pendente e usa um único postback
+sem senha. O cliente envia essa ação diretamente, então a interface deve pedir a confirmação.
+O cliente não repete escritas. Se a resposta se perder ou faltar a mensagem esperada, releia a
+lista antes de tentar novamente.
 
 ### Plano de ensino
 

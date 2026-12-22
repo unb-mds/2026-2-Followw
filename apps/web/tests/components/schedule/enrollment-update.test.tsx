@@ -1,7 +1,7 @@
 import type { PlannedClass } from '@followw/core/lib/planned-schedule.ts';
 import type { Middleware } from 'openapi-fetch';
 
-import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
+import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, setSystemTime, test } from 'bun:test';
@@ -28,15 +28,23 @@ afterAll(() => restore());
 
 const SUBMITTED_AT = '2026-07-28T10:00:00-03:00';
 const UPDATED_AT = '2026-07-28T14:32:00-03:00';
-const discreta: PlannedClass = { ...classroom, code: subject.code, name: subject.name, hours: 60 };
-const calculo: PlannedClass = {
+const discreta = {
+    ...classroom,
+    code: subject.code,
+    name: subject.name,
+    hours: 60
+} satisfies PlannedClass;
+const calculo = {
     ...discreta,
     code: 'MAT0025',
     name: 'Cálculo 1',
     number: '03',
     schedule: '24M12'
-};
-const sent = (item: PlannedClass) => ({ ...item, submitted_at: SUBMITTED_AT });
+} satisfies PlannedClass;
+const sent = (item: typeof discreta) => ({
+    ...item,
+    submitted_at: SUBMITTED_AT
+});
 
 const requests: unknown[] = [];
 const middleware: Middleware = {
@@ -60,10 +68,10 @@ afterEach(() => {
     requests.length = 0;
 });
 
-function setup(planned: PlannedClass[], desktop = true) {
+function setup(planned: PlannedClass[], desktop = true, classrooms: Classroom[] = []) {
     const { queryClient } = getContext();
     queryClient.setQueryData(meQueryOptions.queryKey, user);
-    queryClient.setQueryData(allClassroomsQueryOptions.queryKey, []);
+    queryClient.setQueryData(allClassroomsQueryOptions.queryKey, classrooms);
     plannedSchedule.set(planned);
     const view = dom.testing.render(
         <QueryClientProvider client={queryClient}>
@@ -115,13 +123,54 @@ test('adicionar de novo pela busca desfaz a remoção ainda não confirmada', as
     expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta)]);
 });
 
-test('no celular, dá para confirmar mesmo sem sobrar turma na grade', async () => {
-    const { view, click } = setup([sent(discreta)], false);
+test.each(['celular', 'desktop'])(
+    'reabre o comprovante após retirar a última turma no %s',
+    async (device) => {
+        const { view, click } = setup([sent(discreta)], device === 'desktop');
+        await click('Remover da grade: FGA0108, turma 01');
+        await click('Atualizar matrícula');
+        expect(view.getByRole('alertdialog').textContent).toContain(
+            'Você fica sem turmas solicitadas neste semestre.'
+        );
+        await click('Confirmar');
+        expect(await view.findByRole('heading', { name: 'Atualização enviada' })).toBeTruthy();
+        await click('Concluir');
+        await click('Ver comprovante');
+        expect(await view.findByRole('button', { name: 'Baixar comprovante' })).toBeTruthy();
+        expect(view.getByText('Retirada')).toBeTruthy();
+        expect(requests).toHaveLength(1);
+    }
+);
+
+test('re-adicionar turma retirada antes do SIGAA sincronizar permite solicitar de novo', async () => {
+    const staleSigaa: Classroom[] = [
+        {
+            id: 'sigaa-1',
+            number: discreta.number,
+            semester: discreta.semester,
+            current: true,
+            professors: [],
+            subject: { code: discreta.code, name: discreta.name, hours: discreta.hours },
+            status: 'pending_enrollment'
+        }
+    ];
+    const { view, click } = setup([{ ...discreta, removed_at: SUBMITTED_AT }], true, staleSigaa);
+    await click('Adicionar à grade: FGA0108, turma 01');
+    expect(view.queryByText('Em processamento')).toBeNull();
+    expect(view.getByRole('button', { name: 'Fazer matrícula' })).toBeTruthy();
+
     await click('Remover da grade: FGA0108, turma 01');
-    await click('Atualizar matrícula');
-    expect(view.getByRole('alertdialog').textContent).toContain(
-        'Você fica sem turmas solicitadas neste semestre.'
-    );
+    expect(view.queryByText('Em processamento')).toBeNull();
+    expect(view.getByRole('button', { name: 'Ver comprovante' })).toBeTruthy();
+
+    await click('Adicionar à grade: FGA0108, turma 01');
+    await click('Fazer matrícula');
     await click('Confirmar');
-    expect(await view.findByRole('heading', { name: 'Atualização enviada' })).toBeTruthy();
+    expect(await view.findByRole('heading', { name: 'Solicitação enviada' })).toBeTruthy();
+    expect(requests).toEqual([
+        {
+            classrooms: [{ code: 'FGA0108', number: '01', semester: '2026.2' }],
+            removed: []
+        }
+    ]);
 });

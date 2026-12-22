@@ -92,7 +92,7 @@ export function SchedulePreview({ semester }: { semester?: string }) {
         <Dialog open={open} onOpenChange={setOpen}>
             <SelectionBar
                 label="Turmas selecionadas"
-                open={items.length > 0 || enrollment.hasChanges}
+                open={items.length > 0 || enrollment.hasChanges || !!submitted}
                 count={items.length}
                 units={['turma', 'turmas']}
                 onClear={clear}

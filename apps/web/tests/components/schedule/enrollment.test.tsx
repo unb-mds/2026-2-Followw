@@ -71,7 +71,10 @@ const middleware: Middleware = {
     }
 };
 const SUBMITTED_AT = '2026-07-28T14:32:00-03:00';
-const sent = (item: PlannedClass) => ({ ...item, submitted_at: SUBMITTED_AT });
+const sent = ({ removed_at: _removed, readding: _readding, ...item }: PlannedClass) => ({
+    ...item,
+    submitted_at: SUBMITTED_AT
+});
 const accepted = () =>
     Response.json({ submitted_at: SUBMITTED_AT, classrooms: [] }, { status: 201 });
 
@@ -304,8 +307,28 @@ describe('solicitação de matrícula pela grade', () => {
         setSystemTime(new Date('2026-07-31T12:01:00-03:00'));
         await dom.testing.act(async () => plannedSchedule.set([sent(discreta), sent(calculo)]));
         expect(view.queryByText('Em processamento')).toBeNull();
-        await click('Remover da grade: FGA0108, turma 01');
-        expect(plannedSchedule.getSnapshot()).toEqual([sent(calculo)]);
+        expect(view.queryByRole('heading', { name: 'Planejamento · 2026.2' })).toBeNull();
+
+        // Na rematrícula, solicitações antigas não voltam a ser enviadas sem seleção explícita.
+        setSystemTime(new Date('2026-08-03T12:00:00-03:00'));
+        respond = () =>
+            Response.json(
+                { submitted_at: '2026-08-03T12:00:00-03:00', classrooms: [] },
+                { status: 201 }
+            );
+        await dom.testing.act(async () =>
+            plannedSchedule.set([sent(discreta), sent(calculo), late])
+        );
+        await click('Fazer matrícula');
+        expect(
+            view.getByRole('alertdialog', { name: 'Solicitar matrícula em 1 turma?' })
+        ).toBeTruthy();
+        await click('Confirmar');
+        await view.findByRole('heading', { name: 'Solicitação enviada' });
+        expect(requests.at(-1)?.body).toEqual({
+            classrooms: [{ code: 'FIS0001', number: '03', semester: '2026.2' }],
+            removed: []
+        });
     });
 
     test('turma em curso no SIGAA não sai da grade nem entra na solicitação', async () => {

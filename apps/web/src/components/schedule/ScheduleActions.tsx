@@ -24,7 +24,7 @@ export function ScheduleActions({
 }) {
     const { step } = enrollment;
     if (step === 'done') return <DoneActions finish={finish} />;
-    if (grid.length === 0 && !enrollment.hasChanges) return null;
+    if (grid.length === 0 && !enrollment.hasChanges && !enrollment.submitted) return null;
     return <GridActions grid={grid} enrollment={enrollment} />;
 }
 

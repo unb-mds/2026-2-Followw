@@ -5,19 +5,19 @@ import { getOpenEnrollment, isEnrollmentProcessing } from '../calendar.ts';
 import { groupBySemester } from './classroom-details.ts';
 import { overlaps, parseSchedule, visibleSlots, WEEKDAYS_SHORT } from './schedule.ts';
 
-export interface PlannedClass extends SubjectClassroom {
-    code: string;
-    name: string;
-    hours: number | null;
-    /** Quando a matrícula nesta turma foi solicitada. */
-    submitted_at?: string;
-    /** Em processamento e tirada da grade, à espera de confirmar a atualização da matrícula. */
-    removing?: boolean;
-    /** Quando a retirada da matrícula foi enviada. */
-    removed_at?: string;
-    /** Em curso ou em processamento, segundo as turmas do estudante. */
-    status?: PlannedStatus;
-}
+// Retiradas e reenvios pendentes preservam a data anterior enquanto o SIGAA não atualiza.
+type EnrollmentMarks =
+    | { submitted_at?: string; removing?: true; removed_at?: never; readding?: never }
+    | { submitted_at?: never; removing?: never; removed_at: string; readding?: true };
+
+export type PlannedClass = SubjectClassroom &
+    EnrollmentMarks & {
+        code: string;
+        name: string;
+        hours: number | null;
+        /** Em curso ou em processamento, segundo as turmas do estudante. */
+        status?: PlannedStatus;
+    };
 
 export type PlannedStatus = 'enrolled' | 'pending';
 
@@ -30,13 +30,15 @@ export const classKey = ({
 const classroomKey = ({ subject, semester, number }: Classroom) =>
     classKey({ code: subject.code, semester, number });
 
-/** Turma do estudante; com `submitted_at`, foi solicitada aqui e o SIGAA ainda não a mostra. */
-export interface StudentClassroom extends Classroom {
-    submitted_at?: string;
-}
+const subjectKey = (code: string, semester: string) => `${code}-${semester}`;
 
-const isRemoved = ({ semester, removed_at }: PlannedClass) =>
-    removed_at != null && isEnrollmentProcessing(semester, removed_at);
+export const isPendingSubmission = (
+    item: PlannedClass
+): item is PlannedClass & { submitted_at: string } =>
+    item.submitted_at != null && isEnrollmentProcessing(item.semester, item.submitted_at);
+
+export const isRemoved = (item: PlannedClass): item is PlannedClass & { removed_at: string } =>
+    item.removed_at != null && isEnrollmentProcessing(item.semester, item.removed_at);
 
 /** Em processamento, só sai enquanto a matrícula do semestre está aberta; em curso, nunca. */
 export const canRemove = ({ semester, status }: PlannedClass) =>
@@ -46,21 +48,25 @@ export const canRemove = ({ semester, status }: PlannedClass) =>
 export function studentClassrooms(
     classrooms: readonly Classroom[],
     planned: readonly PlannedClass[]
-): StudentClassroom[] {
-    const known = new Set(classrooms.map(classroomKey));
+): Classroom[] {
     const removed = new Set(planned.filter(isRemoved).map(classKey));
-    const submitted = planned.filter(
-        (item) =>
-            item.submitted_at &&
-            !item.removed_at &&
-            !known.has(classKey(item)) &&
-            isEnrollmentProcessing(item.semester, item.submitted_at)
+    const visible = classrooms.filter(
+        (item) => item.status !== 'pending_enrollment' || !removed.has(classroomKey(item))
     );
-    return [
-        ...classrooms.filter(
-            (item) => item.status !== 'pending_enrollment' || !removed.has(classroomKey(item))
-        ),
-        ...submitted.map((item) => ({
+    const submitted = planned.filter(isPendingSubmission);
+    if (!submitted.length) return visible;
+
+    const known = new Set<string>();
+    const active = new Set<string>();
+    for (const item of visible) {
+        known.add(classroomKey(item));
+        if (item.status && PLANNED_STATUS[item.status])
+            active.add(subjectKey(item.subject.code, item.semester));
+    }
+    for (const item of submitted) {
+        if (known.has(classKey(item)) || active.has(subjectKey(item.code, item.semester))) continue;
+        active.add(subjectKey(item.code, item.semester));
+        visible.push({
             id: classKey(item),
             subject: { code: item.code, name: item.name, hours: item.hours },
             number: item.number,
@@ -69,10 +75,10 @@ export function studentClassrooms(
             room: item.room,
             professors: item.professors,
             current: true,
-            status: 'pending_enrollment' as const,
-            submitted_at: item.submitted_at
-        }))
-    ];
+            status: 'pending_enrollment'
+        });
+    }
+    return visible;
 }
 
 const PLANNED_STATUS: Partial<Record<NonNullable<Classroom['status']>, PlannedStatus>> = {
@@ -90,43 +96,51 @@ export interface FullSchedule {
 }
 
 export function fullSchedule(
-    classrooms: readonly StudentClassroom[],
+    classrooms: readonly Classroom[],
     planned: readonly PlannedClass[]
 ): FullSchedule {
-    const stored = new Map(planned.map((item) => [classKey(item), item]));
-    const known = classrooms.flatMap((classroom): PlannedClass[] => {
-        const status = classroom.status && PLANNED_STATUS[classroom.status];
-        if (!status) return [];
-        const { subject, number, semester, schedule, room, professors } = classroom;
+    const remaining = new Map(planned.map((item) => [classKey(item), item]));
+    const result: FullSchedule = { items: [], removals: [], removed: [] };
+    for (const classroom of classrooms) {
         const key = classroomKey(classroom);
-        return [
-            {
-                code: subject.code,
-                name: subject.name,
-                hours: subject.hours ?? null,
-                number,
-                semester,
-                schedule,
-                room,
-                professors,
-                submitted_at: stored.get(key)?.submitted_at,
-                status
-            }
-        ];
-    });
-    const keys = new Set(known.map(classKey));
-    const leaving = (item: PlannedClass) =>
-        item.status === 'pending' && stored.get(classKey(item))?.removing && canRemove(item);
-    return {
-        items: [
-            ...known.filter((item) => !leaving(item)),
-            ...planned.filter(
-                (item) => !item.removing && !item.removed_at && !keys.has(classKey(item))
-            )
-        ],
-        removals: known.filter(leaving),
-        removed: planned.filter(isRemoved)
-    };
+        const local = remaining.get(key);
+        const status = classroom.status && PLANNED_STATUS[classroom.status];
+        if (!status) {
+            if (local?.submitted_at) remaining.delete(key);
+            continue;
+        }
+        remaining.delete(key);
+        const { subject, number, semester, schedule, room, professors } = classroom;
+        const item: PlannedClass = {
+            code: subject.code,
+            name: subject.name,
+            hours: subject.hours ?? null,
+            number,
+            semester,
+            schedule,
+            room,
+            professors,
+            status,
+            submitted_at: status === 'pending' ? local?.submitted_at : undefined
+        };
+        if (local?.removing && canRemove(item)) result.removals.push(item);
+        else result.items.push(item);
+    }
+    const active = new Set(result.items.map(({ code, semester }) => subjectKey(code, semester)));
+    for (const item of remaining.values()) {
+        if (item.readding) {
+            if (!active.has(subjectKey(item.code, item.semester))) result.items.push(item);
+        } else if (isRemoved(item)) {
+            result.removed.push(item);
+        } else if (
+            !item.submitted_at &&
+            !item.removing &&
+            !item.removed_at &&
+            !active.has(subjectKey(item.code, item.semester))
+        )
+            result.items.push(item);
+    }
+    return result;
 }
 
 export const totalHours = (items: readonly PlannedClass[]) =>

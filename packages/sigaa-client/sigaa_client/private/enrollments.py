@@ -1,9 +1,15 @@
 import re
-from datetime import date
+from collections.abc import Iterator
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Tag
 
-from ..config import DASHBOARD_PATH
+from ..config import (
+    DASHBOARD_PATH,
+    SIGAA_BASE_URL,
+    SIGAA_COOKIE_DOMAIN,
+    SUMMER_ENROLLMENT_TERM_PATH,
+)
 from ..exceptions import (
     EnrollmentClassroomNotFound,
     EnrollmentRejected,
@@ -11,6 +17,7 @@ from ..exceptions import (
     SessionRenewed,
     SigaaParseError,
 )
+from ..exceptions import EnrollmentRejectionReason as Reason
 from ..models import (
     EnrollmentReceipt,
     EnrollmentReceiptClassroom,
@@ -31,6 +38,7 @@ from ..utils.parse_context import capture_parse_error, parse_html
 from ..utils.parsing import clean_text, lookup_key
 from .session import Session
 
+_SIGAA_ORIGIN = urlsplit(SIGAA_BASE_URL)
 _MENU_FORM = "menu:form_menu_discente"
 _SUMMER_ENROLLMENT_MENU_ACTION = (
     "menu_form_menu_discente_discente_menu:A]#{ confirmacaoMatriculaFeriasBean.iniciar}"
@@ -68,13 +76,27 @@ _VERIFICATION_CODE_RE = re.compile(
     r"c[oó]digo\s+de\s+verifica[cç][aã]o\s+([0-9A-Za-z]+)", re.IGNORECASE
 )
 
+_TERM_CLASSROOM_RE = re.compile(
+    r"\bdisciplina\s+([A-Z0-9]+)\s*,.+?\bTurma\s+([^\s,]+)\s*,[^,]*?\b(\d{4}\.\d)\b",
+    re.IGNORECASE,
+)
+_REQUESTED_MESSAGE = "Operação realizada com sucesso!"
+_REMOVED_MESSAGE = "Solicitação de Matrícula removido(a) com sucesso."
 _ENROLL_ICON_ALT = "Solicitar Matrícula"
 _REMOVE_ICON_ALT = "Remover Matrícula"
 _CONFIRM_FORM = "confirmacaoMatriculaFerias"
 _CONFIRM_BUTTON = "Confirmar Matrícula"
-_CPF_FIELD = "confirmacaoMatriculaFerias:cpf"
-_BIRTH_DATE_FIELD = "confirmacaoMatriculaFerias:Data"
+_CONFIRMATION_OPTION = "confirmacaoMatriculaFerias:inputHiddenOpcaoExibir"
+_PASSWORD_ONLY = "2"
 _PASSWORD_FIELD = "confirmacaoMatriculaFerias:senha"
+_REJECTIONS = {
+    "reservada para matrizes curriculares": Reason.RESERVED_CLASSROOM,
+    "ja solicitou matricula nesta turma": Reason.ALREADY_REQUESTED,
+    "choque de horarios": Reason.SCHEDULE_CONFLICT,
+    "nao possui os pre-requisitos": Reason.MISSING_PREREQUISITE,
+    "necessario aceitar os termos": Reason.TERMS_NOT_ACCEPTED,
+    "dados incorretos": Reason.INVALID_CONFIRMATION_DATA,
+}
 
 
 class Enrollments:
@@ -104,61 +126,63 @@ class Enrollments:
         classroom_sigaa_id: int,
         password: str,
         *,
-        cpf: str | None = None,
-        birth_date: date | None = None,
+        accept_terms: bool,
     ) -> str:
         """Solicita matrícula em uma turma de férias e confirma o termo com a senha."""
-        page = await self._open_menu(_SUMMER_ENROLLMENT_MENU_ACTION)
-        with capture_parse_error(page):
-            form, link = _find_summer_action(page, classroom_sigaa_id, _ENROLL_ICON_ALT)
-            action, payload = build_postback(
-                form, link_params(link), read_viewstate(form)
-            )
-
-        term_response = await self._session.post(
-            action, data=payload, allow_renewal=False
+        if accept_terms is not True:
+            raise EnrollmentRejected(Reason.TERMS_NOT_ACCEPTED)
+        classroom, term = await self._click_summer_action(
+            classroom_sigaa_id, _ENROLL_ICON_ALT
         )
-        with capture_parse_error(term_response):
-            term_page = parse_html(term_response)
-            _raise_if_rejected(term_page)
-            confirm_form = read_form(term_page, _CONFIRM_FORM)
-            values = _build_confirmation_values(
-                confirm_form, password=password, cpf=cpf, birth_date=birth_date
-            )
-            confirm_action, confirm_payload = build_submit(
-                confirm_form, values, _CONFIRM_BUTTON
-            )
+        with capture_parse_error(term, include_html=False):
+            form = read_form(term, _CONFIRM_FORM)
+            read_viewstate(form)
+            _check_term_classroom(form, classroom)
+            values = _build_confirmation_values(form, password)
+            action, payload = build_submit(form, values, _CONFIRM_BUTTON)
+            if not _is_term_action(action):
+                raise SigaaParseError(
+                    "Destino inesperado na confirmação de matrícula de férias."
+                )
 
-        confirm_response = await self._session.post(
-            confirm_action, data=confirm_payload, allow_renewal=False
-        )
-        with capture_parse_error(confirm_response):
-            result = parse_html(confirm_response)
-            _raise_if_rejected(result)
-            if message := _read_info_message(result):
-                return message
-            raise SigaaParseError(
-                "O SIGAA não confirmou a solicitação de matrícula de férias."
-            )
+        result = await self._post_action(action, payload)
+        return _confirmation(result, _REQUESTED_MESSAGE, "solicitação")
 
     async def remove_summer_enrollment(self, classroom_sigaa_id: int) -> str:
         """Remove uma solicitação de matrícula em turma de férias."""
+        _, result = await self._click_summer_action(
+            classroom_sigaa_id, _REMOVE_ICON_ALT
+        )
+        return _confirmation(result, _REMOVED_MESSAGE, "remoção")
+
+    async def _click_summer_action(
+        self, classroom_sigaa_id: int, icon_alt: str
+    ) -> tuple[SummerEnrollmentClassroom, BeautifulSoup]:
         page = await self._open_menu(_SUMMER_ENROLLMENT_MENU_ACTION)
         with capture_parse_error(page):
-            form, link = _find_summer_action(page, classroom_sigaa_id, _REMOVE_ICON_ALT)
-            action, payload = build_postback(
-                form, link_params(link), read_viewstate(form)
-            )
+            table = _summer_table(page)
+            form = table.find_parent("form")
+            if not isinstance(form, Tag):
+                raise SigaaParseError("Formulário de turmas de férias ausente na tela.")
+            row, classroom = _find_summer_classroom(table, classroom_sigaa_id)
+            params = _action_params(row, classroom, icon_alt)
+            action, payload = build_postback(form, params, read_viewstate(form))
+        return classroom, await self._post_action(action, payload)
 
-        response = await self._session.post(action, data=payload, allow_renewal=False)
-        with capture_parse_error(response):
-            result = parse_html(response)
-            _raise_if_rejected(result)
-            if message := _read_info_message(result):
-                return message
-            raise SigaaParseError(
-                "O SIGAA não confirmou a remoção da solicitação de matrícula de férias."
-            )
+    async def _post_action(self, action: str, payload: dict[str, str]) -> BeautifulSoup:
+        # Session.stream impede que um redirecionamento repita o POST.
+        async with self._session.stream(
+            "POST",
+            action,
+            data=payload,
+            allowed_hosts=(SIGAA_COOKIE_DOMAIN,),
+            allow_renewal=False,
+        ) as response:
+            await response.aread()
+            page = parse_html(response)
+        if error := _read_error_message(page):
+            raise _rejection(error)
+        return page
 
     async def _open_menu(self, menu_action: str) -> BeautifulSoup:
         try:
@@ -180,117 +204,153 @@ class Enrollments:
         )
         with capture_parse_error(response):
             result = parse_html(response)
-            _raise_if_unavailable(result)
+            if error := _read_error_message(result):
+                raise EnrollmentUnavailable(error)
             return result
 
 
-def _raise_if_unavailable(page: BeautifulSoup) -> None:
-    if text := _read_error_message(page):
-        raise EnrollmentUnavailable(text)
+def _read_error_message(page: BeautifulSoup) -> str:
+    return " ".join(clean_text(item) for item in page.select("ul.erros li")).strip()
 
 
-def _raise_if_rejected(page: BeautifulSoup) -> None:
-    if text := _read_error_message(page):
-        raise EnrollmentRejected(text)
+def _rejection(message: str) -> EnrollmentRejected:
+    text = lookup_key(message)
+    for fragment, reason in _REJECTIONS.items():
+        if fragment in text:
+            return EnrollmentRejected(reason, message)
+    return EnrollmentRejected(Reason.UNKNOWN, message)
 
 
-def _read_error_message(page: BeautifulSoup) -> str | None:
-    messages = [clean_text(item) for item in page.select("ul.erros li")]
-    text = " ".join(msg for msg in messages if msg)
-    return text or None
+def _confirmation(page: BeautifulSoup, expected: str, operation: str) -> str:
+    with capture_parse_error(page, include_html=False):
+        for item in page.select("ul.info li"):
+            if clean_text(item) == expected:
+                return expected
+        raise SigaaParseError(
+            f"O SIGAA não confirmou a {operation} de matrícula de férias."
+        )
 
 
-def _read_info_message(page: BeautifulSoup) -> str | None:
-    messages = [clean_text(item) for item in page.select("ul.info li")]
-    text = " ".join(msg for msg in messages if msg)
-    return text or None
-
-
-def _find_summer_action(
-    page: BeautifulSoup, classroom_sigaa_id: int, icon_alt: str
-) -> tuple[Tag, Tag]:
+def _summer_table(page: BeautifulSoup) -> Tag:
     table = page.find("table", id=_SUMMER_TABLE_ID)
     if not isinstance(table, Tag):
         raise SigaaParseError("Tabela de turmas de férias ausente na tela.")
-    form = table.find_parent("form")
-    if not isinstance(form, Tag):
-        raise SigaaParseError("Formulário de turmas de férias ausente na tela.")
+    return table
 
-    marker = f"PainelTurma.show({classroom_sigaa_id})"
-    for row in table.select("tbody > tr.disciplina"):
-        if marker not in str(row):
-            continue
-        img = row.find("img", alt=icon_alt)
-        if (
-            isinstance(img, Tag)
-            and isinstance(img.parent, Tag)
-            and img.parent.name == "a"
-            and link_params(img.parent)
-        ):
-            return form, img.parent
-        cells = row.find_all("td", recursive=False)
-        restriction = clean_text(cells[6]) if len(cells) > 6 else ""
-        if icon_alt == _ENROLL_ICON_ALT:
-            raise EnrollmentRejected(
-                restriction or "Matrícula não disponível para esta turma."
-            )
-        raise EnrollmentRejected(
-            "Esta turma não possui solicitação de matrícula removível."
-        )
 
+def _summer_rows(table: Tag) -> Iterator[tuple[Tag, str]]:
+    unit = ""
+    for row in table.select("tbody > tr"):
+        classes = row.get("class") or []
+        if "periodo" in classes:
+            unit = clean_text(row)
+        elif "disciplina" in classes:
+            if not unit:
+                raise SigaaParseError("Turma de férias sem unidade acadêmica anterior.")
+            yield row, unit
+
+
+def _find_summer_classroom(
+    table: Tag, classroom_sigaa_id: int
+) -> tuple[Tag, SummerEnrollmentClassroom]:
+    for row, unit in _summer_rows(table):
+        match = _PAINEL_TURMA_RE.search(str(row))
+        if match and int(match[1]) == classroom_sigaa_id:
+            return row, _parse_summer_row(row, unit)
     raise EnrollmentClassroomNotFound(
         f"Turma de férias {classroom_sigaa_id} não encontrada na listagem."
     )
 
 
-def _build_confirmation_values(
-    form: Tag,
-    *,
-    password: str,
-    cpf: str | None,
-    birth_date: date | None,
+def _action_params(
+    row: Tag, classroom: SummerEnrollmentClassroom, icon_alt: str
 ) -> dict[str, str]:
-    accept_radio = form.find("input", attrs={"type": "radio", "value": "true"})
-    if not isinstance(accept_radio, Tag) or not accept_radio.get("name"):
+    if icon_alt == _ENROLL_ICON_ALT and not classroom.can_enroll:
+        if classroom.requested:
+            raise EnrollmentRejected(Reason.ALREADY_REQUESTED)
+        if classroom.restriction:
+            raise _rejection(classroom.restriction)
+        raise EnrollmentRejected(Reason.UNKNOWN)
+    if icon_alt == _REMOVE_ICON_ALT and not classroom.can_remove:
+        raise EnrollmentRejected(Reason.REMOVAL_UNAVAILABLE)
+
+    img = row.find("img", alt=icon_alt)
+    link = img.find_parent("a") if img else None
+    params = link_params(link) if isinstance(link, Tag) else {}
+    if params.get("id") != str(classroom.sigaa_id):
         raise SigaaParseError(
-            "Opção de aceite do termo ausente na confirmação de matrícula de férias."
+            f"Ação de {icon_alt} sem o ID da turma de férias selecionada."
+        )
+    return params
+
+
+def _is_term_action(action: str) -> bool:
+    url = urlsplit(action)
+    path, sep, session_id = url.path.partition(";jsessionid=")
+    return (
+        url.scheme == _SIGAA_ORIGIN.scheme
+        and url.netloc == _SIGAA_ORIGIN.netloc
+        and not url.query
+        and not url.fragment
+        and path == SUMMER_ENROLLMENT_TERM_PATH
+        and (
+            not sep
+            or (bool(session_id) and "/" not in session_id and ";" not in session_id)
+        )
+    )
+
+
+def _check_term_classroom(form: Tag, classroom: SummerEnrollmentClassroom) -> None:
+    match = _TERM_CLASSROOM_RE.search(clean_text(form))
+    if not match or match.groups() != (
+        classroom.subject_code,
+        classroom.number,
+        classroom.semester,
+    ):
+        raise SigaaParseError(
+            "O termo de matrícula de férias não identifica a turma selecionada."
         )
 
-    password_input = form.find("input", attrs={"name": _PASSWORD_FIELD}) or form.find(
-        "input", attrs={"type": "password"}
+
+def _build_confirmation_values(form: Tag, password: str) -> dict[str, str]:
+    option = form.find("input", attrs={"name": _CONFIRMATION_OPTION})
+    if not option or not option.get("value"):
+        raise SigaaParseError(
+            "Opção de confirmação ausente no termo de matrícula de férias."
+        )
+    fields = form.select(
+        "input:not([type=hidden], [type=radio], [type=submit], [type=button]), select, textarea"
     )
-    if not isinstance(password_input, Tag) or not password_input.get("name"):
+    if option["value"] != _PASSWORD_ONLY or len(fields) > 1:
+        raise EnrollmentRejected(Reason.ADDITIONAL_CONFIRMATION_REQUIRED)
+
+    radios = form.select("input[type=radio]")
+    if (
+        "aceita os termos descritos acima" not in lookup_key(clean_text(form))
+        or len(radios) != 2
+        or {radio.get("value") for radio in radios} != {"true", "false"}
+        or not radios[0].get("name")
+        or radios[0].get("name") != radios[1].get("name")
+        or any(radio.has_attr("disabled") for radio in radios)
+    ):
+        raise SigaaParseError(
+            "Aceite ausente ou ambíguo no termo de matrícula de férias."
+        )
+
+    if (
+        not fields
+        or fields[0].get("type") != "password"
+        or fields[0].get("name") != _PASSWORD_FIELD
+    ):
         raise SigaaParseError(
             "Campo de senha ausente na confirmação de matrícula de férias."
         )
 
-    values: dict[str, str] = {
-        str(accept_radio["name"]): "true",
-        str(password_input["name"]): password,
-    }
-
-    if form.find("input", attrs={"name": _CPF_FIELD}) is not None:
-        if not cpf:
-            raise EnrollmentRejected(
-                "O SIGAA solicitou CPF para confirmar a matrícula de férias."
-            )
-        values[_CPF_FIELD] = cpf
-
-    if form.find("input", attrs={"name": _BIRTH_DATE_FIELD}) is not None:
-        if birth_date is None:
-            raise EnrollmentRejected(
-                "O SIGAA solicitou data de nascimento para confirmar a matrícula de férias."
-            )
-        values[_BIRTH_DATE_FIELD] = birth_date.strftime("%d/%m/%Y")
-
-    return values
+    return {str(radios[0]["name"]): "true", _PASSWORD_FIELD: password}
 
 
 def _parse_summer_offer(page: BeautifulSoup) -> SummerEnrollmentOffer:
-    table = page.find("table", id=_SUMMER_TABLE_ID)
-    if not isinstance(table, Tag):
-        raise SigaaParseError("Tabela de turmas de férias ausente na tela.")
-
+    table = _summer_table(page)
     caption = table.find("caption")
     caption_text = clean_text(caption) if isinstance(caption, Tag) else ""
     semester_match = _SUMMER_CAPTION_RE.search(caption_text)
@@ -300,20 +360,10 @@ def _parse_summer_offer(page: BeautifulSoup) -> SummerEnrollmentOffer:
         )
     semester = semester_match[1]
 
-    classrooms: list[SummerEnrollmentClassroom] = []
-    current_unit = ""
-    for row in table.select("tbody > tr"):
-        classes = row.get("class") or []
-        if "periodo" in classes:
-            current_unit = clean_text(row)
-            continue
-        if "disciplina" not in classes:
-            continue
-        if not current_unit:
-            raise SigaaParseError("Turma de férias sem unidade acadêmica anterior.")
-        classrooms.append(_parse_summer_row(row, current_unit))
-
-    return SummerEnrollmentOffer(semester=semester, classrooms=tuple(classrooms))
+    classrooms = tuple(
+        _parse_summer_row(row, unit) for row, unit in _summer_rows(table)
+    )
+    return SummerEnrollmentOffer(semester=semester, classrooms=classrooms)
 
 
 def _parse_summer_row(row: Tag, unit: str) -> SummerEnrollmentClassroom:
@@ -335,9 +385,9 @@ def _parse_summer_row(row: Tag, unit: str) -> SummerEnrollmentClassroom:
         )
 
     extra = parsed.group("extra") or ""
-    can_enroll = row.find("img", alt=_ENROLL_ICON_ALT) is not None
     can_remove = row.find("img", alt=_REMOVE_ICON_ALT) is not None
     requested = can_remove or "matricula solicitada" in lookup_key(extra)
+    restriction = clean_text(cells[6]) or None
 
     professors = _parse_professors(clean_text(cells[2]))
     status = clean_text(cells[3])
@@ -358,9 +408,11 @@ def _parse_summer_row(row: Tag, unit: str) -> SummerEnrollmentClassroom:
         schedule=clean_text(cells[4]) or None,
         room=clean_text(cells[5]) or None,
         requested=requested,
-        can_enroll=can_enroll,
+        can_enroll=not requested
+        and not restriction
+        and row.find("img", alt=_ENROLL_ICON_ALT) is not None,
         can_remove=can_remove,
-        restriction=clean_text(cells[6]) or None,
+        restriction=restriction,
     )
 
 
