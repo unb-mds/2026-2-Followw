@@ -9,18 +9,19 @@ import {
     DialogTitle,
     DialogTrigger
 } from '#/components/ui/dialog';
+
 export function LoginPrivacyInfo() {
     return (
         <Dialog>
             <div className="mt-8 max-w-80 text-center text-xs leading-5 text-muted-foreground">
                 <p>
-                    Suas credenciais <strong>não são armazenadas</strong> no Followw.{' '}
+                    Sua senha <strong>não é salva no servidor</strong>.{' '}
                     <DialogTrigger
                         render={
                             <Button variant="link" className="h-auto p-0 text-xs font-semibold" />
                         }
                     >
-                        Saiba mais
+                        Por que pedimos a senha do SIGAA?
                     </DialogTrigger>
                 </p>
             </div>
@@ -40,29 +41,32 @@ export function LoginPrivacyInfo() {
 
                 <DialogHeader className="mt-5">
                     <DialogTitle className="text-xl font-bold tracking-tight">
-                        Seu acesso é protegido
+                        Por que pedimos a senha do SIGAA?
                     </DialogTitle>
                 </DialogHeader>
                 <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                    Ao conectar com o SIGAA, suas credenciais são usadas apenas para autenticar nos
-                    servidores oficiais da UnB e não são armazenadas no banco de dados do Followw.
+                    O SIGAA e o CAS da UnB não oferecem login oficial (como &ldquo;Entrar com
+                    UnB&rdquo; / OAuth) nem uma API pública para aplicativos de estudantes. Por
+                    isso, autenticar com sua matrícula e senha é a única forma técnica de consultar
+                    suas turmas, notas e horários.
                 </p>
                 <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                    Suas credenciais e sessão ficam salvas no seu navegador para que você não
-                    precise digitar sua senha toda vez.
+                    Sua senha <strong>nunca é gravada</strong> no banco de dados, em logs ou em
+                    arquivos do servidor. Ela fica apenas no seu navegador em um cookie{' '}
+                    <code>HttpOnly</code> cifrado com AES-256-GCM para renovar sua sessão do SIGAA
+                    automaticamente, decifrado só em memória quando a API precisa buscar seus dados.
                 </p>
                 <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                    O Followw é um projeto de código aberto, e você pode conferir todo o
-                    código-fonte no{' '}
+                    O Followw é um projeto de código aberto auditável no{' '}
                     <a
-                        className="text-primary"
+                        className="text-primary underline underline-offset-4"
                         href="https://github.com/unb-mds/2026-2-Followw"
                         target="_blank"
                         rel="noopener noreferrer"
                     >
                         GitHub
                     </a>
-                    .
+                    , e você pode exportar ou excluir seus dados a qualquer momento.
                 </p>
                 <DialogClose
                     render={<Button className="mt-6 h-11 w-full rounded-full font-bold" />}
