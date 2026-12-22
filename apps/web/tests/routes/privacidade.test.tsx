@@ -62,6 +62,16 @@ describe('privacidade e termos', () => {
         }
     );
 
+    test('política de privacidade informa ausência de session replay, exportação em JSON e uso de cookies cifrados', async () => {
+        const markup = await renderPage('/privacidade');
+
+        expect(markup).toContain('session replay');
+        expect(markup).toContain('desativados');
+        expect(markup).toContain('AES-256-GCM');
+        expect(markup).toContain('href="/configuracoes"');
+        expect(markup).toContain('href="/excluir-conta"');
+    });
+
     test('rodapé do login oferece links para privacidade e termos de uso', async () => {
         const browser = new Window();
         try {
