@@ -1133,6 +1133,7 @@ export interface components {
             prerequisites?: components["schemas"]["CatalogRequirements"] | null;
             corequisites?: components["schemas"]["CatalogRequirements"] | null;
             equivalences?: components["schemas"]["CatalogRequirements"] | null;
+            specific_equivalences?: components["schemas"]["CatalogRequirements"] | null;
             /** Classrooms */
             classrooms: components["schemas"]["SubjectClassroom"][];
             kind?: components["schemas"]["SubjectKind"] | null;
@@ -1401,6 +1402,7 @@ export interface components {
             prerequisites?: components["schemas"]["CatalogRequirements"] | null;
             corequisites?: components["schemas"]["CatalogRequirements"] | null;
             equivalences?: components["schemas"]["CatalogRequirements"] | null;
+            specific_equivalences?: components["schemas"]["CatalogRequirements"] | null;
         };
         /**
          * DailyMenu
@@ -2352,6 +2354,11 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            /**
+             * Same Name Equivalents
+             * @description Outros códigos da consulta com mesmo nome e equivalência geral individual nos dois sentidos.
+             */
+            same_name_equivalents?: string[];
         };
         /** SubjectRequirement */
         SubjectRequirement: {

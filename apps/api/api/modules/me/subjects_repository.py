@@ -19,6 +19,7 @@ from api.db.models import (
     TranscriptApproval,
     UserCompletedSubject,
 )
+from api.equivalences import load_curriculum_equivalences, merge_equivalences
 from api.modules.recommendations.ranking import Component, components_by_code
 from api.schemas import normalize
 
@@ -56,7 +57,10 @@ class ProjectionCurriculum:
 
 
 async def mandatory_splits(
-    session: AsyncSession, required: set[str], rules: dict[str, Equivalence]
+    session: AsyncSession,
+    curriculum_id: UUID,
+    required: set[str],
+    rules: dict[str, Equivalence],
 ) -> dict[str, list[str]]:
     """Uma origem substitui várias obrigatórias só com grupo inverso e carga coincidentes."""
     targets = defaultdict(set)
@@ -72,11 +76,17 @@ async def mandatory_splits(
             Subject.code.in_(candidates)
         )
     )
+    specific = await load_curriculum_equivalences(
+        session, curriculum_id, candidates.keys()
+    )
     return {
         source: sorted(candidates[source])
         for source, hours, groups in rows
         if hours == sum(rules[c].hours for c in candidates[source])
-        and any(set(group) == candidates[source] for group in groups or [])
+        and any(
+            set(group) == candidates[source]
+            for group in merge_equivalences(groups, specific.get(source)) or []
+        )
     }
 
 
@@ -229,16 +239,21 @@ class SubjectsRepository:
 
     async def curriculum(self, curriculum_id: UUID) -> ProjectionCurriculum:
         component = CurriculumComponent
-        rows = await self._session.execute(
-            select(
-                component.subject_code,
-                component.kind,
-                component.period,
-                Subject.hours,
-                Subject.equivalences,
+        rows = (
+            await self._session.execute(
+                select(
+                    component.subject_code,
+                    component.kind,
+                    component.period,
+                    Subject.hours,
+                    Subject.equivalences,
+                )
+                .outerjoin(Subject, Subject.code == component.subject_code)
+                .where(component.curriculum_id == curriculum_id)
             )
-            .outerjoin(Subject, Subject.code == component.subject_code)
-            .where(component.curriculum_id == curriculum_id)
+        ).all()
+        specific = await load_curriculum_equivalences(
+            self._session, curriculum_id, {row.subject_code for row in rows}
         )
         components = []
         rules = {}
@@ -247,16 +262,14 @@ class SubjectsRepository:
             if row.hours is not None:
                 hours[normalize(row.subject_code)] = row.hours
             components.append(Component.model_validate(row))
-            if row.equivalences and row.hours and row.hours > 0:
-                rules[normalize(row.subject_code)] = Equivalence(
+            code = normalize(row.subject_code)
+            equivalences = merge_equivalences(row.equivalences, specific.get(code))
+            if equivalences and row.hours and row.hours > 0:
+                rules[code] = Equivalence(
                     row.hours,
-                    [
-                        {normalize(c) for c in group}
-                        for group in row.equivalences
-                        if group
-                    ],
+                    [{normalize(c) for c in group} for group in equivalences if group],
                 )
         indexed = components_by_code(components)
         required = {code for code, item in indexed.items() if item.kind == "required"}
-        splits = await mandatory_splits(self._session, required, rules)
+        splits = await mandatory_splits(self._session, curriculum_id, required, rules)
         return ProjectionCurriculum(indexed, rules, splits, hours=hours)

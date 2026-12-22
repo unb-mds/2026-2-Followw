@@ -4,6 +4,7 @@ import type { components, operations } from './schema.gen.ts';
 
 import { scheduleConflictFinder } from '../lib/planned-schedule.ts';
 import { coursePeriod } from '../lib/profile.ts';
+import { labelHomonyms } from '../lib/subject-display.ts';
 import { api } from './api.ts';
 
 export type CatalogSubject = components['schemas']['CatalogSubject'];
@@ -17,10 +18,11 @@ type RequirementFields = Pick<
     | 'prerequisites'
     | 'corequisites'
     | 'equivalences'
+    | 'specific_equivalences'
     | 'offered_prerequisites'
     | 'offered_corequisites'
     | 'offered_equivalences'
->;
+> & { code?: string; name?: string | null };
 
 export const subjectKindLabels: Record<SubjectKind, string> = {
     mandatory: 'Obrigatória',
@@ -31,12 +33,38 @@ export type SubjectsQuery = NonNullable<
     operations['search_subjects_public_subjects_get']['parameters']['query']
 >;
 
-/** Só as alternativas com oferta; sem o filtro da API, as completas. */
+function groupKey(group: Requirements[number]) {
+    return [...new Set(group.map(({ code }) => code.trim().toUpperCase()))].toSorted().join('|');
+}
+
+export function effectiveEquivalences({
+    equivalences,
+    specific_equivalences
+}: Pick<CatalogSubject, 'equivalences' | 'specific_equivalences'>) {
+    const groups = [...(equivalences ?? []), ...(specific_equivalences ?? [])];
+    return [...new Map(groups.map((group) => [groupKey(group), group])).values()];
+}
+
+/** Sem grupo completo com oferta recente, preserva os pré-requisitos do SIGAA. */
 export function displayedRequirements(subject: RequirementFields) {
+    const recent = subject.offered_prerequisites;
+    const equivalences = subject.offered_equivalences ?? subject.equivalences;
+    const shown = new Set((equivalences ?? []).map(groupKey));
+    const specific = subject.specific_equivalences?.filter(
+        (group) => group.length > 0 && !shown.has(groupKey(group))
+    );
+    const [general, specificShown] = labelHomonyms(
+        [equivalences, specific?.length ? specific : null],
+        {
+            code: subject.code,
+            name: subject.name ?? undefined
+        }
+    );
     return {
-        prerequisites: subject.offered_prerequisites ?? subject.prerequisites,
+        prerequisites: recent?.length ? recent : subject.prerequisites,
         corequisites: subject.offered_corequisites ?? subject.corequisites,
-        equivalences: subject.offered_equivalences ?? subject.equivalences
+        equivalences: general,
+        specificEquivalences: specificShown
     };
 }
 
@@ -68,13 +96,14 @@ export function takenCodes(history: Classroom[], approved: Set<string>): Set<str
 /** Feita pela própria matéria ou por um grupo inteiro de equivalências (grupo vazio não vale). */
 export function covered(
     codes: Set<string> | null | undefined,
-    { code, equivalences }: Pick<CatalogSubject, 'code' | 'equivalences'>
+    subject: Pick<CatalogSubject, 'code' | 'equivalences' | 'specific_equivalences'>
 ): boolean {
     if (!codes) return false;
     return (
-        codes.has(code) ||
-        (equivalences?.some((group) => group.length > 0 && group.every((r) => codes.has(r.code))) ??
-            false)
+        codes.has(subject.code) ||
+        effectiveEquivalences(subject).some(
+            (group) => group.length > 0 && group.every((r) => codes.has(r.code))
+        )
     );
 }
 

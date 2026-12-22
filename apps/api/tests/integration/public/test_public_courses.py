@@ -515,6 +515,7 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                         "offered_prerequisites": None,
                         "offered_corequisites": None,
                         "equivalences": None,
+                        "specific_equivalences": None,
                         "offered_equivalences": None,
                     }
                 ],
@@ -543,6 +544,7 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                             ]
                         ],
                         "equivalences": [[{"code": "CIC0001", "subject": None}]],
+                        "specific_equivalences": None,
                         "offered_prerequisites": [],
                         "offered_corequisites": [],
                         "offered_equivalences": [],
@@ -562,6 +564,7 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                         "offered_prerequisites": None,
                         "offered_corequisites": None,
                         "equivalences": None,
+                        "specific_equivalences": None,
                         "offered_equivalences": None,
                     }
                 ],
@@ -578,6 +581,7 @@ def test_curriculo_por_ingresso_traz_materias_agrupadas_e_requisitos(catalog):
                 "offered_prerequisites": None,
                 "offered_corequisites": None,
                 "equivalences": None,
+                "specific_equivalences": None,
                 "offered_equivalences": None,
             }
         ],
@@ -602,9 +606,7 @@ def _offer(database, semester_by_code):
         )
 
 
-def test_requisitos_exibidos_so_trazem_alternativas_com_oferta_no_semestre_mais_recente(
-    catalog, database
-):
+def test_curriculo_usa_oferta_recente_apenas_para_pre_requisitos(catalog, database):
     _offer(
         database,
         {
@@ -616,7 +618,7 @@ def test_requisitos_exibidos_so_trazem_alternativas_com_oferta_no_semestre_mais_
     )
     assert _displayed(catalog) == {
         "prerequisites": [["MAT0001", "MAT0002"], ["MAT0003"]],
-        "offered_prerequisites": [["MAT0003"]],
+        "offered_prerequisites": [["MAT0001", "MAT0002"], ["MAT0003"]],
         "offered_equivalences": [["CIC0001"]],
     }
 

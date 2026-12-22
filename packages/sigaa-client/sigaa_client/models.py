@@ -291,12 +291,26 @@ class Subject(BaseModel):
     unit: str | None = None
 
 
+class SpecificEquivalence(BaseModel):
+    """Equivalência específica de um componente para uma matriz/currículo."""
+
+    model_config = ConfigDict(frozen=True)
+
+    equivalences: str
+    matrix: str
+    curriculum_code: str
+    curriculum_valid_from: str | None = None
+    start_semester: str | None = None
+    end_semester: str | None = None
+
+
 class SubjectDetails(Subject):
     """Componente com os requisitos do SIGAA, como `( ( CIC0004 ) OU ( CIC0088 ) )`."""
 
     prerequisites: str | None = None
     corequisites: str | None = None
     equivalences: str | None = None
+    specific_equivalences: tuple[SpecificEquivalence, ...] = ()
 
 
 class Classroom(BaseModel):

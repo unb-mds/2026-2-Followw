@@ -90,9 +90,71 @@ test('lista as relações por alternativa, sem código e apenas pelos nomes do c
     expect(page.getByText('Alternativa 2')).toBeDefined();
     expect(page.getByRole('heading', { name: 'Estruturas de Dados 1' })).toBeDefined();
     expect(page.getByText('Equivalências')).toBeDefined();
+    expect(page.queryByText('Equivalências específicas')).toBeNull();
     expect(page.queryByText('Correquisitos')).toBeNull();
     expect(page.container.textContent).not.toContain('EXTERNA');
     expect(page.getByRole('button', { name: 'Fechar detalhes da matéria' })).toBeDefined();
+});
+
+test('exibe equivalências específicas separadas quando o currículo possui', async () => {
+    const page = await renderDetails({
+        ...subject,
+        specific_equivalences: [
+            [{ code: 'MAT0038', subject: { code: 'MAT0038', name: 'TEORIA DOS NÚMEROS' } }]
+        ]
+    });
+    expect(page.getByText('Equivalências')).toBeDefined();
+    expect(page.getByText('Equivalências específicas')).toBeDefined();
+    expect(page.getByText('Teoria dos Números')).toBeDefined();
+});
+
+test('expande e recolhe alternativas sem separar o grupo de pré-requisitos', async () => {
+    const page = await renderDetails({
+        ...subject,
+        offered_prerequisites: [subject.prerequisites![1]]
+    });
+    expect(page.queryByText('Álgebra Linear')).toBeNull();
+    const button = page.getByRole('button', { name: 'Ver outras alternativas' });
+    dom.testing.fireEvent.click(button);
+    expect(page.getByText('Álgebra Linear')).toBeDefined();
+    expect(page.getByText('Cálculo 1')).toBeDefined();
+    expect(page.container.textContent).toMatch(/Programação.*Cálculo 1/);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    dom.testing.fireEvent.click(button);
+    expect(page.queryByText('Álgebra Linear')).toBeNull();
+});
+
+test('agrupa só equivalências gerais recíprocas e diferencia as demais pelo código', async () => {
+    const one = {
+        ...subject,
+        name: 'MESMO NOME',
+        code: 'AAA0001',
+        equivalences: [[{ code: 'BBB0002' }]]
+    };
+    const two = { ...one, code: 'BBB0002', equivalences: [[{ code: 'AAA0001' }]] };
+    const three = {
+        ...one,
+        code: 'CCC0003',
+        equivalences: null,
+        specific_equivalences: [[{ code: 'AAA0001' }]]
+    };
+    const page = await renderDetails(
+        {
+            ...subject,
+            equivalences: null,
+            prerequisites: [[{ code: one.code, subject: one }], [{ code: two.code, subject: two }]]
+        },
+        undefined,
+        [one, two, three]
+    );
+    expect([...page.container.querySelectorAll('ul > li')].map((item) => item.textContent)).toEqual(
+        [
+            'Mesmo Nome\u00a0·\u00a0AAA0001',
+            'Mesmo Nome\u00a0·\u00a0BBB0002',
+            'Mesmo Nome\u00a0·\u00a0AAA0001',
+            'Mesmo Nome\u00a0·\u00a0CCC0003'
+        ]
+    );
 });
 
 test('lista as matérias que ela desbloqueia', async () => {

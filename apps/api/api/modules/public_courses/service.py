@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.academic_calendar import parse_semester
 from api.db.main import DatabaseDep
-from api.db.models import Course, Curriculum, Subject
+from api.db.models import Course, Curriculum, Requirements, Subject
 from api.db.units import find_unit_id
+from api.equivalences import effective_equivalences, load_curriculum_equivalences
 from api.logger import log_result
 from api.modules.me.subjects_repository import Equivalence, mandatory_splits
 from api.modules.public_courses.repository import (
@@ -19,6 +20,8 @@ from api.modules.public_subjects.repository import SubjectCatalogRepository
 from api.schemas import (
     CatalogRequirements,
     DisplayedRequirements,
+    RequirementOffers,
+    SubjectReference,
     UnitRef,
     displayed_requirements,
     named_requirements,
@@ -79,6 +82,7 @@ class CurriculumSubject(DisplayedRequirements):
     prerequisites: CatalogRequirements | None = None
     corequisites: CatalogRequirements | None = None
     equivalences: CatalogRequirements | None = None
+    specific_equivalences: CatalogRequirements | None = None
 
 
 class CurriculumPeriod(BaseModel):
@@ -238,27 +242,35 @@ async def _load(
         raise HTTPException(404, "Curso sem currículos cadastrados.")
     components = await repository.list_components(selected.id)
     catalog = SubjectCatalogRepository(session)
-    codes = requirement_codes(subject for _, subject in components if subject)
-    names = await catalog.subject_names(codes)
-    offered = {
-        normalize(code) for code in await catalog.offered_subject_codes(codes, None)
-    }
+    specific = await load_curriculum_equivalences(
+        session, selected.id, {component.subject_code for component, _ in components}
+    )
+    codes = requirement_codes(
+        (subject for _, subject in components if subject), specific.values()
+    )
+    refs = await catalog.subject_references(codes)
+    offers = await catalog.requirement_offers(codes, None)
     periods: dict[int, list[CurriculumSubject]] = {0: []}
     complementary = []
     for component, subject in components:
-        item = _subject(component.subject_code, subject, names, offered)
+        item = _subject(component.subject_code, subject, refs, offers, specific)
         if component.kind == "complementary":
             complementary.append(item)
         else:
             periods.setdefault(component.period, []).append(item)
     required = {c.subject_code for c, _ in components if c.kind == "required"}
     rules = {
-        c.subject_code: Equivalence(s.hours, [set(group) for group in s.equivalences])
+        c.subject_code: Equivalence(s.hours, [set(group) for group in groups])
         for c, s in components
-        if c.kind == "required" and s and s.hours and s.equivalences
+        if c.kind == "required"
+        and s
+        and s.hours
+        and (groups := effective_equivalences(s, specific))
     }
     return CourseCurriculum(
-        equivalence_splits=await mandatory_splits(session, required, rules),
+        equivalence_splits=await mandatory_splits(
+            session, selected.id, required, rules
+        ),
         **_curriculum_option(selected).model_dump(),
         total_workload=selected.total_workload,
         required_workload=selected.mandatory_hours,
@@ -341,20 +353,23 @@ def revision(item: Versioned) -> tuple[int, int]:
 def _subject(
     code: str,
     subject: Subject | None,
-    names: dict[str, str],
-    offered: set[str],
+    refs: dict[str, SubjectReference],
+    offers: RequirementOffers,
+    specific: dict[str, Requirements],
 ) -> CurriculumSubject:
     if subject is None:
         return CurriculumSubject(code=code)
+    specific_groups = specific.get(normalize(subject.code))
     return CurriculumSubject(
         code=code,
         name=subject.name,
         hours=subject.hours,
         unit=unit_ref(subject.unit),
-        prerequisites=named_requirements(subject.prerequisites, names),
-        corequisites=named_requirements(subject.corequisites, names),
-        equivalences=named_requirements(subject.equivalences, names),
-        **displayed_requirements(subject, names, offered),
+        prerequisites=named_requirements(subject.prerequisites, refs),
+        corequisites=named_requirements(subject.corequisites, refs),
+        equivalences=named_requirements(subject.equivalences, refs),
+        specific_equivalences=named_requirements(specific_groups, refs),
+        **displayed_requirements(subject, refs, offers),
     )
 
 

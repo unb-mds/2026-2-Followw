@@ -10,8 +10,16 @@ from api.academic_calendar import (
     members_closed,
     members_frozen,
     no_class_reason,
+    unlock_semesters,
 )
 from api.db.enums import ClassroomStatus
+
+
+def test_janela_de_desbloqueios_so_avanca_no_inicio_das_aulas_regulares(hoje):
+    hoje(date(2027, 1, 15))
+    assert unlock_semesters() == ["2026.1", "2026.2", "2026.4", "2027.1"]
+    hoje(date(2027, 3, 15))
+    assert unlock_semesters() == ["2026.2", "2026.4", "2027.1", "2027.2"]
 
 
 @pytest.mark.parametrize(

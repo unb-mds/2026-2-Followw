@@ -158,20 +158,27 @@ def test_requisitos_exibem_apenas_alternativas_completas_com_turmas(
             "OFE0001": "2026.2",
             "OFE0002": "2026.2",
             "OFE0003": "2026.2",
-            "SEM0001": "2026.1",
+            "SEM0001": "2026.4",
         },
     )
-    (item,) = _search(catalog, code="TGT0001")
+    (item,) = _search(catalog, code="TGT0001", semester="2026.2")
     assert _offered_groups(item, field) == [["OFE0001"], ["OFE0003", "OFE0001"]]
     assert [[r["code"] for r in g] for g in item[field]] == groups
 
 
 @pytest.mark.parametrize("field", ["prerequisites", "corequisites", "equivalences"])
 def test_requisitos_sem_nenhuma_turma_nao_exibem_alternativas(catalog, database, field):
-    _target(database, field, [["SEM0001"]], {"SEM0001": "2026.1"})
+    _target(database, field, [["SEM0001"]], {})
     (item,) = _search(catalog, code="TGT0001")
     assert item[f"offered_{field}"] == []
     assert len(item[field]) == 1
+
+
+def test_correquisitos_no_verao_incluem_o_segundo_semestre(catalog, database):
+    codes = {"VER0001": "2026.4", "SEG0001": "2026.2", "PRI0001": "2026.1"}
+    _target(database, "corequisites", [[code] for code in codes], codes)
+    (item,) = _search(catalog, code="TGT0001", semester="2026.4")
+    assert _offered_groups(item, "corequisites") == [["VER0001"], ["SEG0001"]]
 
 
 def test_requisito_inexistente_continua_nulo(catalog, database):
@@ -181,26 +188,26 @@ def test_requisito_inexistente_continua_nulo(catalog, database):
     assert item["offered_equivalences"] is None
 
 
-@pytest.mark.parametrize(
-    "semester,expected",
-    [
-        ("2026.4", ["VER0001", "SEG0001"]),
-        ("2026.2", ["SEG0001"]),
-        ("2026.1", ["PRI0001"]),
-    ],
-)
-def test_verao_considera_tambem_as_turmas_do_segundo_semestre_do_mesmo_ano(
-    catalog, database, semester, expected
+@pytest.mark.parametrize("semester", ["2026.4", "2026.2", "2024.2"])
+def test_pre_requisitos_consideram_as_quatro_ultimas_ofertas_regulares(
+    catalog, database, semester
 ):
     codes = {
         "VER0001": "2026.4",
         "SEG0001": "2026.2",
         "PRI0001": "2026.1",
         "ANO0001": "2025.2",
+        "ANO0002": "2025.1",
+        "ANT0003": "2024.2",
     }
     _target(database, "prerequisites", [[code] for code in codes], codes)
     (item,) = _search(catalog, code="TGT0001", semester=semester)
-    assert [g[0] for g in _offered_groups(item, "prerequisites")] == expected
+    assert [g[0] for g in _offered_groups(item, "prerequisites")] == [
+        "SEG0001",
+        "PRI0001",
+        "ANO0001",
+        "ANO0002",
+    ]
 
 
 @pytest.mark.parametrize("semester", [None, "2026.1", "2026.2"])
@@ -261,6 +268,7 @@ def test_componente_traz_as_turmas_do_semestre_mais_recente(catalog):
             ],
             "corequisites": None,
             "equivalences": [[{"code": "CIC0004", "subject": None}]],
+            "specific_equivalences": None,
             "offered_prerequisites": [],
             "offered_corequisites": None,
             "offered_equivalences": [],
@@ -490,6 +498,47 @@ def test_openapi_so_tem_os_filtros_do_banco(api):
     assert set(operation["responses"]) == {"200", "401", "404", "422", "502", "503"}
 
 
+def test_referencias_sinalizam_so_equivalencia_geral_individual_reciproca(
+    catalog, database
+):
+    rules = {
+        "MAT0001": [["MAT0002"], ["MAT0003"], ["MAT0004", "MAT0005"], ["MAT0006"]],
+        "MAT0002": [["MAT0001"]],
+        "MAT0003": None,
+        "MAT0004": [["MAT0001"]],
+        "MAT0005": None,
+        "MAT0006": [["MAT0001"]],
+    }
+    with database.begin() as session:
+        session.add_all(
+            Subject(
+                code=code,
+                name="OUTRA" if code == "MAT0006" else "MESMO NOME",
+                equivalences=groups,
+                prerequisites=[["XYZ0001"]],
+            )
+            for code, groups in rules.items()
+        )
+        session.get(Subject, "FGA0003").prerequisites = [[code] for code in rules]
+        session.flush()
+        session.add_all(
+            Classroom(subject_code=code, number="01", semester="2026.2")
+            for code in rules
+        )
+    (item,) = _search(catalog, code="FGA0003")
+    (source,) = _search(catalog, code="XYZ0001")
+    for refs in (
+        [group[0]["subject"] for group in item["prerequisites"]],
+        source["unlocks"],
+    ):
+        assert len(refs) == 6
+        assert {
+            r["code"]: r["same_name_equivalents"]
+            for r in refs
+            if "same_name_equivalents" in r
+        } == {"MAT0001": ["MAT0002"], "MAT0002": ["MAT0001"]}
+
+
 def test_desbloqueia_lista_dependentes_diretos_com_turmas_no_semestre(
     catalog, database
 ):
@@ -546,22 +595,36 @@ def test_desbloqueia_nao_duplica_materia_com_mesmo_nome_quando_apenas_uma_tem_of
     assert item["unlocks"] == [{"code": "FGA0315", "name": "QUALIDADE DE SOFTWARE 1"}]
 
 
-def test_desbloqueia_usa_o_semestre_pedido(catalog, database):
+def test_desbloqueia_independe_do_semestre_e_inclui_verao_e_proxima_oferta(
+    catalog, database
+):
+    offers = {
+        "ANTIGA": ["2025.2", "2025.4"],
+        "PRIMEIRA": ["2026.1"],
+        "SEGUNDA": ["2026.2", "2026.4", "2027.1"],
+        "VERAO": ["2026.4"],
+        "FUTURA": ["2027.1"],
+        "DISTANTE": ["2027.2"],
+    }
     with database.begin() as session:
         session.add_all(
-            [
-                Subject(code="DEP1", name="Dependente um", prerequisites=[["FGA0003"]]),
-                Subject(
-                    code="DEP2", name="Dependente dois", prerequisites=[["FGA0003"]]
-                ),
-                Classroom(subject_code="DEP1", number="01", semester="2026.1"),
-                Classroom(subject_code="DEP2", number="01", semester="2026.2"),
-            ]
+            Subject(code=code, name=code, prerequisites=[["FGA0003"]])
+            for code in offers
         )
-    (antigo,) = _search(catalog, code="FGA0003", semester="2026.1")
-    (recente,) = _search(catalog, code="FGA0003")
-    assert [item["code"] for item in antigo["unlocks"]] == ["DEP1"]
-    assert [item["code"] for item in recente["unlocks"]] == ["DEP2"]
+        session.flush()
+        session.add_all(
+            Classroom(subject_code=code, number="01", semester=semester)
+            for code, semesters in offers.items()
+            for semester in semesters
+        )
+    for semester in ("2026.1", "2026.4", "2027.1"):
+        (subject,) = _search(catalog, code="FGA0003", semester=semester)
+        assert [item["code"] for item in subject["unlocks"]] == [
+            "FUTURA",
+            "PRIMEIRA",
+            "SEGUNDA",
+            "VERAO",
+        ]
 
 
 def test_desbloqueia_vazio_sem_turmas_gravadas(client, database):

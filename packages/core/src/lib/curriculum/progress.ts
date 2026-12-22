@@ -2,6 +2,7 @@ import type { CompletedSubjects } from '../../queries/completed-subjects.ts';
 import type { CourseCurriculum, CurriculumSubject } from '../../queries/curriculum.ts';
 
 import { creditedCodes } from '../../queries/completed-subjects.ts';
+import { effectiveEquivalences, type Requirements } from '../../queries/subjects.ts';
 
 export function estimatedProgress(matrix: CourseCurriculum, completed: CompletedSubjects) {
     const {
@@ -25,7 +26,7 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
     const listed = new Set<string>();
     function credit(subjects: CurriculumSubject[], mandatory = false) {
         let credited = 0;
-        const unmatched: CurriculumSubject[] = [];
+        const unmatched: { code: string; hours?: number | null; groups: Requirements }[] = [];
         for (const subject of subjects) {
             const { code } = subject;
             if (listed.has(code)) continue;
@@ -34,7 +35,12 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
                 credited += mandatory
                     ? (subject.hours ?? completed[code].hours ?? 0)
                     : Math.max(subject.hours ?? 0, completed[code].hours ?? 0);
-            } else unmatched.push(subject);
+            } else
+                unmatched.push({
+                    code,
+                    hours: subject.hours,
+                    groups: effectiveEquivalences(subject)
+                });
         }
         const split = new Set<string>();
         if (mandatory) {
@@ -48,13 +54,13 @@ export function estimatedProgress(matrix: CourseCurriculum, completed: Completed
                 }
             }
         }
-        unmatched.sort((a, b) => (a.equivalences?.length ?? 0) - (b.equivalences?.length ?? 0));
+        unmatched.sort((a, b) => a.groups.length - b.groups.length);
         for (const subject of unmatched) {
             if (split.has(subject.code)) {
                 credited += subject.hours ?? 0;
                 continue;
             }
-            const group = subject.equivalences?.find(
+            const group = subject.groups.find(
                 (codes) => codes.length > 0 && codes.every(({ code }) => available.has(code))
             );
             if (!group || !subject.hours) continue;

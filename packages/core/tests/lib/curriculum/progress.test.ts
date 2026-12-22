@@ -112,3 +112,22 @@ test('usa a carga da optativa na matriz e preserva o total de atividades repetid
     expect(estimatedProgress(matrix, completed('approved', ['OPT', 30]))?.completed).toBe(90);
     expect(estimatedProgress(matrix, completed('approved', ['OPT', 120]))?.completed).toBe(120);
 });
+
+test('reserva a única equivalência antes de consumir alternativas específicas sem duplicar grupos', () => {
+    const x = [{ code: 'X' }];
+    const target = {
+        ...matrix,
+        required_workload: 120,
+        elective_max_workload: 0,
+        periods: [
+            {
+                period: 1,
+                subjects: [
+                    { code: 'A', hours: 60, specific_equivalences: [x, [{ code: 'Y' }]] },
+                    { code: 'B', hours: 60, equivalences: [x], specific_equivalences: [x] }
+                ]
+            }
+        ]
+    };
+    expect(estimatedProgress(target, completed('approved', 'X', 'Y'))?.completed).toBe(120);
+});

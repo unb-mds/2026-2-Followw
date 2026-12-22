@@ -10,21 +10,24 @@ from sqlalchemy import (
     case,
     func,
     literal,
-    literal_column,
     or_,
     select,
     true,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, array
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, contains_eager, undefer
 
-from api.academic_calendar import parse_semester
+from api.academic_calendar import parse_semester, unlock_semesters
+from api.db import models
 from api.db.models import Classroom, Professor, Subject, Unit
 from api.db.search import all_terms, contains_term
+from api.equivalences import curriculum_covered_codes, matches_curriculum_equivalence
 from api.modules.public_subjects.filters import WorkloadFilter
 from api.modules.public_subjects.schedule_search import ScheduleSearch
+from api.schemas import RequirementOffers, SubjectReference, normalize
 
+REGULAR_SEMESTERS = 4
 LONG_WORKLOAD = 90
 SUBJECTS_PAGE_SIZE = 25
 UNRANKED_SUBJECT_PRIORITY = 2
@@ -47,6 +50,7 @@ class SubjectCriteria:
     available: bool = False
     done: Collection[str] | None = None
     priority: Mapping[str, int] | None = None
+    curriculum_id: UUID | None = None
 
 
 def offer_semesters(semester: str | None) -> list[str]:
@@ -57,9 +61,12 @@ def offer_semesters(semester: str | None) -> list[str]:
     return [semester, f"{parsed[0]}.2"] if parsed and parsed[1] == 4 else [semester]
 
 
-def _subject_term(term: str) -> ColumnElement[bool]:
+def _matches_subject(term: str, curriculum_id: UUID | None) -> ColumnElement[bool]:
     source = aliased(Subject)
     code = term.upper()
+    specific = (
+        matches_curriculum_equivalence(code, curriculum_id) if curriculum_id else ()
+    )
     return or_(
         Subject.code.in_(
             select(source.code).where(
@@ -80,13 +87,7 @@ def _subject_term(term: str) -> ColumnElement[bool]:
                 source.code == code
             )
         ),
-    )
-
-
-def _classroom_term(term: str) -> ColumnElement[bool]:
-    return or_(
-        Classroom.subject.has(_subject_term(term)),
-        Classroom.professors.any(contains_term(Professor.name, term)),
+        *specific,
     )
 
 
@@ -144,57 +145,87 @@ class SubjectCatalogRepository:
             ).all()
         )
 
+    async def subject_references(self, codes: set[str]) -> dict[str, SubjectReference]:
+        if not codes:
+            return {}
+        rows = await self._session.execute(
+            select(Subject.code, Subject.name, Subject.equivalences).where(
+                Subject.code.in_(codes)
+            )
+        )
+        refs = {}
+        direct = {}
+        for code, name, groups in rows:
+            refs[code] = SubjectReference(code=code, name=name)
+            direct[code] = {group[0] for group in groups or [] if len(group) == 1}
+        for code, ref in refs.items():
+            ref.same_name_equivalents = sorted(
+                other
+                for other in direct[code]
+                if other != code
+                and other in refs
+                and refs[other].name == ref.name
+                and code in direct[other]
+            )
+        return refs
+
     async def latest_semester(self) -> str | None:
         return await self._session.scalar(select(func.max(Classroom.semester)))
 
-    async def unlocked_subjects(
-        self, codes: set[str], semester: str | None
-    ) -> dict[str, list[tuple[str, str]]]:
-        """Dependentes diretos com turma em `semester`; sem semestre, nenhum."""
-        if not codes or semester is None:
+    async def unlocked_subjects(self, codes: set[str]) -> dict[str, list[str]]:
+        """Dependentes diretos com oferta na janela do calendário acadêmico."""
+        if not codes:
             return {}
         prerequisite = func.jsonb_array_elements_text(
-            func.jsonb_path_query_array(
-                Subject.prerequisites, literal_column("'$[*][*]'")
-            )
+            models.PREREQUISITE_CODES
         ).column_valued("prerequisite")
         rows = await self._session.execute(
             select(prerequisite, Subject.code, Subject.name)
             .where(
-                Subject.prerequisites.is_not(None),
+                models.PREREQUISITE_CODES.has_any(array(sorted(codes))),
                 prerequisite.in_(codes),
                 prerequisite != Subject.code,
                 select(Classroom.id)
                 .where(
                     Classroom.subject_code == Subject.code,
-                    Classroom.semester == semester,
+                    Classroom.semester.in_(unlock_semesters()),
                 )
                 .exists(),
             )
             .distinct()
             .order_by(Subject.name, Subject.code)
         )
-        result: dict[str, list[tuple[str, str]]] = {}
-        for req, code, name in rows:
-            result.setdefault(req, []).append((code, name))
+        result: dict[str, list[str]] = {}
+        for req, code, _ in rows:
+            result.setdefault(req, []).append(code)
         return result
 
-    async def offered_subject_codes(
+    async def requirement_offers(
         self, codes: set[str], semester: str | None
-    ) -> set[str]:
-        """Com turma em `semester`; no verão (`.4`), também no `.2` do mesmo ano."""
+    ) -> RequirementOffers:
+        offers = RequirementOffers(recent=set(), semester=set())
         if not codes:
-            return set()
-        semesters = offer_semesters(semester or await self.latest_semester())
-        return set(
-            await self._session.scalars(
-                select(Classroom.subject_code)
-                .where(
-                    Classroom.subject_code.in_(codes), Classroom.semester.in_(semesters)
-                )
-                .distinct()
-            )
+            return offers
+        selected = offer_semesters(semester or await self.latest_semester())
+        regular = (
+            select(Classroom.semester)
+            .where(func.right(Classroom.semester, 2).in_((".1", ".2")))
+            .distinct()
+            .order_by(Classroom.semester.desc())
+            .limit(REGULAR_SEMESTERS)
         )
+        is_recent = Classroom.semester.in_(regular)
+        rows = await self._session.execute(
+            select(Classroom.subject_code, Classroom.semester, is_recent)
+            .where(Classroom.subject_code.in_(codes))
+            .distinct()
+        )
+        for code, term, recent_offer in rows:
+            if recent_offer:
+                offers.recent.add(normalize(code))
+            if term in selected:
+                offers.semester.add(normalize(code))
+        return offers
 
     async def page_subjects(
         self, criteria: SubjectCriteria, page: int
@@ -208,6 +239,16 @@ class SubjectCatalogRepository:
                     )
                 )
             )
+
+        def _subject_term(term: str) -> ColumnElement[bool]:
+            return _matches_subject(term, criteria.curriculum_id)
+
+        def _classroom_term(term: str) -> ColumnElement[bool]:
+            return or_(
+                Classroom.subject.has(_subject_term(term)),
+                Classroom.professors.any(contains_term(Professor.name, term)),
+            )
+
         if criteria.q is not None:
             offer.append(all_terms(criteria.q, _classroom_term))
         if criteria.available:
@@ -226,7 +267,7 @@ class SubjectCatalogRepository:
             .group_by(Subject.code)
         )
         if criteria.available and criteria.done is not None:
-            covered = await self._covered(criteria.done)
+            covered = await self._covered(criteria.done, criteria.curriculum_id)
             query = query.where(_prerequisites_within(covered))
         if not require_offer and criteria.q is not None:
             query = query.where(
@@ -300,7 +341,9 @@ class SubjectCatalogRepository:
             if value and all(search.matches(value) for search in searches)
         ]
 
-    async def _covered(self, done: Collection[str]) -> set[str]:
+    async def _covered(
+        self, done: Collection[str], curriculum_id: UUID | None = None
+    ) -> set[str]:
         """As cumpridas e as cobertas por um grupo inteiro de equivalências."""
         if not done:
             return set()
@@ -318,7 +361,8 @@ class SubjectCatalogRepository:
             )
             .distinct()
         )
-        return {*done, *equivalent}
+        specific = await curriculum_covered_codes(self._session, curriculum_id, done)
+        return {*done, *equivalent, *specific}
 
 
 def _subject_conditions(criteria: SubjectCriteria) -> list[ColumnElement[bool]]:

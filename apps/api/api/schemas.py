@@ -1,4 +1,5 @@
 from collections.abc import Container, Iterable
+from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -66,6 +67,11 @@ class UserSubject(BaseModel):
 class SubjectReference(BaseModel):
     code: str
     name: str
+    same_name_equivalents: list[str] = Field(
+        default_factory=list,
+        exclude_if=lambda codes: not codes,
+        description="Outros códigos da consulta com mesmo nome e equivalência geral individual nos dois sentidos.",
+    )
 
 
 class SubjectRequirement(BaseModel):
@@ -79,20 +85,12 @@ type SubjectKind = Literal["mandatory", "optional", "free"]
 
 
 def named_requirements(
-    requirements: Requirements | None, names: dict[str, str]
+    requirements: Requirements | None, refs: dict[str, SubjectReference]
 ) -> CatalogRequirements | None:
     if requirements is None:
         return None
     return [
-        [
-            SubjectRequirement(
-                code=code,
-                subject=SubjectReference(code=code, name=names[code])
-                if code in names
-                else None,
-            )
-            for code in group
-        ]
+        [SubjectRequirement(code=code, subject=refs.get(code)) for code in group]
         for group in requirements
     ]
 
@@ -101,8 +99,14 @@ def normalize(code: str) -> str:
     return code.strip().upper()
 
 
+@dataclass
+class RequirementOffers:
+    recent: set[str]
+    semester: set[str]
+
+
 class DisplayedRequirements(BaseModel):
-    """Só os grupos com turmas no semestre, usados no seletor de turmas."""
+    """Pré-requisitos com oferta regular recente e demais grupos com oferta no semestre."""
 
     offered_prerequisites: CatalogRequirements | None = None
     offered_corequisites: CatalogRequirements | None = None
@@ -111,15 +115,21 @@ class DisplayedRequirements(BaseModel):
 
 def displayed_requirements(
     subject: Subject,
-    names: dict[str, str],
-    offered: set[str],
+    refs: dict[str, SubjectReference],
+    offers: RequirementOffers,
 ) -> dict[str, CatalogRequirements | None]:
-    """Campos de `DisplayedRequirements`; `offered` normalizado."""
+    """Campos de `DisplayedRequirements`."""
+    offered = offers.semester
     return {
-        f"offered_{field}": _requirements_within(
-            getattr(subject, field), names, offered
-        )
-        for field in ("prerequisites", "corequisites", "equivalences")
+        "offered_prerequisites": _requirements_within(
+            subject.prerequisites, refs, offers.recent
+        ),
+        "offered_corequisites": _requirements_within(
+            subject.corequisites, refs, offered
+        ),
+        "offered_equivalences": _requirements_within(
+            subject.equivalences, refs, offered
+        ),
     }
 
 
@@ -133,15 +143,20 @@ def groups_within(requirements: Requirements, codes: Container[str]) -> Requirem
 
 
 def _requirements_within(
-    requirements: Requirements | None, names: dict[str, str], codes: Container[str]
+    requirements: Requirements | None,
+    refs: dict[str, SubjectReference],
+    codes: Container[str],
 ) -> CatalogRequirements | None:
     if requirements is None:
         return None
-    return named_requirements(groups_within(requirements, codes), names)
+    return named_requirements(groups_within(requirements, codes), refs)
 
 
-def requirement_codes(subjects: Iterable[Subject]) -> set[str]:
-    return {
+def requirement_codes(
+    subjects: Iterable[Subject],
+    extra: Iterable[Requirements | None] = (),
+) -> set[str]:
+    base = {
         code
         for subject in subjects
         for requirements in (
@@ -151,6 +166,9 @@ def requirement_codes(subjects: Iterable[Subject]) -> set[str]:
         )
         for group in requirements or []
         for code in group
+    }
+    return base | {
+        code for requirements in extra for group in requirements or [] for code in group
     }
 
 

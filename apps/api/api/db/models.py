@@ -194,6 +194,26 @@ class CurriculumComponent(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     kind: Mapped[str] = mapped_column()
 
 
+class CurriculumEquivalence(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "curriculum_equivalences"
+    __table_args__ = (
+        UniqueConstraint(
+            "curriculum_id",
+            "subject_code",
+            name="uq_curriculum_equivalence",
+        ),
+    )
+
+    curriculum_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("curricula.id", ondelete="CASCADE")
+    )
+    subject_code: Mapped[str] = mapped_column(
+        ForeignKey("subjects.code", ondelete="CASCADE")
+    )
+    # Expressão em OU de Es, no mesmo formato de `Subject.equivalences`.
+    equivalences: Mapped[Requirements] = mapped_column(JSONB)
+
+
 class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "users"
 
@@ -595,3 +615,14 @@ class RestaurantMenu(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         JSONB(none_as_null=True)
     )
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+PREREQUISITE_CODES = func.jsonb_path_query_array(
+    Subject.prerequisites, literal_column("'$[*][*]'"), type_=JSONB
+)
+Index(
+    "ix_subjects_prerequisite_codes",
+    PREREQUISITE_CODES,
+    postgresql_using="gin",
+    postgresql_with={"fastupdate": "off"},
+)

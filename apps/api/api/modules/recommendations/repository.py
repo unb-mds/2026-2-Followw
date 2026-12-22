@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api import academic_calendar
 from api.db.enums import ClassroomStatus
 from api.db.models import CurriculumComponent, OwnLink, Subject
+from api.equivalences import effective_equivalences, load_curriculum_equivalences
 from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.me.repository import UserRepository
 from api.modules.me.subjects_repository import SubjectsRepository
@@ -64,11 +65,21 @@ class RecommendationRepository:
             ]
         )
 
-    async def catalog(self, codes: Collection[str]) -> dict[str, CatalogSubject]:
+    async def catalog(
+        self, codes: Collection[str], curriculum_id: UUID | None = None
+    ) -> dict[str, CatalogSubject]:
         """Os componentes pelos códigos normalizados, como os grava o seed."""
+        if not codes:
+            return {}
+        subjects = list(
+            await self._session.scalars(select(Subject).where(Subject.code.in_(codes)))
+        )
+        specific = await load_curriculum_equivalences(
+            self._session, curriculum_id, {subject.code for subject in subjects}
+        )
         return {
-            normalize(subject.code): CatalogSubject.model_validate(subject)
-            for subject in await self._session.scalars(
-                select(Subject).where(Subject.code.in_(codes))
+            normalize(subject.code): CatalogSubject.model_validate(subject).model_copy(
+                update={"equivalences": effective_equivalences(subject, specific)}
             )
+            for subject in subjects
         }

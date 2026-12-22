@@ -9,6 +9,7 @@ import { apiClient } from '../../src/queries/client.ts';
 import {
     covered,
     currentCurriculumPeriod,
+    displayedRequirements,
     seats,
     subjectRequirementLabel,
     searchText,
@@ -26,12 +27,18 @@ const morning: SubjectClassroom = {
 const night: SubjectClassroom = { ...morning, number: '02', schedule: '24N12', occupied: 50 };
 const requirements = (groups: string[][]): Requirements =>
     groups.map((group) => group.map((code) => ({ code, subject: null })));
+const requirementCodes = (groups: Requirements | null | undefined) =>
+    groups?.map((group) => group.map((item) => item.code)) ?? null;
 const subject: CatalogSubject = {
     code: 'FGA0003',
     name: 'COMPILADORES',
     prerequisites: requirements([['FGA0001', 'FGA0002'], ['FGA0010']]),
     classrooms: [morning, night]
 };
+
+const named = (code: string, name = 'MATEMATICA 1') => ({ code, subject: { code, name } });
+const codesShown = (groups: ReturnType<typeof displayedRequirements>['equivalences']) =>
+    groups?.flat().map(({ code, showCode }) => (showCode ? code : null));
 
 describe('busca de matérias', () => {
     let middleware: Middleware;
@@ -107,6 +114,54 @@ describe('pré-requisitos', () => {
             ]
         ];
         expect(groups[0].map(subjectRequirementLabel)).toEqual(['Cálculo 1', 'ANTIGO']);
+    });
+    test('mantém equivalência específica sobreposta quando a geral não tem oferta e deduplica quando tem', () => {
+        const hiddenGeneral = displayedRequirements({
+            equivalences: requirements([['SOL0036']]),
+            offered_equivalences: [],
+            specific_equivalences: requirements([['FIL0077'], ['SOL0036']])
+        });
+        expect(requirementCodes(hiddenGeneral.equivalences)).toEqual([]);
+        expect(requirementCodes(hiddenGeneral.specificEquivalences)).toEqual([
+            ['FIL0077'],
+            ['SOL0036']
+        ]);
+
+        const shownGeneral = displayedRequirements({
+            equivalences: requirements([['A', 'B']]),
+            offered_equivalences: requirements([['A', 'B']]),
+            specific_equivalences: requirements([['B', 'A'], ['MAT0038']])
+        });
+        expect(requirementCodes(shownGeneral.specificEquivalences)).toEqual([['MAT0038']]);
+
+        const allShown = displayedRequirements({
+            equivalences: requirements([['SOL0036']]),
+            offered_equivalences: requirements([['SOL0036']]),
+            specific_equivalences: requirements([['SOL0036']])
+        });
+        expect(allShown.specificEquivalences).toBeNull();
+    });
+});
+
+describe('homônimas nas equivalências', () => {
+    test('mostra o código da equivalente com o mesmo nome da própria matéria', () => {
+        const { equivalences } = displayedRequirements({
+            code: 'MAT0022',
+            name: 'MATEMATICA 1',
+            equivalences: [[named('MAT0021')], [named('MAT0025', 'CÁLCULO 1')]]
+        });
+        expect(codesShown(equivalences)).toEqual(['MAT0021', null]);
+    });
+
+    test('diferencia homônimas entre as listas gerais e específicas', () => {
+        const shown = displayedRequirements({
+            code: 'FAV0274',
+            name: 'SOLOS',
+            equivalences: [[named('EFL0081')]],
+            specific_equivalences: [[named('EFL0082')]]
+        });
+        expect(codesShown(shown.equivalences)).toEqual(['EFL0081']);
+        expect(codesShown(shown.specificEquivalences)).toEqual(['EFL0082']);
     });
 });
 

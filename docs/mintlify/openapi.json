@@ -4587,6 +4587,16 @@
               }
             ]
           },
+          "specific_equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "classrooms": {
             "items": {
               "$ref": "#/components/schemas/SubjectClassroom"
@@ -5633,6 +5643,16 @@
             ]
           },
           "equivalences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "specific_equivalences": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRequirements"
@@ -8441,6 +8461,14 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "same_name_equivalents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Same Name Equivalents",
+            "description": "Outros códigos da consulta com mesmo nome e equivalência geral individual nos dois sentidos."
           }
         },
         "type": "object",
