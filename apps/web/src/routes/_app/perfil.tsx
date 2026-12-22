@@ -21,6 +21,7 @@ import {
     ProfileSection,
     ProgressSection
 } from '#/components/profile/ProfileOverview';
+import { RecapSetting } from '#/components/profile/RecapSetting';
 import { SettingsLink } from '#/components/SettingsLink';
 import {
     AlertDialog,
@@ -171,6 +172,9 @@ function AccountSection({
                         </Link>
                     </div>
                 )}
+                <div className="-mx-3">
+                    <RecapSetting />
+                </div>
                 <LogoutButton />
             </ListCard>
         </ProfileSection>

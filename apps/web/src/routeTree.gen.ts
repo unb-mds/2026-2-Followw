@@ -17,6 +17,7 @@ import { Route as ExcluirContaRouteImport } from './routes/excluir-conta'
 import { Route as ImagemRouteImport } from './routes/imagem'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as RecapRouteImport } from './routes/recap'
 import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAvaliacaoInstitucionalRouteImport } from './routes/_app/avaliacao-institucional'
@@ -72,6 +73,11 @@ const LoginRoute = LoginRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecapRoute = RecapRouteImport.update({
+  id: '/recap',
+  path: '/recap',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WrappedRoute = WrappedRouteImport.update({
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/imagem': typeof ImagemRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/recap': typeof RecapRoute
   '/wrapped': typeof WrappedRoute
   '/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/buscar': typeof AppBuscarRoute
@@ -196,6 +203,7 @@ export interface FileRoutesByTo {
   '/imagem': typeof ImagemRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/recap': typeof RecapRoute
   '/wrapped': typeof WrappedRoute
   '/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/buscar': typeof AppBuscarRoute
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/imagem': typeof ImagemRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/recap': typeof RecapRoute
   '/wrapped': typeof WrappedRoute
   '/_app/avaliacao-institucional': typeof AppAvaliacaoInstitucionalRoute
   '/_app/buscar': typeof AppBuscarRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/imagem'
     | '/login'
     | '/privacidade'
+    | '/recap'
     | '/wrapped'
     | '/avaliacao-institucional'
     | '/buscar'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/imagem'
     | '/login'
     | '/privacidade'
+    | '/recap'
     | '/wrapped'
     | '/avaliacao-institucional'
     | '/buscar'
@@ -305,6 +316,7 @@ export interface FileRouteTypes {
     | '/imagem'
     | '/login'
     | '/privacidade'
+    | '/recap'
     | '/wrapped'
     | '/_app/avaliacao-institucional'
     | '/_app/buscar'
@@ -333,6 +345,7 @@ export interface RootRouteChildren {
   ImagemRoute: typeof ImagemRoute
   LoginRoute: typeof LoginRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  RecapRoute: typeof RecapRoute
   WrappedRoute: typeof WrappedRoute
   ShareRuDotpngRoute: typeof ShareRuDotpngRoute
   ShareWrappedDotpngRoute: typeof ShareWrappedDotpngRoute
@@ -395,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recap': {
+      id: '/recap'
+      path: '/recap'
+      fullPath: '/recap'
+      preLoaderRoute: typeof RecapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wrapped': {
@@ -562,6 +582,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImagemRoute: ImagemRoute,
   LoginRoute: LoginRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  RecapRoute: RecapRoute,
   WrappedRoute: WrappedRoute,
   ShareRuDotpngRoute: ShareRuDotpngRoute,
   ShareWrappedDotpngRoute: ShareWrappedDotpngRoute,

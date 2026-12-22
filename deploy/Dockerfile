@@ -9,6 +9,14 @@ COPY packages/core packages/core
 COPY packages/unb-browser/unb_browser/calendar/*.json packages/unb-browser/unb_browser/calendar/
 ARG VITE_POSTHOG_KEY
 ARG VITE_POSTHOG_HOST
+ARG VITE_RECAP_ENABLED
+ARG VITE_RECAP_DAYS_BEFORE
+ARG VITE_RECAP_DAYS_AFTER
+ARG VITE_RECAP_ALWAYS_OPEN
+ARG VITE_RECAP_HISTORY_MONTHS
+ARG VITE_RECAP_SHARE
+ARG VITE_RECAP_MAX_SUBJECTS
+ARG VITE_RECAP_MIN_LESSONS
 RUN NITRO_PRESET=bun bun --bun run build
 
 FROM oven/bun:1.4.5-slim AS web

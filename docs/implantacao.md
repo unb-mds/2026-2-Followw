@@ -26,7 +26,8 @@ Applications com o mesmo repositório e o `deploy/Dockerfile`, uma por target.
 As variáveis de cada Application estão em `deploy/.env.example`. `RATE_LIMIT_SECRET_KEY` precisa ser
 igual na `api` e no `web`. Sem as variáveis `SERVICE_URL_*` do Compose, `PUBLIC_URL` e
 `CORS_ORIGINS` são explícitas. `VITE_POSTHOG_KEY` e `VITE_POSTHOG_HOST` do `web` devem ser marcadas
-como _Build Variable_.
+como _Build Variable_. O mesmo vale para as `VITE_RECAP_*`, que ligam e ajustam o recap mensal: o
+recap vem desligado e precisa de `VITE_RECAP_ENABLED=true` e um novo build.
 
 `FORWARDED_ALLOW_IPS` (api) e `FOLLOWW_TRUST_PROXY=1` (web) fazem a API e o web lerem o IP real do
 cliente em `X-Forwarded-For`, e só valem atrás do Traefik.

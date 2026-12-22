@@ -6,9 +6,11 @@ const REPEATS = [0, 1, 2, 3];
 /** Faixas inclinadas de "WRAPPED 2026" ao fundo da capa. Exige um pai `isolate` e `@container`. */
 export const WrappedCoverPattern = memo(function WrappedCoverPattern({
     year,
+    word = 'WRAPPED',
     animated = false
 }: {
-    year: number;
+    year: number | string;
+    word?: string;
     animated?: boolean;
 }) {
     return (
@@ -21,7 +23,8 @@ export const WrappedCoverPattern = memo(function WrappedCoverPattern({
                 <div key={row} className="wrapped-cover-row">
                     {REPEATS.map((repeat) => (
                         <span key={repeat} className="flex items-center gap-4 pe-4">
-                            WRAPPED<span className="font-medium">{year}</span>
+                            {word}
+                            <span className="font-medium">{year}</span>
                             <i className="wrapped-cover-mark block shrink-0" />
                         </span>
                     ))}

@@ -59,10 +59,13 @@ interface Position {
  */
 export function WrappedPlayer({
     stories,
-    startDelay = 0
+    startDelay = 0,
+    product = 'Wrapped'
 }: {
     stories: Story[];
     startDelay?: number;
+    /** Nome usado no endereço, no rótulo do feed e nas imagens. */
+    product?: 'Wrapped' | 'Recap';
 }) {
     const navigate = useNavigate();
     const closeTransition = useCardTransition('close');
@@ -81,6 +84,7 @@ export function WrappedPlayer({
         visits: {}
     }));
     const last = stories.length - 1;
+    const address = `followw.app/${product.toLowerCase()}`;
     const activeIndex = Math.min(active, last);
     const story = stories[activeIndex];
 
@@ -190,6 +194,7 @@ export function WrappedPlayer({
         <WrappedFrame
             tone={tone}
             background={story.className}
+            address={address}
             controls={
                 <>
                     <SideButton
@@ -212,7 +217,7 @@ export function WrappedPlayer({
             <section
                 ref={feed}
                 role="feed"
-                aria-label="Followw Wrapped"
+                aria-label={`Followw ${product}`}
                 onWheel={cancelTarget}
                 onTouchStart={cancelTarget}
                 onScroll={onScroll}
@@ -228,6 +233,8 @@ export function WrappedPlayer({
                         mounted={started && (index === activeIndex || index === previous)}
                         visit={visits[item.id] ?? 0}
                         restart={restart}
+                        address={address}
+                        product={product}
                     />
                 ))}
             </section>
@@ -244,7 +251,9 @@ const Slide = memo(function Slide({
     current,
     mounted,
     visit,
-    restart
+    restart,
+    address,
+    product
 }: {
     story: Story;
     index: number;
@@ -253,6 +262,8 @@ const Slide = memo(function Slide({
     mounted: boolean;
     visit: number;
     restart: () => void;
+    address: string;
+    product: string;
 }) {
     const content = useRef<HTMLDivElement>(null);
     const [shareAllowed, setShareAllowed] = useState(true);
@@ -290,8 +301,12 @@ const Slide = memo(function Slide({
                         key={`share-${visit}`}
                         delay={story.shareAfter + SHARE_DELAY}
                         light={!!story.light}
+                        // sobe para não cobrir o "Deslize para cima"
+                        raised={(index === 0 || !!story.scrollHint) && index < count - 1}
                         filename={`${story.file}.png`}
                         capture={() => content.current ?? undefined}
+                        address={address}
+                        title={`Meu Followw ${product}`}
                     />
                 )}
             {mounted && current && (index === 0 || story.scrollHint) && index < count - 1 && (
@@ -345,13 +360,19 @@ function ScrollHint({ light }: { light: boolean }) {
 function ShareStory({
     delay,
     light,
+    raised,
     filename,
-    capture
+    capture,
+    address,
+    title
 }: {
     delay: number;
     light: boolean;
+    raised: boolean;
     filename: string;
     capture: () => HTMLElement | undefined;
+    address: string;
+    title: string;
 }) {
     const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
     const activeCapture = useRef<AbortController>(null);
@@ -364,9 +385,9 @@ function ShareStory({
         activeCapture.current = controller;
         setState('busy');
         try {
-            const image = await createStoryPng(node, light);
+            const image = await createStoryPng(node, light, address);
             if (controller.signal.aborted) return;
-            await shareImage(image, filename, 'Meu Followw Wrapped');
+            await shareImage(image, filename, title, address);
             setState('idle');
         } catch {
             if (!controller.signal.aborted) setState('failed');
@@ -377,7 +398,10 @@ function ShareStory({
     const busy = state === 'busy';
     return (
         <m.div
-            className="absolute inset-x-0 bottom-8 z-20 flex justify-center"
+            className={cn(
+                'absolute inset-x-0 z-20 flex justify-center',
+                raised ? 'bottom-24' : 'bottom-8'
+            )}
             initial={{ y: 120 }}
             animate={{ y: 0 }}
             transition={{ ...spring, delay }}
