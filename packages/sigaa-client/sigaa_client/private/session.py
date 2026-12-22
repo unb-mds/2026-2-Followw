@@ -13,6 +13,7 @@ from ..config import (
     CAS_LOGIN_URL,
     CAS_SERVICE_URL,
     DASHBOARD_PATH,
+    LINK_CHOICE_PATH,
     LOGIN_LANDING_PATH,
     LOGON_NOTICE_PATH,
     LOGOUT_PATH,
@@ -25,14 +26,16 @@ from ..config import (
 )
 from ..exceptions import (
     AuthenticationFailed,
+    LinkChoiceRequired,
     SessionExpired,
     SessionRenewed,
     SigaaParseError,
 )
-from ..models import Credentials
+from ..models import AcademicLink, Credentials
 from ..utils.jsf import build_submit
 from ..utils.parse_context import attach_parse_context, capture_parse_error
 from ..utils.parsing import clean_text, lookup_key
+from .links import LINKS_MARKER, parse_links
 
 OnSessionRenewed = Callable[[str], None | Awaitable[None]]
 
@@ -67,6 +70,8 @@ class Session:
         self._on_session_renewed = on_session_renewed
         self._token: str | None = None
         self._lock = asyncio.Lock()
+        # vínculos vistos no último login; vazio quando o SIGAA não pediu escolha
+        self.links: list[AcademicLink] = []
 
         if session_token is not None:
             self._store_token(session_token)
@@ -246,7 +251,26 @@ class Session:
                 for _ in range(2):
                     await self._http.get(PORTAL_PATH, follow_redirects=False)
 
-    async def _follow_login(self, request: httpx.Request) -> httpx.Response:
+    async def _choose_link(self, page: httpx.Response) -> httpx.Response:
+        links = self.links = parse_links(page.text)
+        wanted = self._credentials.link if self._credentials else None
+        chosen = (
+            links[0]
+            if len(links) == 1
+            else next((link for link in links if link.id == wanted), None)
+        )
+        if chosen is None:
+            raise LinkChoiceRequired(links)
+        url = page.url.join(chosen.path)
+        if not _is_sigaa_page(url, LINK_CHOICE_PATH):
+            raise SigaaParseError("Destino do vínculo não permitido.")
+        return await self._follow_login(
+            self._http.build_request("GET", url), choosing=True
+        )
+
+    async def _follow_login(
+        self, request: httpx.Request, *, choosing: bool = False
+    ) -> httpx.Response:
         """Segue o login até o redirecionamento para o painel, sem baixá-lo."""
         response: httpx.Response | None = None
         for _ in range(_MAX_LOGIN_REDIRECTS + 1):
@@ -278,6 +302,10 @@ class Session:
                 response,
             )
 
+        if not response.is_redirect and LINKS_MARKER in response.text:
+            if choosing:
+                raise SigaaParseError("O SIGAA não aceitou o vínculo escolhido.")
+            return await self._choose_link(response)
         # Um aviso ou um redirecionamento direto pode vir com um JSESSIONID anônimo.
         if _is_unauthenticated(response) or not await self._session_opened():
             raise attach_parse_context(
