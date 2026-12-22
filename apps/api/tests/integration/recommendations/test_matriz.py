@@ -263,12 +263,14 @@ async def test_historico_corrige_vinculo_ead_para_presencial(scene, assign, stub
 
 
 @pytest.mark.parametrize("confirmada", [False, True])
+@pytest.mark.parametrize("turno", ["DIURNO", "NOTURNO"])
 async def test_perfil_ambiguo_preserva_historico_entre_homonimos(
-    scene, assign, confirmada
+    scene, assign, confirmada, turno
 ):
     with scene.db.begin() as session:
         course = session.get(Course, scene.course_id)
-        course.modality = "A Distância"
+        course.shift = turno
+        course.modality = "Presencial" if turno == "NOTURNO" else "A Distância"
         if not confirmada:
             session.get(User, scene.user_id).curriculum_id = None
         session.add(

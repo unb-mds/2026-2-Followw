@@ -66,8 +66,6 @@ def course_details(value: str) -> tuple[str | None, CourseShift | None, str | No
             shift = CourseShift.NOTURNO if key == "n" else CourseShift.DIURNO
         elif key and degree is None:
             degree = part.strip()
-    if degree and shift is None:
-        shift = CourseShift.DIURNO
     return degree, shift, modality
 
 

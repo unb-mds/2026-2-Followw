@@ -84,7 +84,7 @@ async def test_get_profile_faz_um_unico_get():
     assert profile.registration == "251000000"
     assert (profile.course, profile.unit) == ("ENGENHARIA DE SOFTWARE", "FCTE")
     assert profile.degree == "Bacharelado"
-    assert profile.shift == CourseShift.DIURNO
+    assert profile.shift is None
     assert profile.entry_semester == "2025.1"
     assert profile.bio == "Bio de teste."
     assert profile.photo == "https://sigaa.unb.br/arquivos/foto.jpg"
@@ -114,7 +114,13 @@ async def test_get_profile_faz_um_unico_get():
             "Bacharelado",
             None,
         ),
-        ("ADMINISTRAÇÃO/FCTE - Bacharelado", CourseShift.DIURNO, "Bacharelado", None),
+        ("ADMINISTRAÇÃO/FCTE - Bacharelado", None, "Bacharelado", None),
+        (
+            "ARTES VISUAIS/VIS - Licenciatura - Presencial",
+            None,
+            "Licenciatura",
+            "Presencial",
+        ),
         ("CURSO/FCTE - EAD", None, None, "A Distância"),
         (
             "CURSO/FCTE - Licenciatura - N - EAD",
@@ -138,7 +144,7 @@ async def test_get_profile_separa_grau_turno_e_modalidade(
     async with SigaaClient(session_token="tok", transport=sigaa.transport) as client:
         profile = await client.profile.get_profile()
 
-    assert (profile.course, profile.unit) == (course.split("/")[0], "FCTE")
+    assert (profile.course, profile.unit) == tuple(course.split(" - ", 1)[0].split("/"))
     assert (profile.degree, profile.shift, profile.modality) == (
         degree,
         shift,
