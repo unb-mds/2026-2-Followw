@@ -57,8 +57,16 @@ def _supported(link: AcademicLink) -> bool:
 
 def _choice(links: list[AcademicLink]) -> JSONResponse:
     """A lista vai só a quem acertou a senha; nada dela é guardado."""
+    shown = [
+        link
+        for link in links
+        if (settings.multiple_links_show_unsupported or _supported(link))
+        and (settings.multiple_links_show_inactive or link.active)
+    ]
+    # filtrar tudo deixaria a pessoa sem explicação
     options = [
-        LinkOption(**link.model_dump(), supported=_supported(link)) for link in links
+        LinkOption(**link.model_dump(), supported=_supported(link))
+        for link in shown or links
     ]
     body = LinkChoice(detail=LinkList(links=options))
     return JSONResponse(
@@ -96,7 +104,8 @@ async def sigaa_login(
             # desligado, o login falha como antes
             raise SigaaParseError("Conta com mais de um vínculo.") from None
         usable = [link for link in error.links if _supported(link)]
-        if body.link is not None or len(usable) != 1:
+        automatic = settings.multiple_links_auto_select and body.link is None
+        if not automatic or len(usable) != 1:
             return _choice(error.links)
         # só um dá para usar: não há o que perguntar
         chosen = credentials.model_copy(update={"link": usable[0].id})

@@ -114,3 +114,19 @@ def test_desligado_o_login_falha_como_antes(client, vinculos, monkeypatch):
 
     assert response.status_code == 502
     assert sigaa.escolhido is None
+
+
+def test_sem_entrada_automatica_pergunta_mesmo_com_um_so(client, vinculos, monkeypatch):
+    monkeypatch.setattr(settings, "multiple_links_auto_select", False)
+    vinculos("Docente", "Discente")
+
+    assert client.post("/auth/sigaa", json=LOGIN).status_code == 409
+
+
+def test_pode_esconder_os_vinculos_nao_suportados(client, vinculos, monkeypatch):
+    monkeypatch.setattr(settings, "multiple_links_show_unsupported", False)
+    vinculos("Docente", "Discente", "Discente")
+
+    links = client.post("/auth/sigaa", json=LOGIN).json()["detail"]["links"]
+
+    assert [item["kind"] for item in links] == ["Discente", "Discente"]
