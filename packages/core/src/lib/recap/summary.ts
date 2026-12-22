@@ -94,11 +94,11 @@ function shiftsOf(classes: readonly { start: string; hours: number }[]) {
 }
 
 /** Presenças e faltas em horas-aula, como a tela de frequência conta. */
-function attendanceOf(lessons: readonly Lesson[]): Recap['attendance'] {
+function attendanceOf(lessons: readonly Lesson[], minimum: number): Recap['attendance'] {
     const registered = lessons.filter(
         (lesson) => lesson.status === 'presente' || lesson.status === 'falta'
     );
-    if (registered.length < MIN_REGISTERED) return null;
+    if (registered.length < minimum) return null;
     let presences = 0;
     let absences = 0;
     for (const lesson of registered) {
@@ -133,12 +133,14 @@ export function buildRecap({
     classrooms,
     lessons = [],
     month,
-    today
+    today,
+    minLessons = MIN_REGISTERED
 }: {
     classrooms: readonly RecapClassroom[];
     lessons?: readonly Lesson[];
     month: string;
     today: string;
+    minLessons?: number;
 }): Recap | null {
     const classes = classesOf(classrooms, month, today);
     if (!classes.length) return null;
@@ -153,6 +155,9 @@ export function buildRecap({
         busiestWeekday: ranking(classes, (index) => classes[index].weekday)[0][0],
         shifts: shiftsOf(classes),
         holidays: holidaysOf(classrooms, month, today),
-        attendance: attendanceOf(lessons.filter((lesson) => lesson.occurred_on.startsWith(month)))
+        attendance: attendanceOf(
+            lessons.filter((lesson) => lesson.occurred_on.startsWith(month)),
+            minLessons
+        )
     };
 }
