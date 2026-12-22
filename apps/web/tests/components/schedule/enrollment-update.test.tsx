@@ -11,15 +11,16 @@ import { getContext } from '#/integrations/tanstack-query/root-provider';
 import { plannedSchedule } from '#/lib/planned-schedule';
 import { meQueryOptions } from '#/queries/me';
 
+import { mockBrowserLayoutEffect } from '../../helpers/base-ui';
 import { useDom } from '../../helpers/dom';
-import { classroom, mockLayoutEffect, subject, user } from './helpers';
+import { classroom, subject, user } from './helpers';
 
 const dom = useDom();
 let SchedulePreview: typeof import('#/components/schedule/SchedulePreview').SchedulePreview;
 let AddToSchedule: typeof import('#/components/schedule/AddToSchedule').AddToSchedule;
-let restore: Awaited<ReturnType<typeof mockLayoutEffect>>;
+let restore: Awaited<ReturnType<typeof mockBrowserLayoutEffect>>;
 beforeAll(async () => {
-    restore = await mockLayoutEffect();
+    restore = await mockBrowserLayoutEffect();
     ({ SchedulePreview } = await import('#/components/schedule/SchedulePreview'));
     ({ AddToSchedule } = await import('#/components/schedule/AddToSchedule'));
 });

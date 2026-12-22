@@ -2,21 +2,13 @@ import type { CatalogSubject, SubjectClassroom } from '@followw/core/queries/sub
 
 import { titleCase } from '@followw/core/lib/profile.ts';
 import { describeSchedule } from '@followw/core/lib/schedule.ts';
-import { X } from 'lucide-react';
 
 import { AddToSchedule } from '#/components/schedule/AddToSchedule';
 import { Seats } from '#/components/search/Seats';
 import { TurmaDetails } from '#/components/search/TurmaDetails';
+import { TurmaDialogContent } from '#/components/search/TurmaDialogContent';
 import { Button } from '#/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger
-} from '#/components/ui/dialog';
+import { Dialog, DialogTrigger } from '#/components/ui/dialog';
 import { cn } from '#/lib/shadcn';
 
 export interface TurmaProps {
@@ -66,28 +58,9 @@ export function TurmaCard({
                     <AddToSchedule subject={subject} classroom={classroom} />
                 </span>
             </div>
-            <DialogContent
-                className="max-h-9/10 overflow-y-auto rounded-2xl sm:max-w-lg"
-                showCloseButton={false}
-            >
-                <div className="flex items-start gap-3">
-                    <DialogHeader className="min-w-0 flex-1">
-                        <DialogDescription className="text-xs">
-                            {subject.code} · Turma {classroom.number} · {classroom.semester}
-                        </DialogDescription>
-                        <DialogTitle className="text-lg leading-snug font-semibold">
-                            {subject.name}
-                        </DialogTitle>
-                    </DialogHeader>
-                    <DialogClose
-                        render={<Button variant="ghost" size="icon-lg" />}
-                        aria-label="Fechar detalhes da turma"
-                    >
-                        <X className="size-5" aria-hidden="true" />
-                    </DialogClose>
-                </div>
+            <TurmaDialogContent subject={subject} classroom={classroom}>
                 <TurmaDetails subject={subject} classroom={classroom} />
-            </DialogContent>
+            </TurmaDialogContent>
         </Dialog>
     );
 }

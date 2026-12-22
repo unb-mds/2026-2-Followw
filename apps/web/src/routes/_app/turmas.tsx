@@ -1,4 +1,4 @@
-import type { StudentClassroom } from '@followw/core/lib/planned-schedule.ts';
+import type { Classroom } from '@followw/core/queries/classrooms.ts';
 
 import { getOpenEnrollment } from '@followw/core/calendar.ts';
 import { groupBySemester } from '@followw/core/lib/classroom-details.ts';
@@ -11,6 +11,7 @@ import { useState } from 'react';
 
 import { ClassroomCard } from '#/components/classroom/ClassroomCard';
 import { EnrollmentPrompt } from '#/components/classroom/EnrollmentPrompt';
+import { PendingClassroomDialog } from '#/components/classroom/PendingClassroomDialog';
 import { useDesktop } from '#/components/DesktopContext';
 import { ErrorCard, ErrorState, SIGAA_DOWN_MESSAGE } from '#/components/ErrorState';
 import { HeaderBar, HeaderTitle } from '#/components/HeaderBar';
@@ -56,6 +57,9 @@ function Classrooms() {
     const navigate = useNavigate();
     const { classrooms, isPending, isLoadingError, refetch } = useStudentClassrooms();
     const [selected, setSelected] = useState<string>();
+    // Mantida ao fechar, para o modal sair com o conteúdo.
+    const [pending, setPending] = useState<Classroom>();
+    const [dialogOpen, setDialogOpen] = useState(false);
     const entrance = useEntrance();
 
     const groups = groupBySemester(classrooms);
@@ -70,9 +74,12 @@ function Classrooms() {
         semester ? groups.findIndex(([name]) => name === semester) : undefined
     );
 
-    // Solicitação que o SIGAA ainda não mostra não tem página própria.
-    const open = ({ id, submitted_at }: StudentClassroom) =>
-        submitted_at ? undefined : () => void navigate({ to: '/turmas/$id', params: { id } });
+    const open = (classroom: Classroom) => {
+        if (classroom.status === 'pending_enrollment') {
+            setPending(classroom);
+            setDialogOpen(true);
+        } else void navigate({ to: '/turmas/$id', params: { id: classroom.id } });
+    };
 
     if (isLoadingError) return <ErrorCard message={SIGAA_DOWN_MESSAGE} onRetry={() => refetch()} />;
 
@@ -101,7 +108,7 @@ function Classrooms() {
                                 <m.div key={classroom.id} custom={index} variants={rise}>
                                     <ClassroomCard
                                         classroom={classroom}
-                                        onClick={open(classroom)}
+                                        onClick={() => open(classroom)}
                                     />
                                 </m.div>
                             ))}
@@ -122,12 +129,19 @@ function Classrooms() {
                             }))}
                             onSelect={(id) => {
                                 const item = items.find((entry) => entry.id === id);
-                                if (item) open(item)?.();
+                                if (item) open(item);
                             }}
                         />
                     </aside>
                 )}
             </div>
+            {pending && (
+                <PendingClassroomDialog
+                    classroom={pending}
+                    open={dialogOpen}
+                    onOpenChange={setDialogOpen}
+                />
+            )}
             {isPending ? (
                 <LoadingSkeleton label="Carregando turmas…" className="gap-2">
                     {repeat(5, () => (

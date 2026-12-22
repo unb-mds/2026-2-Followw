@@ -1,9 +1,6 @@
 import type { components } from '@followw/core/queries/schema.gen.ts';
 import type { CatalogSubject, SubjectClassroom } from '@followw/core/queries/subjects.ts';
 
-import { mock } from 'bun:test';
-import { useLayoutEffect } from 'react';
-
 export const classroom: SubjectClassroom = {
     number: '01',
     semester: '2026.2',
@@ -36,12 +33,3 @@ export const user: components['schemas']['UserProfile'] = {
     mp: null,
     level: 'Graduação'
 };
-
-/** O Base UI ignora o efeito de layout se outro teste o carregou sem DOM; devolve como restaurar. */
-export async function mockLayoutEffect() {
-    const { useIsoLayoutEffect } = await import('@base-ui/utils/useIsoLayoutEffect');
-    const replace = (effect: typeof useIsoLayoutEffect) =>
-        mock.module('@base-ui/utils/useIsoLayoutEffect', () => ({ useIsoLayoutEffect: effect }));
-    await replace(useLayoutEffect);
-    return () => replace(useIsoLayoutEffect);
-}

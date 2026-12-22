@@ -210,7 +210,8 @@ inscrito, histórico letivo, controle de frequência, avisos dos professores e a
   conforme a escala de rendimento).
 - Turmas sem sala informada pelo SIGAA devem exibir `"Local não informado"`, sem omitir a matéria.
 - Turmas com matrícula em processamento devem exibir a badge amarela `"Em processamento"`,
-  inclusive as solicitadas pelo Followw que o SIGAA ainda não mostra.
+  inclusive as solicitadas pelo Followw que o SIGAA ainda não mostra, e abrir os
+  mesmos detalhes da busca em um modal.
 - Com a matrícula, a rematrícula ou a matrícula extraordinária aberta no calendário acadêmico, o
   semestre deve aparecer na lista; sem turmas nele, um convite leva à busca para fazer a matrícula.
 

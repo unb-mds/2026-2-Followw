@@ -21,8 +21,9 @@ import { getContext } from '#/integrations/tanstack-query/root-provider';
 import { plannedSchedule } from '#/lib/planned-schedule';
 import { meQueryOptions } from '#/queries/me';
 
+import { mockBrowserLayoutEffect } from '../../helpers/base-ui';
 import { useDom } from '../../helpers/dom';
-import { classroom, mockLayoutEffect, subject, user } from './helpers';
+import { classroom, subject, user } from './helpers';
 
 const saveFile = mock((_blob: Blob, _filename: string) => {});
 const dom = useDom();
@@ -31,7 +32,7 @@ let AddToSchedule: typeof import('#/components/schedule/AddToSchedule').AddToSch
 let restore: () => Promise<void>;
 
 beforeAll(async () => {
-    const restoreEffect = await mockLayoutEffect();
+    const restoreEffect = await mockBrowserLayoutEffect();
     const download = { ...(await import('#/lib/download')) };
     await mock.module('#/lib/download', () => ({ saveFile }));
     restore = async () => {
