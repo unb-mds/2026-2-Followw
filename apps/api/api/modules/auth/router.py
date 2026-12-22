@@ -84,7 +84,12 @@ async def sigaa_login(
     try:
         await _log_in(credentials, response, db, queue)
     except LinkChoiceRequired as error:
-        return _choice(error.links)
+        usable = [link for link in error.links if _supported(link)]
+        if body.link is not None or len(usable) != 1:
+            return _choice(error.links)
+        # só um dá para usar: não há o que perguntar
+        chosen = credentials.model_copy(update={"link": usable[0].id})
+        await _log_in(chosen, response, db, queue)
 
     return {"message": "Login successful"}
 
