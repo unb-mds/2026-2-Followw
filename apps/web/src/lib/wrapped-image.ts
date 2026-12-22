@@ -21,12 +21,18 @@ const WATERMARK_SIZE = 28;
 const WATERMARK_WEIGHT = 700;
 const WATERMARK_SPACING = 0.7;
 
-function drawWatermark(ctx: CanvasRenderingContext2D, width: number, height: number, ink: string) {
+function drawWatermark(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    ink: string,
+    address = WRAPPED_WATERMARK
+) {
     ctx.fillStyle = ink;
     ctx.textAlign = 'center';
     ctx.font = `${WATERMARK_WEIGHT} ${WATERMARK_SIZE}px ${getComputedStyle(document.body).fontFamily || 'sans-serif'}`;
     ctx.letterSpacing = `${WATERMARK_SPACING}px`;
-    ctx.fillText(WRAPPED_WATERMARK, width / 2, height - 64);
+    ctx.fillText(address, width / 2, height - 64);
 }
 
 function loadImage(src: string) {
@@ -400,7 +406,11 @@ function inlineSvgChildStyles(root: HTMLElement) {
 }
 
 /** PNG do story na tela, com a marca d'água no rodapé. */
-export async function createStoryPng(node: HTMLElement, light: boolean): Promise<Blob> {
+export async function createStoryPng(
+    node: HTMLElement,
+    light: boolean,
+    address?: string
+): Promise<Blob> {
     const { toCanvas } = await import('html-to-image');
     const restoreSvg = inlineSvgChildStyles(node);
     let canvas: HTMLCanvasElement;
@@ -417,21 +427,25 @@ export async function createStoryPng(node: HTMLElement, light: boolean): Promise
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Não foi possível gerar a imagem do story.');
     const color = resolvedThemeColors();
-    drawWatermark(ctx, canvas.width, canvas.height, light ? color('--color-wrapped-ink') : 'white');
+    const ink = light ? color('--color-wrapped-ink') : 'white';
+    drawWatermark(ctx, canvas.width, canvas.height, ink, address);
     return canvasToPng(canvas, 'Não foi possível gerar a imagem do story.');
 }
 
 /** Compartilha o PNG pela folha do sistema ou, sem suporte a arquivos, baixa a imagem. */
-export async function shareImage(blob: Blob, filename: string, title: string) {
+export async function shareImage(
+    blob: Blob,
+    filename: string,
+    title: string,
+    text = WRAPPED_WATERMARK
+) {
     const file = new File([blob], filename, { type: 'image/png' });
     if (!navigator.canShare?.({ files: [file] })) {
         saveFile(blob, filename);
         return;
     }
-    await navigator
-        .share({ files: [file], title, text: 'followw.app/wrapped' })
-        .catch((error: unknown) => {
-            // fechar a folha de compartilhamento não é erro
-            if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
-        });
+    await navigator.share({ files: [file], title, text }).catch((error: unknown) => {
+        // fechar a folha de compartilhamento não é erro
+        if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+    });
 }
