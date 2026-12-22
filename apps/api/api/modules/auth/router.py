@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sigaa_client import Credentials
+from sigaa_client import AcademicLink, Credentials, LinkChoiceRequired
 
 from api.db.main import DatabaseDep
 from api.errors import SIGAA_ERRORS
@@ -16,9 +17,60 @@ router = APIRouter()
 class SigaaLoginRequest(BaseModel):
     registration: str = Field(pattern=r"^[0-9]{9}$")
     password: str = Field(min_length=6, max_length=64)
+    link: str | None = Field(
+        default=None,
+        pattern=r"^[0-9]{1,12}$",
+        description="Vínculo escolhido, para contas com mais de um.",
+    )
 
 
-@router.post("/sigaa", summary="Entrar com a conta do SIGAA")
+class LinkOption(BaseModel):
+    id: str
+    kind: str
+    registration: str | None
+    description: str
+    active: bool
+    supported: bool
+
+
+class LinkList(BaseModel):
+    links: list[LinkOption]
+
+
+class LinkChoice(BaseModel):
+    detail: LinkList
+
+
+LINK_RESPONSES = {409: {"model": LinkChoice, "description": "Escolha o vínculo."}}
+
+
+def _supported(link: AcademicLink) -> bool:
+    # o app lê as telas de aluno; os outros vínculos ainda não funcionam
+    return link.kind.casefold() == "discente"
+
+
+def _choice(links: list[AcademicLink]) -> JSONResponse:
+    """A lista vai só a quem acertou a senha; nada dela é guardado."""
+    options = [
+        LinkOption(**link.model_dump(), supported=_supported(link)) for link in links
+    ]
+    body = LinkChoice(detail=LinkList(links=options))
+    return JSONResponse(
+        body.model_dump(), status_code=409, headers={"Cache-Control": "no-store"}
+    )
+
+
+async def _log_in(
+    credentials: Credentials, response: Response, db: DatabaseDep, queue: JobQueueDep
+) -> None:
+    connection = SigaaConnection(credentials, response=response)
+    try:
+        await start_account(connection, db, queue)
+    finally:
+        await connection.aclose()
+
+
+@router.post("/sigaa", summary="Entrar com a conta do SIGAA", responses=LINK_RESPONSES)
 async def sigaa_login(
     body: SigaaLoginRequest,
     response: Response,
@@ -26,12 +78,13 @@ async def sigaa_login(
     queue: JobQueueDep,
 ):
     await limit_registration(body.registration)
-    credentials = Credentials(registration=body.registration, password=body.password)
-    connection = SigaaConnection(credentials, response=response)
+    credentials = Credentials(
+        registration=body.registration, password=body.password, link=body.link
+    )
     try:
-        await start_account(connection, db, queue)
-    finally:
-        await connection.aclose()
+        await _log_in(credentials, response, db, queue)
+    except LinkChoiceRequired as error:
+        return _choice(error.links)
 
     return {"message": "Login successful"}
 
