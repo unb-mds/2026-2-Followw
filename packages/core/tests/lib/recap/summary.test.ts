@@ -1,0 +1,24 @@
+import { describe, expect, test } from 'bun:test';
+
+import { buildRecap } from '../../../src/lib/recap/summary.ts';
+
+// terça e quinta, 14:00 às 15:50; 2026.2 está em aulas em setembro
+const classroom = { name: 'Cálculo 2', semester: '2026.2', schedule: '35T23' };
+const recap = (extra = {}) =>
+    buildRecap({ classrooms: [classroom], month: '2026-09', today: '2026-10-02', ...extra });
+
+describe('resumo do mês', () => {
+    test('conta as horas e os dias de aula do horário', () => {
+        const result = recap();
+        expect(result?.days).toBeGreaterThan(5);
+        expect(result?.hours).toBeGreaterThan(10);
+    });
+
+    test('no mês em curso só conta até hoje', () => {
+        expect(recap({ today: '2026-09-08' })?.days).toBeLessThan(recap()?.days ?? 0);
+    });
+
+    test('sem turma com horário não há resumo', () => {
+        expect(recap({ classrooms: [{ ...classroom, schedule: null }] })).toBeNull();
+    });
+});
