@@ -10,6 +10,7 @@ import { BackToTodayBar } from '#/components/BackToTodayBar';
 import { ErrorState } from '#/components/ErrorState';
 import { HeaderBar, HeaderToggle } from '#/components/HeaderBar';
 import { DayClock } from '#/components/home/DayClock';
+import { RecapCard } from '#/components/home/RecapCard';
 import { TodayDashboard } from '#/components/home/TodayDashboard';
 import { WrappedCard } from '#/components/home/WrappedCard';
 import { usePageState } from '#/components/PageState';
@@ -123,6 +124,7 @@ function HomePage() {
 
     return (
         <div className="flex flex-col gap-6">
+            {user && <RecapCard />}
             {user && <WrappedCard />}
             <TodayDashboard
                 user={user}
