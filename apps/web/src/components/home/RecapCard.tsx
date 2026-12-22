@@ -3,11 +3,12 @@ import { ArrowRight } from 'lucide-react';
 
 import { useCardTransition } from '#/components/wrapped/card-transition';
 import { WrappedCoverPattern } from '#/components/wrapped/WrappedCoverPattern';
-import { monthLabel, useRecap } from '#/lib/recap';
+import { monthLabel, useRecap, useWarmAttendance } from '#/lib/recap';
 
 /** Cartão do Início: só aparece na virada do mês, para quem teve aula nele. */
 export function RecapCard() {
-    const { recap } = useRecap({ enabled: true });
+    const { recap, classroomIds } = useRecap({ enabled: true });
+    useWarmAttendance(recap ? classroomIds : []);
     const transition = useCardTransition('open');
     if (!recap) return null;
     const month = monthLabel(recap.month).split(' ')[0];

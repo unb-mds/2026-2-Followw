@@ -10,7 +10,8 @@ import {
     countsInSemester,
     type Classroom
 } from '@followw/core/queries/classrooms.ts';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { recapConfig } from '#/lib/recap-config';
 
@@ -50,12 +51,18 @@ export function useRecap({
     const classrooms = useQuery({ ...allClassroomsQueryOptions, enabled: active });
     const own = active ? (classrooms.data ?? []).filter((item) => inMonth(item, month)) : [];
     const frequencies = useQueries({
-        queries: own.map((classroom) => ({
-            ...classroomFrequencyQueryOptions(classroom.id),
-            enabled: attendance
-        }))
+        queries: attendance
+            ? own.map((classroom) => ({
+                  ...classroomFrequencyQueryOptions(classroom.id),
+                  // o recap não espera novas tentativas: sem resposta, sai sem a presença
+                  retry: false
+              }))
+            : []
     });
-    const loading = active && (classrooms.isLoading || frequencies.some((item) => item.isLoading));
+    const answered = frequencies.filter((item) => !item.isLoading).length;
+    const loading = active && (classrooms.isLoading || answered < frequencies.length);
+    // com uma turma sem resposta, a porcentagem sairia só de parte do mês
+    const complete = frequencies.every((item) => item.data !== undefined);
     const recap =
         active && !loading
             ? buildRecap({
@@ -64,13 +71,57 @@ export function useRecap({
                       semester: classroom.semester,
                       schedule: classroom.schedule ?? null
                   })),
-                  lessons: frequencies.flatMap((item) => item.data?.lessons ?? []),
+                  lessons: complete ? frequencies.flatMap((item) => item.data?.lessons ?? []) : [],
                   month,
                   today,
                   minLessons: recapConfig.minLessons
               })
             : null;
-    return { month, recap, loading, failed: classrooms.isError };
+    return {
+        month,
+        recap,
+        loading,
+        failed: classrooms.isError,
+        /** Turmas do mês, para adiantar a frequência antes de o recap ser aberto. */
+        classroomIds: own.map((item) => item.id),
+        progress: { answered, total: frequencies.length }
+    };
+}
+
+// deixa a tela de onde a pessoa está aparecer primeiro
+const WARM_DELAY_MS = 1500;
+
+/**
+ * Busca a frequência em segundo plano, uma turma por vez (a sessão do SIGAA atende um pedido de
+ * cada vez), para o recap abrir sem espera.
+ */
+export function useWarmAttendance(classroomIds: readonly string[]) {
+    const queryClient = useQueryClient();
+    const key = classroomIds.join(',');
+    useEffect(() => {
+        if (!key) return undefined;
+        let stopped = false;
+        const timer = setTimeout(() => {
+            void key.split(',').reduce<Promise<unknown>>(
+                (previous, id) =>
+                    previous.then(() =>
+                        stopped
+                            ? undefined
+                            : queryClient
+                                  .query({
+                                      ...classroomFrequencyQueryOptions(id),
+                                      retry: false
+                                  })
+                                  .catch(() => undefined)
+                    ),
+                Promise.resolve()
+            );
+        }, WARM_DELAY_MS);
+        return () => {
+            stopped = true;
+            clearTimeout(timer);
+        };
+    }, [key, queryClient]);
 }
 
 /** Os meses revisáveis em que a pessoa teve turma. */
