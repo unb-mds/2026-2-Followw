@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { recapMonth, shiftMonth } from '../../../src/lib/recap/window.ts';
+import { hasClasses, recapMonth, shiftMonth } from '../../../src/lib/recap/window.ts';
 
 describe('janela do recap', () => {
     test('abre nos últimos 5 dias do mês', () => {
@@ -13,6 +13,11 @@ describe('janela do recap', () => {
         expect(recapMonth('2026-10-01')).toBe('2026-09');
         expect(recapMonth('2026-10-05')).toBe('2026-09');
         expect(recapMonth('2026-10-06')).toBeNull();
+    });
+
+    test('não abre para um mês de férias', () => {
+        expect(hasClasses('2026-02')).toBe(false);
+        expect(recapMonth('2026-02-27')).toBeNull();
     });
 
     test('atravessa a virada do ano', () => {
