@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 
 import { PostHogProvider as BasePostHogProvider } from '@posthog/react';
-import { posthog } from 'posthog-js';
+import { type PostHogConfig, posthog } from 'posthog-js';
 
-if (typeof window !== 'undefined' && import.meta.env.VITE_POSTHOG_KEY) {
-    posthog.init(import.meta.env.VITE_POSTHOG_KEY, {
-        api_host: import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',
+export function createPostHogOptions(apiHost?: string): Partial<PostHogConfig> {
+    return {
+        api_host: apiHost || 'https://us.i.posthog.com',
         person_profiles: 'identified_only',
         cross_subdomain_cookie: false,
         disable_surveys: true,
+        disable_session_recording: true,
         before_send: (event) => {
             const sensitivePath = /^\/(?:autorizar|login)(?:\/|$)/;
             return [
@@ -31,7 +32,14 @@ if (typeof window !== 'undefined' && import.meta.env.VITE_POSTHOG_KEY) {
             web_vitals_attribution: ['INP', 'LCP']
         },
         defaults: '2026-08-30'
-    });
+    };
+}
+
+if (typeof window !== 'undefined' && import.meta.env.VITE_POSTHOG_KEY) {
+    posthog.init(
+        import.meta.env.VITE_POSTHOG_KEY,
+        createPostHogOptions(import.meta.env.VITE_POSTHOG_HOST)
+    );
 }
 
 interface PostHogProviderProps {
