@@ -7,11 +7,13 @@ import type { Story } from '#/components/wrapped/WrappedPlayer';
 
 import {
     CalendarGrid,
+    Confetti,
     CountUp,
     Paper,
     Pop,
     Rise,
     Scribble,
+    Tape,
     Words
 } from '#/components/wrapped/effects';
 import { monthLabel } from '#/lib/recap';
@@ -188,9 +190,66 @@ function rhythmStory(recap: Recap): Story {
     };
 }
 
+/** Presença quando há chamada; sem ela, os dias sem aula do mês. */
+function attendanceStory(recap: Recap): Story | null {
+    const { attendance, holidays } = recap;
+    if (!attendance) return holidays.length ? holidaysStory(recap) : null;
+    return {
+        id: 'presenca',
+        label: 'Presença',
+        file: fileName(recap, 'presenca'),
+        shareAfter: SHARE_AFTER,
+        className: 'bg-wrapped-teal text-white',
+        render: () => (
+            <>
+                {attendance.percentage >= 90 && <Confetti />}
+                <Page>
+                    <Title text="Você marcou presença em" />
+                    <Huge value={attendance.percentage} suffix="%" delay={0.8} />
+                    <Rise delay={1.5} className="text-2xl font-black tracking-tight">
+                        das aulas com chamada.
+                    </Rise>
+                    <Rise delay={1.9} className="text-lg font-medium">
+                        {attendance.presences} presenças e {attendance.absences} faltas lançadas até
+                        agora.
+                    </Rise>
+                </Page>
+            </>
+        )
+    };
+}
+
+function holidaysStory(recap: Recap): Story {
+    return {
+        id: 'folgas',
+        label: 'Dias sem aula',
+        file: fileName(recap, 'folgas'),
+        shareAfter: SHARE_AFTER,
+        className: 'bg-wrapped-red text-white',
+        render: () => (
+            <Page>
+                <Title text="E o mês ainda teve respiro" />
+                <div className="flex flex-col gap-4">
+                    {recap.holidays.slice(0, 4).map((holiday, index) => (
+                        <Pop key={holiday} delay={0.8 + index * 0.2} rotate={index % 2 ? 6 : -6}>
+                            <span className="relative block bg-wrapped-paper px-5 py-4 text-xl font-black text-wrapped-ink wrapped-torn">
+                                <Tape className="-top-3 -left-3 -rotate-12" delay={1.2} />
+                                {holiday}
+                            </span>
+                        </Pop>
+                    ))}
+                </div>
+            </Page>
+        )
+    };
+}
+
 /** As cartas que este mês rende, na ordem. */
 export function buildRecapStories(recap: Recap): Story[] {
-    return [hoursStory(recap), subjectsStory(recap), rhythmStory(recap)].filter(
-        (story) => story !== null
-    );
+    return [
+        hoursStory(recap),
+        subjectsStory(recap),
+        rhythmStory(recap),
+        attendanceStory(recap)
+    ].filter((story) => story !== null);
 }
