@@ -91,7 +91,49 @@ function hoursStory(recap: Recap): Story {
     };
 }
 
+function subjectsStory(recap: Recap): Story {
+    const many = recap.subjects.length > 5;
+    return {
+        id: 'materias',
+        label: 'Matérias do mês',
+        file: fileName(recap, 'materias'),
+        shareAfter: SHARE_AFTER,
+        light: true,
+        className: 'bg-wrapped-ipe text-wrapped-ink',
+        render: () => (
+            <Page>
+                <Title text="Onde você passou o mês" />
+                <Paper
+                    delay={0.6}
+                    paperClassName={cn('flex flex-col px-6', many ? 'gap-2 py-5' : 'gap-4 py-8')}
+                >
+                    {recap.subjects.map((subject, index) => (
+                        <Rise
+                            key={subject.name}
+                            delay={0.9 + index * 0.15}
+                            className="flex items-baseline gap-3"
+                        >
+                            <span className="text-3xl font-black tracking-tighter">
+                                {index + 1}
+                            </span>
+                            <span
+                                className={cn(
+                                    'min-w-0 flex-1 leading-tight font-bold',
+                                    many ? 'text-sm' : 'text-lg'
+                                )}
+                            >
+                                {subject.name}
+                            </span>
+                            <span className="font-black">{subject.hours}h</span>
+                        </Rise>
+                    ))}
+                </Paper>
+            </Page>
+        )
+    };
+}
+
 /** As cartas que este mês rende, na ordem. */
 export function buildRecapStories(recap: Recap): Story[] {
-    return [hoursStory(recap)].filter((story) => story !== null);
+    return [hoursStory(recap), subjectsStory(recap)].filter((story) => story !== null);
 }
