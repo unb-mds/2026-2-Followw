@@ -61,6 +61,15 @@ describe('presença no resumo', () => {
         });
     });
 
+    test('não conta chamada lançada para uma data futura', () => {
+        const lessons = [lesson(0, 'presente'), lesson(10, 'falta')];
+        expect(recap({ lessons, today: '2026-09-08', minLessons: 1 })?.attendance).toEqual({
+            percentage: 100,
+            presences: 2,
+            absences: 0
+        });
+    });
+
     test('com pouca chamada lançada não mostra porcentagem', () => {
         expect(recap({ lessons: [lesson(1, 'presente')] })?.attendance).toBeNull();
     });

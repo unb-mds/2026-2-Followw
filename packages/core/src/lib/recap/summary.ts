@@ -156,7 +156,10 @@ export function buildRecap({
         shifts: shiftsOf(classes),
         holidays: holidaysOf(classrooms, month, today),
         attendance: attendanceOf(
-            lessons.filter((lesson) => lesson.occurred_on.startsWith(month)),
+            lessons.filter(
+                (lesson) =>
+                    lesson.occurred_on.startsWith(month) && lesson.occurred_on.slice(0, 10) <= today
+            ),
             minLessons
         )
     };

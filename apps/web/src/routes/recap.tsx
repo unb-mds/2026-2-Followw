@@ -13,7 +13,7 @@ export const Route = createFileRoute('/recap')({
     // calculado com o que o aparelho consulta: não há o que renderizar no servidor
     ssr: false,
     validateSearch: (search: Record<string, unknown>): { mes?: string } =>
-        typeof search.mes === 'string' && /^\d{4}-\d{2}$/.test(search.mes)
+        typeof search.mes === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.mes)
             ? { mes: search.mes }
             : {},
     loader: async ({ context: { queryClient } }) => {

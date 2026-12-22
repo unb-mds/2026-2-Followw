@@ -41,7 +41,11 @@ export function useRecap({
     const today = nowInBrasilia().date;
     const history = recapHistory(today, recapConfig.historyMonths, recapConfig);
     const month =
-        requested && history.includes(requested) ? requested : recapMonth(today, recapConfig);
+        requested === undefined
+            ? recapMonth(today, recapConfig)
+            : history.includes(requested)
+              ? requested
+              : null;
     const active = recapConfig.enabled && enabled && month !== null;
     const classrooms = useQuery({ ...allClassroomsQueryOptions, enabled: active });
     const own = active ? (classrooms.data ?? []).filter((item) => inMonth(item, month)) : [];
