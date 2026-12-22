@@ -24,7 +24,7 @@ export function ScheduleActions({
 }) {
     const { step } = enrollment;
     if (step === 'done') return <DoneActions finish={finish} />;
-    if (grid.length === 0) return null;
+    if (grid.length === 0 && !enrollment.hasChanges) return null;
     return <GridActions grid={grid} enrollment={enrollment} />;
 }
 
@@ -57,17 +57,19 @@ function GridActions({ grid, enrollment }: { grid: GridSemester[]; enrollment: E
     };
     return (
         <Actions error={exportError && 'Não foi possível baixar a grade. Tente novamente.'}>
-            <Button
-                variant="outline"
-                className="h-10 flex-1"
-                disabled={exporting}
-                onClick={() => void download()}
-            >
-                <Download aria-hidden="true" />
-                {exporting ? 'Gerando imagem…' : 'Baixar imagem'}
-            </Button>
+            {grid.length > 0 && (
+                <Button
+                    variant="outline"
+                    className="h-10 flex-1"
+                    disabled={exporting}
+                    onClick={() => void download()}
+                >
+                    <Download aria-hidden="true" />
+                    {exporting ? 'Gerando imagem…' : 'Baixar imagem'}
+                </Button>
+            )}
             <EnrollButton enrollment={enrollment} className="h-10 flex-1" />
-            {enrollment.submitted && enrollment.items.length === 0 && (
+            {enrollment.submitted && !enrollment.hasChanges && (
                 <Button className="h-10 flex-1" onClick={() => enrollment.goTo('done')}>
                     Ver comprovante
                 </Button>

@@ -1,5 +1,6 @@
 import type { CatalogSubject, SubjectClassroom } from '@followw/core/queries/subjects.ts';
 
+import { canRemove } from '@followw/core/lib/planned-schedule.ts';
 import { Check, Clock, Plus } from 'lucide-react';
 import { m } from 'motion/react';
 
@@ -25,7 +26,7 @@ export function AddToSchedule({
     const entry = find(item);
     const selected = entry !== undefined;
     const status = entry?.status;
-    if (status)
+    if (entry && !canRemove(entry))
         return (
             <Button
                 variant="ghost"

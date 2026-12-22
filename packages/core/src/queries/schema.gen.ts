@@ -884,7 +884,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Solicitar matrícula em turmas
+         * Solicitar ou atualizar a matrícula em turmas
          * @description Em desenvolvimento: valida as turmas e responde sucesso, sem registrar a solicitação no SIGAA.
          */
         post: operations["request_enrollment_me_enrollments_post"];
@@ -1472,8 +1472,18 @@ export interface components {
         };
         /** EnrollmentRequest */
         EnrollmentRequest: {
-            /** Classrooms */
+            /**
+             * Classrooms
+             * @description Turmas a solicitar.
+             * @default []
+             */
             classrooms: components["schemas"]["EnrollmentClassroom"][];
+            /**
+             * Removed
+             * @description Turmas em processamento a retirar da solicitação.
+             * @default []
+             */
+            removed: components["schemas"]["EnrollmentClassroom"][];
         };
         /** EnrollmentSubmission */
         EnrollmentSubmission: {
@@ -1484,6 +1494,8 @@ export interface components {
             submitted_at: string;
             /** Classrooms */
             classrooms: components["schemas"]["EnrollmentClassroom"][];
+            /** Removed */
+            removed: components["schemas"]["EnrollmentClassroom"][];
         };
         /** EvaluationAnswers */
         EvaluationAnswers: {

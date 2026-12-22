@@ -5,9 +5,13 @@ import { api } from './api.ts';
 
 export type EnrollmentRequest = components['schemas']['EnrollmentRequest'];
 
-export const enrollmentRequest = (items: readonly PlannedClass[]): EnrollmentRequest => ({
-    classrooms: items.map(({ code, number, semester }) => ({ code, number, semester }))
-});
+const references = (items: readonly PlannedClass[]) =>
+    items.map(({ code, number, semester }) => ({ code, number, semester }));
+
+export const enrollmentRequest = (
+    items: readonly PlannedClass[],
+    removals: readonly PlannedClass[]
+): EnrollmentRequest => ({ classrooms: references(items), removed: references(removals) });
 
 export const useRequestEnrollment = () =>
     api.useMutation('post', '/me/enrollments', { networkMode: 'always', retry: false, gcTime: 0 });

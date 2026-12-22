@@ -16,15 +16,49 @@ export function removePlanned(items: readonly PlannedClass[]) {
     else plannedSchedule.clear();
 }
 
-export function markSubmitted(items: readonly PlannedClass[], submittedAt: string) {
-    const keys = new Set(items.map(classKey));
-    plannedSchedule.set(
-        plannedSchedule
-            .getSnapshot()
-            .map((item) =>
-                keys.has(classKey(item))
-                    ? Object.assign({}, item, { submitted_at: submittedAt })
-                    : item
-            )
-    );
+/** Devolve à turma só os dados dela, sem as marcas da matrícula. */
+function unmarked({
+    status: _status,
+    submitted_at: _submitted,
+    removing: _removing,
+    removed_at: _removed,
+    ...item
+}: PlannedClass): PlannedClass {
+    return item;
+}
+
+function replacePlanned(items: readonly PlannedClass[]) {
+    const changed = new Map(items.map((item) => [classKey(item), item]));
+    const kept = plannedSchedule.getSnapshot().map((item) => {
+        const next = changed.get(classKey(item));
+        changed.delete(classKey(item));
+        return next ?? item;
+    });
+    plannedSchedule.set([...kept, ...changed.values()]);
+}
+
+/** Tira da grade uma turma em processamento; a matrícula só muda ao confirmar. */
+export function markRemoving(item: PlannedClass) {
+    const { submitted_at } = item;
+    replacePlanned([{ ...unmarked(item), ...(submitted_at && { submitted_at }), removing: true }]);
+}
+
+/** Põe a turma na grade; se a retirada não foi confirmada, só a desfaz. */
+export function addPlanned(item: PlannedClass) {
+    const stored = plannedSchedule
+        .getSnapshot()
+        .find((entry) => classKey(entry) === classKey(item));
+    const { submitted_at } = stored?.removing ? stored : {};
+    replacePlanned([{ ...unmarked(item), ...(submitted_at && { submitted_at }) }]);
+}
+
+export function markSubmitted(
+    items: readonly PlannedClass[],
+    removals: readonly PlannedClass[],
+    at: string
+) {
+    replacePlanned([
+        ...items.map((item) => Object.assign(unmarked(item), { submitted_at: at })),
+        ...removals.map((item) => Object.assign(unmarked(item), { removed_at: at }))
+    ]);
 }

@@ -426,7 +426,9 @@ analisar concorrência de vagas, pré-requisitos, quadro de professores e recome
   O estudante autenticado pode confirmar e enviar a solicitação de matrícula e baixar o
   comprovante, só para as turmas do semestre com matrícula aberta no calendário acadêmico; o envio
   ao SIGAA ainda não foi integrado. As turmas em curso ou com matrícula em
-  processamento entram na grade pela mesma lista de `/turmas` e não podem ser removidas.
+  processamento entram na grade pela mesma lista de `/turmas`. As em curso não podem ser
+  removidas; as em processamento, só com a matrícula aberta, e a retirada vale depois de confirmar em
+  "Atualizar matrícula", que lista o que sai e o que entra.
 - A grade impede matérias repetidas no mesmo semestre, conflitos de horário e, quando disponível,
   carga horária acima do limite do estudante. Turmas sem horário identificável são exibidas à parte.
 

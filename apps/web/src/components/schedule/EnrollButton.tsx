@@ -1,5 +1,7 @@
+import type { PlannedClass } from '@followw/core/lib/planned-schedule.ts';
+
 import { useOnline } from '@followw/core/lib/online.ts';
-import { totalHours } from '@followw/core/lib/planned-schedule.ts';
+import { classKey, totalHours } from '@followw/core/lib/planned-schedule.ts';
 import { plural } from '@followw/core/lib/plural.ts';
 import { useState } from 'react';
 
@@ -18,8 +20,9 @@ import {
     AlertDialogTrigger
 } from '#/components/ui/alert-dialog';
 import { Button } from '#/components/ui/button';
+import { cn } from '#/lib/shadcn';
 
-/** Só aparece com turmas do semestre em matrícula. Confirma e envia a solicitação; o diálogo fica aberto até a resposta. */
+/** Só aparece com mudanças no semestre em matrícula; o diálogo fica aberto até a resposta. */
 export function EnrollButton({
     enrollment,
     onSent,
@@ -31,7 +34,9 @@ export function EnrollButton({
     size?: 'sm';
     className?: string;
 }) {
-    const { items, semester, isPending, isError, submit, reset } = enrollment;
+    const { items, removals, result, hasChanges, semester, isPending, isError, submit, reset } =
+        enrollment;
+    const updating = removals.length > 0;
     const [open, setOpen] = useState(false);
     const online = useOnline();
     const confirm = async () => {
@@ -40,7 +45,7 @@ export function EnrollButton({
         onSent?.();
     };
 
-    if (items.length === 0) return null;
+    if (!hasChanges) return null;
     return (
         <AlertDialog
             open={open}
@@ -54,18 +59,35 @@ export function EnrollButton({
                 disabled={!online}
                 render={<Button size={size} className={className} />}
             >
-                Fazer matrícula
+                {updating ? 'Atualizar matrícula' : 'Fazer matrícula'}
             </AlertDialogTrigger>
             <AlertDialogContent size="sm">
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        Solicitar matrícula em {plural(items.length, 'turma', 'turmas')}?
+                        {updating
+                            ? `Atualizar matrícula em ${semester}?`
+                            : `Solicitar matrícula em ${plural(items.length, 'turma', 'turmas')}?`}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        São {totalHours(items)}h em {semester}. Ao confirmar, o Followw envia a
-                        solicitação em seu nome.
+                        {updating
+                            ? result.length
+                                ? `A solicitação fica com ${plural(result.length, 'turma', 'turmas')}, somando ${totalHours(result)}h.`
+                                : 'Você fica sem turmas solicitadas neste semestre.'
+                            : `São ${totalHours(items)}h em ${semester}.`}{' '}
+                        Ao confirmar, o Followw envia a {updating ? 'atualização' : 'solicitação'}{' '}
+                        em seu nome.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
+                {updating && (
+                    <div className="flex max-h-60 flex-col gap-3 overflow-y-auto text-sm">
+                        <Changes
+                            label="Sai da matrícula"
+                            items={removals}
+                            color="text-destructive"
+                        />
+                        <Changes label="Entra na matrícula" items={items} color="text-primary" />
+                    </div>
+                )}
                 {isError && (
                     <p role="alert" className="text-center text-sm text-destructive">
                         Não foi possível enviar a solicitação. Tente novamente.
@@ -82,5 +104,32 @@ export function EnrollButton({
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+    );
+}
+
+function Changes({
+    label,
+    items,
+    color
+}: {
+    label: string;
+    items: readonly PlannedClass[];
+    color: string;
+}) {
+    if (items.length === 0) return null;
+    return (
+        <section aria-label={label} className="flex flex-col gap-1">
+            <h3 className="text-xs font-semibold text-muted-foreground">{label}</h3>
+            <ul className="flex flex-col gap-1.5">
+                {items.map((item) => (
+                    <li key={classKey(item)} className="flex flex-col">
+                        <span className={cn('leading-snug font-medium', color)}>{item.name}</span>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                            {item.code} · T{item.number}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }

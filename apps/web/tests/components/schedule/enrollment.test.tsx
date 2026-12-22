@@ -15,7 +15,6 @@ import {
     test,
     setSystemTime
 } from 'bun:test';
-import { useLayoutEffect } from 'react';
 
 import { DesktopContext } from '#/components/DesktopContext';
 import { getContext } from '#/integrations/tanstack-query/root-provider';
@@ -23,7 +22,7 @@ import { plannedSchedule } from '#/lib/planned-schedule';
 import { meQueryOptions } from '#/queries/me';
 
 import { useDom } from '../../helpers/dom';
-import { classroom, subject, user } from './helpers';
+import { classroom, mockLayoutEffect, subject, user } from './helpers';
 
 const saveFile = mock((_blob: Blob, _filename: string) => {});
 const dom = useDom();
@@ -32,14 +31,11 @@ let AddToSchedule: typeof import('#/components/schedule/AddToSchedule').AddToSch
 let restore: () => Promise<void>;
 
 beforeAll(async () => {
-    const { useIsoLayoutEffect } = await import('@base-ui/utils/useIsoLayoutEffect');
+    const restoreEffect = await mockLayoutEffect();
     const download = { ...(await import('#/lib/download')) };
-    await mock.module('@base-ui/utils/useIsoLayoutEffect', () => ({
-        useIsoLayoutEffect: useLayoutEffect
-    }));
     await mock.module('#/lib/download', () => ({ saveFile }));
     restore = async () => {
-        await mock.module('@base-ui/utils/useIsoLayoutEffect', () => ({ useIsoLayoutEffect }));
+        await restoreEffect();
         await mock.module('#/lib/download', () => download);
     };
     ({ AddToSchedule } = await import('#/components/schedule/AddToSchedule'));
@@ -143,7 +139,8 @@ describe('solicitação de matrícula pela grade', () => {
                     classrooms: [
                         { code: 'FGA0108', number: '01', semester: '2026.2' },
                         { code: 'MAT0025', number: '03', semester: '2026.2' }
-                    ]
+                    ],
+                    removed: []
                 }
             }
         ]);
@@ -252,7 +249,8 @@ describe('solicitação de matrícula pela grade', () => {
         await click('Confirmar');
         await view.findByRole('heading', { name: 'Solicitação enviada' });
         expect(requests[0].body).toEqual({
-            classrooms: [{ code: 'FGA0108', number: '01', semester: '2026.2' }]
+            classrooms: [{ code: 'FGA0108', number: '01', semester: '2026.2' }],
+            removed: []
         });
         expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), summer]);
         await click('Concluir');
@@ -286,19 +284,18 @@ describe('solicitação de matrícula pela grade', () => {
         expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), next]);
     });
 
-    test('turma em processamento não sai da grade até o resultado', async () => {
+    test('com a matrícula fechada, a turma em processamento não sai da grade até o resultado', async () => {
         const { view, click } = setup({ desktop: true });
         await click('Fazer matrícula');
         await click('Confirmar');
         await click('Concluir');
-        expect(view.getAllByText('Em processamento')).toHaveLength(2);
-        expect(view.queryByRole('button', { name: /^Remover da grade/ })).toBeNull();
-        expect(view.queryByRole('button', { name: 'Limpar' })).toBeNull();
+        setSystemTime(new Date('2026-07-30T12:00:00-03:00'));
 
         const late = { ...calculo, code: 'FIS0001' };
         await dom.testing.act(async () =>
             plannedSchedule.set([...plannedSchedule.getSnapshot(), late])
         );
+        expect(view.getAllByText('Em processamento')).toHaveLength(2);
         expect(view.getAllByRole('button', { name: /^Remover da grade/ })).toHaveLength(1);
         await click('Limpar');
         expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), sent(calculo)]);
@@ -336,7 +333,8 @@ describe('solicitação de matrícula pela grade', () => {
         expect(plannedSchedule.getSnapshot()).toEqual([discreta, calculo]);
     });
 
-    test('na busca, a turma em processamento aparece travada', () => {
+    test('na busca, com a matrícula fechada, a turma em processamento aparece travada', () => {
+        setSystemTime(new Date('2026-07-30T12:00:00-03:00'));
         const { queryClient } = getContext();
         queryClient.setQueryData(meQueryOptions.queryKey, user);
         queryClient.setQueryData(allClassroomsQueryOptions.queryKey, []);

@@ -27,10 +27,9 @@ const inSigaa = (status: Classroom['status'], number = '01'): Classroom[] => [
 ];
 
 const statuses = (planned: PlannedClass[], classrooms: Classroom[]) =>
-    fullSchedule(studentClassrooms(classrooms, planned), planned).map(({ number, status }) => [
-        number,
-        status
-    ]);
+    fullSchedule(studentClassrooms(classrooms, planned), planned).items.map(
+        ({ number, status }) => [number, status]
+    );
 
 test('as turmas do SIGAA entram na grade mesmo sem terem sido planejadas', () => {
     expect(statuses([], inSigaa('cursando'))).toEqual([['01', 'enrolled']]);
@@ -54,6 +53,27 @@ test('a resposta do SIGAA vale mais que o envio pelo Followw', () => {
         expect(statuses([sent], [])).toEqual([['01', 'pending']]);
         expect(statuses([sent], inSigaa('cursando'))).toEqual([['01', 'enrolled']]);
         expect(statuses([sent], inSigaa('denied'))).toEqual([['01', undefined]]);
+    } finally {
+        setSystemTime();
+    }
+});
+
+const schedule = (marks: Partial<PlannedClass>, status: Classroom['status']) => {
+    const planned = [{ ...item, ...marks }];
+    const result = fullSchedule(studentClassrooms(inSigaa(status), planned), planned);
+    return [result.items.length, result.removals.length, result.removed.length];
+};
+
+test('a turma em processamento só pode sair com a matrícula aberta', () => {
+    const removed = { removed_at: '2026-12-23T12:00:00-03:00' };
+    setSystemTime(new Date('2026-12-24T12:00:00-03:00'));
+    try {
+        expect(schedule({ removing: true }, 'pending_enrollment')).toEqual([0, 1, 0]);
+        expect(schedule({ removing: true }, 'cursando')).toEqual([1, 0, 0]);
+        expect(schedule(removed, 'pending_enrollment')).toEqual([0, 0, 1]);
+        expect(schedule(removed, 'cursando')).toEqual([1, 0, 1]);
+        setSystemTime(new Date('2026-12-29T12:00:00-03:00'));
+        expect(schedule({ removing: true }, 'pending_enrollment')).toEqual([1, 0, 0]);
     } finally {
         setSystemTime();
     }

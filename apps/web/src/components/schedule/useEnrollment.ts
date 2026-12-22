@@ -1,4 +1,4 @@
-import type { PlannedClass } from '@followw/core/lib/planned-schedule.ts';
+import type { FullSchedule, PlannedClass } from '@followw/core/lib/planned-schedule.ts';
 
 import { getOpenEnrollment } from '@followw/core/calendar.ts';
 import { enrollmentRequest, useRequestEnrollment } from '@followw/core/queries/enrollments.ts';
@@ -15,37 +15,45 @@ export interface SubmittedEnrollment {
     semester: string;
     submittedAt: string;
     items: PlannedClass[];
+    removed: PlannedClass[];
 }
 
-function submittedEnrollment(planned: readonly PlannedClass[]): SubmittedEnrollment | null {
-    const items = planned.filter((item) => item.submitted_at && item.status === 'pending');
-    const submittedAt = items
-        .map(({ submitted_at }) => submitted_at ?? '')
+function submittedEnrollment({ items, removed }: FullSchedule): SubmittedEnrollment | null {
+    const pending = items.filter((item) => item.submitted_at && item.status === 'pending');
+    const changes = [...pending, ...removed];
+    const submittedAt = changes
+        .map(({ submitted_at, removed_at }) => removed_at ?? submitted_at ?? '')
         .toSorted()
         .at(-1);
-    return submittedAt ? { semester: items[0].semester, submittedAt, items } : null;
+    return submittedAt
+        ? { semester: changes[0].semester, submittedAt, items: pending, removed }
+        : null;
 }
 
-/** Matrícula das turmas da grade à vista e as solicitações em processamento. */
-export function useEnrollment(planned: readonly PlannedClass[]) {
+/** O que muda na matrícula com a grade à vista e as solicitações em processamento. */
+export function useEnrollment(schedule: FullSchedule) {
     const queryClient = useQueryClient();
     const { data: user } = useSuspenseQuery(meQueryOptions);
     const semester = getOpenEnrollment()?.semester;
-    const items = planned.filter((item) => item.semester === semester && !item.status);
+    const current = schedule.items.filter((item) => item.semester === semester);
+    const items = user ? current.filter((item) => !item.status) : [];
+    const { removals } = schedule;
     const [selected, setStep] = useState<EnrollmentStep>('view');
     const request = useRequestEnrollment();
 
-    const submitted = user ? submittedEnrollment(planned) : null;
+    const submitted = user ? submittedEnrollment(schedule) : null;
     const step = submitted ? selected : 'view';
 
     /** Resolve `true` quando a solicitação foi enviada; a falha aparece por `isError`. */
     const submit = async () => {
         if (!user) return false;
         const { registration } = user;
-        const result = await request.mutateAsync({ body: enrollmentRequest(items) }).catch(noop);
+        const result = await request
+            .mutateAsync({ body: enrollmentRequest(items, removals) })
+            .catch(noop);
         const account = queryClient.getQueryData(meQueryOptions.queryKey);
         if (!result || account?.registration !== registration) return false;
-        markSubmitted(items, result.submitted_at);
+        markSubmitted(items, removals, result.submitted_at);
         setStep('done');
         return true;
     };
@@ -57,7 +65,13 @@ export function useEnrollment(planned: readonly PlannedClass[]) {
         reset: request.reset,
         submitted,
         semester,
-        items: user ? items : [],
+        /** Novas turmas a solicitar. */
+        items,
+        /** Turmas em processamento a retirar. */
+        removals,
+        /** Como a solicitação fica depois de confirmar. */
+        result: current.filter((item) => item.status !== 'enrolled'),
+        hasChanges: items.length > 0 || removals.length > 0,
         isPending: request.isPending,
         isError: request.isError
     };

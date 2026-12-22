@@ -1,6 +1,8 @@
 from datetime import datetime
 from io import BytesIO
+from unittest.mock import AsyncMock
 
+import pytest
 from pydantic import SecretStr
 from pypdf import PdfReader
 from sigaa_client import Credentials
@@ -11,6 +13,13 @@ MDS = {"code": "FGA0138", "number": "02", "semester": "2027.1"}
 OUTRA = {"code": "FCTE0001", "number": "01", "semester": "2027.1"}
 
 
+@pytest.fixture(autouse=True)
+def espera(monkeypatch):
+    sleep = AsyncMock()
+    monkeypatch.setattr("api.modules.enrollments.router.asyncio.sleep", sleep)
+    return sleep
+
+
 def test_solicita_matricula_e_devolve_as_turmas(api, cookies, stub_sigaa):
     api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
     response = api.post(PATH, json={"classrooms": [MDS, OUTRA]})
@@ -19,6 +28,20 @@ def test_solicita_matricula_e_devolve_as_turmas(api, cookies, stub_sigaa):
     assert response.json()["classrooms"] == [MDS, OUTRA]
     assert datetime.fromisoformat(response.json()["submitted_at"]).tzinfo is not None
     stub_sigaa.created.assert_not_called()
+
+
+def test_atualiza_matricula_retirando_turmas(api, cookies):
+    api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+    response = api.post(PATH, json={"removed": [MDS]})
+    assert response.status_code == 201
+    assert response.json()["classrooms"] == []
+    assert response.json()["removed"] == [MDS]
+
+    troca = {"classrooms": [{**MDS, "number": "03"}], "removed": [MDS]}
+    assert api.post(PATH, json=troca).status_code == 201
+
+    igual = {"classrooms": [MDS], "removed": [MDS]}
+    assert api.post(PATH, json=igual).status_code == 422
 
 
 def test_baixa_comprovante_de_exemplo_em_pdf(api, cookies):

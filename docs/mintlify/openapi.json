@@ -3765,7 +3765,7 @@
         "tags": [
           "Me"
         ],
-        "summary": "Solicitar matrícula em turmas",
+        "summary": "Solicitar ou atualizar a matrícula em turmas",
         "description": "Em desenvolvimento: valida as turmas e responde sucesso, sem registrar a solicitação no SIGAA.",
         "operationId": "request_enrollment_me_enrollments_post",
         "requestBody": {
@@ -5839,15 +5839,23 @@
             },
             "type": "array",
             "maxItems": 20,
-            "minItems": 1,
-            "title": "Classrooms"
+            "title": "Classrooms",
+            "description": "Turmas a solicitar.",
+            "default": []
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentClassroom"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Removed",
+            "description": "Turmas em processamento a retirar da solicitação.",
+            "default": []
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "classrooms"
-        ],
         "title": "EnrollmentRequest"
       },
       "EnrollmentSubmission": {
@@ -5863,12 +5871,20 @@
             },
             "type": "array",
             "title": "Classrooms"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentClassroom"
+            },
+            "type": "array",
+            "title": "Removed"
           }
         },
         "type": "object",
         "required": [
           "submitted_at",
-          "classrooms"
+          "classrooms",
+          "removed"
         ],
         "title": "EnrollmentSubmission"
       },

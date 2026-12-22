@@ -10,19 +10,22 @@ import { cn } from '#/lib/shadcn';
 export function SelectionBar({
     label,
     count,
+    open = count > 0,
     units,
     onClear,
     children
 }: {
     label: string;
     count: number;
+    /** Mantém a barra mesmo sem seleção, quando ainda há o que confirmar. */
+    open?: boolean;
     units: [one: string, many: string];
     /** Sem ela, a barra não oferece limpar. */
     onClear?: () => void;
     children: React.ReactNode;
 }) {
     return (
-        <FloatingBar open={count > 0} label={label}>
+        <FloatingBar open={open} label={label}>
             {onClear && (
                 <Button
                     variant="ghost"

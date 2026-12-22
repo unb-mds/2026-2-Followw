@@ -1,4 +1,4 @@
-import { classKey, type GridSemester } from '@followw/core/lib/planned-schedule.ts';
+import { canRemove, classKey, type GridSemester } from '@followw/core/lib/planned-schedule.ts';
 import { describeSchedule } from '@followw/core/lib/schedule.ts';
 import { CalendarDays, X } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
@@ -11,7 +11,7 @@ import { Progress } from '#/components/ui/progress';
 import { easeIn, spring } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 
-/** Uma seção por semestre, com a grade semanal e as turmas; as em curso ou em processamento não saem. */
+/** Uma seção por semestre, com a grade semanal e as turmas; as em curso não saem. */
 export function ScheduleOverview({ grid }: { grid: GridSemester[] }) {
     const { maxHours, toggle } = usePlannedSchedule();
     return (
@@ -79,7 +79,7 @@ export function ScheduleOverview({ grid }: { grid: GridSemester[] }) {
                                         location={item.room ?? undefined}
                                         professors={item.professors.map(({ name }) => name)}
                                         action={
-                                            item.status ? undefined : (
+                                            !canRemove(item) ? undefined : (
                                                 <Button
                                                     variant="ghost"
                                                     size="icon-sm"

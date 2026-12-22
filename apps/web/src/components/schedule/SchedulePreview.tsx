@@ -1,3 +1,5 @@
+import type { PlannedClass } from '@followw/core/lib/planned-schedule.ts';
+
 import { weeklyGrid } from '@followw/core/lib/planned-schedule.ts';
 import { CalendarDays, X } from 'lucide-react';
 import { useState } from 'react';
@@ -26,12 +28,16 @@ import { cn } from '#/lib/shadcn';
 export function SchedulePreview({ semester }: { semester?: string }) {
     const desktop = useDesktop();
     const planned = usePlannedSchedule();
-    const items = semester
-        ? planned.items.filter((item) => item.semester === semester)
-        : planned.items;
+    const inView = (list: PlannedClass[]) =>
+        semester ? list.filter((item) => item.semester === semester) : list;
+    const items = inView(planned.items);
     const removable = items.filter((item) => !item.status);
     const clear = removable.length ? () => removePlanned(removable) : undefined;
-    const enrollment = useEnrollment(items);
+    const enrollment = useEnrollment({
+        items,
+        removals: inView(planned.removals),
+        removed: inView(planned.removed)
+    });
     const { step, goTo, submitted } = enrollment;
     const [open, setOpen] = useState(false);
     const grid = weeklyGrid(items);
@@ -86,6 +92,7 @@ export function SchedulePreview({ semester }: { semester?: string }) {
         <Dialog open={open} onOpenChange={setOpen}>
             <SelectionBar
                 label="Turmas selecionadas"
+                open={items.length > 0 || enrollment.hasChanges}
                 count={items.length}
                 units={['turma', 'turmas']}
                 onClear={clear}
@@ -106,7 +113,7 @@ export function SchedulePreview({ semester }: { semester?: string }) {
                     className="rounded-full"
                     onSent={() => setOpen(true)}
                 />
-                {submitted && enrollment.items.length === 0 && (
+                {submitted && !enrollment.hasChanges && (
                     <Button
                         size="sm"
                         className="rounded-full"
