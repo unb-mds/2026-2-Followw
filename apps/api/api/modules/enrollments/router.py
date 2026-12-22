@@ -1,4 +1,3 @@
-import asyncio
 from datetime import datetime
 from typing import Annotated, Self
 
@@ -9,14 +8,15 @@ from api.academic_calendar import now
 from api.cache import NoStore
 from api.downloads import attachment
 from api.errors import SIGAA_ERRORS
-from api.modules.enrollments.receipt import sample_receipt
+from api.modules.enrollments.service import (
+    download_enrollment_receipt_pdf,
+    submit_summer_enrollment,
+)
 from api.sigaa import SigaaConnectionDep
 
 router = APIRouter(dependencies=[NoStore])
 
 MAX_CLASSROOMS = 20
-# Simula a demora do SIGAA; sai junto com o envio simulado.
-MOCK_DELAY_SECONDS = 3
 
 
 class EnrollmentClassroom(BaseModel):
@@ -38,6 +38,10 @@ class EnrollmentRequest(BaseModel):
         max_length=MAX_CLASSROOMS,
         description="Turmas em processamento a retirar da solicitação.",
     )
+    accept_terms: bool | None = Field(
+        default=None,
+        description="Aceite dos termos de matrícula em turma de férias.",
+    )
 
     @model_validator(mode="after")
     def _consistent_changes(self) -> Self:
@@ -57,32 +61,43 @@ class EnrollmentSubmission(BaseModel):
     removed: list[EnrollmentClassroom]
 
 
-# TODO: enviar ao SIGAA; por enquanto só valida e responde sucesso.
 @router.post(
     "",
     status_code=201,
     summary="Solicitar ou atualizar a matrícula em turmas",
     description=(
-        "Em desenvolvimento: valida as turmas e responde sucesso, sem registrar a "
-        "solicitação no SIGAA."
+        "Envia solicitações e remoções de matrícula de férias diretamente ao SIGAA."
     ),
-    responses=SIGAA_ERRORS,
+    responses={
+        **SIGAA_ERRORS,
+        404: {"description": "Turma não encontrada na oferta de matrícula."},
+        422: {"description": "Matrícula indisponível ou recusada pelo SIGAA."},
+    },
 )
 async def request_enrollment(
-    body: EnrollmentRequest, _: SigaaConnectionDep
+    body: EnrollmentRequest, connection: SigaaConnectionDep
 ) -> EnrollmentSubmission:
-    await asyncio.sleep(MOCK_DELAY_SECONDS)
+    await submit_summer_enrollment(
+        connection,
+        classrooms=[
+            (item.code, item.number, item.semester) for item in body.classrooms
+        ],
+        removed=[(item.code, item.number, item.semester) for item in body.removed],
+        accept_terms=True if body.accept_terms is None else body.accept_terms,
+    )
     return EnrollmentSubmission(
         submitted_at=now(), classrooms=body.classrooms, removed=body.removed
     )
 
 
-# TODO: baixar o comprovante do SIGAA.
 @router.post(
     "/receipt",
     response_class=Response,
     summary="Baixar o comprovante da solicitação de matrícula em PDF",
-    description="Em desenvolvimento: devolve um PDF de exemplo, sem valor de comprovante.",
+    description=(
+        "Consulta o comprovante real de matrícula no SIGAA (férias ou regular) e "
+        "devolve o documento em PDF."
+    ),
     responses={
         **SIGAA_ERRORS,
         200: {
@@ -90,9 +105,9 @@ async def request_enrollment(
                 "application/pdf": {"schema": {"type": "string", "format": "binary"}}
             }
         },
+        422: {"description": "Comprovante indisponível no SIGAA."},
     },
 )
-async def get_receipt(_: SigaaConnectionDep, response: Response) -> Response:
-    return attachment(
-        sample_receipt(), "comprovante-matricula.pdf", "application/pdf", response
-    )
+async def get_receipt(connection: SigaaConnectionDep, response: Response) -> Response:
+    pdf = await download_enrollment_receipt_pdf(connection)
+    return attachment(pdf, "comprovante-matricula.pdf", "application/pdf", response)

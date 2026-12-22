@@ -1,14 +1,60 @@
-_LINES = (
-    "Comprovante de solicitação de matrícula",
-    "Documento de exemplo do Followw, sem valor de comprovante.",
-    "Nenhuma solicitação foi registrada no SIGAA.",
-)
+from sigaa_client import EnrollmentReceipt, SummerEnrollmentReceipt
 
 
-def sample_receipt() -> bytes:
-    """PDF mínimo de uma página, usado até o comprovante vir do SIGAA."""
-    text = " T* ".join(f"({line}) Tj" for line in _LINES)
-    content = f"BT /F1 14 Tf 24 TL 56 770 Td {text} ET".encode("cp1252")
+def _pdf_escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def _lines_for_receipt(
+    receipt: EnrollmentReceipt | SummerEnrollmentReceipt,
+) -> list[str]:
+    if isinstance(receipt, SummerEnrollmentReceipt):
+        lines = [
+            "Comprovante de Matricula em Turma de Ferias (SIGAA UnB)",
+            f"Periodo letivo: {receipt.semester}",
+        ]
+        if receipt.verification_code:
+            lines.append(f"Codigo de verificacao: {receipt.verification_code}")
+        lines.append("")
+        if not receipt.classrooms:
+            lines.append("Nenhuma turma registrada no comprovante.")
+        for item in receipt.classrooms:
+            detail = (
+                f"{item.subject_code} - {item.subject_name} | "
+                f"Turma {item.number} | {item.status}"
+            )
+            lines.append(detail[:95])
+            meta = " | ".join(part for part in (item.schedule, item.room) if part)
+            if meta:
+                lines.append(f"  {meta}"[:95])
+        return lines
+
+    lines = [
+        f"Comprovante de Solicitacao de Matricula N {receipt.number} (SIGAA UnB)",
+        f"Periodo letivo: {receipt.semester}",
+        "",
+    ]
+    if not receipt.classrooms:
+        lines.append("Nenhuma turma registrada no comprovante.")
+    for item in receipt.classrooms:
+        tag = " (REMATRICULA)" if item.re_enrollment else ""
+        detail = (
+            f"{item.subject_code} - {item.subject_name}{tag} | "
+            f"Turma {item.number} | {item.status}"
+        )
+        lines.append(detail[:95])
+    return lines
+
+
+def build_enrollment_receipt_pdf(
+    receipt: EnrollmentReceipt | SummerEnrollmentReceipt,
+) -> bytes:
+    """Gera um PDF de uma página com os dados reais do comprovante do SIGAA."""
+    lines = _lines_for_receipt(receipt)
+    commands = " T* ".join(f"({_pdf_escape(line)}) Tj" for line in lines)
+    content = f"BT /F1 10 Tf 16 TL 42 790 Td {commands} ET".encode(
+        "cp1252", errors="replace"
+    )
     objects = (
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

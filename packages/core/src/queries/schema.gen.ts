@@ -885,7 +885,7 @@ export interface paths {
         put?: never;
         /**
          * Solicitar ou atualizar a matrícula em turmas
-         * @description Em desenvolvimento: valida as turmas e responde sucesso, sem registrar a solicitação no SIGAA.
+         * @description Envia solicitações e remoções de matrícula de férias diretamente ao SIGAA.
          */
         post: operations["request_enrollment_me_enrollments_post"];
         delete?: never;
@@ -905,7 +905,7 @@ export interface paths {
         put?: never;
         /**
          * Baixar o comprovante da solicitação de matrícula em PDF
-         * @description Em desenvolvimento: devolve um PDF de exemplo, sem valor de comprovante.
+         * @description Consulta o comprovante real de matrícula no SIGAA (férias ou regular) e devolve o documento em PDF.
          */
         post: operations["get_receipt_me_enrollments_receipt_post"];
         delete?: never;
@@ -1484,6 +1484,11 @@ export interface components {
              * @default []
              */
             removed: components["schemas"]["EnrollmentClassroom"][];
+            /**
+             * Accept Terms
+             * @description Aceite dos termos de matrícula em turma de férias.
+             */
+            accept_terms?: boolean | null;
         };
         /** EnrollmentSubmission */
         EnrollmentSubmission: {
@@ -5338,14 +5343,19 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description Turma não encontrada na oferta de matrícula. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrícula indisponível ou recusada pelo SIGAA. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
             /** @description SIGAA indisponível. */
             502: {
@@ -5376,6 +5386,13 @@ export interface operations {
             };
             /** @description Credenciais ausentes ou inválidas. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Comprovante indisponível no SIGAA. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

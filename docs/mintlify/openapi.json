@@ -3766,7 +3766,7 @@
           "Me"
         ],
         "summary": "Solicitar ou atualizar a matrícula em turmas",
-        "description": "Em desenvolvimento: valida as turmas e responde sucesso, sem registrar a solicitação no SIGAA.",
+        "description": "Envia solicitações e remoções de matrícula de férias diretamente ao SIGAA.",
         "operationId": "request_enrollment_me_enrollments_post",
         "requestBody": {
           "content": {
@@ -3795,15 +3795,11 @@
           "502": {
             "description": "SIGAA indisponível."
           },
+          "404": {
+            "description": "Turma não encontrada na oferta de matrícula."
+          },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "Matrícula indisponível ou recusada pelo SIGAA."
           }
         }
       }
@@ -3814,7 +3810,7 @@
           "Me"
         ],
         "summary": "Baixar o comprovante da solicitação de matrícula em PDF",
-        "description": "Em desenvolvimento: devolve um PDF de exemplo, sem valor de comprovante.",
+        "description": "Consulta o comprovante real de matrícula no SIGAA (férias ou regular) e devolve o documento em PDF.",
         "operationId": "get_receipt_me_enrollments_receipt_post",
         "responses": {
           "200": {
@@ -3833,6 +3829,9 @@
           },
           "502": {
             "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "Comprovante indisponível no SIGAA."
           }
         }
       }
@@ -5852,6 +5851,18 @@
             "title": "Removed",
             "description": "Turmas em processamento a retirar da solicitação.",
             "default": []
+          },
+          "accept_terms": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accept Terms",
+            "description": "Aceite dos termos de matrícula em turma de férias."
           }
         },
         "additionalProperties": false,
