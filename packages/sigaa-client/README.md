@@ -33,7 +33,7 @@ async with SigaaPublicClient() as client:
 
 | Client              | Login | Módulos                                                                                              |
 | --- | --- | --- |
-| `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.restaurant`, `.internships`, `.institutional_evaluations` |
+| `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.enrollments`, `.restaurant`, `.internships`, `.institutional_evaluations` |
 | `SigaaPublicClient` | não   | `.classrooms`, `.courses`, `.subjects`, `.curricula`, `.professors`                                  |
 
 O login é feito sob demanda. O token retornado por `authenticate()` pode ser reutilizado com
@@ -126,6 +126,21 @@ semestre.
 `client.restaurant.get_restaurant_statement()` retorna saldo, extrato e grupo (1 a 4), com grupo
 ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`; o aviso "Extrato do
 restaurante indisponível" do SIGAA levanta `RestaurantStatementUnavailable`.
+
+`client.enrollments.list_summer_classrooms()` lê "Ensino > Matrícula On-Line > Realizar Matrícula em
+Turma de Férias" e devolve `SummerEnrollmentOffer` com o semestre e todas as turmas abertas (unidade,
+IDs do SIGAA, docentes, horário, local, restrição de reserva e flags `requested`, `can_enroll` e
+`can_remove`). `request_summer_enrollment(classroom_sigaa_id, password, *, cpf=None, birth_date=None)`
+abre o termo de matrícula de férias, aceita os termos e confirma com a senha (e `cpf` ou `birth_date`
+quando o SIGAA pedir esse campo adicional no bloco "Confirme Seus Dados"), devolvendo a mensagem de
+confirmação. `remove_summer_enrollment(classroom_sigaa_id)` remove uma solicitação de matrícula de
+férias e devolve a confirmação do SIGAA. `get_enrollment_receipt()` lê o comprovante de solicitação
+de matrícula regular (`EnrollmentReceipt`, com número, período, turmas, status e `re_enrollment`), e
+`get_summer_enrollment_receipt()` lê o comprovante/atestado de matrícula de férias
+(`SummerEnrollmentReceipt`, com período, código de verificação e turmas). Quando o SIGAA recusa a
+tela com aviso em `ul.erros` (ex.: fora do período), a abertura levanta `EnrollmentUnavailable`;
+turma ausente levanta `EnrollmentClassroomNotFound` e recusas na solicitação ou remoção levantam
+`EnrollmentRejected`.
 
 `client.classrooms.list_grades()` lê "Ensino > Consultar Minhas Notas". Cada `ClassroomGrade`
 traz `subject_code`, `semester` e a menção (`Grade`) do "Resultado", ou `None` enquanto não houver

@@ -109,6 +109,18 @@ class DocumentUnavailable(SigaaError):
     """O SIGAA recusou emitir o documento e disse o porquê."""
 
 
+class EnrollmentUnavailable(SigaaError):
+    """O SIGAA informou que a matrícula ou o comprovante está indisponível."""
+
+
+class EnrollmentClassroomNotFound(SigaaError):
+    """A turma não está na listagem de matrícula do SIGAA."""
+
+
+class EnrollmentRejected(SigaaError):
+    """O SIGAA recusou a solicitação ou remoção de matrícula e disse o porquê."""
+
+
 class MissingProfilePhoto(DocumentUnavailable):
     """A carteirinha exige foto no perfil do SIGAA."""
 
