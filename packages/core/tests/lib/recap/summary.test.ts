@@ -18,6 +18,12 @@ describe('resumo do mês', () => {
         expect(recap({ today: '2026-09-08' })?.days).toBeLessThan(recap()?.days ?? 0);
     });
 
+    test('ordena as matérias pelo tempo em aula', () => {
+        const short = { name: 'Física 1', semester: '2026.2', schedule: '2T2' };
+        const names = recap({ classrooms: [short, classroom] })?.subjects.map((item) => item.name);
+        expect(names).toEqual(['Cálculo 2', 'Física 1']);
+    });
+
     test('sem turma com horário não há resumo', () => {
         expect(recap({ classrooms: [{ ...classroom, schedule: null }] })).toBeNull();
     });

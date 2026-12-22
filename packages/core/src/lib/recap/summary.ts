@@ -13,6 +13,8 @@ export interface Recap {
     /** Horas de aula previstas no horário, sem feriados. */
     hours: number;
     days: number;
+    /** Da que mais ocupou o mês à que menos. */
+    subjects: { name: string; hours: number }[];
 }
 
 const DAY_MS = 86_400_000;
@@ -52,6 +54,18 @@ function classesOf(classrooms: readonly RecapClassroom[], month: string, today: 
     });
 }
 
+/** Soma as horas de cada chave, da maior para a menor. */
+function ranking<K extends string | number>(
+    classes: readonly { hours: number }[],
+    key: (index: number) => K
+): [K, number][] {
+    const totals = new Map<K, number>();
+    classes.forEach((item, index) =>
+        totals.set(key(index), (totals.get(key(index)) ?? 0) + item.hours)
+    );
+    return [...totals].toSorted((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+}
+
 /** O resumo do mês, calculado no aparelho; `null` sem aulas para contar. */
 export function buildRecap({
     classrooms,
@@ -67,6 +81,10 @@ export function buildRecap({
     return {
         month,
         hours: Math.round(classes.reduce((sum, item) => sum + item.hours, 0)),
-        days: new Set(classes.map((item) => item.day)).size
+        days: new Set(classes.map((item) => item.day)).size,
+        subjects: ranking(classes, (index) => classes[index].name).map(([name, hours]) => ({
+            name,
+            hours: Math.round(hours)
+        }))
     };
 }
