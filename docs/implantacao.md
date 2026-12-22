@@ -31,6 +31,9 @@ como _Build Variable_.
 `FORWARDED_ALLOW_IPS` (api) e `FOLLOWW_TRUST_PROXY=1` (web) fazem a API e o web lerem o IP real do
 cliente em `X-Forwarded-For`, e só valem atrás do Traefik.
 
+`MULTIPLE_LINKS_*` (api) liga e ajusta o login em contas com mais de um vínculo no SIGAA. Vem
+desligado: sem `MULTIPLE_LINKS_ENABLED=true`, essas contas continuam sem conseguir entrar.
+
 ## Banco
 
 O `db-init` não roda no deploy. Rode no terminal da Application `api` (`db-init`):
