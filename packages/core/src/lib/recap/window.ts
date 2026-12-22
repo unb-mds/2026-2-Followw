@@ -34,3 +34,11 @@ export function recapMonth(today: string): string | null {
     else if (day > daysIn(month) - DAYS_BEFORE) recapped = month;
     return recapped && hasClasses(recapped) ? recapped : null;
 }
+
+/** Meses que dá para rever, do mais recente ao mais antigo; o atual só depois que abre. */
+export function recapHistory(today: string, count = 12): string[] {
+    const current = today.slice(0, 7);
+    return Array.from({ length: count }, (_, index) => shiftMonth(current, -index)).filter(
+        (month) => hasClasses(month) && (month !== current || recapMonth(today) === current)
+    );
+}
