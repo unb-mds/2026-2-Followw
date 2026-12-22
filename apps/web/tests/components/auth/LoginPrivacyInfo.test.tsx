@@ -18,18 +18,18 @@ afterAll(async () => {
 
 describe('LoginPrivacyInfo', () => {
     test('explica na tela de login por que a senha do SIGAA é solicitada', async () => {
-        const { render, screen, fireEvent } = dom.testing;
-        render(<LoginPrivacyInfo />);
+        const { render, fireEvent } = dom.testing;
+        const page = render(<LoginPrivacyInfo />);
 
-        const trigger = screen.getByRole('button', {
+        const trigger = page.getByRole('button', {
             name: 'Por que pedimos a senha do SIGAA?'
         });
         fireEvent.click(trigger);
 
         expect(
-            await screen.findByRole('heading', { name: 'Por que pedimos a senha do SIGAA?' })
+            await page.findByRole('heading', { name: 'Por que pedimos a senha do SIGAA?' })
         ).toBeTruthy();
-        expect(screen.getByText(/não oferecem login oficial/i)).toBeTruthy();
-        expect(screen.getByText(/AES-256-GCM/i)).toBeTruthy();
+        expect(page.getByText(/não oferecem login oficial/i)).toBeTruthy();
+        expect(page.getByText(/AES-256-GCM/i)).toBeTruthy();
     });
 });

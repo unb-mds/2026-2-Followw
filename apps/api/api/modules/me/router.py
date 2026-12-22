@@ -63,7 +63,9 @@ async def get_account_data(
     await limit_data_export(session.credentials.registration)
     exported = await export_account_data(db, session.credentials.registration)
     if exported is None:
-        raise HTTPException(404, "Usuário não encontrado.")
+        raise HTTPException(
+            404, "Usuário não encontrado.", headers={"Cache-Control": "no-store"}
+        )
     return exported
 
 
