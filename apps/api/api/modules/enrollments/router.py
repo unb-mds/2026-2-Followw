@@ -7,6 +7,7 @@ from sigaa_client import VacationEnrollmentReceiptClassroom
 
 from api.academic_calendar import now
 from api.cache import NoStore
+from api.db.main import DatabaseDep
 from api.downloads import printable
 from api.errors import SIGAA_ERRORS
 from api.modules.enrollments.service import (
@@ -29,6 +30,7 @@ def _forbid_oauth(request: Request) -> None:
 router = APIRouter(dependencies=[NoStore, Depends(_forbid_oauth)])
 
 MAX_CLASSROOMS = 20
+_VACATION_SEMESTER_SUFFIX = ".4"
 
 
 class EnrollmentClassroom(BaseModel):
@@ -67,7 +69,15 @@ class EnrollmentRequest(BaseModel):
             raise ValueError("Informe ao menos uma turma para solicitar ou retirar.")
         changes = [*self.removed, *self.classrooms]
         if len(changes) > MAX_CLASSROOMS:
-            raise ValueError("Envie até 20 operações por vez.")
+            raise ValueError(f"Envie até {MAX_CLASSROOMS} operações por vez.")
+        if any(
+            not item.semester.endswith(_VACATION_SEMESTER_SUFFIX) for item in changes
+        ):
+            raise ValueError(
+                "A matrícula pelo Followw está disponível apenas para turmas de férias."
+            )
+        if len({item.semester for item in changes}) > 1:
+            raise ValueError("Envie turmas de um único semestre por solicitação.")
         if len({item.key for item in changes}) != len(changes):
             raise ValueError("Não repita a mesma turma na solicitação.")
         subjects = {(item.code, item.semester) for item in self.classrooms}
@@ -102,10 +112,14 @@ class EnrollmentSubmission(BaseModel):
     },
 )
 async def request_enrollment(
-    body: EnrollmentRequest, connection: SigaaConnectionDep, response: Response
+    body: EnrollmentRequest,
+    connection: SigaaConnectionDep,
+    db: DatabaseDep,
+    response: Response,
 ) -> EnrollmentSubmission:
     confirmed, error = await submit_vacation_enrollment(
         connection,
+        db,
         classrooms=[item.key for item in body.classrooms],
         removed=[item.key for item in body.removed],
         accept_terms=body.accept_terms is not False,
@@ -186,5 +200,7 @@ async def get_vacation_restrictions(
         422: {"description": "Comprovante indisponível no SIGAA."},
     },
 )
-async def get_receipt(connection: SigaaConnectionDep, response: Response) -> Response:
-    return printable(await enrollment_receipt_html(connection), response)
+async def get_receipt(
+    connection: SigaaConnectionDep, db: DatabaseDep, response: Response
+) -> Response:
+    return printable(await enrollment_receipt_html(connection, db), response)

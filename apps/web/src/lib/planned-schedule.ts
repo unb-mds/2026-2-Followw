@@ -6,7 +6,21 @@ import { STORAGE_KEYS } from '@followw/core/lib/storage-keys.ts';
 import { storedValue } from '#/lib/local-storage';
 
 const EMPTY: PlannedClass[] = [];
-export const plannedSchedule = storedValue(STORAGE_KEYS.SCHEDULE, EMPTY);
+
+const isPlannedClass = (value: unknown): value is PlannedClass =>
+    typeof value === 'object' &&
+    value !== null &&
+    'code' in value &&
+    typeof value.code === 'string' &&
+    'number' in value &&
+    typeof value.number === 'string' &&
+    'semester' in value &&
+    typeof value.semester === 'string';
+
+const isPlannedList = (value: unknown): value is PlannedClass[] =>
+    Array.isArray(value) && value.every(isPlannedClass);
+
+export const plannedSchedule = storedValue(STORAGE_KEYS.SCHEDULE, EMPTY, isPlannedList);
 
 /** Tira da grade só as turmas dadas. */
 export function removePlanned(items: readonly PlannedClass[]) {
@@ -43,11 +57,21 @@ export function addPlanned(item: PlannedClass) {
     const stored = plannedSchedule
         .getSnapshot()
         .find((entry) => classKey(entry) === classKey(item));
-    if (stored?.removing && isPendingSubmission(stored)) {
-        replacePlanned([{ ...unmarked(item), submitted_at: stored.submitted_at }]);
+    if (stored?.removing) {
+        if (isPendingSubmission(stored))
+            replacePlanned([{ ...unmarked(item), submitted_at: stored.submitted_at }]);
+        else removePlanned([item]);
         return;
     }
     replacePlanned([unmarked(item)]);
+}
+
+/** Remove marcações `removing` de semestres cuja matrícula não está mais aberta. */
+export function pruneStaleRemovals(openSemester?: string) {
+    const stale = plannedSchedule
+        .getSnapshot()
+        .filter((item) => item.removing && item.semester !== openSemester);
+    if (stale.length) removePlanned(stale);
 }
 
 /** Volta ao que já foi enviado: tira as turmas novas e desfaz as remoções não confirmadas. */

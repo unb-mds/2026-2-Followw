@@ -147,3 +147,12 @@ async def test_comprovante_de_ferias_sem_identificacao_levanta_erro_de_parse() -
     session = FakeSession(_DASHBOARD_HTML, "<html><body><p>vazio</p></body></html>")
     with pytest.raises(SigaaParseError, match="Tabela de identificação"):
         await VacationEnrollments(session).get_vacation_enrollment_receipt()
+
+
+async def test_comprovante_regular_le_tabela_sem_tbody() -> None:
+    sem_tbody = _REGULAR_RECEIPT_HTML.replace("<tbody>", "").replace("</tbody>", "")
+    session = FakeSession(_DASHBOARD_HTML, sem_tbody)
+    receipt = await Enrollments(session).get_enrollment_receipt()
+
+    assert receipt.number == "432199"
+    assert len(receipt.classrooms) == 2

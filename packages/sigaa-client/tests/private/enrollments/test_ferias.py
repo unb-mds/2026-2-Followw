@@ -152,3 +152,12 @@ async def test_turmas_de_ferias_tenta_novamente_apos_renovacao_de_sessao() -> No
     offer = await VacationEnrollments(session).list_vacation_classrooms()
     assert session.posts == 2
     assert offer.semester == "2026.4"
+
+
+async def test_turmas_de_ferias_le_tabela_sem_tbody() -> None:
+    sem_tbody = _VACATION_OFFER_HTML.replace("<tbody>", "").replace("</tbody>", "")
+    session = FakeSession(_DASHBOARD_HTML, sem_tbody)
+    offer = await VacationEnrollments(session).list_vacation_classrooms()
+
+    assert offer.semester == "2026.4"
+    assert len(offer.classrooms) == 3

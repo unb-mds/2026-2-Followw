@@ -55,6 +55,8 @@ _PAINEL_TURMA_RE = re.compile(r"PainelTurma\.show\((\d+)\)")
 _PAINEL_COMPONENTE_RE = re.compile(r"PainelComponente\.show\((\d+)")
 _PROFESSOR_HOURS_RE = re.compile(r"\s*\(\d+h\)\s*")
 _PROFESSOR_SPLIT_RE = re.compile(r"\s*(?:,|(?:\s+e\s+))\s*")
+_TYPE_PREFIX_RE = re.compile(r"^Tipo:\s*", re.IGNORECASE)
+_ROOM_PREFIX_RE = re.compile(r"^Local:\s*", re.IGNORECASE)
 
 _SEMESTER_RE = re.compile(r"\b(\d{4}\.\d)\b")
 _VERIFICATION_CODE_RE = re.compile(
@@ -282,7 +284,9 @@ def _vacation_table(page: BeautifulSoup) -> Tag:
 
 def _vacation_rows(table: Tag) -> Iterator[tuple[Tag, str]]:
     unit = ""
-    for row in table.select("tbody > tr"):
+    for row in table.find_all("tr"):
+        if row.find_parent("table") is not table:
+            continue
         classes = row.get("class") or []
         if "periodo" in classes:
             unit = clean_text(row)
@@ -520,16 +524,14 @@ def _parse_vacation_receipt_row(cells: list[Tag]) -> VacationEnrollmentReceiptCl
 
     type_span = details.find("span", class_="tipoComponente")
     component_type = (
-        re.sub(r"^Tipo:\s*", "", clean_text(type_span), flags=re.IGNORECASE).strip()
-        or None
+        _TYPE_PREFIX_RE.sub("", clean_text(type_span)).strip() or None
         if isinstance(type_span, Tag)
         else None
     )
 
     room_span = details.find("span", class_="local")
     room = (
-        re.sub(r"^Local:\s*", "", clean_text(room_span), flags=re.IGNORECASE).strip()
-        or None
+        _ROOM_PREFIX_RE.sub("", clean_text(room_span)).strip() or None
         if isinstance(room_span, Tag)
         else None
     )

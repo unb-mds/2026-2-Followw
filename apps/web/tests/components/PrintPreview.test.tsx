@@ -36,6 +36,7 @@ function setup({ width = 640, print = () => {} } = {}) {
     const frame = view.getByTitle(TITLE);
     const report = { getBoundingClientRect: () => ({ width, bottom: 800 }) };
     Object.defineProperty(frame, 'contentDocument', {
+        configurable: true,
         value: { URL: URL_PREVIEW, body: { firstElementChild: report } }
     });
     Object.defineProperty(frame, 'contentWindow', { value: { focus: () => {}, print } });
@@ -54,18 +55,40 @@ test('isola o documento sem scripts e libera a impressão só depois de carregar
 
     expect(button().hasAttribute('disabled')).toBe(false);
     expect(frame.style.width).toBe('680px');
+    expect(frame.style.transform).toBe('scale(1)');
     view.unmount();
     expect(revoke).toHaveBeenCalledWith(URL_PREVIEW);
 });
 
-test('usa o título do documento durante a impressão e restaura o da página', () => {
+test('usa o título do documento durante a impressão e restaura no afterprint', () => {
+    const listeners = new Map<string, () => void>();
     const titles: string[] = [];
-    const { frame, button } = setup({ print: () => titles.push(document.title) });
+    const onClose = mock();
+    const view = dom.testing.render(<PrintPreview file={file} title={TITLE} onClose={onClose} />);
+    const frame = view.getByTitle(TITLE);
+    Object.defineProperty(frame, 'contentDocument', {
+        value: {
+            URL: URL_PREVIEW,
+            body: {
+                firstElementChild: { getBoundingClientRect: () => ({ width: 640, bottom: 800 }) }
+            }
+        }
+    });
+    Object.defineProperty(frame, 'contentWindow', {
+        value: {
+            focus: () => {},
+            print: () => titles.push(document.title),
+            addEventListener: (event: string, listener: () => void) =>
+                listeners.set(event, listener)
+        }
+    });
     dom.testing.fireEvent.load(frame);
 
-    dom.testing.fireEvent.click(button());
+    dom.testing.fireEvent.click(view.getByRole('button', { name: 'Imprimir ou salvar PDF' }));
 
     expect(titles).toEqual([TITLE]);
+    expect(document.title).toBe(TITLE);
+    listeners.get('afterprint')?.();
     expect(document.title).toBe('Buscar | Followw');
 });
 
@@ -83,11 +106,29 @@ test('avisa quando o navegador não abre a impressão', () => {
     expect(document.title).toBe('Buscar | Followw');
 });
 
-test('avisa quando o documento não aparece na prévia', () => {
+test('avisa quando o documento não aparece na prévia ou body está ausente', () => {
     const { view, frame, button } = setup({ width: 0 });
 
     dom.testing.fireEvent.load(frame);
 
     expect(view.getByRole('alert').textContent).toContain('exibir o documento');
+    expect(button().hasAttribute('disabled')).toBe(true);
+
+    Object.defineProperty(frame, 'contentDocument', {
+        configurable: true,
+        value: { URL: URL_PREVIEW, body: null }
+    });
+    dom.testing.fireEvent.load(frame);
+    expect(view.getByRole('alert').textContent).toContain('exibir o documento');
+});
+
+test('reseta erro e tamanho ao trocar de arquivo', () => {
+    const { view, frame, button, onClose } = setup({ width: 0 });
+    dom.testing.fireEvent.load(frame);
+    expect(view.getByRole('alert')).toBeTruthy();
+
+    const nextFile = new Blob(['<html><body>ok</body></html>'], { type: 'text/html' });
+    view.rerender(<PrintPreview file={nextFile} title={TITLE} onClose={onClose} />);
+    expect(view.queryByRole('alert')).toBeNull();
     expect(button().hasAttribute('disabled')).toBe(true);
 });

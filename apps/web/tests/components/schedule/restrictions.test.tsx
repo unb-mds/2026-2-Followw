@@ -3,6 +3,7 @@ import type { Middleware } from 'openapi-fetch';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { vacationRestrictionsOptions } from '@followw/core/queries/enrollments.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { shouldPersistQuery } from '@followw/core/queries/persist.ts';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, setSystemTime, test } from 'bun:test';
@@ -25,6 +26,7 @@ beforeAll(async () => {
 afterAll(() => restore());
 
 const RESTRICTED = 'Reservada para outras matrizes: FGA0108, turma 01';
+let activeClient: ReturnType<typeof getContext>['queryClient'] | undefined;
 let requests = 0;
 let respond: () => Response;
 const middleware: Middleware = {
@@ -44,11 +46,14 @@ afterEach(() => {
     setSystemTime();
     dom.testing.cleanup();
     apiClient.eject(middleware);
+    activeClient?.clear();
+    activeClient = undefined;
     plannedSchedule.clear();
 });
 
 function setup() {
     const { queryClient } = getContext();
+    activeClient = queryClient;
     queryClient.setQueryData(meQueryOptions.queryKey, user);
     queryClient.setQueryData(allClassroomsQueryOptions.queryKey, []);
     const open = () =>
@@ -98,7 +103,9 @@ test('guarda as restrições no navegador e só consulta de novo após 12 horas'
 });
 
 test('falha na consulta não bloqueia as turmas nem repete a cada card', async () => {
-    respond = () => Response.json({ detail: 'fora do ar' }, { status: 502 });
+    respond = () => {
+        throw new ApiError(502, 'SIGAA is unavailable');
+    };
     const { queryClient, open } = setup();
     const view = open();
     await dom.testing.waitFor(() =>

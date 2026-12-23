@@ -37,14 +37,21 @@ export function EnrollButton({
 }) {
     const { items, removals, result, hasChanges, semester, isPending, message, submit, reset } =
         enrollment;
-    const updating = removals.length > 0;
     const [open, setOpen] = useState(false);
+    const [startedUpdating, setStartedUpdating] = useState(false);
+    const updating = open ? startedUpdating || removals.length > 0 : removals.length > 0;
     const online = useOnline();
     const confirm = async () => {
         if (!(await submit())) return;
         setOpen(false);
         if (items.length) onSent?.();
     };
+    const resultHours = result.every((item) => item.hours != null)
+        ? `, somando ${totalHours(result)}h`
+        : '';
+    const itemsHours = items.every((item) => item.hours != null)
+        ? `São ${totalHours(items)}h em ${semester}. `
+        : '';
 
     if (!hasChanges && !open) return null;
     return (
@@ -52,7 +59,10 @@ export function EnrollButton({
             open={open}
             onOpenChange={(next) => {
                 if (isPending) return;
-                if (next) reset();
+                if (next) {
+                    reset();
+                    setStartedUpdating(removals.length > 0);
+                }
                 setOpen(next);
             }}
         >
@@ -60,7 +70,7 @@ export function EnrollButton({
                 disabled={!online}
                 render={<Button size={size} className={className} />}
             >
-                {updating ? 'Atualizar matrícula' : 'Fazer matrícula'}
+                {removals.length > 0 ? 'Atualizar matrícula' : 'Fazer matrícula'}
             </AlertDialogTrigger>
             <AlertDialogContent size="sm">
                 <AlertDialogHeader>
@@ -72,12 +82,12 @@ export function EnrollButton({
                     <AlertDialogDescription>
                         {updating
                             ? result.length
-                                ? `A solicitação fica com ${plural(result.length, 'turma', 'turmas')}, somando ${totalHours(result)}h.`
-                                : 'Você fica sem turmas solicitadas neste semestre.'
-                            : `São ${totalHours(items)}h em ${semester}.`}{' '}
+                                ? `A solicitação fica com ${plural(result.length, 'turma', 'turmas')}${resultHours}. `
+                                : 'Você fica sem turmas solicitadas neste semestre. '
+                            : itemsHours}
                         Ao confirmar, o Followw envia a {updating ? 'atualização' : 'solicitação'}{' '}
                         em seu nome.
-                        {updating &&
+                        {removals.length > 0 &&
                             items.length > 0 &&
                             ' A retirada ocorre primeiro. Se o SIGAA recusar a nova turma, a anterior não será restaurada automaticamente.'}
                     </AlertDialogDescription>

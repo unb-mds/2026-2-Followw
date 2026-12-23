@@ -21,14 +21,22 @@ export function useStudentClassrooms(loadReceipt = true) {
         enabled: Boolean(user)
     });
     const semester = user && vacationReceiptSemester();
-    const { data: receipt } = useQuery({
+    const receiptEnabled = Boolean(semester && loadReceipt);
+    const { data: receipt, isPending: isReceiptPending } = useQuery({
         ...vacationReceiptOptions,
-        enabled: Boolean(semester && loadReceipt)
+        enabled: receiptEnabled
     });
     const currentReceipt = receipt?.semester === semester ? receipt : undefined;
     const classrooms = useMemo(
         () => (user ? studentClassrooms(data ?? [], planned, currentReceipt) : []),
         [user, data, planned, currentReceipt]
     );
-    return { classrooms, planned, isPending, isLoadingError, refetch };
+    return {
+        classrooms,
+        planned,
+        isPending,
+        isReceiptPending: receiptEnabled && isReceiptPending,
+        isLoadingError,
+        refetch
+    };
 }

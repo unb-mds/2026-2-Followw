@@ -53,6 +53,10 @@ def test_oferta_fechada_retorna_422(api, cookies, stub_sigaa):
     assert api.get(PATH).status_code == 422
 
 
-def test_restricoes_nao_sao_expostas_via_oauth(api):
+def test_restricoes_nao_sao_expostas_via_oauth(api, cookies, stub_sigaa):
     headers = {"Authorization": "Bearer token"}
+    assert api.get(PATH).status_code == 401
     assert api.get(PATH, headers=headers).status_code == 403
+    api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+    assert api.get(PATH, headers=headers).status_code == 403
+    stub_sigaa.created.assert_not_called()

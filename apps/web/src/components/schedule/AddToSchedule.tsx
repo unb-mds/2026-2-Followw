@@ -16,7 +16,7 @@ export function AddToSchedule({
     subject: CatalogSubject;
     classroom: SubjectClassroom;
 }) {
-    const { find, toggle, isRestricted, findConflict } = usePlannedSchedule();
+    const { find, toggle, studentStatus, isRestricted, findConflict } = usePlannedSchedule();
     const item = {
         ...classroom,
         code: subject.code,
@@ -26,7 +26,7 @@ export function AddToSchedule({
     const entry = find(item);
     const selected = entry !== undefined;
     const status = entry?.status;
-    if (entry && !canRemove(entry))
+    if (entry && !canRemove(entry, studentStatus))
         return (
             <Button
                 variant="ghost"

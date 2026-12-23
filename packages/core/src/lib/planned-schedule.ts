@@ -2,7 +2,7 @@ import type { Classroom } from '../queries/classrooms.ts';
 import type { VacationReceipt } from '../queries/enrollments.ts';
 import type { SubjectClassroom } from '../queries/subjects.ts';
 
-import { getOpenEnrollment, isEnrollmentProcessing } from '../calendar.ts';
+import { getStudentEnrollment, isEnrollmentProcessing } from '../calendar.ts';
 import { groupBySemester } from './classroom-details.ts';
 import { overlaps, parseSchedule, visibleSlots, WEEKDAYS_SHORT } from './schedule.ts';
 
@@ -19,12 +19,14 @@ export type PlannedClass = SubjectClassroom & {
 
 export type PlannedStatus = 'enrolled' | 'pending' | 'unknown';
 
+export const normalizeClassNumber = (number: string) => number.replace(/^0+/, '') || '0';
+
 export const classKey = ({
     code,
     semester,
     number
 }: Pick<PlannedClass, 'code' | 'semester' | 'number'>) =>
-    `${code}-${semester}-${number.replace(/^0+/, '') || '0'}`;
+    `${code}-${semester}-${normalizeClassNumber(number)}`;
 
 const classroomKey = ({ subject, semester, number }: Classroom) =>
     classKey({ code: subject.code, semester, number });
@@ -37,8 +39,8 @@ export const isPendingSubmission = (
     item.submitted_at != null && isEnrollmentProcessing(item.semester, item.submitted_at);
 
 /** Em processamento, só sai enquanto a matrícula do semestre está aberta; em curso, nunca. */
-export const canRemove = ({ semester, status }: PlannedClass) =>
-    !status || (status === 'pending' && getOpenEnrollment()?.semester === semester);
+export const canRemove = ({ semester, status }: PlannedClass, studentStatus?: string | null) =>
+    !status || (status === 'pending' && getStudentEnrollment(studentStatus)?.semester === semester);
 
 export type StudentClassroom = Classroom & {
     receiptStatus?: 'accepted' | 'denied' | 'pending' | 'unknown';
@@ -166,7 +168,8 @@ export interface FullSchedule {
 
 export function fullSchedule(
     classrooms: readonly StudentClassroom[],
-    planned: readonly PlannedClass[]
+    planned: readonly PlannedClass[],
+    studentStatus?: string | null
 ): FullSchedule {
     const remaining = new Map(planned.map((item) => [classKey(item), item]));
     const result: FullSchedule = { items: [], removals: [] };
@@ -195,7 +198,7 @@ export function fullSchedule(
             status,
             submitted_at: status === 'pending' ? local?.submitted_at : undefined
         };
-        if (local?.removing && canRemove(item)) result.removals.push(item);
+        if (local?.removing && canRemove(item, studentStatus)) result.removals.push(item);
         else result.items.push(item);
     }
     const active = new Set(result.items.map(({ code, semester }) => subjectKey(code, semester)));
@@ -221,7 +224,8 @@ export function scheduleConflictFinder(items: readonly PlannedClass[]) {
         return scheduled.find(
             ({ item, times: existing }) =>
                 item.semester === classroom.semester &&
-                (item.code !== code || item.number !== classroom.number) &&
+                (item.code !== code ||
+                    normalizeClassNumber(item.number) !== normalizeClassNumber(classroom.number)) &&
                 existing.some((slot) => times.some((time) => overlaps(time, slot)))
         )?.item;
     };

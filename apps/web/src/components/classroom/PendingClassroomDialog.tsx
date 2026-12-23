@@ -1,5 +1,6 @@
 import type { Classroom } from '@followw/core/queries/classrooms.ts';
 
+import { normalizeClassNumber } from '@followw/core/lib/planned-schedule.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { useQuery } from '@tanstack/react-query';
 
@@ -53,7 +54,9 @@ function CatalogDetails({ classroom }: { classroom: Classroom }) {
     // Fora do catálogo, mostra o que já se sabe da turma.
     const found = data.items.find(({ code }) => code === subject.code);
     const offer = found?.classrooms.find(
-        (item) => item.number === number && item.semester === semester
+        (item) =>
+            normalizeClassNumber(item.number) === normalizeClassNumber(number) &&
+            item.semester === semester
     );
     return (
         <TurmaDetails

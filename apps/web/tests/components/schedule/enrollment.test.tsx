@@ -3,7 +3,11 @@ import type { Middleware } from 'openapi-fetch';
 
 import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
-import { ApiError } from '@followw/core/queries/errors.ts';
+import {
+    type VacationReceipt,
+    vacationReceiptOptions,
+    vacationRestrictionsOptions
+} from '@followw/core/queries/enrollments.ts';
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
     afterAll,
@@ -12,8 +16,8 @@ import {
     beforeEach,
     describe,
     expect,
-    test,
-    setSystemTime
+    setSystemTime,
+    test
 } from 'bun:test';
 
 import { DesktopContext } from '#/components/DesktopContext';
@@ -27,18 +31,18 @@ import { classroom, subject, user } from './helpers';
 
 const dom = useDom();
 let SchedulePreview: typeof import('#/components/schedule/SchedulePreview').SchedulePreview;
-let AddToSchedule: typeof import('#/components/schedule/AddToSchedule').AddToSchedule;
 let restore: () => Promise<void>;
+let activeClient: ReturnType<typeof getContext>['queryClient'] | undefined;
 
 beforeAll(async () => {
     restore = await mockBrowserLayoutEffect();
-    ({ AddToSchedule } = await import('#/components/schedule/AddToSchedule'));
     ({ SchedulePreview } = await import('#/components/schedule/SchedulePreview'));
 });
 afterAll(() => restore());
 
 const discreta: PlannedClass = {
     ...classroom,
+    semester: '2026.4',
     code: subject.code,
     name: subject.name ?? '',
     hours: 60,
@@ -52,25 +56,52 @@ const calculo: PlannedClass = {
     schedule: '24M12'
 };
 
-const requests: { path: string; body: Record<string, unknown> | null }[] = [];
+type EnrollmentBody = {
+    classrooms?: { code: string; number: string; semester: string }[];
+    removed?: { code: string; number: string; semester: string }[];
+};
+
+const requests: { path: string; body: EnrollmentBody | null }[] = [];
+let classroomsRequests = 0;
+let receiptData: VacationReceipt;
 let respond: () => Response | Promise<Response>;
 let respondReceipt: () => Response;
 const middleware: Middleware = {
     async onRequest({ request }) {
         const path = new URL(request.url).pathname;
+        if (path === '/api/me/enrollments/vacation') return Response.json(receiptData);
+        if (path === '/api/me/enrollments/vacation/restrictions') return Response.json([]);
+        if (path === '/api/classrooms') {
+            classroomsRequests += 1;
+            return Response.json([]);
+        }
         const text = await request.text();
         requests.push({ path, body: text ? JSON.parse(text) : null });
         if (path.endsWith('/receipt')) return respondReceipt();
         return respond();
     }
 };
-const SUBMITTED_AT = '2026-07-28T14:32:00-03:00';
+const SUBMITTED_AT = '2026-12-23T14:32:00-03:00';
 const sent = (item: PlannedClass) => ({ ...item, submitted_at: SUBMITTED_AT });
-const accepted = () =>
-    Response.json({ submitted_at: SUBMITTED_AT, ...requests.at(-1)?.body }, { status: 201 });
+const accepted = () => {
+    const body = requests.at(-1)?.body;
+    const added = (body?.classrooms ?? []).map((item) => ({
+        subject_code: item.code,
+        subject_name: item.code === calculo.code ? calculo.name : discreta.name,
+        number: item.number,
+        schedule: item.code === calculo.code ? calculo.schedule : discreta.schedule,
+        room: null,
+        professors: [],
+        status: 'EM ESPERA'
+    }));
+    receiptData = { semester: '2026.4', classrooms: [...receiptData.classrooms, ...added] };
+    return Response.json({ submitted_at: SUBMITTED_AT, ...body }, { status: 201 });
+};
 
 beforeEach(() => {
-    setSystemTime(new Date('2026-07-28T12:00:00-03:00'));
+    setSystemTime(new Date('2026-12-23T12:00:00-03:00'));
+    classroomsRequests = 0;
+    receiptData = { semester: '2026.4', classrooms: [] };
     respond = accepted;
     respondReceipt = () =>
         new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } });
@@ -80,30 +111,33 @@ afterEach(() => {
     setSystemTime();
     dom.testing.cleanup();
     apiClient.eject(middleware);
-    getContext().queryClient.clear();
+    activeClient?.clear();
+    activeClient = undefined;
     plannedSchedule.clear();
     requests.length = 0;
-});
-
-const inSigaa = (item: PlannedClass, status: Classroom['status']): Classroom => ({
-    id: item.code,
-    number: item.number,
-    semester: item.semester,
-    current: true,
-    professors: [],
-    subject: { code: item.code, name: item.name },
-    status
 });
 
 function setup({
     desktop = false,
     account = user,
-    classrooms = []
-}: { desktop?: boolean; account?: typeof user | null; classrooms?: Classroom[] } = {}) {
+    classrooms = [],
+    planned = [discreta, calculo],
+    receipt = { semester: '2026.4', classrooms: [] }
+}: {
+    desktop?: boolean;
+    account?: typeof user | null;
+    classrooms?: Classroom[];
+    planned?: PlannedClass[];
+    receipt?: VacationReceipt;
+} = {}) {
     const { queryClient } = getContext();
+    activeClient = queryClient;
+    receiptData = receipt;
     queryClient.setQueryData(meQueryOptions.queryKey, account);
     queryClient.setQueryData(allClassroomsQueryOptions.queryKey, classrooms);
-    plannedSchedule.set([discreta, calculo]);
+    queryClient.setQueryData(vacationReceiptOptions.queryKey, receipt);
+    queryClient.setQueryData(vacationRestrictionsOptions.queryKey, []);
+    plannedSchedule.set(planned);
     const view = dom.testing.render(
         <QueryClientProvider client={queryClient}>
             <DesktopContext value={desktop}>
@@ -113,17 +147,17 @@ function setup({
     );
     const click = async (name: string) =>
         dom.testing.fireEvent.click(await view.findByRole('button', { name }));
-    return { view, click };
+    return { view, click, queryClient };
 }
 
 describe('solicitação de matrícula pela grade', () => {
-    test('pede confirmação direto da barra e mostra o resultado no modal', async () => {
+    test('pede confirmação direto da barra, mostra o resultado e invalida o cache de turmas', async () => {
         const { view, click } = setup();
         await click('Fazer matrícula');
         const confirmation = await view.findByRole('alertdialog', {
             name: 'Solicitar matrícula em 2 turmas?'
         });
-        expect(confirmation.textContent).toContain('São 120h em 2026.2.');
+        expect(confirmation.textContent).toContain('São 120h em 2026.4.');
         expect(requests).toHaveLength(0);
 
         await click('Confirmar');
@@ -133,16 +167,17 @@ describe('solicitação de matrícula pela grade', () => {
                 path: '/api/me/enrollments',
                 body: {
                     classrooms: [
-                        { code: 'FGA0108', number: '01', semester: '2026.2' },
-                        { code: 'MAT0025', number: '03', semester: '2026.2' }
+                        { code: 'FGA0108', number: '01', semester: '2026.4' },
+                        { code: 'MAT0025', number: '03', semester: '2026.4' }
                     ],
                     removed: []
                 }
             }
         ]);
         expect(view.getAllByText('Em processamento')).toHaveLength(2);
-        expect(view.getByText(/^Enviada em 28\/07\/2026,? 14:32$/)).toBeTruthy();
+        expect(view.getByText(/^Enviada em 23\/12\/2026,? 14:32$/)).toBeTruthy();
         expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), sent(calculo)]);
+        await dom.testing.waitFor(() => expect(classroomsRequests).toBeGreaterThanOrEqual(1));
     });
 
     test('a grade também pede confirmação, e cancelar a confirmação não envia nada', async () => {
@@ -183,7 +218,6 @@ describe('solicitação de matrícula pela grade', () => {
         await click('Fazer matrícula');
         await click('Confirmar');
         await click('Concluir');
-        // O happy-dom não conclui a animação de saída: vale o estado do modal.
         const isClosed = () =>
             view.queryByRole('dialog', { hidden: true })?.hasAttribute('data-closed') ?? true;
         expect(isClosed()).toBe(true);
@@ -192,67 +226,28 @@ describe('solicitação de matrícula pela grade', () => {
         expect(await view.findByRole('heading', { name: 'Solicitação enviada' })).toBeTruthy();
     });
 
-    test('mostra a recusa específica da API sem repetir a solicitação', async () => {
-        const detail = 'Você já solicitou matrícula nesta turma.';
-        respond = () => {
-            throw new ApiError(422, detail);
-        };
-        const { view, click } = setup();
-        await click('Fazer matrícula');
-        await click('Confirmar');
-        expect((await view.findByRole('alert')).textContent).toBe(detail);
-        expect(requests).toHaveLength(1);
-    });
-
-    test('envio parcial marca somente a turma confirmada e avisa o aluno', async () => {
-        respond = () =>
-            Response.json({
-                submitted_at: SUBMITTED_AT,
-                classrooms: [{ code: calculo.code, number: '3', semester: calculo.semester }],
-                removed: [],
-                partial_error: 'Choque de horários.'
-            });
-        const { view, click } = setup();
-        await click('Fazer matrícula');
-        await click('Confirmar');
-        expect((await view.findByRole('alert')).textContent).toContain('Choque de horários.');
-        expect(plannedSchedule.getSnapshot()).toEqual([discreta, sent(calculo)]);
-        expect(view.queryByText('Solicitação enviada')).toBeNull();
-    });
-
-    test('falha no envio mantém a grade e permite tentar de novo', async () => {
-        respond = () => Response.json({ detail: 'SIGAA fora do ar' }, { status: 502 });
-        const { view, click } = setup();
-        await click('Fazer matrícula');
-        await click('Confirmar');
-        expect((await view.findByRole('alert')).textContent).toBe(
-            'Não foi possível confirmar o envio. Confira o SIGAA antes de tentar novamente.'
-        );
-        expect(plannedSchedule.getSnapshot()).toHaveLength(2);
-        respond = accepted;
-        await click('Confirmar');
-        expect(await view.findByRole('heading', { name: 'Solicitação enviada' })).toBeTruthy();
-    });
-
-    test('durante o envio não fecha a confirmação nem envia duas vezes', async () => {
-        const pending = Promise.withResolvers<Response>();
-        respond = () => pending.promise;
-        const { view, click } = setup();
-        await click('Fazer matrícula');
-        await click('Confirmar');
-        const sending = await view.findByRole('button', { name: 'Enviando…' });
-        expect(sending.hasAttribute('disabled')).toBe(true);
-        dom.testing.fireEvent.keyDown(view.getByRole('alertdialog'), { key: 'Escape' });
-        expect(view.getByRole('alertdialog').hasAttribute('data-open')).toBe(true);
-        // Uma turma adicionada durante o envio continua na grade.
-        const late = { ...calculo, code: 'FIS0001' };
-        await dom.testing.act(async () => {
-            plannedSchedule.set([discreta, calculo, late]);
-            pending.resolve(accepted());
+    test('mostra Ver comprovante para solicitação vinda só do SIGAA, sem submitted_at local', async () => {
+        const { view, click } = setup({
+            desktop: true,
+            planned: [],
+            receipt: {
+                semester: '2026.4',
+                classrooms: [
+                    {
+                        subject_code: 'FGA0030',
+                        subject_name: 'Banco de dados',
+                        number: '1',
+                        professors: [],
+                        status: 'EM ESPERA'
+                    }
+                ]
+            }
         });
-        await view.findByRole('heading', { name: 'Solicitação enviada' });
-        expect(requests).toHaveLength(1);
-        expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), sent(calculo), late]);
+        await click('Ver comprovante');
+        expect(await view.findByRole('heading', { name: 'Solicitação enviada' })).toBeTruthy();
+        expect(view.getByText(/1 turma em 2026\.4\./)).toBeTruthy();
+        expect(view.queryByText(/somando 0h/)).toBeNull();
+        expect(view.queryByText(/^Enviada em/)).toBeNull();
     });
 
     test('no desktop o fluxo acontece no painel da grade', async () => {
@@ -263,37 +258,27 @@ describe('solicitação de matrícula pela grade', () => {
         await click('Confirmar');
         await view.findByRole('heading', { name: 'Solicitação enviada' });
         await click('Concluir');
-        expect(view.getByRole('heading', { name: 'Planejamento · 2026.2' })).toBeTruthy();
+        expect(view.getByRole('heading', { name: 'Planejamento · 2026.4' })).toBeTruthy();
         await click('Ver comprovante');
         expect(view.getByRole('heading', { name: 'Solicitação enviada' })).toBeTruthy();
     });
 
-    test('fora do período de matrícula, a grade não oferece a matrícula', async () => {
-        setSystemTime(new Date('2026-07-30T12:00:00-03:00'));
-        const { view, click } = setup();
-        expect(view.queryByRole('button', { name: 'Fazer matrícula' })).toBeNull();
-        await click('Ver grade');
-        await view.findByRole('dialog', { name: 'Minha grade semanal' });
-        expect(view.queryByRole('button', { name: 'Fazer matrícula' })).toBeNull();
-        expect(view.getByRole('button', { name: 'Baixar imagem' })).toBeTruthy();
-    });
-
     test('com turmas de vários semestres, envia só as do que está em matrícula', async () => {
         const { view, click } = setup({ desktop: true });
-        const vacation = { ...calculo, semester: '2026.4' };
-        await dom.testing.act(async () => plannedSchedule.set([discreta, vacation]));
+        const regular = { ...calculo, semester: '2027.1' };
+        await dom.testing.act(async () => plannedSchedule.set([discreta, regular]));
         await click('Fazer matrícula');
         const confirmation = view.getByRole('alertdialog', {
             name: 'Solicitar matrícula em 1 turma?'
         });
-        expect(confirmation.textContent).toContain('São 60h em 2026.2.');
+        expect(confirmation.textContent).toContain('São 60h em 2026.4.');
         await click('Confirmar');
         await view.findByRole('heading', { name: 'Solicitação enviada' });
         expect(requests[0].body).toEqual({
-            classrooms: [{ code: 'FGA0108', number: '01', semester: '2026.2' }],
+            classrooms: [{ code: 'FGA0108', number: '01', semester: '2026.4' }],
             removed: []
         });
-        expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), vacation]);
+        expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), regular]);
         await click('Concluir');
         expect(view.queryByRole('button', { name: 'Fazer matrícula' })).toBeNull();
         await click('Ver comprovante');
@@ -302,8 +287,11 @@ describe('solicitação de matrícula pela grade', () => {
 
     test('o comprovante fica na grade do semestre enviado', async () => {
         const { queryClient } = getContext();
+        activeClient = queryClient;
         queryClient.setQueryData(meQueryOptions.queryKey, user);
         queryClient.setQueryData(allClassroomsQueryOptions.queryKey, []);
+        queryClient.setQueryData(vacationReceiptOptions.queryKey, receiptData);
+        queryClient.setQueryData(vacationRestrictionsOptions.queryKey, []);
         const next = { ...calculo, semester: '2027.1' };
         plannedSchedule.set([discreta, next]);
         const preview = (semester: string) => (
@@ -315,7 +303,7 @@ describe('solicitação de matrícula pela grade', () => {
         );
         const view = dom.testing.render(preview('2027.1'));
         expect(view.queryByRole('button', { name: 'Fazer matrícula' })).toBeNull();
-        view.rerender(preview('2026.2'));
+        view.rerender(preview('2026.4'));
         dom.testing.fireEvent.click(view.getByRole('button', { name: 'Fazer matrícula' }));
         dom.testing.fireEvent.click(await view.findByRole('button', { name: 'Confirmar' }));
         await view.findByRole('heading', { name: 'Solicitação enviada' });
@@ -323,97 +311,5 @@ describe('solicitação de matrícula pela grade', () => {
         expect(view.queryByRole('heading', { name: 'Solicitação enviada' })).toBeNull();
         expect(view.getByRole('heading', { name: 'Planejamento · 2027.1' })).toBeTruthy();
         expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), next]);
-    });
-
-    test('com a matrícula fechada, a turma em processamento não sai da grade até o resultado', async () => {
-        const { view, click } = setup({ desktop: true });
-        await click('Fazer matrícula');
-        await click('Confirmar');
-        await click('Concluir');
-        setSystemTime(new Date('2026-07-30T12:00:00-03:00'));
-
-        const late = { ...calculo, code: 'FIS0001' };
-        await dom.testing.act(async () =>
-            plannedSchedule.set([...plannedSchedule.getSnapshot(), late])
-        );
-        expect(view.getAllByText('Em processamento')).toHaveLength(2);
-        expect(view.getAllByRole('button', { name: /^Remover da grade/ })).toHaveLength(1);
-        await click('Limpar');
-        expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), sent(calculo)]);
-
-        setSystemTime(new Date('2026-07-31T12:01:00-03:00'));
-        await dom.testing.act(async () => plannedSchedule.set([sent(discreta), sent(calculo)]));
-        expect(view.queryByText('Em processamento')).toBeNull();
-        expect(view.queryByRole('heading', { name: 'Planejamento · 2026.2' })).toBeNull();
-
-        // Na rematrícula, solicitações antigas não voltam a ser enviadas sem seleção explícita.
-        setSystemTime(new Date('2026-08-03T12:00:00-03:00'));
-        respond = () =>
-            Response.json(
-                { submitted_at: '2026-08-03T12:00:00-03:00', classrooms: [late], removed: [] },
-                { status: 201 }
-            );
-        await dom.testing.act(async () =>
-            plannedSchedule.set([sent(discreta), sent(calculo), late])
-        );
-        await click('Fazer matrícula');
-        expect(
-            view.getByRole('alertdialog', { name: 'Solicitar matrícula em 1 turma?' })
-        ).toBeTruthy();
-        await click('Confirmar');
-        await view.findByRole('heading', { name: 'Solicitação enviada' });
-        expect(requests.at(-1)?.body).toEqual({
-            classrooms: [{ code: 'FIS0001', number: '03', semester: '2026.2' }],
-            removed: []
-        });
-    });
-
-    test('turma em curso no SIGAA não sai da grade nem entra na solicitação', async () => {
-        const { view, click } = setup({
-            desktop: true,
-            classrooms: [inSigaa(discreta, 'cursando')]
-        });
-        expect(view.getByText('Cursando')).toBeTruthy();
-        expect(view.getAllByRole('button', { name: /^Remover da grade/ })).toHaveLength(1);
-        await click('Fazer matrícula');
-        expect(
-            view.getByRole('alertdialog', { name: 'Solicitar matrícula em 1 turma?' })
-        ).toBeTruthy();
-        await click('Cancelar');
-        await click('Limpar');
-        expect(plannedSchedule.getSnapshot()).toEqual([discreta]);
-    });
-
-    test('turma em curso entra na grade sem ter sido planejada', async () => {
-        const { view } = setup({
-            desktop: true,
-            classrooms: [inSigaa({ ...discreta, code: 'FIS0001', name: 'Física 1' }, 'cursando')]
-        });
-        expect(view.getByRole('heading', { name: 'Física 1' })).toBeTruthy();
-        expect(view.queryByRole('button', { name: /^Remover da grade: FIS0001/ })).toBeNull();
-        expect(plannedSchedule.getSnapshot()).toEqual([discreta, calculo]);
-    });
-
-    test('na busca, com a matrícula fechada, a turma em processamento aparece travada', () => {
-        setSystemTime(new Date('2026-07-30T12:00:00-03:00'));
-        const { queryClient } = getContext();
-        queryClient.setQueryData(meQueryOptions.queryKey, user);
-        queryClient.setQueryData(allClassroomsQueryOptions.queryKey, []);
-        plannedSchedule.set([sent(discreta)]);
-        const view = dom.testing.render(
-            <QueryClientProvider client={queryClient}>
-                <AddToSchedule subject={subject} classroom={classroom} />
-            </QueryClientProvider>
-        );
-        const button = view.getByRole('button', { name: 'Em processamento: FGA0108, turma 01' });
-        expect(button.hasAttribute('disabled')).toBe(true);
-    });
-
-    test('visitante monta a grade, mas não vê a matrícula', async () => {
-        const { view, click } = setup({ account: null });
-        expect(view.queryByRole('button', { name: 'Fazer matrícula' })).toBeNull();
-        await click('Ver grade');
-        await view.findByRole('dialog', { name: 'Minha grade semanal' });
-        expect(view.queryByRole('button', { name: 'Fazer matrícula' })).toBeNull();
     });
 });

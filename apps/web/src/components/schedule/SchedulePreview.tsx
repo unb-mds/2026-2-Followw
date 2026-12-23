@@ -45,7 +45,7 @@ export function SchedulePreview({ semester }: { semester?: string }) {
         done && submitted ? (
             <EnrollmentDone enrollment={submitted} />
         ) : (
-            <ScheduleOverview grid={grid} />
+            <ScheduleOverview grid={grid} removals={removals} />
         );
 
     if (desktop)

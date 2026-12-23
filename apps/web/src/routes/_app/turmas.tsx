@@ -55,7 +55,8 @@ function TurmasPage() {
 function Classrooms({ status }: { status?: string | null }) {
     const desktop = useDesktop();
     const navigate = useNavigate();
-    const { classrooms, isPending, isLoadingError, refetch } = useStudentClassrooms();
+    const { classrooms, isPending, isReceiptPending, isLoadingError, refetch } =
+        useStudentClassrooms();
     const [selected, setSelected] = useState<string>();
     // Mantida ao fechar, para o modal sair com o conteúdo.
     const [pending, setPending] = useState<Classroom>();
@@ -64,8 +65,13 @@ function Classrooms({ status }: { status?: string | null }) {
 
     const groups = groupBySemester(classrooms);
     const enrollment = getStudentEnrollment(status);
+    const loadingEnrollment = isPending || isReceiptPending;
     // Só depois de carregar: antes disso, não dá para dizer que o semestre está sem turmas.
-    if (!isPending && enrollment && !groups.some(([name]) => name === enrollment.semester)) {
+    if (
+        !loadingEnrollment &&
+        enrollment &&
+        !groups.some(([name]) => name === enrollment.semester)
+    ) {
         groups.push([enrollment.semester, []]);
         groups.sort(([a], [b]) => b.localeCompare(a));
     }
@@ -101,7 +107,7 @@ function Classrooms({ status }: { status?: string | null }) {
                             initial={direction ? false : entrance.initial}
                             animate={entrance.animate}
                         >
-                            {enrollment && items?.length === 0 && (
+                            {!loadingEnrollment && enrollment && items?.length === 0 && (
                                 <EnrollmentPrompt enrollment={enrollment} />
                             )}
                             {items && items.length > 0 && (
@@ -148,7 +154,7 @@ function Classrooms({ status }: { status?: string | null }) {
                     onOpenChange={setDialogOpen}
                 />
             )}
-            {isPending ? (
+            {isPending || (isReceiptPending && groups.length === 0) ? (
                 <LoadingSkeleton label="Carregando turmas…" className="gap-2">
                     {repeat(5, () => (
                         <ClassCardSkeleton />

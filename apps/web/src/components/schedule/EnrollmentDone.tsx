@@ -16,6 +16,9 @@ const submittedAtFormat = new Intl.DateTimeFormat('pt-BR', {
 /** Última etapa: o SIGAA só registra o pedido, e as vagas saem no processamento. */
 export function EnrollmentDone({ enrollment }: { enrollment: SubmittedEnrollment }) {
     const { items, semester, submittedAt } = enrollment;
+    const hours = items.every((item) => item.hours != null)
+        ? `, somando ${totalHours(items)}h`
+        : '';
     return (
         <>
             <div className="flex flex-col items-center gap-1.5 pt-2 text-center">
@@ -24,8 +27,8 @@ export function EnrollmentDone({ enrollment }: { enrollment: SubmittedEnrollment
                 </span>
                 <h3 className="text-xl font-bold tracking-tight">Solicitação enviada</h3>
                 <output className="max-w-72 leading-relaxed text-muted-foreground">
-                    {plural(items.length, 'turma', 'turmas')} em {semester}, somando{' '}
-                    {totalHours(items)}h. As vagas são definidas no processamento da matrícula.
+                    {plural(items.length, 'turma', 'turmas')} em {semester}
+                    {hours}. As vagas são definidas no processamento da matrícula.
                 </output>
             </div>
             <ListCard as="ul">
@@ -43,9 +46,11 @@ export function EnrollmentDone({ enrollment }: { enrollment: SubmittedEnrollment
                     </li>
                 ))}
             </ListCard>
-            <p className="text-center text-xs text-muted-foreground tabular-nums">
-                Enviada em {submittedAtFormat.format(new Date(submittedAt))}
-            </p>
+            {submittedAt && (
+                <p className="text-center text-xs text-muted-foreground tabular-nums">
+                    Enviada em {submittedAtFormat.format(new Date(submittedAt))}
+                </p>
+            )}
         </>
     );
 }

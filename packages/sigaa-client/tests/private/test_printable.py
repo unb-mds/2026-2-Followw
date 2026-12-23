@@ -131,3 +131,24 @@ def test_recusa_tela_sem_relatorio_ou_de_outra_matricula() -> None:
         _print("<html><body><h2>Portal do Discente</h2></body></html>")
     with pytest.raises(SigaaParseError, match="sem a matrícula"):
         _print(_page(""), "25100000")
+
+
+def test_remove_tags_rawtext_legadas_e_recursos_externos_no_css() -> None:
+    html = _print(
+        _page(
+            '<style>@import url("https://evil.invalid/a.css");'
+            " .nota { background: url(https://evil.invalid/x.png); width: 48px; }</style>"
+            '<p style="background: url(https://evil.invalid/y.png); color: #922">ok</p>'
+            '<p style="background: url(https://evil.invalid/z.png)">sem estilo</p>'
+            "<title>falso</title><xmp>xmp</xmp><noembed>noembed</noembed>"
+            "<noframes>noframes</noframes><plaintext>resto bruto"
+        )
+    )
+
+    assert "evil.invalid" not in html
+    assert "@import" not in html
+    assert "url(" not in html
+    assert "width: 48px;" in html
+    assert 'style="; color: #922"' in html or "color: #922" in html
+    for removed in ("falso", "xmp", "noembed", "noframes", "resto bruto"):
+        assert removed not in html

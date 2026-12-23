@@ -16,8 +16,10 @@ _CONTAINER_SELECTOR = "#relatorio-container, #relatorio-paisagem-container"
 _CERTIFICATE_SELECTOR = "#matriculas"
 _DROP_SELECTOR = (
     ".voltar, .naoImprimir, script, noscript, template, iframe, object, embed, "
-    "svg, math, link, meta, base, input, textarea, select, button"
+    "svg, math, link, meta, base, input, textarea, select, button, "
+    "title, xmp, noembed, noframes, plaintext"
 )
+_UNSAFE_CSS_RE = re.compile(r"@import\b[^;]*;?|url\s*\([^)]*\)", re.IGNORECASE)
 _TAG_RE = re.compile(
     r"div|span|p|br|hr|h[1-6]|b|strong|i|em|u|small|su[bp]|font|center|ul|ol|li"
     r"|table|caption|colgroup|col|thead|tbody|tfoot|t[rhd]|img|style"
@@ -120,6 +122,14 @@ def _sanitize(report: Tag) -> None:
                 continue
             name, tag["alt"] = _IMAGES[source]
             tag["src"] = _read_image(name)
+        elif tag.name == "style":
+            tag.string = _UNSAFE_CSS_RE.sub("", tag.get_text())
+        elif "style" in tag.attrs:
+            cleaned = _UNSAFE_CSS_RE.sub("", str(tag["style"])).strip()
+            if cleaned:
+                tag["style"] = cleaned
+            else:
+                del tag["style"]
 
 
 @cache

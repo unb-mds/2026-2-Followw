@@ -1,7 +1,10 @@
+import type { Middleware } from 'openapi-fetch';
+
 import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries/classrooms.ts';
+import { apiClient } from '@followw/core/queries/client.ts';
 import { vacationReceiptOptions } from '@followw/core/queries/enrollments.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
-import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, setSystemTime, test } from 'bun:test';
 
 import { mockBrowserLayoutEffect } from '../../helpers/base-ui';
 import { desktopBrowser } from '../../helpers/desktop';
@@ -17,21 +20,45 @@ beforeAll(async () => {
     ({ plannedSchedule } = await import('#/lib/planned-schedule'));
 });
 afterAll(() => restore());
-let device: ReturnType<typeof desktopBrowser>;
-let page: ReturnType<typeof helpers.desktopPage>;
+let device: ReturnType<typeof desktopBrowser> | undefined;
+let page: ReturnType<typeof helpers.desktopPage> | undefined;
+let respondReceipt: () => Response | Promise<Response>;
+const middleware: Middleware = {
+    onRequest({ request }) {
+        if (new URL(request.url).pathname === '/api/me/enrollments/vacation')
+            return respondReceipt();
+        return undefined;
+    }
+};
+beforeEach(() => {
+    respondReceipt = () => Response.json({ semester: '2026.4', classrooms: [] });
+    apiClient.use(middleware);
+});
 afterEach(() => {
     setSystemTime();
     dom.testing.cleanup();
-    device.restore();
-    page.client.clear();
+    apiClient.eject(middleware);
+    device?.restore();
+    device = undefined;
+    page?.client.clear();
+    page = undefined;
     plannedSchedule.clear();
 });
 
-async function render(date: string, classrooms: Classroom[] = helpers.desktopClassrooms) {
+async function render(
+    date: string,
+    classrooms: Classroom[] = helpers.desktopClassrooms,
+    { preloadReceipt = true }: { preloadReceipt?: boolean } = {}
+) {
     setSystemTime(new Date(`${date}T12:00:00-03:00`));
     device = desktopBrowser(() => 1440);
     page = helpers.desktopPage('/turmas');
     page.client.setQueryData(allClassroomsQueryOptions.queryKey, classrooms);
+    if (preloadReceipt)
+        page.client.setQueryData(vacationReceiptOptions.queryKey, {
+            semester: '2026.4',
+            classrooms: []
+        });
     await page.router.load();
     return dom.testing.render(page.element);
 }
@@ -51,10 +78,41 @@ test('com a matrícula aberta, o semestre abre selecionado e convida para a matr
     expect(await view.findByRole('button', { name: 'Disciplina de noite' })).toBeTruthy();
 });
 
+test('não exibe o convite antes do comprovante de férias terminar de carregar', async () => {
+    const pending = Promise.withResolvers<Response>();
+    respondReceipt = () => pending.promise;
+    const view = await render('2026-12-23', [], { preloadReceipt: false });
+    expect(view.queryByRole('heading', { name: PROMPT })).toBeNull();
+    await dom.testing.act(async () => {
+        pending.resolve(
+            Response.json({
+                semester: '2026.4',
+                classrooms: [
+                    {
+                        subject_code: 'FGA0030',
+                        subject_name: 'Banco de dados',
+                        number: '1',
+                        professors: [],
+                        status: 'EM ESPERA'
+                    }
+                ]
+            })
+        );
+    });
+    expect(await view.findByRole('heading', { name: 'Banco de dados' })).toBeTruthy();
+    expect(view.queryByRole('heading', { name: PROMPT })).toBeNull();
+});
+
 test('fora do período, o semestre sem turmas não aparece', async () => {
     const view = await render('2026-10-01');
     expect(view.queryByRole('button', { name: '2026.4' })).toBeNull();
     expect(view.queryByRole('heading', { name: PROMPT })).toBeNull();
+});
+
+test('em semestre regular, o convite de matrícula não aparece', async () => {
+    const view = await render('2027-02-25', [], { preloadReceipt: false });
+    expect(view.queryByRole('heading', { name: PROMPT })).toBeNull();
+    expect(view.getByText('Nenhuma turma encontrada.')).toBeTruthy();
 });
 
 test('quem já tem turmas no semestre vê as turmas, sem o convite', async () => {
@@ -65,31 +123,32 @@ test('quem já tem turmas no semestre vê as turmas, sem o convite', async () =>
 });
 
 test('ingressante sem histórico recebe o convite no lugar do aviso de lista vazia', async () => {
-    const view = await render('2027-02-25', []);
-    expect(view.getByRole('heading', { name: 'Você ainda não tem turmas em 2027.1' })).toBeTruthy();
+    const view = await render('2026-12-23', []);
+    expect(view.getByRole('heading', { name: 'Você ainda não tem turmas em 2026.4' })).toBeTruthy();
     expect(view.queryByText('Nenhuma turma encontrada.')).toBeNull();
 });
 
-test('a turma solicitada pelo Followw aparece em processamento e abre o modal da busca', async () => {
-    plannedSchedule.set([
-        {
-            code: 'MAT0025',
-            name: 'Cálculo 1',
-            hours: 60,
-            number: '03',
-            semester: '2026.4',
-            schedule: '24M12',
-            professors: [],
-            submitted_at: '2026-12-22T14:00:00-03:00'
-        }
-    ]);
+test('a turma em processamento abre o modal da busca mesmo com número sem zero à esquerda', async () => {
     const view = await render('2026-12-23');
-    expect(view.getByRole('heading', { name: 'Cálculo 1' })).toBeTruthy();
+    page!.client.setQueryData(vacationReceiptOptions.queryKey, {
+        semester: '2026.4',
+        classrooms: [
+            {
+                subject_code: 'MAT0025',
+                subject_name: 'Cálculo 1',
+                number: '3',
+                schedule: '24M12',
+                professors: [],
+                status: 'EM ESPERA'
+            }
+        ]
+    });
+    expect(await view.findByRole('heading', { name: 'Cálculo 1' })).toBeTruthy();
     expect(view.getByText('Em processamento')).toBeTruthy();
     expect(view.queryByRole('heading', { name: PROMPT })).toBeNull();
 
     const offer = { number: '03', semester: '2026.4', schedule: '24M12', professors: [] };
-    page.client.setQueryData(subjectsQueryOptions({ q: 'MAT0025', semester: '2026.4' }).queryKey, {
+    page!.client.setQueryData(subjectsQueryOptions({ q: 'MAT0025', semester: '2026.4' }).queryKey, {
         items: [
             { code: 'MAT0026', name: 'Cálculo 2', classrooms: [] },
             {
@@ -106,10 +165,10 @@ test('a turma solicitada pelo Followw aparece em processamento e abre o modal da
     });
     dom.testing.fireEvent.click(view.getByRole('button', { name: 'Cálculo 1' }));
     const dialog = await view.findByRole('dialog', { name: 'Cálculo 1' });
-    expect(dialog.textContent).toContain('MAT0025 · Turma 03 · 2026.4');
+    expect(dialog.textContent).toContain('MAT0025 · Turma 3 · 2026.4');
     expect(dialog.textContent).toContain('Pré-requisitos');
     expect(dialog.textContent).toContain('12/40');
-    expect(page.router.state.location.pathname).toBe('/turmas');
+    expect(page!.router.state.location.pathname).toBe('/turmas');
 });
 
 test('exibe solicitações externas e os resultados informados no comprovante', async () => {
@@ -123,7 +182,7 @@ test('exibe solicitações externas e os resultados informados no comprovante', 
     };
     const second = { ...first, subject_code: 'FGA0137', subject_name: 'Estruturas de dados' };
     const update = (classrooms: (typeof first)[]) =>
-        page.client.setQueryData(vacationReceiptOptions.queryKey, {
+        page!.client.setQueryData(vacationReceiptOptions.queryKey, {
             semester: '2026.4',
             classrooms
         });

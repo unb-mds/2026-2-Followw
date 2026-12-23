@@ -164,9 +164,13 @@ export function getOpenEnrollment(date: Date = new Date()): OpenEnrollment | und
     return undefined;
 }
 
-/** A matrícula aberta para o discente: desativada se a situação conhecida não for `active`. */
+const VACATION_SEMESTER_SUFFIX = '.4';
+
+/** A matrícula aberta no Followw para o discente: só férias (`.4`) e situação `active`. */
 export function getStudentEnrollment(status: string | null | undefined, date: Date = new Date()) {
-    return status && status !== 'active' ? undefined : getOpenEnrollment(date);
+    if (status && status !== 'active') return undefined;
+    const open = getOpenEnrollment(date);
+    return open?.semester.endsWith(VACATION_SEMESTER_SUFFIX) ? open : undefined;
 }
 
 /** Consulta o comprovante desde a abertura das férias até o início das aulas, incluindo o resultado. */

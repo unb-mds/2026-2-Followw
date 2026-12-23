@@ -2,20 +2,23 @@ from time import perf_counter
 
 from fastapi import HTTPException, status
 from sigaa_client import (
+    AuthenticationFailed,
     EnrollmentClassroomNotFound,
     EnrollmentRejected,
+    EnrollmentRejectionReason,
     EnrollmentUnavailable,
     VacationEnrollmentClassroom,
     VacationEnrollmentReceipt,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.academic_calendar import vacation_receipt_semester
+from api.db.main import Database
 from api.errors import ENROLLMENT_REJECTION_MESSAGES
 from api.logger import event, log_parse_error, log_result
+from api.modules.me.repository import UserRepository
 from api.sigaa import SigaaConnection
 from api.sync.engine import ORIGIN_ERRORS
-
-_VACATION_SEMESTER_SUFFIX = ".4"
 
 
 def _require_first_party(connection: SigaaConnection) -> None:
@@ -28,7 +31,10 @@ def _require_first_party(connection: SigaaConnection) -> None:
 
 def _partial_error_message(error: Exception) -> str:
     if isinstance(error, EnrollmentRejected):
-        return ENROLLMENT_REJECTION_MESSAGES[error.reason]
+        return ENROLLMENT_REJECTION_MESSAGES.get(
+            error.reason,
+            ENROLLMENT_REJECTION_MESSAGES[EnrollmentRejectionReason.UNKNOWN],
+        )
     if isinstance(error, EnrollmentClassroomNotFound):
         return "Turma não encontrada na oferta de matrícula."
     if isinstance(error, EnrollmentUnavailable):
@@ -36,8 +42,20 @@ def _partial_error_message(error: Exception) -> str:
     return "O SIGAA não confirmou a próxima operação."
 
 
+async def _invalidate_classrooms(db: Database, registration: str) -> None:
+    async def clear(session: AsyncSession) -> None:
+        user = await UserRepository(session).get_by_registration(
+            registration, for_update=True
+        )
+        if user is not None:
+            user.classrooms_synced_at = None
+
+    await db.write(clear)
+
+
 async def submit_vacation_enrollment(
     connection: SigaaConnection,
+    db: Database,
     *,
     classrooms: list[tuple[str, str, str]],
     removed: list[tuple[str, str, str]],
@@ -45,13 +63,15 @@ async def submit_vacation_enrollment(
 ) -> tuple[int, str | None]:
     """Recebe confirmações individuais antes que uma eventual falha interrompa o lote."""
     _require_first_party(connection)
-    if any(
-        not semester.endswith(_VACATION_SEMESTER_SUFFIX)
-        for _, _, semester in [*removed, *classrooms]
-    ):
+    user = await db.read(
+        lambda session: UserRepository(session).get_by_registration(
+            connection.registration
+        )
+    )
+    if user is not None and user.status and user.status != "active":
         raise HTTPException(
             422,
-            "A matrícula pelo Followw está disponível apenas para turmas de férias.",
+            "A matrícula pelo Followw está disponível apenas para discentes ativos.",
         )
 
     client = await connection.client()
@@ -72,9 +92,14 @@ async def submit_vacation_enrollment(
             )
             confirmed = count
             started = perf_counter()
+    except AuthenticationFailed:
+        if confirmed:
+            await _invalidate_classrooms(db, connection.registration)
+        raise
     except ORIGIN_ERRORS as error:
         if not confirmed:
             raise
+        await _invalidate_classrooms(db, connection.registration)
         if not isinstance(error, EnrollmentRejected):
             log_parse_error(error)
         log_result(
@@ -85,6 +110,8 @@ async def submit_vacation_enrollment(
             else "partial_enrollment",
         )
         return confirmed, _partial_error_message(error)
+    if confirmed:
+        await _invalidate_classrooms(db, connection.registration)
     return confirmed, None
 
 
@@ -109,17 +136,25 @@ async def restricted_vacation_classrooms(
     return [item for item in offer.classrooms if item.restriction]
 
 
-async def enrollment_receipt_html(connection: SigaaConnection) -> str:
+async def _current_registration(db: Database, connection: SigaaConnection) -> str:
+    """Matrícula atual do discente no SIGAA (quem trocou de curso loga com a antiga)."""
+    user = await db.read(
+        lambda session: UserRepository(session).get_by_registration(
+            connection.registration
+        )
+    )
+    if user is not None and user.registration:
+        return user.registration
+    return connection.registration
+
+
+async def enrollment_receipt_html(connection: SigaaConnection, db: Database) -> str:
     """Comprovante emitido pelo SIGAA (férias ou regular), pronto para impressão."""
     _require_first_party(connection)
+    registration = await _current_registration(db, connection)
     client = await connection.client()
-    try:
+    if vacation_receipt_semester():
         return await client.vacation_enrollments.get_vacation_enrollment_receipt_html(
-            connection.registration
+            registration
         )
-    except EnrollmentUnavailable:
-        if vacation_receipt_semester():
-            raise
-        return await client.enrollments.get_enrollment_receipt_html(
-            connection.registration
-        )
+    return await client.enrollments.get_enrollment_receipt_html(registration)

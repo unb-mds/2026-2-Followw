@@ -4,7 +4,9 @@ import type { PlannedClass } from '../../src/lib/planned-schedule.ts';
 import type { Classroom } from '../../src/queries/classrooms.ts';
 
 import {
+    canRemove,
     fullSchedule,
+    scheduleConflictFinder,
     studentClassrooms,
     updateVacationReceipt
 } from '../../src/lib/planned-schedule.ts';
@@ -153,4 +155,43 @@ test('situação desconhecida não vira solicitação pendente nem permite reenv
         classrooms: [{ ...receiptRow, status: 'MATRICULA  SOLICITADA' }]
     });
     expect(unaccented[0].receiptStatus).toBe('pending');
+});
+
+test('conflito de horário normaliza zeros à esquerda e não conflita a turma consigo mesma', () => {
+    const fromReceipt: PlannedClass = {
+        ...item,
+        number: '1',
+        schedule: '24M12',
+        status: 'pending'
+    };
+    const findConflict = scheduleConflictFinder([fromReceipt]);
+    expect(
+        findConflict(item.code, {
+            number: '01',
+            semester: item.semester,
+            schedule: '24M12',
+            professors: []
+        })
+    ).toBeUndefined();
+    expect(
+        findConflict(item.code, {
+            number: '02',
+            semester: item.semester,
+            schedule: '24M12',
+            professors: []
+        })
+    ).toEqual(fromReceipt);
+});
+
+test('canRemove bloqueia retirada para discente inativo ou semestre regular', () => {
+    setSystemTime(new Date('2026-12-24T12:00:00-03:00'));
+    try {
+        const pending: PlannedClass = { ...item, status: 'pending' };
+        expect(canRemove(pending, 'active')).toBe(true);
+        expect(canRemove(pending, 'canceled')).toBe(false);
+        setSystemTime(new Date('2026-07-28T12:00:00-03:00'));
+        expect(canRemove({ ...pending, semester: '2026.2' }, 'active')).toBe(false);
+    } finally {
+        setSystemTime();
+    }
 });

@@ -26,6 +26,7 @@ export function PrintPreview({
     onClose: () => void;
 }) {
     const frame = useRef<HTMLIFrameElement>(null);
+    const restoreTitle = useRef<(() => void) | null>(null);
     const [area, setArea] = useState<HTMLDivElement | null>(null);
     const [available, setAvailable] = useState(0);
     const [size, setSize] = useState<{ width: number; height: number }>();
@@ -34,6 +35,9 @@ export function PrintPreview({
 
     useEffect(() => {
         if (!area || !frame.current) return undefined;
+        setSize(undefined);
+        setError(undefined);
+        setZoomed(false);
         // `srcdoc` forçaria um modo de renderização diferente do SIGAA.
         const url = URL.createObjectURL(file);
         frame.current.src = url;
@@ -42,6 +46,7 @@ export function PrintPreview({
         );
         observer.observe(area);
         return () => {
+            restoreTitle.current?.();
             observer.disconnect();
             URL.revokeObjectURL(url);
         };
@@ -50,7 +55,7 @@ export function PrintPreview({
     const measure = () => {
         const content = frame.current?.contentDocument;
         if (content?.URL === 'about:blank') return;
-        const report = content?.body.firstElementChild?.getBoundingClientRect();
+        const report = content?.body?.firstElementChild?.getBoundingClientRect();
         if (!report?.width) {
             setError('Não foi possível exibir o documento. Feche e tente novamente.');
             return;
@@ -64,21 +69,34 @@ export function PrintPreview({
     const print = () => {
         // O navegador sugere o título da página como nome do PDF.
         const pageTitle = document.title;
+        let restored = false;
+        const restore = () => {
+            if (restored) return;
+            restored = true;
+            document.title = pageTitle;
+            restoreTitle.current = null;
+        };
         document.title = title;
         try {
             const target = frame.current?.contentWindow;
             if (!target) throw new Error('Documento fechado.');
+            const canListen = typeof target.addEventListener === 'function';
+            if (canListen) {
+                restoreTitle.current = restore;
+                target.addEventListener('afterprint', restore, { once: true });
+                window.addEventListener('afterprint', restore, { once: true });
+            }
             target.focus();
             target.print();
             setError(undefined);
+            if (!canListen) restore();
         } catch {
+            restore();
             setError('Não foi possível abrir a janela de impressão neste navegador.');
-        } finally {
-            document.title = pageTitle;
         }
     };
 
-    const fits = !size || available >= size.width;
+    const fits = !size || available === 0 || available >= size.width;
     const scale = fits || zoomed ? 1 : available / size.width;
     const ZoomIcon = zoomed ? ZoomOut : ZoomIn;
     return (

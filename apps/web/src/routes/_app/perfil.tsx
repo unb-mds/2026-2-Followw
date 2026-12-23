@@ -171,7 +171,7 @@ function AccountSection({
                         </Link>
                     </li>
                 )}
-                <li className="flex flex-col">
+                <li className="-mx-3">
                     <LogoutButton />
                 </li>
             </ListCard>
@@ -191,7 +191,7 @@ function LogoutButton() {
                 render={
                     <Button
                         variant="ghost"
-                        className="-mx-3 h-auto min-h-12 justify-start gap-3 rounded-none px-3 py-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="h-auto min-h-12 w-full justify-start gap-3 rounded-none px-3 py-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     />
                 }
             >

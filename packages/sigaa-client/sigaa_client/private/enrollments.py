@@ -90,7 +90,12 @@ def _parse_enrollment_receipt(page: BeautifulSoup) -> EnrollmentReceipt:
     if not isinstance(table, Tag):
         raise SigaaParseError("Tabela de turmas ausente no comprovante de solicitação.")
 
-    classrooms = tuple(_parse_receipt_row(row) for row in table.select("tbody > tr"))
+    rows = [
+        row
+        for row in table.find_all("tr")
+        if row.find_parent("table") is table and row.find("td", recursive=False)
+    ]
+    classrooms = tuple(_parse_receipt_row(row) for row in rows)
     return EnrollmentReceipt(
         number=number_match[1],
         semester=semester,
