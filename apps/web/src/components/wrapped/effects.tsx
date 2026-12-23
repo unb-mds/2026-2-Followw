@@ -195,7 +195,7 @@ export function Scribble({
     const reduced = useReducedMotion();
     const [drawn, setDrawn] = useState(false);
     const { viewBox, d } = SCRIBBLES[shape];
-    const length = useScreenLength(delay, !!reduced);
+    const { ref, value: length } = useScreenLength(delay, !!reduced);
     const stroke = {
         d,
         fill: 'none',
@@ -215,13 +215,13 @@ export function Scribble({
             >
                 {reduced || drawn ? (
                     <path {...stroke} />
-                ) : length.value == null ? (
-                    <path ref={length.ref} {...stroke} opacity={0} />
+                ) : length == null ? (
+                    <path ref={ref} {...stroke} opacity={0} />
                 ) : (
                     <m.path
                         {...stroke}
-                        strokeDasharray={`${length.value} ${length.value}`}
-                        initial={{ strokeDashoffset: length.value }}
+                        strokeDasharray={`${length} ${length}`}
+                        initial={{ strokeDashoffset: length }}
                         animate={{ strokeDashoffset: 0 }}
                         transition={{ duration: 0.7, ease: 'easeInOut' }}
                         onAnimationComplete={() => setDrawn(true)}

@@ -18,7 +18,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.3.1
         with:
-          version: "0.13.4"
+          version: "0.14.0"
           python-version: "3.14"
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -38,7 +38,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.5"
+          bun-version: "1.5.0"
 
       - run: bun install --frozen-lockfile
       - run: bun run check

@@ -26,7 +26,8 @@ export function useDom(url = 'http://localhost/') {
 
     beforeAll(async () => {
         environmentManager.setIsServer(() => false);
-        browser = new Window({ url });
+        // CSS desativado não dispara `error`, que o Bun 1.5 trata como falha
+        browser = new Window({ url, settings: { handleDisabledFileLoadingAsSuccess: true } });
         const globals = {
             window: browser,
             document: browser.document,

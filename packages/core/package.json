@@ -9,7 +9,7 @@
     "scripts": {
         "generate-api": "bunx openapi-typescript http://localhost:8000/openapi.json -o src/queries/schema.gen.ts",
         "test": "bun test",
-        "check": "oxfmt --check && oxlint --deny-warnings && tsc --noEmit"
+        "check": "bun fmt --no-script --check && bun lint --no-script --max-warnings 0 && tsc --noEmit"
     },
     "dependencies": {
         "openapi-fetch": "^0.17.0",
@@ -17,7 +17,7 @@
     },
     "devDependencies": {
         "@tanstack/react-query": "5.108.9",
-        "@types/bun": "^1.4.5",
+        "@types/bun": "^1.5.0",
         "@types/react": "^19.3.4",
         "react": "19.3.0"
     },

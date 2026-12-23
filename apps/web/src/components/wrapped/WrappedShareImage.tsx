@@ -139,6 +139,7 @@ function PersonaTeaser({
                 position: 'absolute',
                 width: 196,
                 height: 274,
+                boxSizing: 'border-box',
                 borderRadius: 20,
                 backgroundColor: finish.base,
                 backgroundImage: finish.gradient,

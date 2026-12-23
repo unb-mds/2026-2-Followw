@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.5 AS web-build
+FROM oven/bun:1.5.0 AS web-build
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 COPY apps/web/package.json apps/web/
@@ -11,7 +11,7 @@ ARG VITE_POSTHOG_KEY
 ARG VITE_POSTHOG_HOST
 RUN NITRO_PRESET=bun bun --bun run build
 
-FROM oven/bun:1.4.5-slim AS web
+FROM oven/bun:1.5.0-slim AS web
 WORKDIR /app
 COPY --from=web-build /app/apps/web/.output/ ./
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
@@ -22,7 +22,7 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=6 --start-period=10s --start-i
 CMD ["bun", "server/index.mjs"]
 
 FROM python:3.14-slim-bookworm AS api
-COPY --from=ghcr.io/astral-sh/uv:0.13.4 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_LINK_MODE=copy PATH="/app/.venv/bin:$PATH"
 COPY pyproject.toml uv.lock ./

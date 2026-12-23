@@ -16,7 +16,7 @@ import { Route } from '#/routes/_app/configuracoes';
 import { fakeQueryClient, runLoader } from '../helpers/route';
 
 test('preserva configurações no retorno do login', async () => {
-    expect(
+    await expect(
         runLoader(Route, {
             context: { queryClient: fakeQueryClient(() => null) },
             location: { href: '/configuracoes' }
