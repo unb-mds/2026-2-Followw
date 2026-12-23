@@ -12,7 +12,6 @@ import {
     beforeEach,
     describe,
     expect,
-    mock,
     test,
     setSystemTime
 } from 'bun:test';
@@ -26,20 +25,13 @@ import { mockBrowserLayoutEffect } from '../../helpers/base-ui';
 import { useDom } from '../../helpers/dom';
 import { classroom, subject, user } from './helpers';
 
-const saveFile = mock((_blob: Blob, _filename: string) => {});
 const dom = useDom();
 let SchedulePreview: typeof import('#/components/schedule/SchedulePreview').SchedulePreview;
 let AddToSchedule: typeof import('#/components/schedule/AddToSchedule').AddToSchedule;
 let restore: () => Promise<void>;
 
 beforeAll(async () => {
-    const restoreEffect = await mockBrowserLayoutEffect();
-    const download = { ...(await import('#/lib/download')) };
-    await mock.module('#/lib/download', () => ({ saveFile }));
-    restore = async () => {
-        await restoreEffect();
-        await mock.module('#/lib/download', () => download);
-    };
+    restore = await mockBrowserLayoutEffect();
     ({ AddToSchedule } = await import('#/components/schedule/AddToSchedule'));
     ({ SchedulePreview } = await import('#/components/schedule/SchedulePreview'));
 });
@@ -62,12 +54,13 @@ const calculo: PlannedClass = {
 
 const requests: { path: string; body: Record<string, unknown> | null }[] = [];
 let respond: () => Response | Promise<Response>;
+let respondReceipt: () => Response;
 const middleware: Middleware = {
     async onRequest({ request }) {
         const path = new URL(request.url).pathname;
         const text = await request.text();
         requests.push({ path, body: text ? JSON.parse(text) : null });
-        if (path.endsWith('/receipt')) return new Response('%PDF-1.4');
+        if (path.endsWith('/receipt')) return respondReceipt();
         return respond();
     }
 };
@@ -82,6 +75,8 @@ const accepted = () =>
 beforeEach(() => {
     setSystemTime(new Date('2026-07-28T12:00:00-03:00'));
     respond = accepted;
+    respondReceipt = () =>
+        new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } });
     apiClient.use(middleware);
 });
 afterEach(() => {
@@ -91,7 +86,6 @@ afterEach(() => {
     getContext().queryClient.clear();
     plannedSchedule.clear();
     requests.length = 0;
-    saveFile.mockClear();
 });
 
 const inSigaa = (item: PlannedClass, status: Classroom['status']): Classroom => ({
@@ -167,13 +161,30 @@ describe('solicitação de matrícula pela grade', () => {
         expect(plannedSchedule.getSnapshot()).toHaveLength(2);
     });
 
-    test('baixa o comprovante e permite reabri-lo depois de concluir', async () => {
+    test('abre o comprovante para imprimir', async () => {
         const { view, click } = setup();
         await click('Fazer matrícula');
         await click('Confirmar');
-        await click('Baixar comprovante');
-        await dom.testing.waitFor(() => expect(saveFile).toHaveBeenCalledTimes(1));
-        expect(saveFile.mock.calls[0][1]).toBe('comprovante-matricula.pdf');
+        await click('Abrir comprovante');
+        const preview = await view.findByRole('dialog', { name: 'Comprovante de matrícula' });
+        expect(preview.querySelector('iframe')?.src).toStartWith('blob:');
+        expect(requests.at(-1)?.path).toBe('/api/me/enrollments/receipt');
+    });
+
+    test('avisa quando o comprovante chega vazio', async () => {
+        respondReceipt = () => new Response('');
+        const { view, click } = setup();
+        await click('Fazer matrícula');
+        await click('Confirmar');
+        await click('Abrir comprovante');
+        expect((await view.findByRole('alert')).textContent).toContain('abrir o comprovante');
+        expect(view.queryByTitle('Comprovante de matrícula')).toBeNull();
+    });
+
+    test('permite reabrir o resultado depois de concluir', async () => {
+        const { view, click } = setup();
+        await click('Fazer matrícula');
+        await click('Confirmar');
         await click('Concluir');
         // O happy-dom não conclui a animação de saída: vale o estado do modal.
         const isClosed = () =>

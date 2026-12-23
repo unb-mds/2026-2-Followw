@@ -3855,17 +3855,16 @@
         "tags": [
           "Me"
         ],
-        "summary": "Baixar o comprovante da solicitação de matrícula em PDF",
-        "description": "Consulta o comprovante real de matrícula no SIGAA (férias ou regular) e devolve o documento em PDF.",
+        "summary": "Emitir o comprovante de matrícula para impressão",
+        "description": "Emite o comprovante de matrícula no SIGAA (férias ou regular) e devolve o documento em HTML autocontido, para visualizar e imprimir no navegador.",
         "operationId": "get_receipt_me_enrollments_receipt_post",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/pdf": {
+              "text/html": {
                 "schema": {
-                  "type": "string",
-                  "format": "binary"
+                  "type": "string"
                 }
               }
             }
@@ -9281,7 +9280,7 @@
               }
             ],
             "title": "Status",
-            "description": "Situação do discente: `active`, `canceled`, `finished` ou o nome que o SIGAA mostrar."
+            "description": "Situação do discente: `active`, `canceled`, `finished`."
           }
         },
         "type": "object",

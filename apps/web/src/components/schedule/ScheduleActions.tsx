@@ -1,15 +1,16 @@
 import type { GridSemester } from '@followw/core/lib/planned-schedule.ts';
 
-import { Download } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 import { useState } from 'react';
 
 import type { Enrollment } from '#/components/schedule/useEnrollment';
 
+import { PrintPreview } from '#/components/PrintPreview';
 import { EnrollButton } from '#/components/schedule/EnrollButton';
 import { Button } from '#/components/ui/button';
 import { saveFile } from '#/lib/download';
 import { createSchedulePng } from '#/lib/schedule-image';
-import { useDownloadEnrollmentReceipt } from '#/queries/enrollments';
+import { useEnrollmentReceipt } from '#/queries/enrollments';
 
 /** Rodapé fixo da grade: as ações da etapa atual e o erro da última tentativa. */
 export function ScheduleActions({
@@ -79,10 +80,10 @@ function GridActions({ grid, enrollment }: { grid: GridSemester[]; enrollment: E
 }
 
 function DoneActions({ finish }: { finish: React.ReactNode }) {
-    const receipt = useDownloadEnrollmentReceipt();
+    const receipt = useEnrollmentReceipt();
     return (
         <Actions
-            error={receipt.isError && 'Não foi possível baixar o comprovante. Tente novamente.'}
+            error={receipt.isError && 'Não foi possível abrir o comprovante. Tente novamente.'}
         >
             <Button
                 variant="outline"
@@ -90,10 +91,17 @@ function DoneActions({ finish }: { finish: React.ReactNode }) {
                 disabled={receipt.isPending}
                 onClick={() => receipt.mutate()}
             >
-                <Download aria-hidden="true" />
-                {receipt.isPending ? 'Baixando…' : 'Baixar comprovante'}
+                <FileText aria-hidden="true" />
+                {receipt.isPending ? 'Abrindo…' : 'Abrir comprovante'}
             </Button>
             {finish}
+            {receipt.data && (
+                <PrintPreview
+                    title="Comprovante de matrícula"
+                    file={receipt.data}
+                    onClose={receipt.reset}
+                />
+            )}
         </Actions>
     );
 }

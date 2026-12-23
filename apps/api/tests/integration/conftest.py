@@ -359,8 +359,9 @@ def stub_sigaa(monkeypatch):
         ),
         enrollments=SimpleNamespace(
             change_summer_enrollment=Mock(),
-            get_enrollment_receipt=AsyncMock(),
+            get_enrollment_receipt_html=AsyncMock(),
             get_summer_enrollment_receipt=AsyncMock(),
+            get_summer_enrollment_receipt_html=AsyncMock(),
         ),
         profile=SimpleNamespace(
             get_profile=AsyncMock(

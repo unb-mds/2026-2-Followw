@@ -125,7 +125,7 @@ async def test_download_sem_menu_nao_faz_postback(method, menu_action):
     async with SigaaClient(
         session_token="tok", transport=httpx.MockTransport(handle)
     ) as client:
-        with pytest.raises(SigaaParseError, match="Menu do discente"):
+        with pytest.raises(SigaaParseError, match="form_menu_discente"):
             await getattr(client.documents, method)()
     assert methods == ["GET"]
 

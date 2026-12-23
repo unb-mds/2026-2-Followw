@@ -11,7 +11,6 @@ from sigaa_client import (
 from api.academic_calendar import summer_receipt_semester
 from api.errors import ENROLLMENT_REJECTION_MESSAGES
 from api.logger import event, log_parse_error, log_result
-from api.modules.enrollments.receipt import build_enrollment_receipt_pdf
 from api.sigaa import SigaaConnection
 from api.sync.engine import ORIGIN_ERRORS
 
@@ -99,14 +98,17 @@ async def summer_receipt(connection: SigaaConnection) -> SummerEnrollmentReceipt
         raise
 
 
-async def download_enrollment_receipt_pdf(connection: SigaaConnection) -> bytes:
-    """Obtém o comprovante real de matrícula (férias ou regular) e gera o PDF."""
+async def enrollment_receipt_html(connection: SigaaConnection) -> str:
+    """Comprovante emitido pelo SIGAA (férias ou regular), pronto para impressão."""
     _require_first_party(connection)
     client = await connection.client()
     try:
-        receipt = await client.enrollments.get_summer_enrollment_receipt()
+        return await client.enrollments.get_summer_enrollment_receipt_html(
+            connection.registration
+        )
     except EnrollmentUnavailable:
         if summer_receipt_semester():
             raise
-        receipt = await client.enrollments.get_enrollment_receipt()
-    return build_enrollment_receipt_pdf(receipt)
+        return await client.enrollments.get_enrollment_receipt_html(
+            connection.registration
+        )

@@ -134,7 +134,7 @@ test.each(['celular', 'desktop'])(
         expect(await view.findByRole('heading', { name: 'Atualização enviada' })).toBeTruthy();
         await click('Concluir');
         await click('Ver comprovante');
-        expect(await view.findByRole('button', { name: 'Baixar comprovante' })).toBeTruthy();
+        expect(await view.findByRole('button', { name: 'Abrir comprovante' })).toBeTruthy();
         expect(view.getByText('Retirada')).toBeTruthy();
         expect(requests).toHaveLength(1);
     }

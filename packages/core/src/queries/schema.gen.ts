@@ -921,8 +921,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Baixar o comprovante da solicitação de matrícula em PDF
-         * @description Consulta o comprovante real de matrícula no SIGAA (férias ou regular) e devolve o documento em PDF.
+         * Emitir o comprovante de matrícula para impressão
+         * @description Emite o comprovante de matrícula no SIGAA (férias ou regular) e devolve o documento em HTML autocontido, para visualizar e imprimir no navegador.
          */
         post: operations["get_receipt_me_enrollments_receipt_post"];
         delete?: never;
@@ -2642,7 +2642,7 @@ export interface components {
             level: components["schemas"]["UserLevel"];
             /**
              * Status
-             * @description Situação do discente: `active`, `canceled`, `finished` ou o nome que o SIGAA mostrar.
+             * @description Situação do discente: `active`, `canceled`, `finished`.
              */
             status?: string | null;
         };
@@ -5501,7 +5501,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": string;
+                    "text/html": string;
                 };
             };
             /** @description Credenciais ausentes ou inválidas. */

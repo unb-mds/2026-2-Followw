@@ -1,0 +1,70 @@
+import pytest
+from pydantic import SecretStr
+from sigaa_client import Credentials, EnrollmentUnavailable
+
+PATH = "/me/enrollments"
+CREDENTIALS = Credentials(registration="251000000", password=SecretStr("senha"))
+SUMMER = "<html><body>Atestado de Matrícula</body></html>"
+REGULAR = "<html><body>Comprovante N° 432199</body></html>"
+
+
+@pytest.fixture
+def janela_de_ferias(monkeypatch):
+    def set_semester(semester):
+        monkeypatch.setattr(
+            "api.modules.enrollments.service.summer_receipt_semester", lambda: semester
+        )
+
+    return set_semester
+
+
+def test_emite_o_comprovante_de_ferias_em_html(api, cookies, stub_sigaa):
+    emit = stub_sigaa.enrollments.get_summer_enrollment_receipt_html
+    emit.return_value = SUMMER
+    api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+
+    response = api.post(f"{PATH}/receipt")
+
+    assert response.status_code == 200
+    assert response.text == SUMMER
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["content-security-policy"] == "sandbox"
+    assert "set-cookie" in response.headers
+    emit.assert_awaited_once_with(CREDENTIALS.registration)
+
+
+def test_sem_matricula_na_janela_de_ferias_nao_emite_o_regular_antigo(
+    api, cookies, stub_sigaa, janela_de_ferias
+):
+    unavailable = EnrollmentUnavailable("Sem matrícula de férias.")
+    enrollments = stub_sigaa.enrollments
+    enrollments.get_summer_enrollment_receipt.side_effect = unavailable
+    enrollments.get_summer_enrollment_receipt_html.side_effect = unavailable
+    api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+    janela_de_ferias("2026.4")
+
+    empty = api.get(f"{PATH}/summer")
+
+    assert empty.status_code == 200
+    assert empty.json() == {"semester": "2026.4", "classrooms": []}
+    assert api.post(f"{PATH}/receipt").status_code == 422
+    enrollments.get_enrollment_receipt_html.assert_not_awaited()
+
+
+def test_fora_da_janela_de_ferias_emite_o_comprovante_regular(
+    api, cookies, stub_sigaa, janela_de_ferias
+):
+    unavailable = EnrollmentUnavailable("Sem matrícula de férias.")
+    enrollments = stub_sigaa.enrollments
+    enrollments.get_summer_enrollment_receipt.side_effect = unavailable
+    enrollments.get_summer_enrollment_receipt_html.side_effect = unavailable
+    enrollments.get_enrollment_receipt_html.return_value = REGULAR
+    api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+    janela_de_ferias(None)
+
+    assert api.get(f"{PATH}/summer").status_code == 422
+    response = api.post(f"{PATH}/receipt")
+
+    assert response.status_code == 200
+    assert response.text == REGULAR

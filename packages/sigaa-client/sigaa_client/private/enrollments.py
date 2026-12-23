@@ -5,7 +5,6 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup, Tag
 
 from ..config import (
-    DASHBOARD_PATH,
     SIGAA_BASE_URL,
     SIGAA_COOKIE_DOMAIN,
     SUMMER_ENROLLMENT_TERM_PATH,
@@ -14,7 +13,6 @@ from ..exceptions import (
     EnrollmentClassroomNotFound,
     EnrollmentRejected,
     EnrollmentUnavailable,
-    SessionRenewed,
     SigaaParseError,
 )
 from ..exceptions import EnrollmentRejectionReason as Reason
@@ -27,19 +25,19 @@ from ..models import (
     SummerEnrollmentReceiptClassroom,
 )
 from ..utils.jsf import (
-    build_menu_action,
     build_postback,
     build_submit,
     link_params,
     read_form,
     read_viewstate,
 )
-from ..utils.parse_context import capture_parse_error, parse_html
+from ..utils.parse_context import HtmlSoup, capture_parse_error, parse_html
 from ..utils.parsing import clean_text, lookup_key
+from .menu import open_menu
+from .printable import printable_html
 from .session import Session
 
 _SIGAA_ORIGIN = urlsplit(SIGAA_BASE_URL)
-_MENU_FORM = "menu:form_menu_discente"
 _SUMMER_ENROLLMENT_MENU_ACTION = (
     "menu_form_menu_discente_discente_menu:A]#{ confirmacaoMatriculaFeriasBean.iniciar}"
 )
@@ -123,6 +121,20 @@ class Enrollments:
         page = await self._open_menu(_SUMMER_RECEIPT_MENU_ACTION)
         with capture_parse_error(page):
             return _parse_summer_receipt(page)
+
+    async def get_enrollment_receipt_html(self, registration: str) -> str:
+        """Comprovante de matrícula regular para visualizar e imprimir no navegador."""
+        page = await self._open_menu(_ENROLLMENT_RECEIPT_MENU_ACTION)
+        with capture_parse_error(page):
+            _parse_enrollment_receipt(page)
+            return printable_html(page, registration)
+
+    async def get_summer_enrollment_receipt_html(self, registration: str) -> str:
+        """Comprovante de matrícula de férias para visualizar e imprimir no navegador."""
+        page = await self._open_menu(_SUMMER_RECEIPT_MENU_ACTION)
+        with capture_parse_error(page):
+            _parse_summer_receipt(page)
+            return printable_html(page, registration)
 
     async def change_summer_enrollment(
         self,
@@ -236,29 +248,13 @@ class Enrollments:
             raise _rejection(error)
         return page
 
-    async def _open_menu(self, menu_action: str) -> BeautifulSoup:
-        try:
-            return await self._post_menu(menu_action, allow_renewal=True)
-        except SessionRenewed:
-            return await self._post_menu(menu_action, allow_renewal=False)
-
-    async def _post_menu(
-        self, menu_action: str, *, allow_renewal: bool
-    ) -> BeautifulSoup:
-        dashboard = await self._session.get(DASHBOARD_PATH, allow_renewal=allow_renewal)
-        with capture_parse_error(dashboard):
-            page = parse_html(dashboard)
-            form = read_form(page, _MENU_FORM)
-            read_viewstate(form)
-            action, payload = build_menu_action(form, menu_action)
-        response = await self._session.post(
-            action, data=payload, allow_renewal=allow_renewal
-        )
+    async def _open_menu(self, menu_action: str) -> HtmlSoup:
+        response = await open_menu(self._session, menu_action)
         with capture_parse_error(response):
-            result = parse_html(response)
-            if error := _read_error_message(result):
+            page = parse_html(response)
+            if error := _read_error_message(page):
                 raise EnrollmentUnavailable(error)
-            return result
+            return page
 
 
 def _read_error_message(page: BeautifulSoup) -> str:

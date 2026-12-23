@@ -7,10 +7,10 @@ from sigaa_client import SummerEnrollmentReceiptClassroom
 
 from api.academic_calendar import now
 from api.cache import NoStore
-from api.downloads import attachment
+from api.downloads import printable
 from api.errors import SIGAA_ERRORS
 from api.modules.enrollments.service import (
-    download_enrollment_receipt_pdf,
+    enrollment_receipt_html,
     submit_summer_enrollment,
     summer_receipt,
 )
@@ -143,22 +143,17 @@ async def get_summer_receipt(connection: SigaaConnectionDep) -> SummerReceipt:
 @router.post(
     "/receipt",
     response_class=Response,
-    summary="Baixar o comprovante da solicitação de matrícula em PDF",
+    summary="Emitir o comprovante de matrícula para impressão",
     description=(
-        "Consulta o comprovante real de matrícula no SIGAA (férias ou regular) e "
-        "devolve o documento em PDF."
+        "Emite o comprovante de matrícula no SIGAA (férias ou regular) e devolve o "
+        "documento em HTML autocontido, para visualizar e imprimir no navegador."
     ),
     responses={
         **SIGAA_ERRORS,
-        200: {
-            "content": {
-                "application/pdf": {"schema": {"type": "string", "format": "binary"}}
-            }
-        },
+        200: {"content": {"text/html": {"schema": {"type": "string"}}}},
         403: {"description": "Operações de matrícula não são permitidas via OAuth."},
         422: {"description": "Comprovante indisponível no SIGAA."},
     },
 )
 async def get_receipt(connection: SigaaConnectionDep, response: Response) -> Response:
-    pdf = await download_enrollment_receipt_pdf(connection)
-    return attachment(pdf, "comprovante-matricula.pdf", "application/pdf", response)
+    return printable(await enrollment_receipt_html(connection), response)

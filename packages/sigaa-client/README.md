@@ -136,7 +136,10 @@ confirmação. `remove_summer_enrollment(classroom_sigaa_id)` remove uma solicit
 férias e devolve a confirmação do SIGAA. `change_summer_enrollment(removed, classrooms, password, accept_terms=True)` valida todo o lote na oferta antes de executar as remoções e solicitações em sequência, informando cada operação confirmada. `get_enrollment_receipt()` lê o comprovante de solicitação
 de matrícula regular (`EnrollmentReceipt`, com número, período, turmas, status e `re_enrollment`), e
 `get_summer_enrollment_receipt()` lê o comprovante/atestado de matrícula de férias
-(`SummerEnrollmentReceipt`, com período, código de verificação e turmas). Quando o SIGAA recusa a
+(`SummerEnrollmentReceipt`, com período, código de verificação e turmas).
+`get_enrollment_receipt_html(registration)` e `get_summer_enrollment_receipt_html(registration)`
+devolvem os mesmos comprovantes como HTML autocontido e sem scripts, para o navegador imprimir, e
+levantam `SigaaParseError` se o documento não trouxer a matrícula informada. Quando o SIGAA recusa a
 tela com aviso em `ul.erros` (ex.: fora do período), a abertura levanta `EnrollmentUnavailable`;
 turma ausente levanta `EnrollmentClassroomNotFound` e recusas na solicitação ou remoção levantam
 `EnrollmentRejected`. Veja o [fluxo observado na matrícula de férias](#matrícula-de-férias).

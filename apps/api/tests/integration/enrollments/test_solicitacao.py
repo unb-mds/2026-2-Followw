@@ -1,17 +1,11 @@
 from datetime import datetime
-from io import BytesIO
-from unittest.mock import AsyncMock
 
 from pydantic import SecretStr
-from pypdf import PdfReader
 from sigaa_client import (
     Credentials,
     EnrollmentClassroomNotFound,
-    EnrollmentReceipt,
-    EnrollmentReceiptClassroom,
     EnrollmentRejected,
     EnrollmentRejectionReason,
-    EnrollmentUnavailable,
     SummerEnrollmentReceipt,
     SummerEnrollmentReceiptClassroom,
 )
@@ -118,9 +112,9 @@ def test_recusa_do_sigaa_nao_vaza_dados_do_discente(api, cookies, stub_sigaa):
     assert "251000000" not in detail
 
 
-def test_baixa_comprovante_real_de_ferias_em_pdf(api, cookies, stub_sigaa):
-    stub_sigaa.enrollments.get_summer_enrollment_receipt = AsyncMock(
-        return_value=SummerEnrollmentReceipt(
+def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa):
+    stub_sigaa.enrollments.get_summer_enrollment_receipt.return_value = (
+        SummerEnrollmentReceipt(
             semester="2026.4",
             verification_code="6e016f58e7",
             classrooms=(
@@ -138,67 +132,11 @@ def test_baixa_comprovante_real_de_ferias_em_pdf(api, cookies, stub_sigaa):
     api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
 
     summary = api.get(f"{PATH}/summer")
+
     assert summary.status_code == 200
     assert summary.json()["classrooms"][0]["status"] == "EM ESPERA"
     assert "verification_code" not in summary.json()
     assert summary.headers["cache-control"] == "no-store"
-
-    response = api.post(f"{PATH}/receipt")
-
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "application/pdf"
-    assert response.headers["cache-control"] == "no-store"
-    assert "comprovante-matricula.pdf" in response.headers["content-disposition"]
-    (page,) = PdfReader(BytesIO(response.content), strict=True).pages
-    text = page.extract_text()
-    assert "2026.4" in text
-    assert "6e016f58e7" in text
-    assert "FGA0083" in text
-
-
-def test_comprovante_usa_regular_quando_ferias_indisponivel(
-    api, cookies, stub_sigaa, monkeypatch
-):
-    stub_sigaa.enrollments.get_summer_enrollment_receipt = AsyncMock(
-        side_effect=EnrollmentUnavailable("Sem matrícula de férias.")
-    )
-    stub_sigaa.enrollments.get_enrollment_receipt = AsyncMock(
-        return_value=EnrollmentReceipt(
-            number="432199",
-            semester="2026.2",
-            classrooms=(
-                EnrollmentReceiptClassroom(
-                    subject_code="FGA0312",
-                    subject_name="METODOS DE DESENVOLVIMENTO DE SOFTWARE",
-                    number="01",
-                    status="DEFERIDA",
-                ),
-            ),
-        )
-    )
-    api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
-
-    # Na janela de férias, sem matrícula devolve lista vazia e não baixa comprovante regular antigo.
-    monkeypatch.setattr(
-        "api.modules.enrollments.service.summer_receipt_semester", lambda: "2026.4"
-    )
-    empty = api.get(f"{PATH}/summer")
-    assert empty.status_code == 200
-    assert empty.json() == {"semester": "2026.4", "classrooms": []}
-    assert api.post(f"{PATH}/receipt").status_code == 422
-
-    # Fora da janela de férias, /receipt consulta o comprovante regular.
-    monkeypatch.setattr(
-        "api.modules.enrollments.service.summer_receipt_semester", lambda: None
-    )
-    assert api.get(f"{PATH}/summer").status_code == 422
-    response = api.post(f"{PATH}/receipt")
-
-    assert response.status_code == 200
-    (page,) = PdfReader(BytesIO(response.content), strict=True).pages
-    text = page.extract_text()
-    assert "432199" in text
-    assert "FGA0312" in text
 
 
 def test_matricula_exige_login(api):
