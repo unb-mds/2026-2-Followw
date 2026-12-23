@@ -11,6 +11,7 @@ from api.academic_calendar import (
     members_frozen,
     no_class_reason,
     unlock_semesters,
+    vacation_receipt_semester,
 )
 from api.db.enums import ClassroomStatus
 
@@ -112,3 +113,20 @@ def test_matricula_ajusta_as_turmas_do_fim_da_regular_ao_fim_da_extraordinaria(
 
 def test_semestre_fora_do_calendario_nao_ajusta_matricula():
     assert enrollment_adjusting("1900.1") is False
+
+
+@pytest.mark.parametrize(
+    ("momento", "esperado"),
+    [
+        ("2026-12-22T06:59:00-03:00", None),
+        ("2026-12-22T07:00:00-03:00", "2026.4"),
+        ("2027-01-11T23:59:00-03:00", "2026.4"),
+        ("2027-01-12T00:00:00-03:00", None),
+    ],
+)
+def test_comprovante_de_ferias_vale_da_abertura_ate_inicio_das_aulas(
+    monkeypatch, momento, esperado
+):
+    agora = datetime.fromisoformat(momento)
+    monkeypatch.setattr("api.academic_calendar.now", lambda: agora)
+    assert vacation_receipt_semester() == esperado

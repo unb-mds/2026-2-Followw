@@ -6,7 +6,6 @@ import { formatDuration, nowInBrasilia } from '@followw/core/lib/schedule.ts';
 import { isWeekLessonCancelled } from '@followw/core/queries/lessons.ts';
 import { useNavigate } from '@tanstack/react-router';
 import { m } from 'motion/react';
-import { Fragment } from 'react';
 
 import { ErrorCard, SIGAA_DOWN_MESSAGE } from '#/components/ErrorState';
 import { ClassProgress } from '#/components/home/ClassProgress';
@@ -61,9 +60,9 @@ function TodayClassesContent({
                 aria-hidden="true"
                 className="absolute inset-y-0 right-0 left-3.5 py-0"
             />
-            <m.div key={day} className="relative flex flex-col" {...entrance}>
+            <m.ol key={day} className="relative flex flex-col" {...entrance}>
                 {timeline.map(({ item, start, end, status, progress, gap, overlap }, index) => (
-                    <Fragment key={item.id}>
+                    <li key={item.id} className="flex flex-col">
                         {index > 0 && (
                             <div className="flex gap-3">
                                 <ClassProgress progress={progress > 0 ? 1 : 0} absent={false} />
@@ -101,9 +100,9 @@ function TodayClassesContent({
                                 </m.div>
                             </div>
                         </div>
-                    </Fragment>
+                    </li>
                 ))}
-            </m.div>
+            </m.ol>
         </div>
     );
 }

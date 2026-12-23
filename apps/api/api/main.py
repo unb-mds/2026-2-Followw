@@ -12,6 +12,7 @@ from api.errors import EXCEPTION_HANDLERS
 from api.logger import RequestLoggingMiddleware
 from api.modules.auth.router import router as auth_router
 from api.modules.classrooms.router import router as classrooms_router
+from api.modules.enrollments.router import router as enrollments_router
 from api.modules.health.router import router as health_router
 from api.modules.institutional_evaluations.router import (
     router as institutional_evaluations_router,
@@ -221,6 +222,7 @@ app.include_router(
 app.include_router(lessons_router, prefix="/lessons", tags=["Lessons"])
 app.include_router(me_router, prefix="/me", tags=["Me"])
 app.include_router(wrapped_router, prefix="/me/wrapped", tags=["Me"])
+app.include_router(enrollments_router, prefix="/me/enrollments", tags=["Me"])
 app.include_router(
     institutional_evaluations_router,
     prefix="/me/institutional-evaluations",

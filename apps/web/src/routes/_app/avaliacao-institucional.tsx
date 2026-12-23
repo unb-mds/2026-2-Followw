@@ -64,28 +64,36 @@ function EvaluationList() {
                     Nenhuma avaliação disponível no SIGAA no momento.
                 </Card>
             )}
-            {evaluations.map((evaluation) => (
-                <Link
-                    key={evaluation.sigaa_id}
-                    to="/avaliacao-institucional/$id"
-                    params={{ id: evaluation.sigaa_id }}
-                    preload={false}
-                    className="flex items-center gap-4 rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/8 transition-colors hover:bg-muted focus-visible:focus-ring"
-                >
-                    <ClipboardList className="size-5 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="font-medium">{evaluation.title}</span>
-                        <span className="text-sm text-muted-foreground">
-                            {evaluation.semester} · Até{' '}
-                            {formatClassroomDate(evaluation.response_ends_on)}
-                        </span>
-                    </span>
-                    <ChevronRight
-                        className="size-4 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                    />
-                </Link>
-            ))}
+            {evaluations.length > 0 && (
+                <ul className="flex flex-col gap-3">
+                    {evaluations.map((evaluation) => (
+                        <li key={evaluation.sigaa_id} className="flex flex-col">
+                            <Link
+                                to="/avaliacao-institucional/$id"
+                                params={{ id: evaluation.sigaa_id }}
+                                preload={false}
+                                className="flex items-center gap-4 rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/8 transition-colors hover:bg-muted focus-visible:focus-ring"
+                            >
+                                <ClipboardList
+                                    className="size-5 shrink-0 text-primary"
+                                    aria-hidden="true"
+                                />
+                                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                                    <span className="font-medium">{evaluation.title}</span>
+                                    <span className="text-sm text-muted-foreground">
+                                        {evaluation.semester} · Até{' '}
+                                        {formatClassroomDate(evaluation.response_ends_on)}
+                                    </span>
+                                </span>
+                                <ChevronRight
+                                    className="size-4 shrink-0 text-muted-foreground"
+                                    aria-hidden="true"
+                                />
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </section>
     );
 }

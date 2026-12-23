@@ -1,4 +1,5 @@
 from datetime import datetime
+from enum import StrEnum
 
 _MAX_PDF_EXCERPT = 240
 
@@ -107,6 +108,40 @@ class SigaaSearchError(SigaaError):
 
 class DocumentUnavailable(SigaaError):
     """O SIGAA recusou emitir o documento e disse o porquê."""
+
+
+class EnrollmentUnavailable(SigaaError):
+    """O SIGAA informou que a matrícula ou o comprovante está indisponível."""
+
+
+class EnrollmentNotFound(EnrollmentUnavailable):
+    """O SIGAA confirmou que não há matrículas ou solicitações no período."""
+
+
+class EnrollmentClassroomNotFound(SigaaError):
+    """A turma não está na listagem de matrícula do SIGAA."""
+
+
+class EnrollmentRejectionReason(StrEnum):
+    RESERVED_CLASSROOM = "reserved_classroom"
+    ALREADY_REQUESTED = "already_requested"
+    SCHEDULE_CONFLICT = "schedule_conflict"
+    MISSING_PREREQUISITE = "missing_prerequisite"
+    TERMS_NOT_ACCEPTED = "terms_not_accepted"
+    INVALID_CONFIRMATION_DATA = "invalid_confirmation_data"
+    REMOVAL_UNAVAILABLE = "removal_unavailable"
+    UNKNOWN = "unknown"
+
+
+class EnrollmentRejected(SigaaError):
+    """Recusa de matrícula ou remoção. A mensagem original pode identificar o discente."""
+
+    def __init__(
+        self, reason: EnrollmentRejectionReason, original_message: str | None = None
+    ) -> None:
+        super().__init__(f"Operação de matrícula recusada ({reason}).")
+        self.reason = reason
+        self.original_message = original_message
 
 
 class MissingProfilePhoto(DocumentUnavailable):

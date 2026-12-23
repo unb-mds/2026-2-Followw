@@ -38,14 +38,14 @@ export function DocumentDownloads({
 
     return (
         <div className="flex flex-col gap-2">
-            <ListCard>
+            <ListCard as="ul">
                 {documents.map(({ document, icon: Icon, shortLabel }) => {
                     const label = document ? studentDocuments[document].label : shortLabel;
                     const isPending = document != null && pending === document;
                     const message =
                         document && failure?.document === document ? failure.message : null;
                     return (
-                        <div key={shortLabel} className="-mx-3">
+                        <li key={shortLabel} className="-mx-3">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -83,7 +83,7 @@ export function DocumentDownloads({
                                     />
                                 )}
                             </Button>
-                        </div>
+                        </li>
                     );
                 })}
             </ListCard>

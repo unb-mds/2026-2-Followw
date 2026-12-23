@@ -313,7 +313,9 @@ function MemberGroup({
     return (
         <section>
             <GroupTitle title={title} count={count} />
-            <div className="grid gap-3 lg:grid-cols-2">{children}</div>
+            <ul aria-label={title} className="grid gap-3 lg:grid-cols-2">
+                {children}
+            </ul>
         </section>
     );
 }
@@ -366,7 +368,7 @@ function PersonRow({
     email?: string | null;
 }) {
     return (
-        <Card>
+        <Card as="li">
             <CardContent className="flex items-center gap-4">
                 <PersonPhoto src={photo} size="md" />
                 <div className="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground">

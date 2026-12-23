@@ -34,6 +34,12 @@ _WORKLOAD_LABELS = {
     "pending_complementary": "ch. complementar pendente",
 }
 
+_STATUSES = {
+    "ativo": "active",
+    "cancelado": "canceled",
+    "concluido": "finished",
+}
+
 _LEVELS = {
     "graduacao": UserLevel.GRADUACAO,
     "pos-graduacao": UserLevel.POS_GRADUACAO,
@@ -125,6 +131,7 @@ class Profile:
                 ira=_academic_index(fields, "ira"),
                 mp=_academic_index(fields, "mp"),
                 level=_level(_required(fields, "nível")),
+                status=_status(fields.get("status")),
             )
 
 
@@ -198,6 +205,12 @@ def _academic_index(fields: dict[str, str], label: str) -> float | None:
         raise SigaaParseError(
             f"Campo `{label}` do perfil do discente em formato inesperado."
         ) from error
+
+
+def _status(value: str | None) -> str | None:
+    if not value:
+        return None
+    return _STATUSES.get(lookup_key(value), value)
 
 
 def _level(value: str) -> UserLevel:

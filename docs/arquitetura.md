@@ -185,8 +185,15 @@ suas interações com as bibliotecas do monorepo e dados.
 - A busca pública reúne matérias, cursos e docentes; o catálogo e as matrizes alimentam os fluxos de
   cursos, estatísticas por matéria e recomendações. As ofertas de estágio vêm do mural do SIGAA e
   exigem sessão.
-- A grade planejada e as menções simuladas ficam no armazenamento local do navegador. A grade não
-  realiza matrícula e o simulador não altera índices ou menções no SIGAA.
+- A grade planejada e as menções simuladas ficam no armazenamento local do navegador. O simulador
+  não altera índices ou menções no SIGAA.
+- A grade leva à solicitação de matrícula (`/me/enrollments`): na matrícula de férias (`.4`), a API
+  envia solicitações e retiradas diretamente ao SIGAA, consulta a situação em `/me/enrollments/vacation`
+  e emite o comprovante em `/me/enrollments/receipt` (bloqueado para OAuth).
+- Alguns documentos do SIGAA só existem em HTML, como o comprovante de matrícula. O `sigaa-client`
+  remove scripts, embute os estilos e as imagens do relatório (`private/printable.py`) e a API devolve
+  um HTML autocontido. A web o mostra em um iframe isolado (`PrintPreview`) e o navegador do estudante
+  imprime ou salva em PDF, sem navegador no servidor.
 - A agenda semanal reúne aulas das turmas atuais e usa o cache de frequência. As notícias já vistas
   ficam no armazenamento local do navegador, sem sincronizar entre dispositivos.
 - O plano de ensino é consultado por turma e armazenado no cache. Downloads de materiais e PDFs

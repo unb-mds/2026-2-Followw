@@ -278,16 +278,16 @@ test('lista o período e os horários da matrícula de Verão em dezembro', () =
     expect(periods.textContent).toContain('22 de dez. – 28 de dez.');
     expect(periods.textContent).not.toContain('Processamento');
     expect(periods.textContent).not.toContain('Natal');
-    const summerStart = 'Início do Período Letivo de Verão';
-    expect(periods.textContent).not.toContain(summerStart);
-    expect(listedDate(view, summerStart)).toBe('2026-12-22');
+    const vacationStart = 'Início do Período Letivo de Verão';
+    expect(periods.textContent).not.toContain(vacationStart);
+    expect(listedDate(view, vacationStart)).toBe('2026-12-22');
     expect(view.getByText('Véspera de Natal')).toBeTruthy();
     expect(
         view.getByRole('button', { name: '24 de dezembro de 2026: Véspera de Natal' }).closest('td')
             ?.className
     ).not.toContain('*:text-destructive');
     for (const name of [
-        `22 de dezembro de 2026: ${summerStart}; Matrícula de Verão · Início às 7h`,
+        `22 de dezembro de 2026: ${vacationStart}; Matrícula de Verão · Início às 7h`,
         '28 de dezembro de 2026: Matrícula de Verão · Fim às 23h59',
         '29 de dezembro de 2026',
         '30 de dezembro de 2026: Processamento da Matrícula de Verão (Fim); Resultado da Matrícula de Verão · Até 18h'

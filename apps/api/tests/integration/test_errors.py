@@ -2,6 +2,10 @@ import httpx
 import pytest
 from sigaa_client import (
     AuthenticationFailed,
+    EnrollmentClassroomNotFound,
+    EnrollmentRejected,
+    EnrollmentRejectionReason,
+    EnrollmentUnavailable,
     InstitutionalEvaluationAlreadyAnswered,
     InstitutionalEvaluationInvalidAnswer,
     InstitutionalEvaluationNotFound,
@@ -24,6 +28,15 @@ from sigaa_client import (
         (InstitutionalEvaluationInvalidAnswer("campo"), 422),
         (InstitutionalEvaluationRejected("recusada"), 422),
         (InstitutionalEvaluationWriteUnconfirmed("sem confirmação"), 502),
+        (EnrollmentClassroomNotFound("ausente"), 404),
+        (EnrollmentUnavailable("fora do período"), 422),
+        (
+            EnrollmentRejected(
+                EnrollmentRejectionReason.SCHEDULE_CONFLICT,
+                "choque com FULANO DE TAL 251000000",
+            ),
+            422,
+        ),
     ],
 )
 def test_erros_do_sigaa_sao_traduzidos_num_lugar_so(probe_app, error, status):

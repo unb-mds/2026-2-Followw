@@ -1,6 +1,7 @@
 import type { CatalogSubject } from '@followw/core/queries/subjects.ts';
 import type { ReactElement, ReactNode } from 'react';
 
+import { plural } from '@followw/core/lib/plural.ts';
 import { covered } from '@followw/core/queries/subjects.ts';
 
 import { SubjectSummary } from '#/components/search/SubjectSummary';
@@ -38,20 +39,21 @@ export function TurmaItem({
                     done={covered(taken, subject)}
                 />
                 <span className="shrink-0 text-xs text-muted-foreground">
-                    {`${count} ${count === 1 ? 'turma' : 'turmas'}`}
+                    {plural(count, 'turma', 'turmas')}
                 </span>
             </AccordionTrigger>
             <AccordionContent className="pb-0">
-                <div className="flex flex-col divide-y divide-border border-t border-border">
+                <ul className="flex flex-col divide-y divide-border border-t border-border">
                     {subject.classrooms.map((classroom) => (
-                        <TurmaCard
-                            key={`${classroom.semester}-${classroom.number}`}
-                            subject={subject}
-                            classroom={classroom}
-                            onOpenDetails={onOpenDetails}
-                        />
+                        <li key={`${classroom.semester}-${classroom.number}`}>
+                            <TurmaCard
+                                subject={subject}
+                                classroom={classroom}
+                                onOpenDetails={onOpenDetails}
+                            />
+                        </li>
                     ))}
-                </div>
+                </ul>
                 {footer}
             </AccordionContent>
         </AccordionItem>

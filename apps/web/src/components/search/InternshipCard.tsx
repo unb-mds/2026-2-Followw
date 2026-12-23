@@ -1,7 +1,11 @@
 import type { InternshipItem } from '@followw/core/queries/internships.ts';
 
 import { titleCase } from '@followw/core/lib/profile.ts';
-import { formatInternshipDate, formatInternshipMoney } from '@followw/core/queries/internships.ts';
+import {
+    formatInternshipDate,
+    formatInternshipMoney,
+    vacanciesLabel
+} from '@followw/core/queries/internships.ts';
 import { Briefcase, Calendar, Users } from 'lucide-react';
 import { useId } from 'react';
 
@@ -45,9 +49,7 @@ export function InternshipCard({
                 </span>
                 <span className="flex items-center gap-1">
                     <Users className="size-3.5" aria-hidden="true" />
-                    <span>
-                        {internship.vacancies} {internship.vacancies === 1 ? 'vaga' : 'vagas'}
-                    </span>
+                    <span>{vacanciesLabel(internship.vacancies)}</span>
                 </span>
                 <span className="flex items-center gap-1">
                     <Calendar className="size-3.5" aria-hidden="true" />

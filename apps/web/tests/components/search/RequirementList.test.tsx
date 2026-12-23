@@ -156,7 +156,7 @@ test('oculta a seção de equivalências quando nenhuma alternativa tem turmas',
 });
 
 const dom = useDom();
-test('Sinais e Sistemas mantém a contagem e a lista aberta ao alternar os pré-requisitos', () => {
+test('mostra e esconde só as outras alternativas, sem mexer na lista que já aparece', () => {
     const groups = ['APC', 'ICC', 'CB'].map((code) => [{ code: 'MAT0031' }, { code }]);
     const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() });
     const page = dom.testing.render(
@@ -176,13 +176,16 @@ test('Sinais e Sistemas mantém a contagem e a lista aberta ao alternar os pré-
         </RouterContextProvider>
     );
     const details = page.getByText('3 matérias').closest('details')!;
-    details.open = true;
+    const before = details.outerHTML;
     dom.testing.fireEvent.click(page.getByText('Ver outras alternativas'));
-    expect(page.getByText('4 matérias').closest('details')).toBe(details);
-    expect(details.open).toBe(true);
-    expect(details.textContent).toContain('CB');
-    dom.testing.fireEvent.click(page.getByText('Ocultar outras alternativas'));
-    expect(page.getByText('3 matérias').closest('details')).toBe(details);
-    expect(details.open).toBe(true);
+    expect(details.outerHTML).toBe(before);
+    const other = page.getByText('Alternativa 3 · Todas as disciplinas deste grupo');
+    expect(details.contains(other)).toBe(false);
+    expect(other.parentElement!.textContent).toContain('CB');
+    const button = page.getByText('Ocultar outras alternativas');
+    expect(button.compareDocumentPosition(other)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    dom.testing.fireEvent.click(button);
+    expect(page.queryByText(/^Alternativa 3/)).toBeNull();
+    expect(details.outerHTML).toBe(before);
     page.unmount();
 });

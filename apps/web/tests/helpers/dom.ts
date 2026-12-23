@@ -9,6 +9,8 @@ import { createElement } from 'react';
 type Library = typeof import('@testing-library/react/pure');
 type Testing = Omit<Library, 'render'> & {
     render: (ui: React.ReactNode, options?: RenderOptions) => RenderResult;
+    /** Para o app completo: com o `<html>` dentro de uma `<div>`, o React entra em laço nos eventos. */
+    renderDocument: (ui: React.ReactNode) => RenderResult<Library['queries'], Document>;
 };
 
 // como o MotionProvider do app: sem o LazyMotion acima, o `m` não anima nem conclui saídas
@@ -54,7 +56,9 @@ export function useDom(url = 'http://localhost/') {
         const library = await import('@testing-library/react/pure');
         testing = {
             ...library,
-            render: (ui, options) => library.render(ui, { wrapper: motionWrapper, ...options })
+            render: (ui, options) => library.render(ui, { wrapper: motionWrapper, ...options }),
+            renderDocument: (ui) =>
+                library.render(ui, { wrapper: motionWrapper, container: document })
         };
     });
 

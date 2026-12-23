@@ -7,7 +7,7 @@ export function ListCard({
     className,
     children
 }: {
-    as?: 'div' | 'dl';
+    as?: 'div' | 'dl' | 'ul';
     className?: string;
     children: React.ReactNode;
 }) {

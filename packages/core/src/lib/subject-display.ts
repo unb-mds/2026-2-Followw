@@ -67,11 +67,8 @@ export function displayUnlocks(items: Reference[]) {
     return unique.map(({ code, name }) => ({ code, name, showCode: repeated.has(name) }));
 }
 
-export function prerequisiteGroups(
-    preferred: Requirements,
-    all: Requirements | null | undefined,
-    expanded: boolean
-) {
+/** Alternativas em destaque e as demais, que ficam escondidas até o estudante pedir. */
+export function prerequisiteGroups(preferred: Requirements, all?: Requirements | null) {
     const groups = all && all.length > preferred.length ? [...preferred, ...all] : preferred;
     const refs = representatives(
         groups.flatMap((group) => group.flatMap((item) => item.subject ?? []))
@@ -103,7 +100,6 @@ export function prerequisiteGroups(
         seen.add(key);
         (index < preferred.length ? recent : others).push(resolved);
     });
-    const visible = expanded ? [...recent, ...others] : recent;
-    const repeated = homonyms(visible.flat().flatMap((item) => item.subject ?? []));
-    return { requirements: withCodes(visible, repeated), hasOthers: others.length > 0 };
+    const repeated = homonyms([...recent, ...others].flat().flatMap((item) => item.subject ?? []));
+    return { recent: withCodes(recent, repeated), others: withCodes(others, repeated) };
 }

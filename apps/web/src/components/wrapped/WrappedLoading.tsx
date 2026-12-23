@@ -1,5 +1,6 @@
 import type { WrappedProgress } from '@followw/core/queries/wrapped.ts';
 
+import { plural } from '@followw/core/lib/plural.ts';
 import { Link } from '@tanstack/react-router';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -37,8 +38,8 @@ function progressLabel(progress: WrappedProgress | null) {
     if (progress.synced >= progress.total && !progress.grades_synced) {
         return 'Conferindo as menções';
     }
-    const noun = progress.total === 1 ? 'turma sincronizada' : 'turmas sincronizadas';
-    return `${progress.synced} de ${progress.total} ${noun}`;
+    const total = plural(progress.total, 'turma sincronizada', 'turmas sincronizadas');
+    return `${progress.synced} de ${total}`;
 }
 
 export function WrappedLoading({

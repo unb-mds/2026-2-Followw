@@ -24,3 +24,17 @@ def attachment(
     )
     download.raw_headers.extend(response.raw_headers)
     return download
+
+
+def printable(html: str, response: Response) -> Response:
+    """Relatório do SIGAA em HTML, que o navegador mostra e imprime."""
+    document = Response(
+        html,
+        media_type="text/html",
+        headers={
+            "Content-Security-Policy": "sandbox",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+    document.raw_headers.extend(response.raw_headers)
+    return document

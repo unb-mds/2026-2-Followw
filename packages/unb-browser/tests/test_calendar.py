@@ -64,7 +64,7 @@ def test_calendario_mantem_os_eventos_de_matricula_ja_cadastrados() -> None:
         missing = expected_regular_cycle - event_ids
         assert not missing, f"Semestre {sem_id} está sem as etapas: {missing}"
 
-    expected_summer_cycle = expected_regular_cycle - {
+    expected_vacation_cycle = expected_regular_cycle - {
         "re_enrollment_period",
         "re_enrollment_processing",
         "re_enrollment_results",
@@ -75,24 +75,24 @@ def test_calendario_mantem_os_eventos_de_matricula_ja_cadastrados() -> None:
         sem = cal.get_semester(sem_id)
         assert sem is not None, f"Semestre de verão {sem_id} não encontrado"
         event_ids = {e.id for e in sem.events}
-        missing = expected_summer_cycle - event_ids
+        missing = expected_vacation_cycle - event_ids
         assert not missing, f"Semestre de verão {sem_id} está sem as etapas: {missing}"
 
 
 def test_calendario_publica_as_datas_de_2026_do_verao_2025_4() -> None:
-    summer = Calendar().get_semester("2025.4")
-    assert summer is not None
-    assert (summer.period.start, summer.period.end) == (
+    vacation = Calendar().get_semester("2025.4")
+    assert vacation is not None
+    assert (vacation.period.start, vacation.period.end) == (
         date(2025, 12, 23),
         date(2026, 2, 20),
     )
-    assert (summer.classes.start, summer.classes.end) == (
+    assert (vacation.classes.start, vacation.classes.end) == (
         date(2026, 1, 5),
         date(2026, 2, 14),
     )
-    assert summer.classes.instructional_days == 36
-    assert all(event.start_date >= date(2026, 1, 1) for event in summer.events)
-    events = {event.id: (event.start_date, event.end_date) for event in summer.events}
+    assert vacation.classes.instructional_days == 36
+    assert all(event.start_date >= date(2026, 1, 1) for event in vacation.events)
+    events = {event.id: (event.start_date, event.end_date) for event in vacation.events}
     expected = {
         "extraordinary_enrollment": (date(2026, 1, 2), date(2026, 1, 5)),
         "classes_start": (date(2026, 1, 5), date(2026, 1, 5)),
@@ -125,13 +125,13 @@ def test_calendario_usa_o_periodo_letivo_publicado_pela_saa_para_2026_2() -> Non
 
 
 def test_calendario_publica_as_datas_da_matricula_de_verao_2026_4() -> None:
-    summer = Calendar().get_semester("2026.4")
-    assert summer is not None
-    assert (summer.period.start, summer.period.end) == (
+    vacation = Calendar().get_semester("2026.4")
+    assert vacation is not None
+    assert (vacation.period.start, vacation.period.end) == (
         date(2026, 12, 22),
         date(2027, 2, 22),
     )
-    events = {event.id: (event.start_date, event.end_date) for event in summer.events}
+    events = {event.id: (event.start_date, event.end_date) for event in vacation.events}
     expected = {
         "regular_enrollment": (date(2026, 12, 22), date(2026, 12, 28)),
         "enrollment_processing": (date(2026, 12, 29), date(2026, 12, 30)),
@@ -170,9 +170,9 @@ def test_calendario_carrega_os_feriados_compartilhados() -> None:
 def test_calendario_inclui_as_vesperas_no_periodo_de_verao(
     semestre: str, ano: int
 ) -> None:
-    summer = Calendar().get_semester(semestre)
-    assert summer is not None
-    events = {event.id: event for event in summer.events}
+    vacation = Calendar().get_semester(semestre)
+    assert vacation is not None
+    events = {event.id: event for event in vacation.events}
     for event_id, name, day in (
         ("christmas_eve", "Véspera de Natal", date(ano, 12, 24)),
         ("new_years_eve", "Véspera de Ano Novo", date(ano, 12, 31)),
@@ -181,7 +181,7 @@ def test_calendario_inclui_as_vesperas_no_periodo_de_verao(
         assert event.name == name
         assert (event.start_date, event.end_date) == (day, day)
         assert event.category == CalendarEventCategory.OPTIONAL_HOLIDAY
-        assert summer.period.start <= day <= summer.period.end
+        assert vacation.period.start <= day <= vacation.period.end
 
 
 @pytest.mark.parametrize(
@@ -194,9 +194,9 @@ def test_calendario_inclui_as_vesperas_no_periodo_de_verao(
 def test_calendario_classifica_o_carnaval_de_verao_como_ponto_facultativo(
     semestre: str, segunda: date, terca: date, quarta: date
 ) -> None:
-    summer = Calendar().get_semester(semestre)
-    assert summer is not None
-    events = {event.id: event for event in summer.events}
+    vacation = Calendar().get_semester(semestre)
+    assert vacation is not None
+    events = {event.id: event for event in vacation.events}
     assert events["carnival_monday"].name == "Segunda-feira de Carnaval"
     assert events["carnival_monday"].start_date == segunda
     assert events["carnival_monday"].category == CalendarEventCategory.OPTIONAL_HOLIDAY

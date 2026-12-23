@@ -107,12 +107,12 @@ test('escolhe o início de aulas mais próximo mesmo com semestres fora de ordem
         semester: '2027.1',
         classes: { start: '2027-03-15', end: '2027-07-16', instructional_days: 100 }
     };
-    const summer: SemesterCalendar = {
+    const vacation: SemesterCalendar = {
         ...semester,
         semester: '2026.4',
         classes: { start: '2027-01-11', end: '2027-02-17', instructional_days: 30 }
     };
-    expect(semesterCountdown('2026-12-16', [later, summer])).toMatchObject({
+    expect(semesterCountdown('2026-12-16', [later, vacation])).toMatchObject({
         kind: 'upcoming',
         semester: { semester: '2026.4' },
         remaining: 26

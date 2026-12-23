@@ -249,6 +249,7 @@ function createSearchPageFixture() {
             onRequest: async ({ request }) => {
                 const url = new URL(request.url);
                 if (url.pathname.endsWith('/statistics')) return Response.json(noStatistics);
+                if (url.pathname.endsWith('/vacation/restrictions')) return Response.json([]);
                 fixture.requests.push(url);
                 if (url.pathname.endsWith('/me')) throw new ApiError(401, 'Sem sessão');
                 const q = url.searchParams.get('q');
