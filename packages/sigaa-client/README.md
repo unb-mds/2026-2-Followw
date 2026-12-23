@@ -198,9 +198,8 @@ e matrícula. Evite repassá-lo integralmente a logs ou à API. A mensagem de da
 genérica e não permite identificar qual campo falhou.
 
 Na mesma turma, o SIGAA mostrou senha e CPF (`inputHiddenOpcaoExibir=3`) e, em outra abertura,
-só senha (`2`). O cliente só confirma com senha. Se a tela exigir mais dados, interrompe com
-`additional_confirmation_required` sem recarregar o termo. A variante com data de nascimento
-só foi coberta em teste local. O argumento obrigatório `accept_terms=False` resulta em
+só senha (`2`). Como na edição de perfil, o cliente sempre envia a opção `2` e confirma só com a
+senha. O argumento obrigatório `accept_terms=False` resulta em
 `terms_not_accepted` antes de acessar o SIGAA.
 
 O sucesso em `ul.info` confirma o pedido. O atestado pode mostrar `EM ESPERA` enquanto a vaga
@@ -257,6 +256,9 @@ fica nos posts da turma (`classroom_sigaa_id`). Tarefas com ID no link trazem `s
 Atividades de disciplinas sem vínculo inequívoco com uma turma vêm sem turma.
 
 ### Editar perfil
+
+`UserProfile.status` traz a situação do discente: `active`, `canceled`, `finished` ou, fora
+desses, o nome que o SIGAA mostrar. Só alunos ativos conseguem pedir matrícula de férias.
 
 `client.profile.get_profile()` levanta `ProfileUnavailable` quando o SIGAA exibe a página de
 erro interno "Comportamento Inesperado!" no lugar do perfil.

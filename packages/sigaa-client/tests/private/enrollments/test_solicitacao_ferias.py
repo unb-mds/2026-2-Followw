@@ -71,23 +71,21 @@ async def test_sem_aceite_recusa_antes_de_abrir_o_menu() -> None:
     ("campo", "opcao"),
     [
         ('<input type="text" name="confirmacaoMatriculaFerias:cpf" />', "3"),
-        ('<input type="text" name="confirmacaoMatriculaFerias:Data" />', "2"),
-        ('<input type="password" name="outro" />', "2"),
-        ('<input type="number" name="outro" />', "2"),
-        ("", "3"),
+        ('<input type="text" name="confirmacaoMatriculaFerias:Data" />', "1"),
     ],
 )
-async def test_confirmacao_adicional_interrompe_sem_enviar_senha(
+async def test_confirmacao_adicional_envia_a_opcao_de_apenas_senha(
     campo: str, opcao: str
 ) -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML, _term_html(campo, option=opcao)])
-    with pytest.raises(EnrollmentRejected) as error:
-        await Enrollments(session).request_summer_enrollment(
-            1631225, "segredo", accept_terms=True
-        )
-    assert error.value.reason is Reason.ADDITIONAL_CONFIRMATION_REQUIRED
-    assert len(session.posts) == 2
-    assert all("segredo" not in data.values() for _, data in session.posts)
+    term = _term_html(campo, option=opcao)
+    session = _ScriptedSession([_SUMMER_LIST_HTML, term, _CONFIRM_OK_HTML])
+    await Enrollments(session).request_summer_enrollment(
+        1631225, "segredo", accept_terms=True
+    )
+
+    payload = session.posts[2][1]
+    assert payload["confirmacaoMatriculaFerias:inputHiddenOpcaoExibir"] == "2"
+    assert payload["confirmacaoMatriculaFerias:senha"] == "segredo"
 
 
 @pytest.mark.parametrize(

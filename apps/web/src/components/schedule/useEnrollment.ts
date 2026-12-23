@@ -1,6 +1,6 @@
 import type { FullSchedule, PlannedClass } from '@followw/core/lib/planned-schedule.ts';
 
-import { getOpenEnrollment } from '@followw/core/calendar.ts';
+import { getStudentEnrollment } from '@followw/core/calendar.ts';
 import { classKey, updateSummerReceipt } from '@followw/core/lib/planned-schedule.ts';
 import {
     enrollmentRequest,
@@ -52,10 +52,10 @@ function enrollmentError(error: unknown) {
 export function useEnrollment(schedule: FullSchedule) {
     const queryClient = useQueryClient();
     const { data: user } = useSuspenseQuery(meQueryOptions);
-    const semester = getOpenEnrollment()?.semester;
+    const semester = getStudentEnrollment(user?.status)?.semester;
     const current = schedule.items.filter((item) => item.semester === semester);
     const items = user ? current.filter((item) => !item.status) : [];
-    const { removals } = schedule;
+    const removals = semester ? schedule.removals : [];
     const [selected, setStep] = useState<EnrollmentStep>('view');
     const request = useRequestEnrollment();
 

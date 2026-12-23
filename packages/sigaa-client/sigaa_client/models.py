@@ -271,6 +271,8 @@ class UserProfile(BaseModel):
     ira: float | None
     mp: float | None
     level: UserLevel
+    # `active`, `canceled`, `finished` ou o nome que o SIGAA mostrar.
+    status: str | None = None
 
 
 class ClassroomRole(str, enum.Enum):

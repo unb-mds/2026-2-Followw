@@ -365,16 +365,10 @@ def _check_term_classroom(form: Tag, classroom: SummerEnrollmentClassroom) -> No
 
 
 def _build_confirmation_values(form: Tag, password: str) -> dict[str, str]:
-    option = form.find("input", attrs={"name": _CONFIRMATION_OPTION})
-    if not option or not option.get("value"):
+    if not form.find("input", attrs={"name": _CONFIRMATION_OPTION}):
         raise SigaaParseError(
             "Opção de confirmação ausente no termo de matrícula de férias."
         )
-    fields = form.select(
-        "input:not([type=hidden], [type=radio], [type=submit], [type=button]), select, textarea"
-    )
-    if option["value"] != _PASSWORD_ONLY or len(fields) > 1:
-        raise EnrollmentRejected(Reason.ADDITIONAL_CONFIRMATION_REQUIRED)
 
     radios = form.select("input[type=radio]")
     if (
@@ -389,16 +383,16 @@ def _build_confirmation_values(form: Tag, password: str) -> dict[str, str]:
             "Aceite ausente ou ambíguo no termo de matrícula de férias."
         )
 
-    if (
-        not fields
-        or fields[0].get("type") != "password"
-        or fields[0].get("name") != _PASSWORD_FIELD
-    ):
+    if not form.find("input", attrs={"type": "password", "name": _PASSWORD_FIELD}):
         raise SigaaParseError(
             "Campo de senha ausente na confirmação de matrícula de férias."
         )
 
-    return {str(radios[0]["name"]): "true", _PASSWORD_FIELD: password}
+    return {
+        str(radios[0]["name"]): "true",
+        _CONFIRMATION_OPTION: _PASSWORD_ONLY,
+        _PASSWORD_FIELD: password,
+    }
 
 
 def _summer_listing(

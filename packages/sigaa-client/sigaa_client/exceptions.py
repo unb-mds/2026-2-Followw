@@ -125,7 +125,6 @@ class EnrollmentRejectionReason(StrEnum):
     MISSING_PREREQUISITE = "missing_prerequisite"
     TERMS_NOT_ACCEPTED = "terms_not_accepted"
     INVALID_CONFIRMATION_DATA = "invalid_confirmation_data"
-    ADDITIONAL_CONFIRMATION_REQUIRED = "additional_confirmation_required"
     REMOVAL_UNAVAILABLE = "removal_unavailable"
     UNKNOWN = "unknown"
 

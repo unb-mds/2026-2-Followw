@@ -9270,6 +9270,18 @@
           },
           "level": {
             "$ref": "#/components/schemas/UserLevel"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "Situação do discente: `active`, `canceled`, `finished` ou o nome que o SIGAA mostrar."
           }
         },
         "type": "object",

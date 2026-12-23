@@ -62,6 +62,7 @@ def test_login_seguido_de_me_responde_do_cache(historico_valido, client, sigaa):
         "ira": 3.9524,
         "mp": 4.1724,
         "level": "Graduação",
+        "status": None,
     }
     assert sigaa.profile_requests == requests_before
     sigaa.profile = PERFIL.replace("3.9524", "4.0")

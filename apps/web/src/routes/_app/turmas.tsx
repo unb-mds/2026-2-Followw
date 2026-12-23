@@ -1,6 +1,6 @@
 import type { Classroom } from '@followw/core/queries/classrooms.ts';
 
-import { getOpenEnrollment } from '@followw/core/calendar.ts';
+import { getStudentEnrollment } from '@followw/core/calendar.ts';
 import { groupBySemester } from '@followw/core/lib/classroom-details.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
@@ -49,10 +49,10 @@ export const Route = createFileRoute('/_app/turmas')({
 function TurmasPage() {
     const { data: user } = useSuspenseQuery(meQueryOptions);
 
-    return user ? <Classrooms /> : <LoginPromptCard />;
+    return user ? <Classrooms status={user.status} /> : <LoginPromptCard />;
 }
 
-function Classrooms() {
+function Classrooms({ status }: { status?: string | null }) {
     const desktop = useDesktop();
     const navigate = useNavigate();
     const { classrooms, isPending, isLoadingError, refetch } = useStudentClassrooms();
@@ -63,7 +63,7 @@ function Classrooms() {
     const entrance = useEntrance();
 
     const groups = groupBySemester(classrooms);
-    const enrollment = getOpenEnrollment();
+    const enrollment = getStudentEnrollment(status);
     // Só depois de carregar: antes disso, não dá para dizer que o semestre está sem turmas.
     if (!isPending && enrollment && !groups.some(([name]) => name === enrollment.semester)) {
         groups.push([enrollment.semester, []]);

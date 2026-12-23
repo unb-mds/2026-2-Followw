@@ -164,6 +164,11 @@ export function getOpenEnrollment(date: Date = new Date()): OpenEnrollment | und
     return undefined;
 }
 
+/** A matrícula aberta para o discente: desativada se a situação conhecida não for `active`. */
+export function getStudentEnrollment(status: string | null | undefined, date: Date = new Date()) {
+    return status && status !== 'active' ? undefined : getOpenEnrollment(date);
+}
+
 /** Consulta o comprovante desde a abertura das férias até o início das aulas, incluindo o resultado. */
 export function summerReceiptSemester(date = new Date()) {
     const now = calendarTime(date);

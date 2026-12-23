@@ -106,10 +106,6 @@ ENROLLMENT_REJECTION_MESSAGES: dict[EnrollmentRejectionReason, str] = {
     EnrollmentRejectionReason.INVALID_CONFIRMATION_DATA: (
         "Dados de confirmação incorretos no SIGAA."
     ),
-    EnrollmentRejectionReason.ADDITIONAL_CONFIRMATION_REQUIRED: (
-        "O SIGAA exigiu confirmação adicional (CPF ou data de nascimento). "
-        "Conclua a solicitação diretamente no SIGAA."
-    ),
     EnrollmentRejectionReason.REMOVAL_UNAVAILABLE: (
         "Não é possível remover a solicitação desta turma."
     ),

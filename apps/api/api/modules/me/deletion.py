@@ -73,7 +73,7 @@ async def delete_account_data(db: Database, credentials: Credentials) -> None:
 
         user.bio = user.curriculum_id = user.entry_semester = None
         user.integralization = user.workload = user.ira = user.mp = None
-        user.level = user.registered_at = None
+        user.level = user.status = user.registered_at = None
         user.profile_synced_at = user.classrooms_synced_at = None
         user.grades_synced_at = user.dashboard_synced_at = user.transcript_synced_at = (
             None

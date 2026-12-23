@@ -2640,6 +2640,11 @@ export interface components {
              */
             mp: number | null;
             level: components["schemas"]["UserLevel"];
+            /**
+             * Status
+             * @description Situação do discente: `active`, `canceled`, `finished` ou o nome que o SIGAA mostrar.
+             */
+            status?: string | null;
         };
         /**
          * UserSubject
