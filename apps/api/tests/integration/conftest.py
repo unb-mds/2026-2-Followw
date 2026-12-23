@@ -358,9 +358,7 @@ def stub_sigaa(monkeypatch):
             get_transcript=AsyncMock(side_effect=DocumentUnavailable("Sem histórico")),
         ),
         enrollments=SimpleNamespace(
-            list_summer_classrooms=AsyncMock(),
-            request_summer_enrollment=AsyncMock(),
-            remove_summer_enrollment=AsyncMock(),
+            change_summer_enrollment=Mock(),
             get_enrollment_receipt=AsyncMock(),
             get_summer_enrollment_receipt=AsyncMock(),
         ),

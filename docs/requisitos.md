@@ -425,8 +425,8 @@ analisar concorrência de vagas, pré-requisitos, quadro de professores e recome
   A busca mostra a grade do semestre escolhido e mantém salvas as dos outros semestres;
   o 2º semestre sai das opções quando abre a matrícula do verão.
   O estudante autenticado pode confirmar e enviar a solicitação de matrícula e baixar o
-  comprovante, só para as turmas do semestre com matrícula aberta no calendário acadêmico; o envio
-  ao SIGAA ainda não foi integrado. As turmas em curso ou com matrícula em
+  comprovante, só para as turmas do semestre com matrícula aberta no calendário acadêmico (atualmente
+  integrado ao SIGAA para turmas de férias `.4`). As turmas em curso ou com matrícula em
   processamento entram na grade pela mesma lista de `/turmas`. As em curso não podem ser
   removidas; as em processamento, só com a matrícula aberta, e a retirada vale depois de confirmar em
   "Atualizar matrícula", que lista o que sai e o que entra.

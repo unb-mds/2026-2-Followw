@@ -164,6 +164,16 @@ export function getOpenEnrollment(date: Date = new Date()): OpenEnrollment | und
     return undefined;
 }
 
+/** Consulta o comprovante desde a abertura das férias até o início das aulas, incluindo o resultado. */
+export function summerReceiptSemester(date = new Date()) {
+    const now = calendarTime(date);
+    return listSemesters().find(({ semester, events, classes }) => {
+        if (!semester.endsWith('.4') || now.slice(0, 10) > classes.start) return false;
+        const start = events.find(({ id }) => id === 'regular_enrollment');
+        return start && now >= `${start.start_date} ${start.start_time ?? '00:00'}`;
+    })?.semester;
+}
+
 /** Em processamento até o próximo resultado; a extraordinária não tem um, então vale até ela fechar. */
 export function isEnrollmentProcessing(
     semester: string,

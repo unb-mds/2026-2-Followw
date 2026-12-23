@@ -34,7 +34,7 @@ export function EnrollButton({
     size?: 'sm';
     className?: string;
 }) {
-    const { items, removals, result, hasChanges, semester, isPending, isError, submit, reset } =
+    const { items, removals, result, hasChanges, semester, isPending, message, submit, reset } =
         enrollment;
     const updating = removals.length > 0;
     const [open, setOpen] = useState(false);
@@ -45,7 +45,7 @@ export function EnrollButton({
         onSent?.();
     };
 
-    if (!hasChanges) return null;
+    if (!hasChanges && !open) return null;
     return (
         <AlertDialog
             open={open}
@@ -76,6 +76,9 @@ export function EnrollButton({
                             : `São ${totalHours(items)}h em ${semester}.`}{' '}
                         Ao confirmar, o Followw envia a {updating ? 'atualização' : 'solicitação'}{' '}
                         em seu nome.
+                        {updating &&
+                            items.length > 0 &&
+                            ' A retirada ocorre primeiro. Se o SIGAA recusar a nova turma, a anterior não será restaurada automaticamente.'}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 {updating && (
@@ -88,15 +91,15 @@ export function EnrollButton({
                         <Changes label="Entra na matrícula" items={items} color="text-primary" />
                     </div>
                 )}
-                {isError && (
+                {message && (
                     <p role="alert" className="text-center text-sm text-destructive">
-                        Não foi possível enviar a solicitação. Tente novamente.
+                        {message}
                     </p>
                 )}
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
                     <AlertDialogAction
-                        disabled={isPending || !online}
+                        disabled={isPending || !online || !hasChanges}
                         onClick={() => void confirm()}
                     >
                         {isPending ? <LoadingText>Enviando…</LoadingText> : 'Confirmar'}

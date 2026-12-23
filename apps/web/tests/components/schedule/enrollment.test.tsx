@@ -3,6 +3,7 @@ import type { Middleware } from 'openapi-fetch';
 
 import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
     afterAll,
@@ -59,7 +60,7 @@ const calculo: PlannedClass = {
     schedule: '24M12'
 };
 
-const requests: { path: string; body: unknown }[] = [];
+const requests: { path: string; body: Record<string, unknown> | null }[] = [];
 let respond: () => Response | Promise<Response>;
 const middleware: Middleware = {
     async onRequest({ request }) {
@@ -76,7 +77,7 @@ const sent = ({ removed_at: _removed, readding: _readding, ...item }: PlannedCla
     submitted_at: SUBMITTED_AT
 });
 const accepted = () =>
-    Response.json({ submitted_at: SUBMITTED_AT, classrooms: [] }, { status: 201 });
+    Response.json({ submitted_at: SUBMITTED_AT, ...requests.at(-1)?.body }, { status: 201 });
 
 beforeEach(() => {
     setSystemTime(new Date('2026-07-28T12:00:00-03:00'));
@@ -183,13 +184,41 @@ describe('solicitação de matrícula pela grade', () => {
         expect(await view.findByRole('heading', { name: 'Solicitação enviada' })).toBeTruthy();
     });
 
+    test('mostra a recusa específica da API sem repetir a solicitação', async () => {
+        const detail = 'Você já solicitou matrícula nesta turma.';
+        respond = () => {
+            throw new ApiError(422, detail);
+        };
+        const { view, click } = setup();
+        await click('Fazer matrícula');
+        await click('Confirmar');
+        expect((await view.findByRole('alert')).textContent).toBe(detail);
+        expect(requests).toHaveLength(1);
+    });
+
+    test('envio parcial marca somente a turma confirmada e avisa o aluno', async () => {
+        respond = () =>
+            Response.json({
+                submitted_at: SUBMITTED_AT,
+                classrooms: [{ code: calculo.code, number: '3', semester: calculo.semester }],
+                removed: [],
+                partial_error: 'Choque de horários.'
+            });
+        const { view, click } = setup();
+        await click('Fazer matrícula');
+        await click('Confirmar');
+        expect((await view.findByRole('alert')).textContent).toContain('Choque de horários.');
+        expect(plannedSchedule.getSnapshot()).toEqual([discreta, sent(calculo)]);
+        expect(view.queryByText('Solicitação enviada')).toBeNull();
+    });
+
     test('falha no envio mantém a grade e permite tentar de novo', async () => {
         respond = () => Response.json({ detail: 'SIGAA fora do ar' }, { status: 502 });
         const { view, click } = setup();
         await click('Fazer matrícula');
         await click('Confirmar');
         expect((await view.findByRole('alert')).textContent).toBe(
-            'Não foi possível enviar a solicitação. Tente novamente.'
+            'Não foi possível confirmar o envio. Confira o SIGAA antes de tentar novamente.'
         );
         expect(plannedSchedule.getSnapshot()).toHaveLength(2);
         respond = accepted;
@@ -313,7 +342,7 @@ describe('solicitação de matrícula pela grade', () => {
         setSystemTime(new Date('2026-08-03T12:00:00-03:00'));
         respond = () =>
             Response.json(
-                { submitted_at: '2026-08-03T12:00:00-03:00', classrooms: [] },
+                { submitted_at: '2026-08-03T12:00:00-03:00', classrooms: [late], removed: [] },
                 { status: 201 }
             );
         await dom.testing.act(async () =>

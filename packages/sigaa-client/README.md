@@ -133,7 +133,7 @@ IDs do SIGAA, docentes, horário, local, restrição de reserva e flags `request
 `can_remove`). Chame `request_summer_enrollment(classroom_sigaa_id, password, accept_terms=True)`
 após o aceite do estudante para a turma e o período escolhidos. O método devolve a mensagem de
 confirmação. `remove_summer_enrollment(classroom_sigaa_id)` remove uma solicitação de matrícula de
-férias e devolve a confirmação do SIGAA. `get_enrollment_receipt()` lê o comprovante de solicitação
+férias e devolve a confirmação do SIGAA. `change_summer_enrollment(removed, classrooms, password, accept_terms=True)` valida todo o lote na oferta antes de executar as remoções e solicitações em sequência, informando cada operação confirmada. `get_enrollment_receipt()` lê o comprovante de solicitação
 de matrícula regular (`EnrollmentReceipt`, com número, período, turmas, status e `re_enrollment`), e
 `get_summer_enrollment_receipt()` lê o comprovante/atestado de matrícula de férias
 (`SummerEnrollmentReceipt`, com período, código de verificação e turmas). Quando o SIGAA recusa a

@@ -9,8 +9,8 @@ import { toast } from '#/components/ui/toast';
 import { addPlanned, markRemoving, removePlanned } from '#/lib/planned-schedule';
 import { meQueryOptions } from '#/queries/me';
 
-export function usePlannedSchedule() {
-    const { classrooms, planned } = useStudentClassrooms();
+export function usePlannedSchedule(loadReceipt = false) {
+    const { classrooms, planned } = useStudentClassrooms(loadReceipt);
     const schedule = useMemo(() => fullSchedule(classrooms, planned), [classrooms, planned]);
     const { items } = schedule;
     const { data: user } = useSuspenseQuery(meQueryOptions);

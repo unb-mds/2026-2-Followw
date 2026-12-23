@@ -27,7 +27,7 @@ import { cn } from '#/lib/shadcn';
 /** A grade do semestre escolhido na busca; as dos outros semestres continuam salvas. */
 export function SchedulePreview({ semester }: { semester?: string }) {
     const desktop = useDesktop();
-    const planned = usePlannedSchedule();
+    const planned = usePlannedSchedule(true);
     const inView = (list: PlannedClass[]) =>
         semester ? list.filter((item) => item.semester === semester) : list;
     const items = inView(planned.items);

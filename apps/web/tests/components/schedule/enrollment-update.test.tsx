@@ -49,11 +49,9 @@ const sent = (item: typeof discreta) => ({
 const requests: unknown[] = [];
 const middleware: Middleware = {
     async onRequest({ request }) {
-        requests.push(JSON.parse(await request.text()));
-        return Response.json(
-            { submitted_at: UPDATED_AT, classrooms: [], removed: [] },
-            { status: 201 }
-        );
+        const body = await request.json();
+        requests.push(body);
+        return Response.json({ submitted_at: UPDATED_AT, ...body }, { status: 201 });
     }
 };
 beforeEach(() => {

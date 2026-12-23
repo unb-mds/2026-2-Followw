@@ -3,7 +3,11 @@ import { expect, setSystemTime, test } from 'bun:test';
 import type { PlannedClass } from '../../src/lib/planned-schedule.ts';
 import type { Classroom } from '../../src/queries/classrooms.ts';
 
-import { fullSchedule, studentClassrooms } from '../../src/lib/planned-schedule.ts';
+import {
+    fullSchedule,
+    studentClassrooms,
+    updateSummerReceipt
+} from '../../src/lib/planned-schedule.ts';
 
 const item = {
     code: 'MAT0025',
@@ -124,4 +128,54 @@ test('a turma em processamento só pode sair com a matrícula aberta', () => {
     } finally {
         setSystemTime();
     }
+});
+
+const receiptRow = {
+    subject_code: item.code,
+    subject_name: item.name,
+    number: '1',
+    status: 'EM ESPERA',
+    professors: []
+};
+const receipt = { semester: item.semester, classrooms: [receiptRow] };
+
+test('comprovante concilia inclusões e retiradas feitas diretamente no SIGAA', () => {
+    const visible = studentClassrooms([], [sent], receipt);
+    expect(visible).toHaveLength(1);
+    expect(visible[0].status).toBe('pending_enrollment');
+    expect(fullSchedule(visible, [sent]).items[0].hours).toBe(60);
+    expect(
+        studentClassrooms(inSigaa('pending_enrollment'), [sent], { ...receipt, classrooms: [] })
+    ).toEqual([]);
+    expect(
+        studentClassrooms([], [{ ...item, removed_at: sent.submitted_at }], receipt)
+    ).toHaveLength(1);
+    expect(studentClassrooms(inSigaa('cursando'), [], receipt)).toEqual(inSigaa('cursando'));
+});
+
+test('aplica as alterações confirmadas sem apagar as demais turmas do comprovante', () => {
+    const other = { ...receiptRow, subject_code: 'FGA0001' };
+    const previous = { ...receipt, classrooms: [receiptRow, other] };
+    const added = { ...item, code: 'FGA0002' };
+    const updated = updateSummerReceipt(previous, [added], [item]);
+    expect(updated?.classrooms.map((row) => row.subject_code)).toEqual(['FGA0001', 'FGA0002']);
+    expect(previous.classrooms).toEqual([receiptRow, other]);
+    expect(updateSummerReceipt(undefined, [added], [])).toBeUndefined();
+});
+
+test('situação desconhecida não vira solicitação pendente nem permite reenvio', () => {
+    const rows = studentClassrooms([], [item], {
+        ...receipt,
+        classrooms: [{ ...receiptRow, status: 'SITUAÇÃO NOVA' }]
+    });
+    expect(rows[0].status).toBeNull();
+    const grade = fullSchedule(rows, [item]);
+    expect(grade.items[0].status).toBe('unknown');
+    expect(grade.removals).toEqual([]);
+
+    const unaccented = studentClassrooms([], [], {
+        ...receipt,
+        classrooms: [{ ...receiptRow, status: 'MATRICULA  SOLICITADA' }]
+    });
+    expect(unaccented[0].receiptStatus).toBe('pending');
 });

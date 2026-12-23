@@ -75,7 +75,7 @@ function Classrooms() {
     );
 
     const open = (classroom: Classroom) => {
-        if (classroom.status === 'pending_enrollment') {
+        if (classroom.status === 'pending_enrollment' || 'receiptStatus' in classroom) {
             setPending(classroom);
             setDialogOpen(true);
         } else void navigate({ to: '/turmas/$id', params: { id: classroom.id } });
@@ -124,13 +124,15 @@ function Classrooms() {
                         <SectionHeader title={`Minha grade · ${semester}`} />
                         <WeeklySchedule
                             label={`Grade das turmas de ${semester}`}
-                            entries={items.map((item) => ({
-                                key: item.id,
-                                code: item.subject.code,
-                                name: item.subject.name,
-                                number: item.number,
-                                schedule: item.schedule
-                            }))}
+                            entries={items
+                                .filter((item) => item.status !== 'denied')
+                                .map((item) => ({
+                                    key: item.id,
+                                    code: item.subject.code,
+                                    name: item.subject.name,
+                                    number: item.number,
+                                    schedule: item.schedule
+                                }))}
                             onSelect={(id) => {
                                 const item = items.find((entry) => entry.id === id);
                                 if (item) open(item);

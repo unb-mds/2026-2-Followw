@@ -87,7 +87,7 @@ async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=422)
 
 
-_ENROLLMENT_REJECTION_MESSAGES: dict[EnrollmentRejectionReason, str] = {
+ENROLLMENT_REJECTION_MESSAGES: dict[EnrollmentRejectionReason, str] = {
     EnrollmentRejectionReason.RESERVED_CLASSROOM: (
         "Esta turma está reservada para matrizes curriculares específicas."
     ),
@@ -120,8 +120,8 @@ _ENROLLMENT_REJECTION_MESSAGES: dict[EnrollmentRejectionReason, str] = {
 async def _enrollment_rejected(_: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, EnrollmentRejected)
     log_result(error_type=type(error).__name__, reason=error.reason.value)
-    detail = _ENROLLMENT_REJECTION_MESSAGES.get(
-        error.reason, _ENROLLMENT_REJECTION_MESSAGES[EnrollmentRejectionReason.UNKNOWN]
+    detail = ENROLLMENT_REJECTION_MESSAGES.get(
+        error.reason, ENROLLMENT_REJECTION_MESSAGES[EnrollmentRejectionReason.UNKNOWN]
     )
     return JSONResponse({"detail": detail}, status_code=422)
 
@@ -135,7 +135,7 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
         404, "Turma não encontrada na oferta de matrícula."
     ),
     EnrollmentRejected: _enrollment_rejected,
-    EnrollmentUnavailable: _error(422),
+    EnrollmentUnavailable: _error(422, "Operação de matrícula indisponível no SIGAA."),
     InternshipNotFound: _error(404, "Internship not found"),
     InstitutionalEvaluationNotFound: _error(404),
     InstitutionalEvaluationAlreadyAnswered: _error(409, "Avaliação já respondida."),

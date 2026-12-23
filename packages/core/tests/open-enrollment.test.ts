@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { getOpenEnrollment, isEnrollmentProcessing } from '../src/calendar.ts';
+import {
+    getOpenEnrollment,
+    isEnrollmentProcessing,
+    summerReceiptSemester
+} from '../src/calendar.ts';
 
 const at = (date: string) => getOpenEnrollment(new Date(`${date}:00-03:00`));
 
@@ -47,4 +51,14 @@ test('na extraordinária, sem resultado previsto, vale até o fim do período', 
 
 test('fora do calendário, nada fica preso em processamento', () => {
     expect(processing('2020.1', '2026-12-23T12:00', '2026-12-23T12:00')).toBe(false);
+});
+
+const semester = (date: string) => summerReceiptSemester(new Date(`${date}:00-03:00`));
+
+test('consulta de férias abrange o processamento e o resultado, sem rodar o ano todo', () => {
+    expect(semester('2026-12-22T06:59')).toBeUndefined();
+    expect(semester('2026-12-22T07:00')).toBe('2026.4');
+    expect(semester('2026-12-29T13:00')).toBe('2026.4');
+    expect(semester('2026-12-30T19:00')).toBe('2026.4');
+    expect(semester('2027-03-06T12:00')).toBeUndefined();
 });

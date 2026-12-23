@@ -12,7 +12,16 @@ import { Skeleton } from '#/components/ui/skeleton';
 import { snappy } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 
-export type ClassStatus = 'in_progress' | 'next' | 'pending' | 'normal' | 'warning' | 'cancelled';
+export type ClassStatus =
+    | 'in_progress'
+    | 'next'
+    | 'pending'
+    | 'unknown'
+    | 'accepted'
+    | 'denied'
+    | 'normal'
+    | 'warning'
+    | 'cancelled';
 
 interface BaseClassCardProps {
     title: string;
@@ -58,6 +67,13 @@ const STATUS = {
         variant: 'secondary',
         className: 'bg-warning/10 text-warning'
     },
+    unknown: {
+        label: 'Verificar no SIGAA',
+        variant: 'secondary',
+        className: 'text-muted-foreground'
+    },
+    accepted: { label: 'Deferida', variant: 'default', className: 'bg-primary/10 text-primary' },
+    denied: { label: 'Indeferida', variant: 'destructive', className: '' },
     enrolled: {
         label: 'Cursando',
         variant: 'default',

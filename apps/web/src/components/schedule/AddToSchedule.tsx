@@ -38,9 +38,13 @@ export function AddToSchedule({
                         ? 'bg-warning/10 text-warning'
                         : 'bg-primary/15 text-primary'
                 )}
-                aria-label={`${status === 'pending' ? 'Em processamento' : 'Cursando'}: ${subject.code}, turma ${classroom.number}`}
+                aria-label={`${status === 'unknown' ? 'Verificar no SIGAA' : status === 'pending' ? 'Em processamento' : 'Cursando'}: ${subject.code}, turma ${classroom.number}`}
             >
-                {status === 'pending' ? <Clock aria-hidden="true" /> : <Check aria-hidden="true" />}
+                {status !== 'enrolled' ? (
+                    <Clock aria-hidden="true" />
+                ) : (
+                    <Check aria-hidden="true" />
+                )}
             </Button>
         );
 

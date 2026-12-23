@@ -3798,11 +3798,54 @@
           "403": {
             "description": "Operações de matrícula não são permitidas via OAuth."
           },
+          "200": {
+            "description": "Lote interrompido. Apenas as operações confirmadas aparecem na resposta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentSubmission"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Turma não encontrada na oferta de matrícula."
           },
           "422": {
             "description": "Matrícula indisponível ou recusada pelo SIGAA."
+          }
+        }
+      }
+    },
+    "/me/enrollments/summer": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Consultar as solicitações e os resultados de matrícula de férias",
+        "operationId": "get_summer_receipt_me_enrollments_summer_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummerReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "403": {
+            "description": "Operações de matrícula não são permitidas via OAuth."
+          },
+          "422": {
+            "description": "Comprovante de matrícula de férias indisponível no SIGAA."
           }
         }
       }
@@ -5895,6 +5938,17 @@
             },
             "type": "array",
             "title": "Removed"
+          },
+          "partial_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partial Error"
           }
         },
         "type": "object",
@@ -8734,6 +8788,97 @@
           "semesters"
         ],
         "title": "SubjectsSummary"
+      },
+      "SummerEnrollmentReceiptClassroom": {
+        "properties": {
+          "subject_code": {
+            "type": "string",
+            "title": "Subject Code"
+          },
+          "subject_name": {
+            "type": "string",
+            "title": "Subject Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room"
+          },
+          "professors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Professors",
+            "default": []
+          },
+          "component_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_code",
+          "subject_name",
+          "number",
+          "status"
+        ],
+        "title": "SummerEnrollmentReceiptClassroom",
+        "description": "Turma listada no comprovante/atestado de matrícula de férias."
+      },
+      "SummerReceipt": {
+        "properties": {
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          },
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/SummerEnrollmentReceiptClassroom"
+            },
+            "type": "array",
+            "title": "Classrooms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semester",
+          "classrooms"
+        ],
+        "title": "SummerReceipt"
       },
       "TaughtDiscipline": {
         "properties": {

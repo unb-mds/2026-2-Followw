@@ -1,33 +1,21 @@
+from time import perf_counter
+
 from fastapi import HTTPException, status
 from sigaa_client import (
     EnrollmentClassroomNotFound,
+    EnrollmentRejected,
     EnrollmentUnavailable,
-    SummerEnrollmentClassroom,
+    SummerEnrollmentReceipt,
 )
 
+from api.academic_calendar import summer_receipt_semester
+from api.errors import ENROLLMENT_REJECTION_MESSAGES
+from api.logger import event, log_parse_error, log_result
 from api.modules.enrollments.receipt import build_enrollment_receipt_pdf
 from api.sigaa import SigaaConnection
+from api.sync.engine import ORIGIN_ERRORS
 
 _SUMMER_SEMESTER_SUFFIX = ".4"
-
-
-def _classroom_key(code: str, number: str, semester: str) -> tuple[str, str, str]:
-    normalized = number.strip().lstrip("0") or "0"
-    return code.upper(), normalized, semester
-
-
-def _resolve_summer_id(
-    index: dict[tuple[str, str, str], SummerEnrollmentClassroom],
-    code: str,
-    number: str,
-    semester: str,
-) -> int:
-    classroom = index.get(_classroom_key(code, number, semester))
-    if classroom is None:
-        raise EnrollmentClassroomNotFound(
-            f"Turma {code} ({number}) de {semester} não encontrada na oferta de férias."
-        )
-    return classroom.sigaa_id
 
 
 def _require_first_party(connection: SigaaConnection) -> None:
@@ -38,47 +26,77 @@ def _require_first_party(connection: SigaaConnection) -> None:
         )
 
 
+def _partial_error_message(error: Exception) -> str:
+    if isinstance(error, EnrollmentRejected):
+        return ENROLLMENT_REJECTION_MESSAGES[error.reason]
+    if isinstance(error, EnrollmentClassroomNotFound):
+        return "Turma não encontrada na oferta de matrícula."
+    if isinstance(error, EnrollmentUnavailable):
+        return "Operação de matrícula indisponível no SIGAA."
+    return "O SIGAA não confirmou a próxima operação."
+
+
 async def submit_summer_enrollment(
     connection: SigaaConnection,
     *,
     classrooms: list[tuple[str, str, str]],
     removed: list[tuple[str, str, str]],
     accept_terms: bool,
-) -> None:
-    """Aplica remoções e solicitações de matrícula de férias diretamente no SIGAA."""
+) -> tuple[int, str | None]:
+    """Recebe confirmações individuais antes que uma eventual falha interrompa o lote."""
     _require_first_party(connection)
-    all_items = [*removed, *classrooms]
     if any(
-        not semester.endswith(_SUMMER_SEMESTER_SUFFIX) for _, _, semester in all_items
+        not semester.endswith(_SUMMER_SEMESTER_SUFFIX)
+        for _, _, semester in [*removed, *classrooms]
     ):
-        raise EnrollmentUnavailable(
-            "A solicitação de matrícula pelo Followw está disponível apenas para turmas de férias."
+        raise HTTPException(
+            422,
+            "A matrícula pelo Followw está disponível apenas para turmas de férias.",
         )
 
     client = await connection.client()
-    offer = await client.enrollments.list_summer_classrooms()
-    index = {
-        _classroom_key(item.subject_code, item.number, item.semester): item
-        for item in offer.classrooms
-    }
-
-    remove_ids = [
-        _resolve_summer_id(index, code, number, semester)
-        for code, number, semester in removed
-    ]
-    request_ids = [
-        _resolve_summer_id(index, code, number, semester)
-        for code, number, semester in classrooms
-    ]
-
-    for sigaa_id in remove_ids:
-        await client.enrollments.remove_summer_enrollment(sigaa_id)
-
-    password = connection.credentials.password.get_secret_value()
-    for sigaa_id in request_ids:
-        await client.enrollments.request_summer_enrollment(
-            sigaa_id, password, accept_terms=accept_terms
+    confirmed = 0
+    started = perf_counter()
+    try:
+        async for count in client.enrollments.change_summer_enrollment(
+            removed,
+            classrooms,
+            connection.credentials.password.get_secret_value(),
+            accept_terms=accept_terms,
+        ):
+            event(
+                "enrollment.step.completed",
+                task="remove" if count <= len(removed) else "request",
+                step_count=count,
+                duration_ms=round((perf_counter() - started) * 1000, 2),
+            )
+            confirmed = count
+            started = perf_counter()
+    except ORIGIN_ERRORS as error:
+        if not confirmed:
+            raise
+        if not isinstance(error, EnrollmentRejected):
+            log_parse_error(error)
+        log_result(
+            error_type=type(error).__name__,
+            step_count=confirmed,
+            reason=error.reason.value
+            if isinstance(error, EnrollmentRejected)
+            else "partial_enrollment",
         )
+        return confirmed, _partial_error_message(error)
+    return confirmed, None
+
+
+async def summer_receipt(connection: SigaaConnection) -> SummerEnrollmentReceipt:
+    _require_first_party(connection)
+    client = await connection.client()
+    try:
+        return await client.enrollments.get_summer_enrollment_receipt()
+    except EnrollmentUnavailable:
+        if semester := summer_receipt_semester():
+            return SummerEnrollmentReceipt(semester=semester)
+        raise
 
 
 async def download_enrollment_receipt_pdf(connection: SigaaConnection) -> bytes:
@@ -88,5 +106,7 @@ async def download_enrollment_receipt_pdf(connection: SigaaConnection) -> bytes:
     try:
         receipt = await client.enrollments.get_summer_enrollment_receipt()
     except EnrollmentUnavailable:
+        if summer_receipt_semester():
+            raise
         receipt = await client.enrollments.get_enrollment_receipt()
     return build_enrollment_receipt_pdf(receipt)

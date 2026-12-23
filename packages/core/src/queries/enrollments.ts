@@ -15,3 +15,12 @@ export const enrollmentRequest = (
 
 export const useRequestEnrollment = () =>
     api.useMutation('post', '/me/enrollments', { networkMode: 'always', retry: false, gcTime: 0 });
+
+export type SummerReceipt = components['schemas']['SummerReceipt'];
+
+export const summerReceiptOptions = api.queryOptions(
+    'get',
+    '/me/enrollments/summer',
+    { cache: 'no-store' },
+    { staleTime: 60_000, retry: false, meta: { persist: false } }
+);

@@ -1,5 +1,7 @@
+import { summerReceiptSemester } from '@followw/core/calendar.ts';
 import { studentClassrooms } from '@followw/core/lib/planned-schedule.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
+import { summerReceiptOptions } from '@followw/core/queries/enrollments.ts';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 
@@ -7,7 +9,7 @@ import { plannedSchedule } from '#/lib/planned-schedule';
 import { meQueryOptions } from '#/queries/me';
 
 /** Turmas do estudante, a mesma lista para `/turmas` e para as travadas da grade. */
-export function useStudentClassrooms() {
+export function useStudentClassrooms(loadReceipt = true) {
     const planned = useSyncExternalStore(
         plannedSchedule.subscribe,
         plannedSchedule.getSnapshot,
@@ -18,9 +20,15 @@ export function useStudentClassrooms() {
         ...allClassroomsQueryOptions,
         enabled: Boolean(user)
     });
+    const semester = user && summerReceiptSemester();
+    const { data: receipt } = useQuery({
+        ...summerReceiptOptions,
+        enabled: Boolean(semester && loadReceipt)
+    });
+    const currentReceipt = receipt?.semester === semester ? receipt : undefined;
     const classrooms = useMemo(
-        () => (user ? studentClassrooms(data ?? [], planned) : []),
-        [user, data, planned]
+        () => (user ? studentClassrooms(data ?? [], planned, currentReceipt) : []),
+        [user, data, planned, currentReceipt]
     );
     return { classrooms, planned, isPending, isLoadingError, refetch };
 }

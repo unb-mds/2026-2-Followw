@@ -1,4 +1,5 @@
 import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries/classrooms.ts';
+import { summerReceiptOptions } from '@followw/core/queries/enrollments.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from 'bun:test';
 
@@ -109,4 +110,30 @@ test('a turma solicitada pelo Followw aparece em processamento e abre o modal da
     expect(dialog.textContent).toContain('Pré-requisitos');
     expect(dialog.textContent).toContain('12/40');
     expect(page.router.state.location.pathname).toBe('/turmas');
+});
+
+test('exibe solicitações externas e os resultados informados no comprovante', async () => {
+    const view = await render('2026-12-23', []);
+    const first = {
+        subject_code: 'FGA0030',
+        subject_name: 'Banco de dados',
+        number: '01',
+        professors: [],
+        status: 'EM ESPERA'
+    };
+    const second = { ...first, subject_code: 'FGA0137', subject_name: 'Estruturas de dados' };
+    const update = (classrooms: (typeof first)[]) =>
+        page.client.setQueryData(summerReceiptOptions.queryKey, { semester: '2026.4', classrooms });
+    update([first, second]);
+    expect(await view.findByRole('heading', { name: first.subject_name })).toBeTruthy();
+    expect(view.getAllByText('Em processamento')).toHaveLength(2);
+    update([
+        { ...first, status: 'DEFERIDA' },
+        { ...second, status: 'INDEFERIDA' }
+    ]);
+    expect(await view.findByText('Deferida')).toBeTruthy();
+    expect(view.getByText('Indeferida')).toBeTruthy();
+    update([{ ...first, status: 'NOVA SITUAÇÃO' }]);
+    expect(await view.findByText('Verificar no SIGAA')).toBeTruthy();
+    expect(view.queryByText('Em processamento')).toBeNull();
 });

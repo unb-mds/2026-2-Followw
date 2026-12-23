@@ -1,8 +1,15 @@
 import type { FullSchedule, PlannedClass } from '@followw/core/lib/planned-schedule.ts';
 
 import { getOpenEnrollment } from '@followw/core/calendar.ts';
-import { enrollmentRequest, useRequestEnrollment } from '@followw/core/queries/enrollments.ts';
-import { noop, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { classKey, updateSummerReceipt } from '@followw/core/lib/planned-schedule.ts';
+import {
+    enrollmentRequest,
+    useRequestEnrollment,
+    type SummerReceipt,
+    summerReceiptOptions
+} from '@followw/core/queries/enrollments.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { markSubmitted } from '#/lib/planned-schedule';
@@ -30,6 +37,17 @@ function submittedEnrollment({ items, removed }: FullSchedule): SubmittedEnrollm
         : null;
 }
 
+function enrollmentError(error: unknown) {
+    if (!error) return null;
+    if (
+        error instanceof ApiError &&
+        [404, 422].includes(error.status) &&
+        typeof error.detail === 'string'
+    )
+        return error.detail;
+    return 'Não foi possível confirmar o envio. Confira o SIGAA antes de tentar novamente.';
+}
+
 /** O que muda na matrícula com a grade à vista e as solicitações em processamento. */
 export function useEnrollment(schedule: FullSchedule) {
     const queryClient = useQueryClient();
@@ -44,16 +62,38 @@ export function useEnrollment(schedule: FullSchedule) {
     const submitted = user ? submittedEnrollment(schedule) : null;
     const step = submitted ? selected : 'view';
 
-    /** Resolve `true` quando a solicitação foi enviada; a falha aparece por `isError`. */
+    const { data } = request;
+    const message = data?.partial_error
+        ? `Atualização parcial. Retiradas confirmadas: ${data.removed.length}. Solicitações confirmadas: ${data.classrooms.length}. ${data.partial_error} Confira a grade antes de continuar.`
+        : enrollmentError(request.error);
+
     const submit = async () => {
         if (!user) return false;
         const { registration } = user;
+        const sameAccount = () =>
+            queryClient.getQueryData(meQueryOptions.queryKey)?.registration === registration;
+        const queryKey = summerReceiptOptions.queryKey;
         const result = await request
             .mutateAsync({ body: enrollmentRequest(items, removals) })
-            .catch(noop);
-        const account = queryClient.getQueryData(meQueryOptions.queryKey);
-        if (!result || account?.registration !== registration) return false;
-        markSubmitted(items, removals, result.submitted_at);
+            .catch((error: unknown) => {
+                if (
+                    sameAccount() &&
+                    !(error instanceof ApiError && [404, 422].includes(error.status))
+                )
+                    void queryClient.invalidateQueries({ queryKey });
+            });
+        if (!result || !sameAccount()) return false;
+
+        const addedKeys = new Set(result.classrooms.map(classKey));
+        const removedKeys = new Set(result.removed.map(classKey));
+        const added = items.filter((item) => addedKeys.has(classKey(item)));
+        const removed = removals.filter((item) => removedKeys.has(classKey(item)));
+        markSubmitted(added, removed, result.submitted_at);
+        queryClient.setQueryData<SummerReceipt>(queryKey, (old) =>
+            updateSummerReceipt(old, added, removed)
+        );
+        void queryClient.invalidateQueries({ queryKey });
+        if (result.partial_error) return false;
         setStep('done');
         return true;
     };
@@ -70,10 +110,10 @@ export function useEnrollment(schedule: FullSchedule) {
         /** Turmas em processamento a retirar. */
         removals,
         /** Como a solicitação fica depois de confirmar. */
-        result: current.filter((item) => item.status !== 'enrolled'),
+        result: current.filter((item) => !item.status || item.status === 'pending'),
         hasChanges: items.length > 0 || removals.length > 0,
         isPending: request.isPending,
-        isError: request.isError
+        message
     };
 }
 

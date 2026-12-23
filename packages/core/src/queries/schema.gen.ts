@@ -894,6 +894,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/enrollments/summer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar as solicitações e os resultados de matrícula de férias */
+        get: operations["get_summer_receipt_me_enrollments_summer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/enrollments/receipt": {
         parameters: {
             query?: never;
@@ -1501,6 +1518,8 @@ export interface components {
             classrooms: components["schemas"]["EnrollmentClassroom"][];
             /** Removed */
             removed: components["schemas"]["EnrollmentClassroom"][];
+            /** Partial Error */
+            partial_error?: string | null;
         };
         /** EvaluationAnswers */
         EvaluationAnswers: {
@@ -2466,6 +2485,38 @@ export interface components {
             hours: number;
             /** Semesters */
             semesters: string[];
+        };
+        /**
+         * SummerEnrollmentReceiptClassroom
+         * @description Turma listada no comprovante/atestado de matrícula de férias.
+         */
+        SummerEnrollmentReceiptClassroom: {
+            /** Subject Code */
+            subject_code: string;
+            /** Subject Name */
+            subject_name: string;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Schedule */
+            schedule?: string | null;
+            /** Room */
+            room?: string | null;
+            /**
+             * Professors
+             * @default []
+             */
+            professors: string[];
+            /** Component Type */
+            component_type?: string | null;
+        };
+        /** SummerReceipt */
+        SummerReceipt: {
+            /** Semester */
+            semester: string;
+            /** Classrooms */
+            classrooms: components["schemas"]["SummerEnrollmentReceiptClassroom"][];
         };
         /** TaughtDiscipline */
         TaughtDiscipline: {
@@ -5327,6 +5378,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Lote interrompido. Apenas as operações confirmadas aparecem na resposta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentSubmission"];
+                };
+            };
             /** @description Successful Response */
             201: {
                 headers: {
@@ -5358,6 +5418,54 @@ export interface operations {
                 content?: never;
             };
             /** @description Matrícula indisponível ou recusada pelo SIGAA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_summer_receipt_me_enrollments_summer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummerReceipt"];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operações de matrícula não são permitidas via OAuth. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Comprovante de matrícula de férias indisponível no SIGAA. */
             422: {
                 headers: {
                     [name: string]: unknown;

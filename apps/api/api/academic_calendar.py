@@ -3,7 +3,7 @@
 import enum
 import re
 from collections.abc import Iterator
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from unb_browser import CalendarEventCategory, load_academic_calendar
@@ -90,6 +90,25 @@ def enrollment_adjusting(semester: str) -> bool:
     start = ends.get(Event.REGULAR_ENROLLMENT)
     end = ends.get(Event.EXTRAORDINARY_ENROLLMENT)
     return start is not None and end is not None and start < today() <= end
+
+
+def summer_receipt_semester() -> str | None:
+    """Período de férias entre a abertura da matrícula e o início das aulas."""
+    current = now()
+    for semester in load_academic_calendar().list_semesters():
+        if (
+            not semester.semester.endswith(".4")
+            or current.date() > semester.classes.start
+        ):
+            continue
+        start = next(
+            (e for e in semester.events if e.id == Event.REGULAR_ENROLLMENT), None
+        )
+        if start and current >= datetime.combine(
+            start.start_date, start.start_time or time.min, _BRASILIA
+        ):
+            return semester.semester
+    return None
 
 
 def members_closed(semester: str) -> bool:

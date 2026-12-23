@@ -187,8 +187,9 @@ suas interações com as bibliotecas do monorepo e dados.
   exigem sessão.
 - A grade planejada e as menções simuladas ficam no armazenamento local do navegador. O simulador
   não altera índices ou menções no SIGAA.
-- A grade leva à solicitação de matrícula (`/me/enrollments`), ainda em desenvolvimento: a API valida
-  as turmas e sempre responde sucesso, sem enviar nada ao SIGAA, e o comprovante é um PDF de exemplo.
+- A grade leva à solicitação de matrícula (`/me/enrollments`): na matrícula de férias (`.4`), a API
+  envia solicitações e retiradas diretamente ao SIGAA, consulta a situação em `/me/enrollments/summer`
+  e gera o comprovante em PDF a partir do comprovante do SIGAA (bloqueado para OAuth).
 - A agenda semanal reúne aulas das turmas atuais e usa o cache de frequência. As notícias já vistas
   ficam no armazenamento local do navegador, sem sincronizar entre dispositivos.
 - O plano de ensino é consultado por turma e armazenado no cache. Downloads de materiais e PDFs

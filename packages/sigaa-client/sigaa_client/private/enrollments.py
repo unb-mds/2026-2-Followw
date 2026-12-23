@@ -1,5 +1,5 @@
 import re
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Tag
@@ -107,7 +107,10 @@ class Enrollments:
         """Lista as turmas abertas na tela de matrícula em turma de férias."""
         page = await self._open_menu(_SUMMER_ENROLLMENT_MENU_ACTION)
         with capture_parse_error(page):
-            return _parse_summer_offer(page)
+            semester, rows = _summer_listing(page)
+            return SummerEnrollmentOffer(
+                semester=semester, classrooms=tuple(c for _, c in rows)
+            )
 
     async def get_enrollment_receipt(self) -> EnrollmentReceipt:
         """Lê o comprovante de solicitação de matrícula regular do discente."""
@@ -121,6 +124,50 @@ class Enrollments:
         with capture_parse_error(page):
             return _parse_summer_receipt(page)
 
+    async def change_summer_enrollment(
+        self,
+        removed: list[tuple[str, str, str]],
+        classrooms: list[tuple[str, str, str]],
+        password: str,
+        *,
+        accept_terms: bool,
+    ) -> AsyncIterator[int]:
+        """Valida o lote e informa quantas operações o SIGAA confirmou, na ordem enviada."""
+        if classrooms and accept_terms is not True:
+            raise EnrollmentRejected(Reason.TERMS_NOT_ACCEPTED)
+        page = await self._open_menu(_SUMMER_ENROLLMENT_MENU_ACTION)
+        with capture_parse_error(page):
+            semester, rows = _summer_listing(page)
+            removed_keys = [(c, n.lstrip("0") or "0", s) for c, n, s in removed]
+            classroom_keys = [(c, n.lstrip("0") or "0", s) for c, n, s in classrooms]
+            index = {}
+            for row, classroom in rows:
+                key = (
+                    classroom.subject_code,
+                    classroom.number.lstrip("0") or "0",
+                    classroom.semester,
+                )
+                if key in index and (key in removed_keys or key in classroom_keys):
+                    raise SigaaParseError("Identificação ambígua na oferta de férias.")
+                index[key] = (row, classroom)
+            actions = []
+            for i, key in enumerate([*removed_keys, *classroom_keys]):
+                if key not in index or key[2] != semester:
+                    raise EnrollmentClassroomNotFound(
+                        "Turma ausente na oferta de férias."
+                    )
+                row, classroom = index[key]
+                icon = _REMOVE_ICON_ALT if i < len(removed_keys) else _ENROLL_ICON_ALT
+                _action_params(row, classroom, icon)
+                actions.append((classroom.sigaa_id, icon))
+
+        for i, (sigaa_id, icon) in enumerate(actions):
+            # O ViewState da oferta só vale para o primeiro envio.
+            await self._change_classroom(
+                sigaa_id, icon, password, page if i == 0 else None
+            )
+            yield i + 1
+
     async def request_summer_enrollment(
         self,
         classroom_sigaa_id: int,
@@ -131,9 +178,35 @@ class Enrollments:
         """Solicita matrícula em uma turma de férias e confirma o termo com a senha."""
         if accept_terms is not True:
             raise EnrollmentRejected(Reason.TERMS_NOT_ACCEPTED)
-        classroom, term = await self._click_summer_action(
-            classroom_sigaa_id, _ENROLL_ICON_ALT
+        return await self._change_classroom(
+            classroom_sigaa_id, _ENROLL_ICON_ALT, password
         )
+
+    async def remove_summer_enrollment(self, classroom_sigaa_id: int) -> str:
+        """Remove uma solicitação de matrícula em turma de férias."""
+        return await self._change_classroom(classroom_sigaa_id, _REMOVE_ICON_ALT, "")
+
+    async def _change_classroom(
+        self,
+        classroom_sigaa_id: int,
+        icon_alt: str,
+        password: str,
+        page: BeautifulSoup | None = None,
+    ) -> str:
+        if page is None:
+            page = await self._open_menu(_SUMMER_ENROLLMENT_MENU_ACTION)
+        with capture_parse_error(page):
+            table = _summer_table(page)
+            form = table.find_parent("form")
+            if not isinstance(form, Tag):
+                raise SigaaParseError("Formulário de turmas de férias ausente na tela.")
+            row, classroom = _find_summer_classroom(table, classroom_sigaa_id)
+            params = _action_params(row, classroom, icon_alt)
+            action, payload = build_postback(form, params, read_viewstate(form))
+        term = await self._post_action(action, payload)
+        if icon_alt == _REMOVE_ICON_ALT:
+            return _confirmation(term, _REMOVED_MESSAGE, "remoção")
+
         with capture_parse_error(term, include_html=False):
             form = read_form(term, _CONFIRM_FORM)
             read_viewstate(form)
@@ -147,27 +220,6 @@ class Enrollments:
 
         result = await self._post_action(action, payload)
         return _confirmation(result, _REQUESTED_MESSAGE, "solicitação")
-
-    async def remove_summer_enrollment(self, classroom_sigaa_id: int) -> str:
-        """Remove uma solicitação de matrícula em turma de férias."""
-        _, result = await self._click_summer_action(
-            classroom_sigaa_id, _REMOVE_ICON_ALT
-        )
-        return _confirmation(result, _REMOVED_MESSAGE, "remoção")
-
-    async def _click_summer_action(
-        self, classroom_sigaa_id: int, icon_alt: str
-    ) -> tuple[SummerEnrollmentClassroom, BeautifulSoup]:
-        page = await self._open_menu(_SUMMER_ENROLLMENT_MENU_ACTION)
-        with capture_parse_error(page):
-            table = _summer_table(page)
-            form = table.find_parent("form")
-            if not isinstance(form, Tag):
-                raise SigaaParseError("Formulário de turmas de férias ausente na tela.")
-            row, classroom = _find_summer_classroom(table, classroom_sigaa_id)
-            params = _action_params(row, classroom, icon_alt)
-            action, payload = build_postback(form, params, read_viewstate(form))
-        return classroom, await self._post_action(action, payload)
 
     async def _post_action(self, action: str, payload: dict[str, str]) -> BeautifulSoup:
         # Session.stream impede que um redirecionamento repita o POST.
@@ -349,7 +401,9 @@ def _build_confirmation_values(form: Tag, password: str) -> dict[str, str]:
     return {str(radios[0]["name"]): "true", _PASSWORD_FIELD: password}
 
 
-def _parse_summer_offer(page: BeautifulSoup) -> SummerEnrollmentOffer:
+def _summer_listing(
+    page: BeautifulSoup,
+) -> tuple[str, list[tuple[Tag, SummerEnrollmentClassroom]]]:
     table = _summer_table(page)
     caption = table.find("caption")
     caption_text = clean_text(caption) if isinstance(caption, Tag) else ""
@@ -358,12 +412,9 @@ def _parse_summer_offer(page: BeautifulSoup) -> SummerEnrollmentOffer:
         raise SigaaParseError(
             "Período letivo ausente no cabeçalho das turmas de férias."
         )
-    semester = semester_match[1]
-
-    classrooms = tuple(
-        _parse_summer_row(row, unit) for row, unit in _summer_rows(table)
-    )
-    return SummerEnrollmentOffer(semester=semester, classrooms=classrooms)
+    return semester_match[1], [
+        (row, _parse_summer_row(row, unit)) for row, unit in _summer_rows(table)
+    ]
 
 
 def _parse_summer_row(row: Tag, unit: str) -> SummerEnrollmentClassroom:

@@ -1,4 +1,5 @@
 import type { Classroom } from '../queries/classrooms.ts';
+import type { SummerReceipt } from '../queries/enrollments.ts';
 import type { SubjectClassroom } from '../queries/subjects.ts';
 
 import { getOpenEnrollment, isEnrollmentProcessing } from '../calendar.ts';
@@ -19,13 +20,14 @@ export type PlannedClass = SubjectClassroom &
         status?: PlannedStatus;
     };
 
-export type PlannedStatus = 'enrolled' | 'pending';
+export type PlannedStatus = 'enrolled' | 'pending' | 'unknown';
 
 export const classKey = ({
     code,
     semester,
     number
-}: Pick<PlannedClass, 'code' | 'semester' | 'number'>) => `${code}-${semester}-${number}`;
+}: Pick<PlannedClass, 'code' | 'semester' | 'number'>) =>
+    `${code}-${semester}-${number.replace(/^0+/, '') || '0'}`;
 
 const classroomKey = ({ subject, semester, number }: Classroom) =>
     classKey({ code: subject.code, semester, number });
@@ -44,16 +46,94 @@ export const isRemoved = (item: PlannedClass): item is PlannedClass & { removed_
 export const canRemove = ({ semester, status }: PlannedClass) =>
     !status || (status === 'pending' && getOpenEnrollment()?.semester === semester);
 
+export type StudentClassroom = Classroom & {
+    receiptStatus?: 'accepted' | 'denied' | 'pending' | 'unknown';
+};
+
+function receiptState(value: string): Pick<StudentClassroom, 'status' | 'receiptStatus'> {
+    const status = value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toUpperCase();
+    if (['DEFERIDA', 'DEFERIDO', 'MATRICULADO', 'MATRICULADA'].includes(status))
+        return { status: 'cursando', receiptStatus: 'accepted' };
+    if (['INDEFERIDA', 'INDEFERIDO', 'NEGADA', 'CANCELADA'].includes(status))
+        return { status: 'denied', receiptStatus: 'denied' };
+    if (['EM ESPERA', 'EM PROCESSAMENTO', 'SOLICITADA', 'MATRICULA SOLICITADA'].includes(status))
+        return { status: 'pending_enrollment', receiptStatus: 'pending' };
+    return { status: null, receiptStatus: 'unknown' };
+}
+
+export function updateSummerReceipt(
+    receipt: SummerReceipt | undefined,
+    added: readonly PlannedClass[],
+    removed: readonly PlannedClass[]
+): SummerReceipt | undefined {
+    if (!receipt) return undefined;
+    const { semester } = receipt;
+    const changed = new Set([...added, ...removed].map(classKey));
+    const classrooms = receipt.classrooms.filter(
+        ({ subject_code: code, number }) => !changed.has(classKey({ code, number, semester }))
+    );
+    for (const item of added) {
+        if (item.semester !== semester) continue;
+        classrooms.push({
+            subject_code: item.code,
+            subject_name: item.name,
+            number: item.number,
+            schedule: item.schedule,
+            room: item.room,
+            professors: item.professors.map((p) => p.name),
+            status: 'EM ESPERA'
+        });
+    }
+    return { semester, classrooms };
+}
+
 /** Aplica às turmas do SIGAA as solicitações e retiradas que ele ainda não mostra. */
 export function studentClassrooms(
     classrooms: readonly Classroom[],
-    planned: readonly PlannedClass[]
-): Classroom[] {
+    planned: readonly PlannedClass[],
+    receipt?: SummerReceipt
+): StudentClassroom[] {
     const removed = new Set(planned.filter(isRemoved).map(classKey));
-    const visible = classrooms.filter(
-        (item) => item.status !== 'pending_enrollment' || !removed.has(classroomKey(item))
+    const visible: StudentClassroom[] = classrooms.filter(
+        (item) =>
+            item.status !== 'pending_enrollment' ||
+            (item.semester !== receipt?.semester && !removed.has(classroomKey(item)))
     );
-    const submitted = planned.filter(isPendingSubmission);
+    if (receipt) {
+        const { semester } = receipt;
+        const known = new Set(visible.map(classroomKey));
+        const local = new Map(planned.map((item) => [classKey(item), item]));
+        for (const row of receipt.classrooms) {
+            const { subject_code: code, subject_name: name, number, schedule, room } = row;
+            const id = classKey({ code, number, semester });
+            if (known.has(id)) continue;
+            known.add(id);
+            visible.push({
+                id,
+                semester,
+                number,
+                schedule,
+                room,
+                current: true,
+                subject: { code, name, hours: local.get(id)?.hours },
+                professors: row.professors.map((professor) => ({
+                    name: professor,
+                    siape: null,
+                    photo: null,
+                    email: null
+                })),
+                ...receiptState(row.status)
+            });
+        }
+    }
+    const submitted = planned.filter(
+        (item) => item.semester !== receipt?.semester && isPendingSubmission(item)
+    );
     if (!submitted.length) return visible;
 
     const known = new Set<string>();
@@ -96,7 +176,7 @@ export interface FullSchedule {
 }
 
 export function fullSchedule(
-    classrooms: readonly Classroom[],
+    classrooms: readonly StudentClassroom[],
     planned: readonly PlannedClass[]
 ): FullSchedule {
     const remaining = new Map(planned.map((item) => [classKey(item), item]));
@@ -104,7 +184,10 @@ export function fullSchedule(
     for (const classroom of classrooms) {
         const key = classroomKey(classroom);
         const local = remaining.get(key);
-        const status = classroom.status && PLANNED_STATUS[classroom.status];
+        const status =
+            classroom.receiptStatus === 'unknown'
+                ? 'unknown'
+                : classroom.status && PLANNED_STATUS[classroom.status];
         if (!status) {
             if (local?.submitted_at) remaining.delete(key);
             continue;
