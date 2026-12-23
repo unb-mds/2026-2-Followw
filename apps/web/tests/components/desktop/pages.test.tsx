@@ -237,7 +237,7 @@ describe('busca sem escolha de semestre', () => {
             }
         });
         const recommendations = page.client.query({
-            ...subjectsQueryOptions({ recommended: true, offered: true }),
+            ...subjectsQueryOptions({ recommended: true, semester: '2026.2', offered: true }),
             queryFn: async () => {
                 await gate;
                 return { items: [], total: 0, page: 1, page_size: 25 };

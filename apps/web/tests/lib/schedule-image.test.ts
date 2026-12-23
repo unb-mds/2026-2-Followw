@@ -113,6 +113,6 @@ describe('exportação da grade em PNG', () => {
 
     test('informa falha quando o navegador não consegue codificar o PNG', () => {
         canvasMock(null);
-        expect(createSchedulePng(items)).rejects.toThrow('Não foi possível gerar o PNG.');
+        return expect(createSchedulePng(items)).rejects.toThrow('Não foi possível gerar o PNG.');
     });
 });

@@ -70,7 +70,7 @@ describeSearchPage('Semestre da busca', (fixture) => {
         const page = fixture.renderPage('?category=classrooms');
         const tabs = page.getAllByRole('tab').map((tab) => tab.textContent);
         expect(tabs).toEqual(['2026.2', '2026.4', '2027.1']);
-        expect(selectedTab(page)).toBe('2027.1');
+        expect(selectedTab(page)).toBe('2026.2');
         expect(
             page.getByRole('tablist', { name: 'Semestre das turmas' }).closest('header')
         ).toBeTruthy();
@@ -107,16 +107,25 @@ describeSearchPage('Semestre da busca', (fixture) => {
         }
     );
 
-    test.each(['', '&semester=2020.1'])(
-        'sem semestre válido na URL (%s), a API recebe o mais recente sem reescrever a URL',
-        async (extra) => {
+    test.each([
+        ['2026-12-23', '', '2026.4'],
+        ['2027-02-17', '&semester=2020.1', '2026.4'],
+        ['2027-02-18', '', '2027.1'],
+        ['2027-04-01', '', '2027.1'],
+        ['2027-07-17', '', '2027.2'],
+        ['2027-12-16', '', '2027.2'],
+        ['2027-12-17', '', '2027.4']
+    ])(
+        'em %s, sem escolha válida (%s), envia %s à API sem reescrever a URL',
+        async (date, extra, expected) => {
+            setSystemTime(new Date(`${date}T12:00:00-03:00`));
             const page = fixture.renderPage(`?q=calculo${extra}`);
             await fixture.testing.waitFor(() => expect(page.getByText('Cálculo 1')).toBeDefined());
             expect(
                 fixture.requests
                     .find((url) => url.pathname === '/api/public/search')
                     ?.searchParams.get('semester')
-            ).toBe('2027.1');
+            ).toBe(expected);
             expect(fixture.updates).toEqual([]);
         }
     );
@@ -125,11 +134,15 @@ describeSearchPage('Semestre da busca', (fixture) => {
         const otherKeys = [
             searchQueryOptions('computacao', undefined, false, '2026.4').queryKey,
             searchQueryOptions('calculo', ['courses']).queryKey,
-            subjectsQueryOptions({ q: 'computacao', semester: '2026.4', offered: true, page: 2 })
-                .queryKey
+            subjectsQueryOptions({
+                q: 'computacao',
+                semester: '2026.4',
+                offered: true,
+                page: 2
+            }).queryKey
         ];
         for (const key of otherKeys) fixture.client.setQueryData(key, {});
-        const page = fixture.renderPage('?q=calculo');
+        const page = fixture.renderPage('?q=calculo&semester=2027.1');
         const searches = () =>
             fixture.requests
                 .filter((url) => url.pathname === '/api/public/search')

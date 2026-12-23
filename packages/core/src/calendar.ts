@@ -139,7 +139,27 @@ export function getOfferSemesters(date: Date = new Date()): string[] {
     return [`${Number(summer.slice(0, 4)) + 1}.1`, summer, summer.replace(/\.4$/, '.2')];
 }
 
-/** O semestre da busca: o escolhido, se estiver em oferta, ou o mais recente. */
-export function searchSemester(value: string | null, options: readonly string[]) {
-    return value && options.includes(value) ? value : options[0];
+export function getCurrentOrNextClassSemester(
+    today: string,
+    semesters: readonly SemesterCalendar[] = listSemesters()
+) {
+    let next: SemesterCalendar | undefined;
+    for (const semester of semesters) {
+        const { start, end } = semester.classes;
+        if (end < today) continue;
+        if (start <= today) return semester;
+        if (!next || start < next.classes.start) next = semester;
+    }
+    return next;
+}
+
+/** A oferta pode incluir o próximo semestre antes de suas datas entrarem no calendário. */
+export function searchSemester(
+    value: string | null,
+    options: readonly string[],
+    date = new Date()
+) {
+    if (value && options.includes(value)) return value;
+    const today = date.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    return getCurrentOrNextClassSemester(today)?.semester ?? options[0];
 }
