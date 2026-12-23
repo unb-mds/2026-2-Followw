@@ -14,6 +14,7 @@ from .exceptions import (
     InstitutionalEvaluationRejected,
     InstitutionalEvaluationWriteUnconfirmed,
     InternshipNotFound,
+    LinkChoiceRequired,
     MaterialNotFound,
     MissingProfilePhoto,
     NewsNotFound,
@@ -26,6 +27,7 @@ from .exceptions import (
     SigaaSearchError,
 )
 from .models import (
+    AcademicLink,
     AttendanceEntry,
     AttendanceStatus,
     AttendanceSummary,
@@ -106,6 +108,7 @@ from .transport import SigaaPool
 from .utils.parsing import institutional_email, lookup_key
 
 __all__ = [
+    "AcademicLink",
     "AttendanceEntry",
     "AttendanceStatus",
     "AttendanceSummary",
@@ -156,6 +159,7 @@ __all__ = [
     "InternshipNotFound",
     "InternshipSummary",
     "InternshipTransportAllowance",
+    "LinkChoiceRequired",
     "MaterialFile",
     "MaterialKind",
     "MaterialNotFound",

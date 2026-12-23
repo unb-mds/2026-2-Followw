@@ -1881,6 +1881,30 @@ export interface components {
          * @enum {string}
          */
         LessonStatus: "presente" | "falta" | "nao_registrada" | "cancelada";
+        /** LinkChoice */
+        LinkChoice: {
+            detail: components["schemas"]["LinkList"];
+        };
+        /** LinkList */
+        LinkList: {
+            /** Links */
+            links: components["schemas"]["LinkOption"][];
+        };
+        /** LinkOption */
+        LinkOption: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Registration */
+            registration: string | null;
+            /** Description */
+            description: string;
+            /** Active */
+            active: boolean;
+            /** Supported */
+            supported: boolean;
+        };
         /**
          * MaterialKind
          * @enum {string}
@@ -2360,6 +2384,11 @@ export interface components {
             registration: string;
             /** Password */
             password: string;
+            /**
+             * Link
+             * @description Vínculo escolhido, para contas com mais de um.
+             */
+            link?: string | null;
         };
         /** StatisticsPeriod */
         StatisticsPeriod: {
@@ -2850,6 +2879,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Escolha o vínculo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkChoice"];
                 };
             };
             /** @description Validation Error */

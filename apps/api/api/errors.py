@@ -18,6 +18,7 @@ from sigaa_client import (
     InstitutionalEvaluationRejected,
     InstitutionalEvaluationWriteUnconfirmed,
     InternshipNotFound,
+    LinkChoiceRequired,
     MaterialNotFound,
     MissingProfilePhoto,
     NewsNotFound,
@@ -56,6 +57,13 @@ async def _authentication_failed(request: Request, __: Exception) -> JSONRespons
         )
     # A senha não vale mais: a sessão guardada nos cookies também não.
     response = JSONResponse({"detail": "Invalid credentials"}, status_code=401)
+    clear_cookies(response)
+    return response
+
+
+async def _link_choice_required(_: Request, __: Exception) -> JSONResponse:
+    # o vínculo da sessão sumiu do SIGAA: só entrando de novo para escolher outro
+    response = JSONResponse({"detail": "Not authenticated"}, status_code=401)
     clear_cookies(response)
     return response
 
@@ -126,6 +134,7 @@ async def _enrollment_rejected(_: Request, error: Exception) -> JSONResponse:
 # SIGAA que morre mesmo após o relogin é falha da origem (502), não do login.
 EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
     AuthenticationFailed: _authentication_failed,
+    LinkChoiceRequired: _link_choice_required,
     ClassroomNotFound: _error(404, "Classroom not found"),
     EnrollmentClassroomNotFound: _error(
         404, "Turma não encontrada na oferta de matrícula."
