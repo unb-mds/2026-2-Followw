@@ -191,8 +191,10 @@ usuário e a data da última exclusão — omitindo identificadores internos (`f
 criptográficos (`secret_hash`, `secret_salt`, `salt`, `key_thumbprint`).
 
 No front, a seção **Seus dados** em `/configuracoes` consulta `GET /me/data`, anexa o bloco `device`
-com as chaves não-sensíveis do `localStorage` (`theme`, `schedule`, `academic-simulation`,
-`recent-classrooms` e `seen-news`, omitindo `student-card`) e baixa o JSON formatado.
+com tema, grade, simulações, turmas recentes e notícias vistas do `localStorage`. Do cache offline da
+conta, inclui o extrato do RU e a lista de avaliações institucionais quando disponíveis. A exportação
+não consulta o SIGAA, não inclui a carteirinha ou respostas de avaliações e não persiste o JSON no
+cache de consultas. As autorizações incluem o último acesso, mesmo para as já expiradas.
 
 ## Exclusão dos dados pessoais
 

@@ -2,7 +2,7 @@ import datetime as dt
 import json
 from datetime import UTC, datetime
 
-from pydantic import SecretStr
+import pytest
 from sigaa_client import Credentials, FrequencyStatus, Grade
 
 from api.db.enums import (
@@ -51,13 +51,30 @@ def test_exportar_dados_retorna_404_quando_usuario_nao_existe(client, cookies):
     assert response.headers["cache-control"] == "no-store"
 
 
-def test_exportar_dados_retorna_todos_os_dados_pessoais_sem_campos_sensiveis(
-    client, cookies, database
-):
+@pytest.fixture
+def conta(client, cookies, database):
+    with database.begin() as session:
+        user = User(
+            name="Ana Estudante",
+            registration=CREDENCIAIS.registration,
+            old_registration="241000000",
+        )
+        session.add(user)
+    client.cookies.update(cookies(refresh=CREDENCIAIS))
+    return user
+
+
+def _exportar(client):
+    response = client.get("/me/data")
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+
+    return response.json()
+
+
+def test_exporta_perfil_pela_matricula_antiga(client, conta, cookies, database):
     synced_at = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
-    locked_at = datetime(2026, 11, 1, 8, 30, tzinfo=UTC)
-    claimed_at = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
-    expires_at = datetime(2027, 1, 1, 0, 0, tzinfo=UTC)
     deleted_at = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
 
     with database.begin() as session:
@@ -82,29 +99,49 @@ def test_exportar_dados_retorna_todos_os_dados_pessoais_sem_campos_sensiveis(
             matrix="ENGENHARIA DE SOFTWARE - DIURNO",
             track=None,
         )
-        user = User(
-            name="Ana Estudante",
-            registration=CREDENCIAIS.registration,
-            old_registration="241000000",
-            photo="https://sigaa.unb.br/foto.jpg",
-            email="ana@unb.br",
-            bio="Estudante de ES.",
-            course=course,
-            curriculum=curriculum,
-            entry_semester="2025.1",
-            integralization=40,
-            workload={"total": 3525, "pending_mandatory": 2000},
-            ira=4.25,
-            mp=4.5,
-            level=UserLevel.GRADUACAO,
-            registered_at=synced_at,
-            profile_synced_at=synced_at,
-            classrooms_synced_at=synced_at,
-            grades_synced_at=synced_at,
-            dashboard_synced_at=synced_at,
-            transcript_synced_at=synced_at,
-            settings={"displayName": "Ana", "showBadges": True},
-        )
+        conta.course = course
+        conta.curriculum = curriculum
+        conta.ira = 4.25
+        conta.mp = 4.5
+        conta.level = UserLevel.GRADUACAO
+        conta.profile_synced_at = synced_at
+        conta.settings = {"displayName": "Ana", "showBadges": True}
+        session.add(conta)
+        session.add(UserDataDeletion(user_id=conta.id, deleted_at=deleted_at))
+    client.cookies.update(
+        cookies(refresh=Credentials(registration="241000000", password="senha123"))
+    )
+    body = _exportar(client)
+    assert body["profile"]["synced_at"]["profile"] == "2026-12-10T12:00:00Z"
+    assert body["classrooms"] == []
+    assert body["last_deletion_at"] == "2026-10-01T09:00:00Z"
+    assert body["exported_at"]
+    assert body["profile"]["name"] == "Ana Estudante"
+    assert body["profile"]["registration"] == CREDENCIAIS.registration
+    assert body["profile"]["old_registration"] == "241000000"
+    assert body["profile"]["course"] == {
+        "name": "ENGENHARIA DE SOFTWARE",
+        "shift": "DIURNO",
+        "degree": "Bacharelado",
+        "modality": "Presencial",
+        "unit": {"code": "CIC", "name": "Departamento de Ciência da Computação"},
+    }
+    assert body["profile"]["curriculum"] == {
+        "code": "6360/2",
+        "valid_from": "2020.1",
+        "matrix": "ENGENHARIA DE SOFTWARE - DIURNO",
+        "track": None,
+    }
+    assert body["profile"]["settings"] == {"displayName": "Ana", "showBadges": True}
+    assert body["profile"]["ira"] == 4.25
+    assert body["profile"]["mp"] == 4.5
+    assert body["profile"]["level"] == "Graduação"
+
+
+def test_exporta_apenas_a_frequencia_e_a_mencao_da_conta(client, conta, database):
+    synced_at = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
+    locked_at = datetime(2026, 11, 1, 8, 30, tzinfo=UTC)
+    with database.begin() as session:
         other_user = User(
             name="Outro Aluno",
             registration="251999999",
@@ -116,13 +153,11 @@ def test_exportar_dados_retorna_todos_os_dados_pessoais_sem_campos_sensiveis(
             number="01",
             semester="2026.2",
         )
-        session.add_all(
-            [unit, course, curriculum, user, other_user, subject, classroom]
-        )
+        session.add_all([other_user, classroom])
         session.flush()
 
         own_link = ClassroomParticipant(
-            user_id=user.id,
+            user_id=conta.id,
             classroom_id=classroom.id,
             role=ClassroomRole.ALUNO,
             status=ClassroomStatus.CONCLUIDO,
@@ -170,117 +205,17 @@ def test_exportar_dados_retorna_todos_os_dados_pessoais_sem_campos_sensiveis(
                     marked=True,
                     absences=2,
                 ),
-                TranscriptApproval(
-                    user_id=user.id,
-                    subject_code="FGA0158",
-                    semester="2026.2",
-                    hours=60,
-                ),
-                UserCompletedSubject(
-                    user_id=user.id,
-                    subject_code="FGA0158",
-                    status=CompletedSubjectStatus.CUMP,
-                    grade=Grade.MS,
-                ),
-                Badge(
-                    key="wrapped-2026",
-                    name="Wrapped 2026",
-                    description="Participou do Wrapped",
-                    image_path="/badges/wrapped.svg",
-                    icon_path="/badges/wrapped-icon.svg",
-                ),
-                UserBadge(
-                    user_id=user.id,
-                    badge_key="wrapped-2026",
-                    source="wrapped-2026",
-                    created_at=claimed_at,
-                ),
-                OAuthClient(
-                    client_id="app-da-ana",
-                    owner_id=user.id,
-                    name="App da Ana",
-                    description="Meu app",
-                    homepage_url="https://ana.example.com",
-                    confidential=True,
-                    redirect_uris=["https://ana.example.com/callback"],
-                    secret_salt=b"salt-secreto-client",
-                    secret_hash=b"hash-secreto-client",
-                ),
-                OAuthClient(
-                    client_id="app-terceiro",
-                    owner_id=other_user.id,
-                    name="App de Terceiro",
-                    description="Outro app",
-                    homepage_url="https://terceiro.example.com",
-                    confidential=False,
-                    redirect_uris=["https://terceiro.example.com/cb"],
-                ),
-                UserDataDeletion(user_id=user.id, deleted_at=deleted_at),
             ]
         )
-        session.flush()
-        session.add(
-            OAuthGrant(
-                user_id=user.id,
-                client_id="app-terceiro",
-                confidential=False,
-                scopes=["profile:read", "grades:read"],
-                salt=b"salt-secreto-grant",
-                expires_at=expires_at,
-                key_thumbprint="thumbprint-secreto",
-            )
-        )
-
-    # Também funciona quando o cookie usa a matrícula antiga (old_registration).
-    old_credentials = Credentials(
-        registration="241000000", password=SecretStr("senha123")
-    )
-    client.cookies.update(cookies(refresh=old_credentials))
-
-    response = client.get("/me/data")
-
-    assert response.status_code == 200
-    assert response.headers["cache-control"] == "no-store"
-
-    body = response.json()
+    body = _exportar(client)
     raw = json.dumps(body)
-
-    # Nenhum campo sensível ou dado de outro usuário pode vazar.
     for forbidden in (
         "front_end_id",
         "SEGREDO_FRONT_END_ID",
-        "secret_hash",
-        "secret_salt",
-        "salt",
-        "key_thumbprint",
-        "thumbprint-secreto",
         "Outro Aluno",
         "251999999",
     ):
         assert forbidden not in raw
-
-    assert body["exported_at"]
-    assert body["profile"]["name"] == "Ana Estudante"
-    assert body["profile"]["registration"] == CREDENCIAIS.registration
-    assert body["profile"]["old_registration"] == "241000000"
-    assert body["profile"]["course"] == {
-        "name": "ENGENHARIA DE SOFTWARE",
-        "shift": "DIURNO",
-        "degree": "Bacharelado",
-        "modality": "Presencial",
-        "unit": {"code": "CIC", "name": "Departamento de Ciência da Computação"},
-    }
-    assert body["profile"]["curriculum"] == {
-        "code": "6360/2",
-        "valid_from": "2020.1",
-        "matrix": "ENGENHARIA DE SOFTWARE - DIURNO",
-        "track": None,
-    }
-    assert body["profile"]["settings"] == {"displayName": "Ana", "showBadges": True}
-    assert body["profile"]["ira"] == 4.25
-    assert body["profile"]["mp"] == 4.5
-    assert body["profile"]["level"] == "Graduação"
-
     assert len(body["classrooms"]) == 1
     assert body["classrooms"][0] == {
         "subject_code": "FGA0158",
@@ -308,6 +243,42 @@ def test_exportar_dados_retorna_todos_os_dados_pessoais_sem_campos_sensiveis(
         ],
     }
 
+
+def test_exporta_historico_e_emblemas(client, conta, database):
+    claimed_at = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
+    with database.begin() as session:
+        session.add(Subject(code="FGA0158", name="Orientação a Objetos", hours=60))
+        session.flush()
+        session.add_all(
+            [
+                TranscriptApproval(
+                    user_id=conta.id,
+                    subject_code="FGA0158",
+                    semester="2026.2",
+                    hours=60,
+                ),
+                UserCompletedSubject(
+                    user_id=conta.id,
+                    subject_code="FGA0158",
+                    status=CompletedSubjectStatus.CUMP,
+                    grade=Grade.MS,
+                ),
+                Badge(
+                    key="wrapped-2026",
+                    name="Wrapped 2026",
+                    description="Participou do Wrapped",
+                    image_path="/badges/wrapped.svg",
+                    icon_path="/badges/wrapped-icon.svg",
+                ),
+                UserBadge(
+                    user_id=conta.id,
+                    badge_key="wrapped-2026",
+                    source="wrapped-2026",
+                    created_at=claimed_at,
+                ),
+            ]
+        )
+    body = _exportar(client)
     assert body["transcript"] == {
         "approvals": [{"subject_code": "FGA0158", "semester": "2026.2", "hours": 60}],
         "completed_subjects": [
@@ -323,12 +294,75 @@ def test_exportar_dados_retorna_todos_os_dados_pessoais_sem_campos_sensiveis(
             "claimed_at": "2026-12-05T10:00:00Z",
         }
     ]
+
+
+def test_exporta_apps_proprios_e_autorizacoes_inclusive_expiradas_sem_segredos(
+    client, conta, database
+):
+    updated_at = datetime(2025, 8, 4, 13, tzinfo=UTC)
+    expires_at = datetime(2025, 9, 1, tzinfo=UTC)
+    with database.begin() as session:
+        other_user = User(name="Outro Aluno", registration="251999999")
+        session.add(other_user)
+        session.flush()
+        session.add_all(
+            [
+                OAuthClient(
+                    client_id="app-da-ana",
+                    owner_id=conta.id,
+                    updated_at=updated_at,
+                    name="App da Ana",
+                    description="Meu app",
+                    homepage_url="https://ana.example.com",
+                    confidential=True,
+                    redirect_uris=["https://ana.example.com/callback"],
+                    secret_salt=b"salt-secreto-client",
+                    secret_hash=b"hash-secreto-client",
+                ),
+                OAuthClient(
+                    client_id="app-terceiro",
+                    owner_id=other_user.id,
+                    name="App de Terceiro",
+                    description="Outro app",
+                    homepage_url="https://terceiro.example.com",
+                    confidential=False,
+                    redirect_uris=["https://terceiro.example.com/cb"],
+                ),
+            ]
+        )
+        session.flush()
+        session.add(
+            OAuthGrant(
+                user_id=conta.id,
+                updated_at=updated_at,
+                client_id="app-terceiro",
+                confidential=False,
+                scopes=["profile:read", "grades:read"],
+                salt=b"salt-secreto-grant",
+                expires_at=expires_at,
+                key_thumbprint="thumbprint-secreto",
+            )
+        )
+
+    body = _exportar(client)
+    raw = json.dumps(body)
+    for forbidden in (
+        "secret_hash",
+        "secret_salt",
+        "salt",
+        "key_thumbprint",
+        "thumbprint-secreto",
+        "hash-secreto-client",
+    ):
+        assert forbidden not in raw
+    assert body["oauth_grants"][0]["last_access_at"] == "2025-08-04T13:00:00Z"
+    assert body["oauth_clients"][0]["updated_at"] == "2025-08-04T13:00:00Z"
     assert len(body["oauth_grants"]) == 1
     assert body["oauth_grants"][0]["client_id"] == "app-terceiro"
     assert body["oauth_grants"][0]["client_name"] == "App de Terceiro"
     assert body["oauth_grants"][0]["scopes"] == ["profile:read", "grades:read"]
     assert body["oauth_grants"][0]["confidential"] is False
-    assert body["oauth_grants"][0]["expires_at"] == "2027-01-01T00:00:00Z"
+    assert body["oauth_grants"][0]["expires_at"] == "2025-09-01T00:00:00Z"
 
     assert len(body["oauth_clients"]) == 1
     assert body["oauth_clients"][0]["client_id"] == "app-da-ana"
@@ -336,5 +370,3 @@ def test_exportar_dados_retorna_todos_os_dados_pessoais_sem_campos_sensiveis(
     assert body["oauth_clients"][0]["redirect_uris"] == [
         "https://ana.example.com/callback"
     ]
-
-    assert body["last_deletion_at"] == "2026-10-01T09:00:00Z"

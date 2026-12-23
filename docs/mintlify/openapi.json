@@ -4174,7 +4174,7 @@
           },
           "oauth_clients": {
             "items": {
-              "$ref": "#/components/schemas/ExportedOAuthClient"
+              "$ref": "#/components/schemas/OAuthClientView"
             },
             "type": "array",
             "title": "Oauth Clients"
@@ -6191,67 +6191,6 @@
         ],
         "title": "ExportedCurriculum"
       },
-      "ExportedOAuthClient": {
-        "properties": {
-          "client_id": {
-            "type": "string",
-            "title": "Client Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "homepage_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Homepage Url"
-          },
-          "confidential": {
-            "type": "boolean",
-            "title": "Confidential"
-          },
-          "redirect_uris": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Redirect Uris"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "client_id",
-          "name",
-          "description",
-          "homepage_url",
-          "confidential",
-          "redirect_uris",
-          "created_at"
-        ],
-        "title": "ExportedOAuthClient"
-      },
       "ExportedOAuthGrant": {
         "properties": {
           "client_id": {
@@ -6268,6 +6207,11 @@
             },
             "type": "array",
             "title": "Scopes"
+          },
+          "last_access_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Access At"
           },
           "confidential": {
             "type": "boolean",
@@ -6289,6 +6233,7 @@
           "client_id",
           "client_name",
           "scopes",
+          "last_access_at",
           "confidential",
           "expires_at",
           "created_at"

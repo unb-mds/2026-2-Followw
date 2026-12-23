@@ -79,12 +79,18 @@ def _quota(method: str, path: str) -> tuple[str, int]:
 
 async def limit_registration(registration: str) -> None:
     """Cota de tentativas por matrícula, de qualquer IP, além da cota de login do IP."""
-    result = await _limit(
+    await _limit_account(
         "registration",
         registration,
         settings.rate_limit_registration_requests,
         settings.rate_limit_registration_window_seconds,
     )
+
+
+async def _limit_account(
+    group: str, registration: str, limit: int, window: int = 60
+) -> None:
+    result = await _limit(group, registration, limit, window)
     if result is not None and not result.allowed:
         raise HTTPException(
             status_code=429,
@@ -168,18 +174,12 @@ def _client_host(request: Request) -> str:
 
 
 async def limit_profile_edits(registration: str) -> None:
-    result = await _limit("profile-edit-account", registration, 5, 60)
-    if result is not None and not result.allowed:
-        raise HTTPException(429, "Too many requests", headers=_retry_headers(result))
+    await _limit_account("profile-edit-account", registration, 5)
 
 
 async def limit_evaluation_writes(registration: str) -> None:
-    result = await _limit("evaluation-write-account", registration, 6, 60)
-    if result is not None and not result.allowed:
-        raise HTTPException(429, "Too many requests", headers=_retry_headers(result))
+    await _limit_account("evaluation-write-account", registration, 6)
 
 
 async def limit_data_export(registration: str) -> None:
-    result = await _limit("data-export-account", registration, 5, 60)
-    if result is not None and not result.allowed:
-        raise HTTPException(429, "Too many requests", headers=_retry_headers(result))
+    await _limit_account("data-export-account", registration, 5)

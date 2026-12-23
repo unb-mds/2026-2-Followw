@@ -1009,7 +1009,7 @@ export interface components {
             /** Oauth Grants */
             oauth_grants: components["schemas"]["ExportedOAuthGrant"][];
             /** Oauth Clients */
-            oauth_clients: components["schemas"]["ExportedOAuthClient"][];
+            oauth_clients: components["schemas"]["OAuthClientView"][];
             /** Last Deletion At */
             last_deletion_at: string | null;
         };
@@ -1560,26 +1560,6 @@ export interface components {
             /** Track */
             track: string | null;
         };
-        /** ExportedOAuthClient */
-        ExportedOAuthClient: {
-            /** Client Id */
-            client_id: string;
-            /** Name */
-            name: string;
-            /** Description */
-            description: string | null;
-            /** Homepage Url */
-            homepage_url: string | null;
-            /** Confidential */
-            confidential: boolean;
-            /** Redirect Uris */
-            redirect_uris: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
         /** ExportedOAuthGrant */
         ExportedOAuthGrant: {
             /** Client Id */
@@ -1588,6 +1568,11 @@ export interface components {
             client_name: string;
             /** Scopes */
             scopes: string[];
+            /**
+             * Last Access At
+             * Format: date-time
+             */
+            last_access_at: string;
             /** Confidential */
             confidential: boolean;
             /**

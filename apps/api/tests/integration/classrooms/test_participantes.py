@@ -93,10 +93,13 @@ def test_detalhes_de_turma_passada_nunca_revalidam(
     assert turmas.classrooms.list_classroom_members.await_count == 3
 
 
-def test_refresh_dos_participantes_busca_no_sigaa(client, sigaa, turmas, id_da_turma):
+def test_refresh_dos_participantes_busca_no_sigaa(
+    client, sigaa, turmas, database, id_da_turma
+):
     client.post(
         "/auth/sigaa", json={"registration": "251000000", "password": "senha123"}
     )
+    _participantes_sincronizados_em(database, datetime(2026, 9, 22, 12, tzinfo=UTC))
     turmas.classrooms.list_classroom_members.return_value = PARTICIPANTES[:1]
 
     response = client.get(f"/classrooms/{id_da_turma('AAA')}/members", headers=NO_CACHE)

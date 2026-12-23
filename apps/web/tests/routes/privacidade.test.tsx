@@ -66,7 +66,10 @@ describe('privacidade e termos', () => {
         const markup = await renderPage('/privacidade');
 
         expect(markup).toContain('session replay');
-        expect(markup).toContain('desativados');
+        expect(markup).toContain('Desativamos a captura automática');
+        expect(markup).toContain('identificador de sessão');
+        expect(markup).toContain('extrato do RU');
+        expect(markup).toContain('lista de avaliações institucionais');
         expect(markup).toContain('AES-256-GCM');
         expect(markup).toContain('href="/configuracoes"');
         expect(markup).toContain('href="/excluir-conta"');

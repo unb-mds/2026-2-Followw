@@ -25,4 +25,5 @@ mensagens/tracebacks de exceções não são registrados.
 Essa lista de campos se aplica ao logger estruturado `followw`; logs convencionais de outros
 módulos e bibliotecas não passam por esse filtro. O frontend inicializa o PostHog quando
 `VITE_POSTHOG_KEY` está configurada, com host opcional em `VITE_POSTHOG_HOST` e captura de Web Vitals.
-O uso de métricas (sem gravação de sessão) é informado em `/privacidade`.
+A captura automática de interações, as pesquisas e a gravação de sessão ficam desativadas.
+A página `/privacidade` descreve os eventos de navegação e desempenho enviados.

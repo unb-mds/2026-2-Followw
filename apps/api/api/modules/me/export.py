@@ -1,12 +1,12 @@
 import datetime as dt
 from collections import defaultdict
 from datetime import UTC, datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 from sigaa_client import FrequencyStatus, Grade
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload
 
 from api.db.enums import (
     ClassroomRole,
@@ -21,27 +21,27 @@ from api.db.models import (
     ClassroomParticipant,
     Lesson,
     LessonAttendance,
-    OAuthClient,
-    OAuthGrant,
+    Subject,
     TranscriptApproval,
     User,
-    UserBadge,
     UserCompletedSubject,
     UserDataDeletion,
 )
+from api.modules.badges.repository import BadgeRepository
 from api.modules.me.repository import UserRepository
+from api.modules.oauth.clients import OAuthClientView, owned_clients, user_grants
 
 
-class ExportedUnit(BaseModel):
-    model_config = ConfigDict(frozen=True)
+class _ExportModel(BaseModel):
+    model_config = ConfigDict(frozen=True, from_attributes=True)
 
+
+class ExportedUnit(_ExportModel):
     code: str | None
     name: str
 
 
-class ExportedCourse(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedCourse(_ExportModel):
     name: str
     shift: str
     degree: str | None
@@ -49,18 +49,14 @@ class ExportedCourse(BaseModel):
     unit: ExportedUnit
 
 
-class ExportedCurriculum(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedCurriculum(_ExportModel):
     code: str
     valid_from: str
     matrix: str
     track: str | None
 
 
-class ExportedSyncTimestamps(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedSyncTimestamps(_ExportModel):
     profile: datetime | None
     classrooms: datetime | None
     grades: datetime | None
@@ -68,9 +64,7 @@ class ExportedSyncTimestamps(BaseModel):
     transcript: datetime | None
 
 
-class ExportedProfile(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedProfile(_ExportModel):
     name: str
     registration: str | None
     old_registration: str | None
@@ -92,9 +86,7 @@ class ExportedProfile(BaseModel):
     updated_at: datetime
 
 
-class ExportedAttendance(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedAttendance(_ExportModel):
     occurred_on: dt.date
     start_time: dt.time | None
     end_time: dt.time | None
@@ -104,9 +96,7 @@ class ExportedAttendance(BaseModel):
     absences: int | None
 
 
-class ExportedClassroom(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedClassroom(_ExportModel):
     subject_code: str
     subject_name: str
     number: str
@@ -122,32 +112,24 @@ class ExportedClassroom(BaseModel):
     attendances: list[ExportedAttendance]
 
 
-class ExportedTranscriptApproval(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedTranscriptApproval(_ExportModel):
     subject_code: str
     semester: str | None
     hours: int | None
 
 
-class ExportedCompletedSubject(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedCompletedSubject(_ExportModel):
     subject_code: str
     status: CompletedSubjectStatus
     grade: Grade | None
 
 
-class ExportedTranscript(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedTranscript(_ExportModel):
     approvals: list[ExportedTranscriptApproval]
     completed_subjects: list[ExportedCompletedSubject]
 
 
-class ExportedBadge(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedBadge(_ExportModel):
     key: str
     name: str
     description: str
@@ -155,33 +137,18 @@ class ExportedBadge(BaseModel):
     claimed_at: datetime
 
 
-class ExportedOAuthGrant(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
+class ExportedOAuthGrant(_ExportModel):
     client_id: str
     client_name: str
     scopes: list[str]
+    last_access_at: datetime
     confidential: bool
     expires_at: datetime
     created_at: datetime
 
 
-class ExportedOAuthClient(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    client_id: str
-    name: str
-    description: str | None
-    homepage_url: str | None
-    confidential: bool
-    redirect_uris: list[str]
-    created_at: datetime
-
-
-class AccountDataExport(BaseModel):
+class AccountDataExport(_ExportModel):
     """Cópia completa dos dados pessoais armazenados pelo Followw no servidor."""
-
-    model_config = ConfigDict(frozen=True)
 
     exported_at: datetime
     profile: ExportedProfile
@@ -189,7 +156,7 @@ class AccountDataExport(BaseModel):
     transcript: ExportedTranscript
     badges: list[ExportedBadge]
     oauth_grants: list[ExportedOAuthGrant]
-    oauth_clients: list[ExportedOAuthClient]
+    oauth_clients: list[OAuthClientView]
     last_deletion_at: datetime | None
 
 
@@ -206,134 +173,14 @@ async def _load_export(
     if user is None:
         return None
 
-    participant_rows = (
-        await session.scalars(
-            select(ClassroomParticipant)
-            .where(ClassroomParticipant.user_id == user.id)
-            .join(ClassroomParticipant.classroom)
-            .options(
-                joinedload(ClassroomParticipant.classroom).joinedload(Classroom.subject)
-            )
-            .order_by(
-                Classroom.semester.desc(),
-                Classroom.subject_code.asc(),
-                Classroom.number.asc(),
-            )
-        )
-    ).all()
-
-    attendances_by_link: dict[object, list[ExportedAttendance]] = defaultdict(list)
-    if participant_rows:
-        attendance_rows = (
-            await session.execute(
-                select(LessonAttendance, Lesson)
-                .join(Lesson, LessonAttendance.lesson_id == Lesson.id)
-                .where(
-                    LessonAttendance.classroom_participant_id.in_(
-                        [link.id for link in participant_rows]
-                    )
-                )
-                .order_by(Lesson.occurred_on.asc(), Lesson.start_time.asc())
-            )
-        ).all()
-        for attendance, lesson in attendance_rows:
-            attendances_by_link[attendance.classroom_participant_id].append(
-                ExportedAttendance(
-                    occurred_on=lesson.occurred_on,
-                    start_time=lesson.start_time,
-                    end_time=lesson.end_time,
-                    scheduled=lesson.scheduled,
-                    status=attendance.status,
-                    marked=attendance.marked,
-                    absences=attendance.absences,
-                )
-            )
-
-    approvals = (
-        await session.scalars(
-            select(TranscriptApproval)
-            .where(TranscriptApproval.user_id == user.id)
-            .order_by(
-                TranscriptApproval.semester.desc(),
-                TranscriptApproval.subject_code.asc(),
-            )
-        )
-    ).all()
-
-    completed = (
-        await session.scalars(
-            select(UserCompletedSubject)
-            .where(UserCompletedSubject.user_id == user.id)
-            .order_by(UserCompletedSubject.subject_code.asc())
-        )
-    ).all()
-
-    badges = (
-        await session.scalars(
-            select(UserBadge)
-            .where(UserBadge.user_id == user.id)
-            .order_by(UserBadge.created_at.desc(), UserBadge.badge_key.asc())
-        )
-    ).all()
-
-    grant_rows = (
-        await session.execute(
-            select(OAuthGrant, OAuthClient.name)
-            .join(OAuthClient, OAuthGrant.client_id == OAuthClient.client_id)
-            .where(OAuthGrant.user_id == user.id)
-            .order_by(OAuthGrant.created_at.desc(), OAuthGrant.client_id.asc())
-        )
-    ).all()
-
-    clients = (
-        await session.scalars(
-            select(OAuthClient)
-            .where(OAuthClient.owner_id == user.id)
-            .order_by(OAuthClient.created_at.desc(), OAuthClient.client_id.asc())
-        )
-    ).all()
-
+    badges = await BadgeRepository(session).owned(user.id)
+    grants = await session.execute(user_grants(user.id))
     deletion = await session.get(UserDataDeletion, user.id)
-
     return AccountDataExport(
         exported_at=datetime.now(UTC),
         profile=_export_profile(user),
-        classrooms=[
-            ExportedClassroom(
-                subject_code=link.classroom.subject_code,
-                subject_name=link.classroom.subject.name,
-                number=link.classroom.number,
-                semester=link.classroom.semester,
-                role=link.role,
-                status=link.status,
-                locked_at=link.locked_at,
-                grade=link.grade,
-                current=link.current,
-                member=link.member,
-                frequency_status=link.frequency_status,
-                frequency_synced_at=link.frequency_synced_at,
-                attendances=attendances_by_link[link.id],
-            )
-            for link in participant_rows
-        ],
-        transcript=ExportedTranscript(
-            approvals=[
-                ExportedTranscriptApproval(
-                    subject_code=item.subject_code,
-                    semester=item.semester,
-                    hours=item.hours,
-                )
-                for item in approvals
-            ],
-            completed_subjects=[
-                ExportedCompletedSubject(
-                    subject_code=item.subject_code,
-                    status=item.status,
-                    grade=item.grade,
-                )
-                for item in completed
-            ],
-        ),
+        classrooms=await _classrooms(session, user.id),
+        transcript=await _transcript(session, user.id),
         badges=[
             ExportedBadge(
                 key=item.badge_key,
@@ -344,55 +191,86 @@ async def _load_export(
             )
             for item in badges
         ],
-        oauth_grants=[
-            ExportedOAuthGrant(
-                client_id=grant.client_id,
-                client_name=client_name,
-                scopes=list(grant.scopes),
-                confidential=grant.confidential,
-                expires_at=grant.expires_at,
-                created_at=grant.created_at,
-            )
-            for grant, client_name in grant_rows
+        oauth_grants=[ExportedOAuthGrant.model_validate(row) for row in grants],
+        oauth_clients=await owned_clients(session, user.id),
+        last_deletion_at=deletion.deleted_at if deletion else None,
+    )
+
+
+async def _classrooms(session: AsyncSession, user_id: UUID) -> list[ExportedClassroom]:
+    link = ClassroomParticipant
+    result = await session.execute(
+        select(
+            link.id,
+            Classroom.subject_code,
+            Subject.name.label("subject_name"),
+            Classroom.number,
+            Classroom.semester,
+            link.role,
+            link.status,
+            link.locked_at,
+            link.grade,
+            link.current,
+            link.member,
+            link.frequency_status,
+            link.frequency_synced_at,
+        )
+        .select_from(link)
+        .join(link.classroom)
+        .join(Classroom.subject)
+        .where(link.user_id == user_id)
+        .order_by(Classroom.semester.desc(), Classroom.subject_code, Classroom.number)
+    )
+    rows = result.mappings().all()
+    if not rows:
+        return []
+
+    attendance = await session.execute(
+        select(
+            LessonAttendance.classroom_participant_id,
+            Lesson.occurred_on,
+            Lesson.start_time,
+            Lesson.end_time,
+            Lesson.scheduled,
+            LessonAttendance.status,
+            LessonAttendance.marked,
+            LessonAttendance.absences,
+        )
+        .join(Lesson, LessonAttendance.lesson_id == Lesson.id)
+        .where(
+            LessonAttendance.classroom_participant_id.in_([row["id"] for row in rows])
+        )
+        .order_by(Lesson.occurred_on, Lesson.start_time)
+    )
+    by_link: dict[UUID, list[ExportedAttendance]] = defaultdict(list)
+    for item in attendance:
+        by_link[item.classroom_participant_id].append(
+            ExportedAttendance.model_validate(item)
+        )
+
+    return [ExportedClassroom(**row, attendances=by_link[row["id"]]) for row in rows]
+
+
+async def _transcript(session: AsyncSession, user_id: UUID) -> ExportedTranscript:
+    approvals = await session.scalars(
+        select(TranscriptApproval)
+        .where(TranscriptApproval.user_id == user_id)
+        .order_by(TranscriptApproval.semester.desc(), TranscriptApproval.subject_code)
+    )
+    completed = await session.scalars(
+        select(UserCompletedSubject)
+        .where(UserCompletedSubject.user_id == user_id)
+        .order_by(UserCompletedSubject.subject_code)
+    )
+    return ExportedTranscript(
+        approvals=[ExportedTranscriptApproval.model_validate(row) for row in approvals],
+        completed_subjects=[
+            ExportedCompletedSubject.model_validate(row) for row in completed
         ],
-        oauth_clients=[
-            ExportedOAuthClient(
-                client_id=item.client_id,
-                name=item.name,
-                description=item.description,
-                homepage_url=item.homepage_url,
-                confidential=item.confidential,
-                redirect_uris=list(item.redirect_uris),
-                created_at=item.created_at,
-            )
-            for item in clients
-        ],
-        last_deletion_at=deletion.deleted_at if deletion is not None else None,
     )
 
 
 def _export_profile(user: User) -> ExportedProfile:
-    course = (
-        ExportedCourse(
-            name=user.course.name,
-            shift=user.course.shift,
-            degree=user.course.degree,
-            modality=user.course.modality,
-            unit=ExportedUnit(code=user.course.unit.code, name=user.course.unit.name),
-        )
-        if user.course is not None
-        else None
-    )
-    curriculum = (
-        ExportedCurriculum(
-            code=user.curriculum.code,
-            valid_from=user.curriculum.valid_from,
-            matrix=user.curriculum.matrix,
-            track=user.curriculum.track,
-        )
-        if user.curriculum is not None
-        else None
-    )
     return ExportedProfile(
         name=user.name,
         registration=user.registration,
@@ -400,8 +278,10 @@ def _export_profile(user: User) -> ExportedProfile:
         photo=user.photo,
         email=user.email,
         bio=user.bio,
-        course=course,
-        curriculum=curriculum,
+        course=ExportedCourse.model_validate(user.course) if user.course else None,
+        curriculum=ExportedCurriculum.model_validate(user.curriculum)
+        if user.curriculum
+        else None,
         entry_semester=user.entry_semester,
         integralization=user.integralization,
         workload=dict(user.workload) if user.workload is not None else None,

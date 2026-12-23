@@ -1,28 +1,15 @@
 import { OFFLINE_MESSAGE, useOnline } from '@followw/core/lib/online.ts';
+import { useIsRestoring } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Download, Loader2, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 
 import { Button, buttonVariants } from '#/components/ui/button';
-import { exportAccountData } from '#/lib/export-data';
+import { useExportAccountData } from '#/queries/export-data';
 
 export function UserDataSection() {
     const online = useOnline();
-    const [exporting, setExporting] = useState(false);
-    const [exportError, setExportError] = useState(false);
-
-    async function handleExport() {
-        if (!online || exporting) return;
-        setExporting(true);
-        setExportError(false);
-        try {
-            await exportAccountData();
-        } catch {
-            setExportError(true);
-        } finally {
-            setExporting(false);
-        }
-    }
+    const restoring = useIsRestoring();
+    const download = useExportAccountData();
 
     return (
         <section className="flex flex-col gap-3">
@@ -31,17 +18,19 @@ export function UserDataSection() {
                 <Button
                     type="button"
                     variant="ghost"
-                    disabled={!online || exporting}
-                    onClick={handleExport}
+                    disabled={!online || restoring || download.isPending}
+                    onClick={() => download.mutate()}
                     className="h-auto min-h-14 w-full justify-start gap-3 rounded-none p-4"
                 >
-                    {exporting ? (
+                    {download.isPending ? (
                         <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden="true" />
                     ) : (
                         <Download className="size-5 shrink-0" aria-hidden="true" />
                     )}
                     <span className="flex-1 text-left">
-                        {exporting ? 'Exportando seus dados…' : 'Exportar meus dados (JSON)'}
+                        {download.isPending
+                            ? 'Exportando seus dados…'
+                            : 'Exportar meus dados (JSON)'}
                     </span>
                 </Button>
                 <Link
@@ -60,7 +49,7 @@ export function UserDataSection() {
             {!online && (
                 <output className="text-sm text-muted-foreground">{OFFLINE_MESSAGE}</output>
             )}
-            {exportError && (
+            {download.isError && (
                 <p role="alert" className="text-sm text-destructive">
                     Não foi possível exportar seus dados. Tente novamente.
                 </p>

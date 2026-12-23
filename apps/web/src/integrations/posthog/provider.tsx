@@ -8,6 +8,7 @@ export function createPostHogOptions(apiHost?: string): Partial<PostHogConfig> {
         api_host: apiHost || 'https://us.i.posthog.com',
         person_profiles: 'identified_only',
         cross_subdomain_cookie: false,
+        autocapture: false,
         disable_surveys: true,
         disable_session_recording: true,
         before_send: (event) => {

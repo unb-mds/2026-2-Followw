@@ -178,14 +178,15 @@ para JPEG de 800 × 1.000. Remover a foto exige requisição separada da ediçã
   a ausência de descarte automático no servidor e o prazo de até 14 dias do cache de dados offline.
 - O texto deve explicar por que a senha do SIGAA é solicitada (ausência de OAuth oficial no
   SIGAA/CAS), distinguir cookies cifrados com AES-256-GCM e tarefas em memória da ausência de
-  credenciais no banco e nos logs da API, e informar o uso de métricas no PostHog com gravação de
-  sessão (session replay) e pesquisas desativados.
+  credenciais no banco e nos logs da API, e informar o uso de métricas no PostHog com captura
+  automática de interações, gravação de sessão (session replay) e pesquisas desativados.
 - A tela de login (`/login`) deve explicar de forma acessível por que a senha do SIGAA é solicitada
   e como ela é protegida.
 - Usuários autenticados via sessão web devem poder exportar seus dados pessoais em JSON
-  (`GET /me/data` e botão em `/configuracoes`, combinando dados do servidor e do navegador, sem
-  credenciais ou tokens) e solicitar a exclusão em `/excluir-conta`, com aviso de que a exclusão não
-  altera registros da UnB nem impede novas coletas em sincronizações futuras.
+  (`GET /me/data` e botão em `/configuracoes`, combinando dados do servidor e do navegador —
+  incluindo extrato do RU e lista de avaliações institucionais quando em cache — sem credenciais,
+  tokens ou respostas de questionários) e solicitar a exclusão em `/excluir-conta`, com aviso de que
+  a exclusão não altera registros da UnB nem impede novas coletas em sincronizações futuras.
 - Os termos devem permitir automações responsáveis e proibir sobrecarga, acesso indevido,
   manipulação mal-intencionada de informações, perseguição e assédio.
 

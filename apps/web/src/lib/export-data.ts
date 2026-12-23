@@ -1,31 +1,68 @@
-import type { components } from '@followw/core/queries/schema.gen.ts';
+import type { PlannedClass } from '@followw/core/lib/planned-schedule.ts';
 
+import { isGrade, type SimulatedGrades } from '@followw/core/lib/academic-simulation.ts';
 import { STORAGE_KEYS } from '@followw/core/lib/storage-keys.ts';
-import { apiClient } from '@followw/core/queries/client.ts';
+import { isTheme } from '@followw/core/lib/theme.ts';
 
 import { localStorageRepository } from '#/lib/local-storage';
+import { isRecentList } from '#/lib/recent-classrooms';
 
-export type ServerAccountDataExport = components['schemas']['AccountDataExport'];
-
-export interface DeviceExportData {
-    theme: unknown;
-    schedule: unknown;
-    academic_simulation: unknown;
-    recent_classrooms: unknown;
-    seen_news: unknown;
+function isSimulation(value: unknown): value is SimulatedGrades {
+    return (
+        value !== null &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        Object.values(value).every(
+            (grade) => grade === null || (typeof grade === 'string' && isGrade(grade))
+        )
+    );
 }
 
-export interface FullAccountDataExport extends ServerAccountDataExport {
-    device: DeviceExportData;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isNullableString = (value: unknown) => value == null || typeof value === 'string';
+
+function isProfessor(value: unknown) {
+    return (
+        isRecord(value) &&
+        typeof value.name === 'string' &&
+        [value.siape, value.photo, value.email].every(isNullableString)
+    );
 }
 
-export function readDeviceExportData(): DeviceExportData {
+function isSchedule(value: unknown): value is PlannedClass[] {
+    return (
+        Array.isArray(value) &&
+        value.every(
+            (item) =>
+                isRecord(item) &&
+                [item.code, item.name, item.number, item.semester].every(
+                    (v) => typeof v === 'string'
+                ) &&
+                (item.hours == null || Number.isFinite(item.hours)) &&
+                [item.schedule, item.room].every(isNullableString) &&
+                [item.sigaa_id, item.vacancies, item.occupied].every(
+                    (v) => v == null || Number.isFinite(v)
+                ) &&
+                Array.isArray(item.professors) &&
+                item.professors.every(isProfessor)
+        )
+    );
+}
+
+export function readDeviceExportData() {
+    const theme = localStorageRepository.get(STORAGE_KEYS.THEME);
+    const schedule = localStorageRepository.get(STORAGE_KEYS.SCHEDULE);
+    const grades = localStorageRepository.get(STORAGE_KEYS.ACADEMIC_SIMULATION);
+    const recent = localStorageRepository.get(STORAGE_KEYS.RECENT_CLASSROOMS);
+    const seen = localStorageRepository.get(STORAGE_KEYS.SEEN_NEWS);
     return {
-        theme: localStorageRepository.get(STORAGE_KEYS.THEME),
-        schedule: localStorageRepository.get(STORAGE_KEYS.SCHEDULE),
-        academic_simulation: localStorageRepository.get(STORAGE_KEYS.ACADEMIC_SIMULATION),
-        recent_classrooms: localStorageRepository.get(STORAGE_KEYS.RECENT_CLASSROOMS),
-        seen_news: localStorageRepository.get(STORAGE_KEYS.SEEN_NEWS)
+        theme: isTheme(theme) ? theme : null,
+        schedule: isSchedule(schedule) ? schedule : null,
+        academic_simulation: isSimulation(grades) ? grades : null,
+        recent_classrooms: isRecentList(recent) ? recent : null,
+        seen_news: typeof seen === 'string' ? seen : null
     };
 }
 
@@ -35,42 +72,4 @@ export function buildExportFilename(registration: string | null, exportedAt: str
     return registration
         ? `followw-dados-${registration}-${date}.json`
         : `followw-dados-${date}.json`;
-}
-
-export function triggerJsonDownload(filename: string, data: unknown): void {
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: 'application/json;charset=utf-8'
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-}
-
-async function fetchServerAccountData(): Promise<ServerAccountDataExport> {
-    const { data, error } = await apiClient.GET('/me/data');
-    if (error || !data) {
-        throw error ?? new Error('Não foi possível exportar seus dados.');
-    }
-    return data;
-}
-
-export async function exportAccountData(deps?: {
-    fetchServerData?: () => Promise<ServerAccountDataExport>;
-    download?: (filename: string, data: FullAccountDataExport) => void;
-}): Promise<void> {
-    const fetchServerData = deps?.fetchServerData ?? fetchServerAccountData;
-    const download = deps?.download ?? triggerJsonDownload;
-
-    const serverData = await fetchServerData();
-    const payload: FullAccountDataExport = {
-        ...serverData,
-        device: readDeviceExportData()
-    };
-    const filename = buildExportFilename(serverData.profile.registration, serverData.exported_at);
-    download(filename, payload);
 }

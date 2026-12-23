@@ -15,7 +15,7 @@ function PrivacyPage() {
         <StandalonePage to="/login" title="Privacidade e termos" className="gap-10">
             <div className="flex flex-col gap-6">
                 <p className="text-sm text-muted-foreground">
-                    Atualizado em <time dateTime="2026-12-22">22 de dezembro de 2026</time>
+                    Atualizado em <time dateTime="2026-12-23">23 de dezembro de 2026</time>
                 </p>
                 <nav aria-label="Nesta página" className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
                     <a
@@ -110,8 +110,8 @@ function PrivacyPage() {
                         </p>
                         <ul className="flex list-disc flex-col gap-1.5 pl-5">
                             <li>
-                                <code>access_token</code> (válido por 40 minutos): guarda apenas o
-                                token de sessão do SIGAA.
+                                <code>access_token</code> (válido por 40 minutos): guarda o token de
+                                sessão do SIGAA vinculado à sua matrícula.
                             </li>
                             <li>
                                 <code>refresh_token</code> (válido por 14 dias): guarda a matrícula
@@ -129,8 +129,9 @@ function PrivacyPage() {
                             servidor do Followw consegue decifrá-la, nunca o aplicativo.
                         </p>
                         <p>
-                            Extrato, saldo e QR code da carteirinha do RU são consultados direto no
-                            SIGAA sem cache no servidor.
+                            Extrato, saldo e QR code da carteirinha do RU, respostas de avaliações
+                            institucionais, ofertas de estágio e documentos em PDF (histórico e
+                            carteirinha) são consultados direto no SIGAA, sem cache no servidor.
                         </p>
                     </div>
                     <div className="flex flex-col gap-2">
@@ -161,10 +162,11 @@ function PrivacyPage() {
                             Análise de uso e logs técnicos
                         </h3>
                         <p>
-                            Usamos PostHog apenas para métricas agregadas de navegação e desempenho
-                            (Web Vitals), com <strong>gravação de sessão (session replay) e</strong>{' '}
-                            <strong>pesquisas desativados</strong>. Nenhuma métrica é enviada nas
-                            telas de login (<code>/login</code>) e autorização OAuth (
+                            Enviamos ao PostHog eventos de navegação e desempenho (Web Vitals) que
+                            podem incluir a URL da página, dados do dispositivo e um identificador
+                            de sessão. Desativamos a captura automática de cliques, a gravação de
+                            sessão (session replay) e os questionários do PostHog. Nenhuma métrica é
+                            enviada nas telas de login (<code>/login</code>) e autorização OAuth (
                             <code>/autorizar</code>).
                         </p>
                         <p>
@@ -178,8 +180,12 @@ function PrivacyPage() {
                         <h3 className="font-semibold text-foreground">Exportar seus dados</h3>
                         <p>
                             Se você estiver conectado, pode baixar a qualquer momento uma cópia em
-                            JSON com todos os seus dados pessoais armazenados no servidor e no seu
-                            navegador (sem credenciais ou tokens) em{' '}
+                            JSON com os dados pessoais da conta no servidor, preferências locais,
+                            grade planejada, simulações, turmas recentes e notícias vistas. Se
+                            estiverem salvos neste navegador, incluímos também o extrato do RU e a
+                            lista de avaliações institucionais com a situação de resposta. A cópia
+                            exclui credenciais, tokens, respostas aos questionários e o conteúdo
+                            coletivo das turmas. Para baixar, acesse{' '}
                             <Link
                                 className="rounded-sm text-primary underline underline-offset-4 focus-visible:focus-ring"
                                 to="/configuracoes"
