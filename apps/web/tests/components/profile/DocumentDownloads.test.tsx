@@ -120,10 +120,12 @@ describe('DocumentDownloads', () => {
                 view.getByRole('button', { name: `Abrir ${title.toLowerCase()}` })
             );
 
-            // `getByRole` é lento no happy-dom com o iframe aberto.
-            expect((await view.findByTitle(title)).tagName).toBe('IFRAME');
+            const preview = await view.findByRole('dialog', { name: title });
+            expect(preview.querySelector('iframe')?.title).toBe(title);
+            // `expect(elemento).toBeNull()` levaria segundos para serializar o iframe ao falhar.
+            const closed = dom.testing.waitForElementToBeRemoved(() => view.queryByTitle(title));
             dom.testing.fireEvent.click(view.getByText('Fechar'));
-            await dom.testing.waitFor(() => expect(view.queryByTitle(title)).toBeNull());
+            await closed;
             queryClient.clear();
         }
     );
