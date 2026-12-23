@@ -99,6 +99,32 @@ async def test_relogin_aceita_callback_assincrono():
     assert renovados == ["app14~TOKEN1"]
 
 
+async def test_renew_troca_sessao_valida_e_notifica_chamador():
+    sigaa = FakeSigaa()
+    renovados: list[str] = []
+
+    async with SigaaClient(
+        CREDENTIALS,
+        on_session_renewed=renovados.append,
+        transport=sigaa.transport,
+    ) as client:
+        inicial = await client.authenticate()
+        novo = await client._session.renew()
+        assert client.session_token == novo
+
+    assert inicial == "app14~TOKEN1"
+    assert novo == "app14~TOKEN2"
+    assert renovados == ["app14~TOKEN2"]
+    assert sigaa.logins == 2
+
+
+async def test_renew_sem_credenciais_levanta_sessao_expirada():
+    sigaa = FakeSigaa()
+    async with SigaaClient(session_token="vivo", transport=sigaa.transport) as client:
+        with pytest.raises(SessionExpired):
+            await client._session.renew()
+
+
 async def test_parametro_com_rota_de_login_em_redirecionamento_nao_renova_sessao():
     sigaa = FakeSigaa()
 

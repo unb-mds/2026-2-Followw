@@ -27,7 +27,7 @@ export const BottomNavigation: React.FC<{ hidden?: boolean; className?: string }
             )}
             aria-label="Navegação principal do aplicativo"
         >
-            <div className="relative grid h-11 grid-cols-5">
+            <div className="relative h-11">
                 <m.div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-y-0 left-0 w-1/5 px-1"
@@ -40,39 +40,42 @@ export const BottomNavigation: React.FC<{ hidden?: boolean; className?: string }
                 >
                     <div className="h-full rounded-full bg-primary/10 shadow-sm" />
                 </m.div>
-                {NAV_ITEMS.map((item, index) => {
-                    const isActive = index === activeIndex;
-                    return (
-                        <Link
-                            key={item.to}
-                            to={item.to}
-                            aria-label={item.label}
-                            aria-current={isActive ? 'page' : undefined}
-                            onClick={item.to === '/ru' ? onRestaurantClick : undefined}
-                            className={cn(
-                                'group relative flex h-full w-full items-center justify-center rounded-full px-1 transition-transform outline-none focus-visible:focus-ring active:scale-90 motion-reduce:transition-none',
-                                isActive ? 'text-primary' : 'text-muted-foreground'
-                            )}
-                        >
-                            <span
-                                aria-hidden="true"
-                                className="absolute inset-x-1 inset-y-0 rounded-full transition-colors group-hover:bg-muted"
-                            />
-                            <m.span
-                                className="relative"
-                                initial={false}
-                                animate={{ scale: isActive ? 1.1 : 1 }}
-                                transition={snappy}
-                            >
-                                <item.icon
-                                    aria-hidden="true"
-                                    strokeWidth={isActive ? 2.5 : 2}
-                                    className="size-5"
-                                />
-                            </m.span>
-                        </Link>
-                    );
-                })}
+                <ul className="grid h-full grid-cols-5">
+                    {NAV_ITEMS.map((item, index) => {
+                        const isActive = index === activeIndex;
+                        return (
+                            <li key={item.to} className="min-w-0">
+                                <Link
+                                    to={item.to}
+                                    aria-label={item.label}
+                                    aria-current={isActive ? 'page' : undefined}
+                                    onClick={item.to === '/ru' ? onRestaurantClick : undefined}
+                                    className={cn(
+                                        'group relative flex h-full w-full items-center justify-center rounded-full px-1 transition-transform outline-none focus-visible:focus-ring active:scale-90 motion-reduce:transition-none',
+                                        isActive ? 'text-primary' : 'text-muted-foreground'
+                                    )}
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute inset-x-1 inset-y-0 rounded-full transition-colors group-hover:bg-muted"
+                                    />
+                                    <m.span
+                                        className="relative"
+                                        initial={false}
+                                        animate={{ scale: isActive ? 1.1 : 1 }}
+                                        transition={snappy}
+                                    >
+                                        <item.icon
+                                            aria-hidden="true"
+                                            strokeWidth={isActive ? 2.5 : 2}
+                                            className="size-5"
+                                        />
+                                    </m.span>
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ul>
             </div>
         </m.nav>
     );

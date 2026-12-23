@@ -175,21 +175,22 @@ export function AcademicSimulator({
                     <h2 id="simulator-previous" className="px-1 text-sm font-semibold">
                         Semestres anteriores
                     </h2>
-                    {previous.map(([semester, items]) => (
-                        <details
-                            key={semester}
-                            className="group overflow-hidden rounded-2xl bg-card text-sm shadow-card ring-1 ring-foreground/8"
-                        >
-                            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 font-semibold focus-visible:focus-ring-inset">
-                                {semester}
-                                <ChevronDown
-                                    className="size-4 text-muted-foreground group-open:rotate-180"
-                                    aria-hidden="true"
-                                />
-                            </summary>
-                            <div className="border-t border-border">{rows(items)}</div>
-                        </details>
-                    ))}
+                    <ul className="flex flex-col gap-2">
+                        {previous.map(([semester, items]) => (
+                            <li key={semester}>
+                                <details className="group overflow-hidden rounded-2xl bg-card text-sm shadow-card ring-1 ring-foreground/8">
+                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 font-semibold focus-visible:focus-ring-inset">
+                                        {semester}
+                                        <ChevronDown
+                                            className="size-4 text-muted-foreground group-open:rotate-180"
+                                            aria-hidden="true"
+                                        />
+                                    </summary>
+                                    <div className="border-t border-border">{rows(items)}</div>
+                                </details>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
             )}
             <section aria-labelledby="simulator-evolution">

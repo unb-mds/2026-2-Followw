@@ -12,12 +12,13 @@ jobs:
   python:
     name: Testes e lint (Python)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@v10.3.1
         with:
-          version: "0.13.4"
+          version: "0.14.0"
           python-version: "3.14"
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -31,12 +32,13 @@ jobs:
   web:
     name: Testes e lint (TypeScript)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.5"
+          bun-version: "1.5.0"
 
       - run: bun install --frozen-lockfile
       - run: bun run check
@@ -46,6 +48,7 @@ jobs:
   deploy:
     name: Implantação (Dockerfile)
     runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
     services:
       postgres:
         image: postgres:18

@@ -58,11 +58,18 @@ def hoje(monkeypatch):
     from datetime import date, datetime
     from zoneinfo import ZoneInfo
 
+    from api.academic_calendar import local_date
+
     def _set(day: date | datetime) -> None:
         if not isinstance(day, datetime):
             day = datetime.combine(day, datetime.min.time())
         at = day.replace(tzinfo=ZoneInfo("America/Sao_Paulo"))
         monkeypatch.setattr("api.academic_calendar.now", lambda: at)
+        # O cache grava com o relógio real, que pode já ter passado do dia fixado.
+        monkeypatch.setattr(
+            "api.academic_calendar.local_date",
+            lambda synced_at: min(local_date(synced_at), at.date()),
+        )
 
     _set(date(2026, 9, 22))
     return _set

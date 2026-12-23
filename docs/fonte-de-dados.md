@@ -30,7 +30,8 @@ Base principal: `https://sigaa.unb.br`.
 | Perfil (nome, matrícula, curso, foto, IRA/MP) | `https://sigaa.unb.br/sigaa/portais/discente/discente.jsf` | Leitura direta do dashboard do discente |
 | Edição de foto e bio | `https://sigaa.unb.br/sigaa/portais/discente/perfil.jsf` | Submissão de formulário JSF |
 | Saldo e extrato do RU | `https://sigaa.unb.br/sigaa/portais/discente/discente.jsf` | Postback JSF que expande o extrato na própria página |
-| Documentos (carteirinha e histórico PDF) | `https://sigaa.unb.br/sigaa/portais/discente/discente.jsf` | Acionados via postback no menu `menu:form_menu_discente` |
+| Documentos (carteirinha e histórico em PDF; atestado de matrícula e minhas notas em HTML para impressão) | `https://sigaa.unb.br/sigaa/portais/discente/discente.jsf` | Acionados via postback no menu `menu:form_menu_discente` |
+| Comprovante de matrícula (HTML para impressão) | `https://sigaa.unb.br/sigaa/portais/discente/discente.jsf` | Acionado via postback no menu `menu:form_menu_discente` |
 | Ofertas de estágio | `https://sigaa.unb.br/sigaa/portais/discente/discente.jsf` | Navegação via menu do discente |
 | Avaliação institucional | `https://sigaa.unb.br/sigaa/avaliacao/discente.jsf` | Acessada a partir do menu do discente em `discente.jsf` |
 | Turmas (semestre atual e histórico) | `https://sigaa.unb.br/sigaa/portais/discente/turmas.jsf` | Lista completa de vínculos de turma |

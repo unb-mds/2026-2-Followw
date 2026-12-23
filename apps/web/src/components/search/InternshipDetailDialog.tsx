@@ -2,7 +2,11 @@ import type { InternshipDetail, InternshipItem } from '@followw/core/queries/int
 
 import { titleCase } from '@followw/core/lib/profile.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
-import { formatInternshipDate, formatInternshipMoney } from '@followw/core/queries/internships.ts';
+import {
+    formatInternshipDate,
+    formatInternshipMoney,
+    vacanciesLabel
+} from '@followw/core/queries/internships.ts';
 import {
     internshipDetailQueryOptions,
     internshipsQueryOptions
@@ -93,7 +97,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                         Vagas
                     </span>
                     <span className="text-sm font-semibold text-foreground">
-                        {detail.vacancies} {detail.vacancies === 1 ? 'vaga' : 'vagas'}
+                        {vacanciesLabel(detail.vacancies)}
                     </span>
                 </div>
             </div>

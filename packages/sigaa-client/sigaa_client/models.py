@@ -202,6 +202,19 @@ class Credentials(BaseModel):
 
     registration: str
     password: SecretStr
+    # qual vínculo abrir, em contas com mais de um
+    link: str | None = None
+
+
+class AcademicLink(BaseModel):
+    """Um vínculo oferecido pelo SIGAA a quem tem mais de um."""
+
+    id: str
+    kind: str
+    registration: str | None
+    description: str
+    active: bool
+    path: str = Field(exclude=True)
 
 
 class UserLevel(str, enum.Enum):
@@ -261,9 +274,11 @@ class UserProfile(BaseModel):
     photo_absence_confirmed: bool = False
     email: str | None = None
     bio: str | None
-    unit: str
-    course: str
+    unit: str | None
+    course: str | None
+    program: str | None = None
     degree: str | None
+    modality: str | None = None
     shift: CourseShift | None
     entry_semester: str | None
     integralization: int | None
@@ -271,6 +286,8 @@ class UserProfile(BaseModel):
     ira: float | None
     mp: float | None
     level: UserLevel
+    # `active`, `canceled`, `finished` ou o nome que o SIGAA mostrar.
+    status: str | None = None
 
 
 class ClassroomRole(str, enum.Enum):
@@ -766,3 +783,79 @@ class DashboardPost(BaseModel):
     published_on: date | None = None
     starts_on: date | None = None
     ends_on: date | None = None
+
+
+class VacationEnrollmentClassroom(BaseModel):
+    """Turma listada na tela de matrícula em turma de férias."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sigaa_id: int
+    subject_sigaa_id: int
+    subject_code: str
+    subject_name: str
+    hours: int
+    number: str
+    semester: str
+    unit: str
+    professors: tuple[str, ...] = ()
+    status: str
+    schedule: str | None = None
+    room: str | None = None
+    requested: bool = False
+    can_enroll: bool = False
+    can_remove: bool = False
+    restriction: str | None = None
+
+
+class VacationEnrollmentOffer(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    semester: str
+    classrooms: tuple[VacationEnrollmentClassroom, ...] = ()
+
+
+class EnrollmentReceiptClassroom(BaseModel):
+    """Solicitação listada no comprovante de matrícula regular."""
+
+    model_config = ConfigDict(frozen=True)
+
+    classroom_sigaa_id: int | None = None
+    subject_code: str
+    subject_name: str
+    hours: int | None = None
+    number: str
+    room: str | None = None
+    status: str
+    re_enrollment: bool = False
+
+
+class EnrollmentReceipt(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    number: str
+    semester: str
+    classrooms: tuple[EnrollmentReceiptClassroom, ...] = ()
+
+
+class VacationEnrollmentReceiptClassroom(BaseModel):
+    """Turma listada no comprovante/atestado de matrícula de férias."""
+
+    model_config = ConfigDict(frozen=True)
+
+    subject_code: str
+    subject_name: str
+    number: str
+    status: str
+    schedule: str | None = None
+    room: str | None = None
+    professors: tuple[str, ...] = ()
+    component_type: str | None = None
+
+
+class VacationEnrollmentReceipt(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    semester: str
+    verification_code: str | None = None
+    classrooms: tuple[VacationEnrollmentReceiptClassroom, ...] = ()

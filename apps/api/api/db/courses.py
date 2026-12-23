@@ -15,11 +15,12 @@ async def course_ids(
     pairs: Collection[tuple[str | None, str | None]],
     shift: str | None = None,
     degree: str | None = None,
+    *,
+    modality: str | None = None,
+    preferred_id: int | None = None,
+    confirmed: bool = False,
 ) -> dict[tuple[str, str], int]:
-    """Os ids dos cursos por (nome, código da unidade); o `shift` desempata.
-
-    Os que faltam são criados com `shift` (padrão diurno) e `degree` do perfil, sem modalidade.
-    """
+    """Resolve cursos por nome e unidade, usando os dados do perfil para desempatar."""
     wanted = {(name, unit) for name, unit in pairs if name and unit}
     units = await unit_ids(session, {unit for _, unit in wanted})
     keys = {(name, units[unit]): (name, unit) for name, unit in wanted if unit in units}
@@ -45,20 +46,22 @@ async def course_ids(
                 unit_id=unit_id,
                 shift=shift or DEFAULT_SHIFT,
                 degree=degree,
+                modality=modality,
             )
             session.add(course)
             found[key].append(course)
     await session.flush()
 
-    return {pair: _pick(found[key], shift, degree).id for key, pair in keys.items()}
+    def priority(course: Course) -> tuple[bool, ...]:
+        return (
+            # A matriz do histórico vale mais que os dados do perfil.
+            confirmed and course.id == preferred_id,
+            modality is not None and course.modality == modality,
+            shift is not None and course.shift == shift,
+            degree is not None and course.degree == degree,
+            course.id == preferred_id,
+            course.modality == "Presencial",
+            course.shift == DEFAULT_SHIFT,
+        )
 
-
-def _pick(courses: list[Course], shift: str | None, degree: str | None) -> Course:
-    for wanted in (shift, DEFAULT_SHIFT):
-        matching = [course for course in courses if course.shift == wanted]
-        for course in matching:
-            if course.degree == degree:
-                return course
-        if matching:
-            return matching[0]
-    return courses[0]
+    return {pair: max(found[key], key=priority).id for key, pair in keys.items()}

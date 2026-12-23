@@ -757,6 +757,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/enrollment-certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Emitir o atestado de matrícula para impressão
+         * @description Documento em HTML autocontido, para visualizar e imprimir no navegador.
+         */
+        post: operations["get_enrollment_certificate_me_enrollment_certificate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Emitir o relatório de notas para impressão
+         * @description Documento em HTML autocontido, para visualizar e imprimir no navegador.
+         */
+        post: operations["get_grades_report_me_grades_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/profile": {
         parameters: {
             query?: never;
@@ -872,6 +912,83 @@ export interface paths {
          * @description Resgata um dos emblemas das personalidades desbloqueadas no Wrapped 2026. O resgate é único e não pode ser trocado. Só na sessão web.
          */
         post: operations["claim_wrapped_badge_me_wrapped_badge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Solicitar ou atualizar a matrícula em turmas
+         * @description Envia solicitações e remoções de matrícula de férias diretamente ao SIGAA.
+         */
+        post: operations["request_enrollment_me_enrollments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/enrollments/vacation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar as solicitações e os resultados de matrícula de férias */
+        get: operations["get_vacation_receipt_me_enrollments_vacation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/enrollments/vacation/restrictions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar as turmas de férias restritas para o estudante
+         * @description Turmas da oferta de férias que o SIGAA não deixa o estudante solicitar, como as reservadas para outras matrizes curriculares.
+         */
+        get: operations["get_vacation_restrictions_me_enrollments_vacation_restrictions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/enrollments/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Emitir o comprovante de matrícula para impressão
+         * @description Emite o comprovante de matrícula no SIGAA (férias ou regular) e devolve o documento em HTML autocontido, para visualizar e imprimir no navegador.
+         */
+        post: operations["get_receipt_me_enrollments_receipt_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1458,6 +1575,49 @@ export interface components {
             /** Dinner */
             dinner?: components["schemas"]["MenuSection"][] | null;
         };
+        /** EnrollmentClassroom */
+        EnrollmentClassroom: {
+            /** Code */
+            code: string;
+            /** Number */
+            number: string;
+            /** Semester */
+            semester: string;
+        };
+        /** EnrollmentRequest */
+        EnrollmentRequest: {
+            /**
+             * Classrooms
+             * @description Turmas a solicitar.
+             * @default []
+             */
+            classrooms: components["schemas"]["EnrollmentClassroom"][];
+            /**
+             * Removed
+             * @description Turmas em processamento a retirar da solicitação.
+             * @default []
+             */
+            removed: components["schemas"]["EnrollmentClassroom"][];
+            /**
+             * Accept Terms
+             * @description Aceite dos termos de matrícula em turma de férias.
+             */
+            accept_terms?: boolean | null;
+        };
+        /** EnrollmentSubmission */
+        EnrollmentSubmission: {
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Classrooms */
+            classrooms: components["schemas"]["EnrollmentClassroom"][];
+            /** Removed */
+            removed: components["schemas"]["EnrollmentClassroom"][];
+            /** Partial Error */
+            partial_error?: string | null;
+        };
         /** EvaluationAnswers */
         EvaluationAnswers: {
             /** Answers */
@@ -1997,6 +2157,30 @@ export interface components {
          * @enum {string}
          */
         LessonStatus: "presente" | "falta" | "nao_registrada" | "cancelada";
+        /** LinkChoice */
+        LinkChoice: {
+            detail: components["schemas"]["LinkList"];
+        };
+        /** LinkList */
+        LinkList: {
+            /** Links */
+            links: components["schemas"]["LinkOption"][];
+        };
+        /** LinkOption */
+        LinkOption: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Registration */
+            registration: string | null;
+            /** Description */
+            description: string;
+            /** Active */
+            active: boolean;
+            /** Supported */
+            supported: boolean;
+        };
         /**
          * MaterialKind
          * @enum {string}
@@ -2445,6 +2629,15 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /** RestrictedClassroom */
+        RestrictedClassroom: {
+            /** Code */
+            code: string;
+            /** Number */
+            number: string;
+            /** Semester */
+            semester: string;
+        };
         /**
          * Scope
          * @enum {string}
@@ -2467,6 +2660,11 @@ export interface components {
             registration: string;
             /** Password */
             password: string;
+            /**
+             * Link
+             * @description Vínculo escolhido, para contas com mais de um.
+             */
+            link?: string | null;
         };
         /** StatisticsPeriod */
         StatisticsPeriod: {
@@ -2744,6 +2942,11 @@ export interface components {
              */
             mp: number | null;
             level: components["schemas"]["UserLevel"];
+            /**
+             * Status
+             * @description Situação do discente: `active`, `canceled`, `finished`.
+             */
+            status?: string | null;
         };
         /**
          * UserSubject
@@ -2757,6 +2960,38 @@ export interface components {
             /** Hours */
             hours?: number | null;
             unit?: components["schemas"]["UnitRef"] | null;
+        };
+        /**
+         * VacationEnrollmentReceiptClassroom
+         * @description Turma listada no comprovante/atestado de matrícula de férias.
+         */
+        VacationEnrollmentReceiptClassroom: {
+            /** Subject Code */
+            subject_code: string;
+            /** Subject Name */
+            subject_name: string;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Schedule */
+            schedule?: string | null;
+            /** Room */
+            room?: string | null;
+            /**
+             * Professors
+             * @default []
+             */
+            professors: string[];
+            /** Component Type */
+            component_type?: string | null;
+        };
+        /** VacationReceipt */
+        VacationReceipt: {
+            /** Semester */
+            semester: string;
+            /** Classrooms */
+            classrooms: components["schemas"]["VacationEnrollmentReceiptClassroom"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -2842,6 +3077,11 @@ export interface components {
         Wrapped: {
             /** Year */
             year: number;
+            /**
+             * Partial Members
+             * @default false
+             */
+            partial_members: boolean;
             /** Campus Year */
             campus_year: number | null;
             subjects: components["schemas"]["SubjectsSummary"];
@@ -2920,6 +3160,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Escolha o vínculo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkChoice"];
                 };
             };
             /** @description Validation Error */
@@ -5156,6 +5405,88 @@ export interface operations {
             };
         };
     };
+    get_enrollment_certificate_me_enrollment_certificate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O SIGAA recusou emitir o documento (ex.: perfil sem foto). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_grades_report_me_grades_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O SIGAA recusou emitir o documento (ex.: perfil sem foto). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_followw_profile_me_profile_get: {
         parameters: {
             query?: never;
@@ -5488,6 +5819,218 @@ export interface operations {
                 content?: never;
             };
             /** @description Emblema fora das personalidades desbloqueadas. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_enrollment_me_enrollments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Lote interrompido. Apenas as operações confirmadas aparecem na resposta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentSubmission"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentSubmission"];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operações de matrícula não são permitidas via OAuth. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Turma não encontrada na oferta de matrícula. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrícula indisponível ou recusada pelo SIGAA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_vacation_receipt_me_enrollments_vacation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacationReceipt"];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operações de matrícula não são permitidas via OAuth. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Comprovante de matrícula de férias indisponível no SIGAA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_vacation_restrictions_me_enrollments_vacation_restrictions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestrictedClassroom"][];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operações de matrícula não são permitidas via OAuth. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Oferta de férias indisponível no SIGAA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_receipt_me_enrollments_receipt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operações de matrícula não são permitidas via OAuth. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Comprovante indisponível no SIGAA. */
             422: {
                 headers: {
                     [name: string]: unknown;

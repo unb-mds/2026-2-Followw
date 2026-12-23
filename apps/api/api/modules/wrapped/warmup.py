@@ -2,6 +2,7 @@ import logging
 from collections.abc import Sequence
 from functools import partial
 
+from sigaa_client import ClassroomUnavailable
 from sqlalchemy.exc import IntegrityError
 
 from api.db.enums import ClassroomRole, ClassroomStatus
@@ -9,6 +10,7 @@ from api.db.models import OwnLink
 from api.logger import event
 from api.modules.classrooms.frequency import sync_frequency
 from api.modules.classrooms.service import find_link, sync_members
+from api.modules.wrapped.missing_members import mark_unavailable
 from api.sync import Context
 from api.sync.engine import Task, run_task
 
@@ -61,9 +63,18 @@ async def sync_wrapped(ctx: Context[OwnLink]) -> None:
     link, _ = await ctx.sync.db.read(
         partial(find_link, ctx.sync.registration, str(ctx.target.row.classroom_id))
     )
+    failure = None
     for task in missing_tasks(link or ctx.target):
         try:
             await run_task(task, ctx)
+        except ClassroomUnavailable as error:
+            if task is not sync_members:
+                raise
+            if ctx.sync.retry and ctx.sync.members_unavailable:
+                await mark_unavailable(ctx.target.row.id)
+            ctx.sync.members_unavailable = True
+            # A frequência tem sua própria tela e ainda pode ser salva.
+            failure = error
         except IntegrityError as error:
             event(
                 "sync.task.discarded",
@@ -71,3 +82,5 @@ async def sync_wrapped(ctx: Context[OwnLink]) -> None:
                 task=task.__name__,
                 error_type=type(error).__name__,
             )
+    if failure:
+        raise failure

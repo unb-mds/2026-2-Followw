@@ -225,9 +225,9 @@ export function ClientFormDialog(props: Props) {
                                 </Button>
                             )}
                         </div>
-                        <div className="flex flex-col gap-2">
+                        <ul className="flex flex-col gap-2">
                             {redirectUris.map((entry, index) => (
-                                <div key={entry.id} className="flex items-center gap-2">
+                                <li key={entry.id} className="flex items-center gap-2">
                                     <Input
                                         aria-label={`URI de redirecionamento ${index + 1}`}
                                         value={entry.value}
@@ -250,9 +250,9 @@ export function ClientFormDialog(props: Props) {
                                             <Trash2 className="size-4" aria-hidden="true" />
                                         </Button>
                                     )}
-                                </div>
+                                </li>
                             ))}
-                        </div>
+                        </ul>
                         <p className="text-xs text-muted-foreground">
                             Correspondência exata, sem wildcards. HTTPS obrigatório, localhost estão
                             sempre liberados.

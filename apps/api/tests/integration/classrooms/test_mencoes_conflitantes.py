@@ -241,6 +241,18 @@ def test_conflito_sem_confirmacao_preserva_mencao_e_atualiza_as_demais(
     } == {"2026.2": "MI", "2025.2": "MM"}
 
 
+def test_wrapped_com_conflito_pendente_nao_busca_frequencia(client, turmas, database):
+    _historico(turmas)
+    _login(client)
+    _mencoes_sincronizadas_em(database, None)
+    turmas.classrooms.list_grades.return_value = [CONFLITO, OUTRA]
+    turmas.documents.get_transcript.side_effect = ReadTimeout("Histórico indisponível")
+    turmas.classrooms.get_classroom_frequency.reset_mock()
+
+    assert client.get("/me/wrapped").status_code == 504
+    turmas.classrooms.get_classroom_frequency.assert_not_called()
+
+
 def test_sem_conflito_nao_rele_historico_quando_so_mencoes_vencem(
     client, turmas, database
 ):

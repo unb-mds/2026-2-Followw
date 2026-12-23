@@ -64,18 +64,18 @@ export function semesterCalendarEvents({
     classes,
     events
 }: SemesterCalendar): CalendarEvent[] {
-    const summer = semester.endsWith('.4');
+    const vacation = semester.endsWith('.4');
     return [
         {
             id: 'semester_start',
-            name: `Início do Período Letivo de ${summer ? 'Verão' : semester}`,
+            name: `Início do Período Letivo de ${vacation ? 'Verão' : semester}`,
             start_date: period.start,
             end_date: period.start,
             category: 'academic'
         },
         // O início das aulas serve de referência para exibir um prazo informado só pelo fim.
         ...events.map((event) =>
-            summer &&
+            vacation &&
             event.id === 'registration_partial_suspend' &&
             event.start_date === event.end_date
                 ? { ...event, start_date: classes.start }

@@ -27,7 +27,9 @@ test('abrir um docente lista cada resposta em um card compacto', async () => {
     const trigger = page.getByRole('button', { name: /Ana.*Algoritmos.*2\/9/ });
     dom.testing.fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    const items = page.getAllByRole('listitem');
+    const items = dom.testing
+        .within(page.getByRole('region', { name: /Ana/ }))
+        .getAllByRole('listitem');
     expect(items).toHaveLength(9);
     expect(items[0].textContent).toContain('Pergunta 1');
     expect(items[0].textContent).toContain('9');

@@ -8,14 +8,15 @@ import { credentialsQueryOptions } from '../../../src/queries/restaurant-account
 test('salva a falha como sucesso e a carteirinha sem invalidar', () => {
     const card = credentialsQueryOptions('251000000').queryKey;
     const state = { status: 'error', error: {}, fetchFailureCount: 2, isInvalidated: true };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- estado salvo mínimo
-    const clientState = {
+    const minimal = {
         queries: [
             { queryKey: card, state: { ...state } },
             { queryKey: ['/me'], state: { ...state } }
         ],
         mutations: []
-    } as unknown as DehydratedState;
+    };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- estado salvo mínimo
+    const clientState = minimal as unknown as DehydratedState;
 
     const [saved, other] = JSON.parse(serializeCache({ clientState })).clientState.queries;
     expect(saved.state).toMatchObject({

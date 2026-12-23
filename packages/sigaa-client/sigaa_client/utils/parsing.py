@@ -47,20 +47,26 @@ def split_course(value: str) -> tuple[str, str | None]:
     return course.strip(), rest.split("-")[0].strip() or None
 
 
-def course_degree(value: str) -> str | None:
-    """`ENGENHARIA DE SOFTWARE/FCTE - Bacharelado - N` -> `Bacharelado`; sem ele, `None`."""
-    _, _, rest = value.partition("/")
-    parts = [part.strip() for part in rest.split(" - ")]
-    return parts[1] or None if len(parts) >= 2 else None
+_MODALITIES = {
+    "ead": "A Distância",
+    "a distancia": "A Distância",
+    "presencial": "Presencial",
+}
 
 
-def course_shift(value: str) -> CourseShift | None:
-    """`ENGENHARIA DE SOFTWARE/FCTE - Bacharelado - N` -> noturno; sem o que vem após a unidade, `None`."""
-    _, _, rest = value.partition("/")
-    parts = [part.strip() for part in rest.split(" - ")]
-    if len(parts) < 2:
-        return None
-    return CourseShift.NOTURNO if parts[-1] == "N" else CourseShift.DIURNO
+def course_details(value: str) -> tuple[str | None, CourseShift | None, str | None]:
+    """Grau, turno e modalidade nos sufixos do curso do perfil."""
+    parts = value.partition("/")[2].split(" - ")[1:]
+    degree = modality = shift = None
+    for part in parts:
+        key = lookup_key(part)
+        if key in _MODALITIES:
+            modality = _MODALITIES[key]
+        elif key in {"n", "mt", "d", "m", "t"}:
+            shift = CourseShift.NOTURNO if key == "n" else CourseShift.DIURNO
+        elif key and degree is None:
+            degree = part.strip()
+    return degree, shift, modality
 
 
 def split_location(value: str) -> tuple[str | None, str | None]:

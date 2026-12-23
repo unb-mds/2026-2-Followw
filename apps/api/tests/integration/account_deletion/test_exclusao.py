@@ -52,6 +52,7 @@ def test_apaga_dados_privados_e_preserva_cadastro_compartilhado(
             "ira",
             "mp",
             "level",
+            "status",
             "registered_at",
             "profile_synced_at",
             "classrooms_synced_at",

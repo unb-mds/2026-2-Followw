@@ -216,7 +216,11 @@ inscrito, histórico letivo, controle de frequência, avisos dos professores e a
 - As turmas de semestres anteriores devem exibir com destaque visual a menção recebida (colorida
   conforme a escala de rendimento).
 - Turmas sem sala informada pelo SIGAA devem exibir `"Local não informado"`, sem omitir a matéria.
-- Turmas com matrícula em processamento devem exibir a badge amarela `"Em processamento"`.
+- Turmas com matrícula em processamento devem exibir a badge amarela `"Em processamento"`,
+  inclusive as solicitadas pelo Followw que o SIGAA ainda não mostra, e abrir os
+  mesmos detalhes da busca em um modal.
+- Com a matrícula, a rematrícula ou a matrícula extraordinária aberta no calendário acadêmico, o
+  semestre deve aparecer na lista; sem turmas nele, um convite leva à busca para fazer a matrícula.
 
 #### 2.2: Detalhes da Turma e Participantes
 
@@ -424,7 +428,17 @@ analisar concorrência de vagas, pré-requisitos, quadro de professores e recome
 - **RF19 — Consulta pública:** a busca reúne matérias, cursos e docentes. O visitante pode abrir
   cursos e consultar a matriz por ingresso, com períodos, carga horária e relações entre matérias.
 - **RF20 — Grade planejada:** o estudante pode adicionar e remover turmas, visualizar a grade por
-  semestre e baixá-la como imagem. A seleção é salva no navegador e não efetua matrícula no SIGAA.
+  semestre e baixá-la como imagem. A seleção é salva no navegador.
+  A busca mostra a grade do semestre escolhido e mantém salvas as dos outros semestres;
+  o 2º semestre sai das opções quando abre a matrícula do verão.
+  O estudante autenticado pode confirmar e enviar a solicitação de matrícula e ver ou
+  imprimir o comprovante, só para as turmas do semestre com matrícula aberta no calendário acadêmico (atualmente
+  integrado ao SIGAA para turmas de férias `.4`). As turmas em curso ou com matrícula em
+  processamento entram na grade pela mesma lista de `/turmas`. As em curso não podem ser
+  removidas; as em processamento, só com a matrícula aberta, e a retirada vale depois de confirmar em
+  "Atualizar matrícula", que lista o que sai e o que entra. Confirmada, a turma retirada some da grade.
+  Turmas de férias que o SIGAA reserva para outras matrizes ficam bloqueadas na busca; a lista é
+  consultada na matrícula de férias e salva no navegador por 12 horas.
 - A grade impede matérias repetidas no mesmo semestre, conflitos de horário e, quando disponível,
   carga horária acima do limite do estudante. Turmas sem horário identificável são exibidas à parte.
 

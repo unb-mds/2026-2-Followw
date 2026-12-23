@@ -4,7 +4,16 @@ import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries
 import { apiClient } from '@followw/core/queries/client.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
+import {
+    afterAll,
+    afterEach,
+    beforeAll,
+    describe,
+    expect,
+    mock,
+    setSystemTime,
+    test
+} from 'bun:test';
 import { useLayoutEffect } from 'react';
 
 import { desktopBrowser } from '../../helpers/desktop';
@@ -31,6 +40,7 @@ let device: ReturnType<typeof desktopBrowser>;
 let page: ReturnType<typeof desktopPage>;
 let width = 1440;
 afterEach(() => {
+    setSystemTime();
     dom.testing.cleanup();
     device?.restore();
     page?.client.clear();
@@ -106,7 +116,7 @@ test.each([1440, 390])(
         expect(dom.testing.within(progress).getByText('Complementares')).toBeDefined();
         expect(dom.testing.within(progress).getByText('1.140h')).toBeDefined();
         const documents = view.getByRole('region', { name: 'Documentos' });
-        expect(dom.testing.within(documents).getAllByRole('button')).toHaveLength(3);
+        expect(dom.testing.within(documents).getAllByRole('button')).toHaveLength(4);
         const account = view.getByRole('region', { name: 'Conta' });
         expect(dom.testing.within(account).queryByRole('button', { name: /Baixar/ })).toBeNull();
         expect(view.queryByText('Não exigidas')).toBeNull();
@@ -176,6 +186,7 @@ test('download pendente e erro do documento persistem ao alternar entre desktop 
 });
 
 test('turmas desktop mostra grade matriculada com noite e sábado além dos cartões', async () => {
+    setSystemTime(new Date('2026-10-01T12:00:00-03:00'));
     const view = await render('/turmas');
     const grid = view.getByRole('region', { name: 'Grade das turmas de 2026.2' });
     expect(grid.textContent).toContain('23:00');

@@ -1,4 +1,5 @@
 from datetime import datetime
+from enum import StrEnum
 
 _MAX_PDF_EXCERPT = 240
 
@@ -47,6 +48,18 @@ class SigaaParseError(SigaaError):
         self.redirect_path = redirect_path
         self.pdf_line = pdf_context[0] if pdf_context else None
         self.pdf_excerpt = _pdf_excerpt(pdf_context[1]) if pdf_context else None
+
+
+class ClassroomUnavailable(SigaaParseError):
+    """O SIGAA exibiu sua tela de erro interno ao abrir a turma."""
+
+
+class LinkChoiceRequired(SigaaParseError):
+    """A conta tem mais de um vínculo e falta escolher qual usar."""
+
+    def __init__(self, links: list) -> None:
+        super().__init__("A conta tem mais de um vínculo e nenhum foi escolhido.")
+        self.links = links
 
 
 class ProfileUnavailable(SigaaError):
@@ -107,6 +120,40 @@ class SigaaSearchError(SigaaError):
 
 class DocumentUnavailable(SigaaError):
     """O SIGAA recusou emitir o documento e disse o porquê."""
+
+
+class EnrollmentUnavailable(SigaaError):
+    """O SIGAA informou que a matrícula ou o comprovante está indisponível."""
+
+
+class EnrollmentNotFound(EnrollmentUnavailable):
+    """O SIGAA confirmou que não há matrículas ou solicitações no período."""
+
+
+class EnrollmentClassroomNotFound(SigaaError):
+    """A turma não está na listagem de matrícula do SIGAA."""
+
+
+class EnrollmentRejectionReason(StrEnum):
+    RESERVED_CLASSROOM = "reserved_classroom"
+    ALREADY_REQUESTED = "already_requested"
+    SCHEDULE_CONFLICT = "schedule_conflict"
+    MISSING_PREREQUISITE = "missing_prerequisite"
+    TERMS_NOT_ACCEPTED = "terms_not_accepted"
+    INVALID_CONFIRMATION_DATA = "invalid_confirmation_data"
+    REMOVAL_UNAVAILABLE = "removal_unavailable"
+    UNKNOWN = "unknown"
+
+
+class EnrollmentRejected(SigaaError):
+    """Recusa de matrícula ou remoção. A mensagem original pode identificar o discente."""
+
+    def __init__(
+        self, reason: EnrollmentRejectionReason, original_message: str | None = None
+    ) -> None:
+        super().__init__(f"Operação de matrícula recusada ({reason}).")
+        self.reason = reason
+        self.original_message = original_message
 
 
 class MissingProfilePhoto(DocumentUnavailable):

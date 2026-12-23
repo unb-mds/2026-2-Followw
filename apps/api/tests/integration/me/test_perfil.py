@@ -62,6 +62,7 @@ def test_login_seguido_de_me_responde_do_cache(historico_valido, client, sigaa):
         "ira": 3.9524,
         "mp": 4.1724,
         "level": "Graduação",
+        "status": None,
     }
     assert sigaa.profile_requests == requests_before
     sigaa.profile = PERFIL.replace("3.9524", "4.0")
@@ -446,3 +447,21 @@ async def test_perfil_assume_o_usuario_sombra_da_mesma_matricula(async_database)
     assert users[0].name == "NOME DISCENTE"
     # O perfil não traz esses campos: o que a lista de participantes trouxe fica.
     assert users[0].email == "discente@example.org"
+
+
+@pytest.mark.parametrize(
+    "nivel", ["MESTRADO", "DOUTORADO", "STRICTO SENSU", "GRADUAÇÃO"]
+)
+def test_curso_vazio_so_permitido_no_stricto_sensu(client, sigaa, cookies, nivel):
+    sigaa.valid_tokens.add("app14~VIVO")
+    client.cookies.update(cookies(access="app14~VIVO", refresh=CREDENCIAIS))
+    sigaa.profile = PERFIL.replace(
+        "ENGENHARIA DE SOFTWARE/FCTE - Bacharelado", ""
+    ).replace("GRADUAÇÃO", nivel)
+    response = client.get("/me")
+    if nivel != "GRADUAÇÃO":
+        assert response.status_code == 200
+        assert response.json()["course"] is None
+        assert response.json()["curriculum_sigaa_id"] is None
+    else:
+        assert response.status_code == 502

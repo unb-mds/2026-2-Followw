@@ -1,3 +1,4 @@
+import { plural } from '@followw/core/lib/plural.ts';
 import { titleCase } from '@followw/core/lib/profile.ts';
 import { type CoursePage, coursesQueryOptions } from '@followw/core/queries/courses.ts';
 import { Link } from '@tanstack/react-router';
@@ -20,16 +21,16 @@ export function CourseSection({
     return (
         <PagedSection
             title="Cursos"
-            count={`${page.total} ${page.total === 1 ? 'curso' : 'cursos'}`}
+            count={plural(page.total, 'curso', 'cursos')}
             noun="cursos"
             first={page}
             pageOptions={(number) => coursesQueryOptions(q, number)}
             onShowAll={onShowAll}
         >
             {(courses) => (
-                <m.div className="flex flex-col gap-3" {...entrance}>
+                <m.ul className="flex flex-col gap-3" {...entrance}>
                     {courses.map((course, index) => (
-                        <m.div
+                        <m.li
                             key={`${course.id}:${course.matrix ?? ''}`}
                             custom={index % page.items.length}
                             variants={rise}
@@ -58,9 +59,9 @@ export function CourseSection({
                                     </p>
                                 </div>
                             </Link>
-                        </m.div>
+                        </m.li>
                     ))}
-                </m.div>
+                </m.ul>
             )}
         </PagedSection>
     );

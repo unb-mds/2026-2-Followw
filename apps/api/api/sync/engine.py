@@ -99,6 +99,7 @@ class Job(BaseModel):
     credentials: Credentials
     classroom_id: str | None = None
     steps: tuple[Step, ...]
+    members_unavailable: bool = False
     attempt: int = 1
     force: bool = False
 
@@ -132,6 +133,7 @@ class Sync:
         retry: bool = False,
     ) -> None:
         self.retry = retry
+        self.members_unavailable = False
         self.db = db
         self._sigaa = sigaa
         self._cache = cache

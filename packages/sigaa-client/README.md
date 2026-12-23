@@ -12,6 +12,12 @@ Em `list_classroom_posts`, reserve `allow_empty_panel=True` para a retentativa d
 
 Os CSVs de `data/` são gerados por scripts; veja o [guia de coletas](../../docs/coletas-sigaa.md).
 
+O campo `UserProfile.modality` informa `Presencial` ou `A Distância` quando o SIGAA indica a modalidade na linha do curso. Quando o SIGAA omite a modalidade ou o turno, o campo correspondente (`modality` ou `shift`) vale `None`.
+
+Na pós-graduação stricto sensu (mestrado, doutorado ou stricto sensu), se o SIGAA devolver o campo de curso vazio, `course` e `unit` ficam nulos. O nome completo do programa, quando reconhecido no cabeçalho, fica em `program`.
+
+A tela de erro interno do SIGAA ao abrir uma turma gera `ClassroomUnavailable`, subclasse de `SigaaParseError`.
+
 ## Exemplo de uso
 
 ```python
@@ -33,7 +39,7 @@ async with SigaaPublicClient() as client:
 
 | Client              | Login | Módulos                                                                                              |
 | --- | --- | --- |
-| `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.restaurant`, `.internships`, `.institutional_evaluations` |
+| `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.enrollments`, `.vacation_enrollments`, `.restaurant`, `.internships`, `.institutional_evaluations` |
 | `SigaaPublicClient` | não   | `.classrooms`, `.courses`, `.subjects`, `.curricula`, `.professors`                                  |
 
 O login é feito sob demanda. O token retornado por `authenticate()` pode ser reutilizado com
@@ -127,6 +133,34 @@ semestre.
 ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`; o aviso "Extrato do
 restaurante indisponível" do SIGAA levanta `RestaurantStatementUnavailable`.
 
+As matrículas regular e de férias seguem fluxos diferentes no SIGAA e têm módulos separados.
+
+`client.enrollments.get_enrollment_receipt()` lê o comprovante de solicitação de matrícula regular
+(`EnrollmentReceipt`, com número, período, turmas, status e `re_enrollment`).
+
+`client.vacation_enrollments.list_vacation_classrooms()` lê "Ensino > Matrícula On-Line > Realizar
+Matrícula em Turma de Férias" e devolve `VacationEnrollmentOffer` com o semestre e todas as turmas
+abertas (unidade, IDs do SIGAA, docentes, horário, local, restrição de reserva e flags `requested`,
+`can_enroll` e `can_remove`). Chame
+`request_vacation_enrollment(classroom_sigaa_id, password, accept_terms=True)` após o aceite do
+estudante para a turma e o período escolhidos. O método devolve a mensagem de confirmação.
+`remove_vacation_enrollment(classroom_sigaa_id)` remove uma solicitação e devolve a confirmação do
+SIGAA. `change_vacation_enrollment(removed, classrooms, password, accept_terms=True)` valida todo o
+lote na oferta antes de executar as remoções e solicitações em sequência, informando cada operação
+confirmada. Se o SIGAA ignorar uma remoção e só abrir o portal, ela é refeita uma vez em outra
+sessão, depois de conferir na oferta que a turma ainda está solicitada.
+`get_vacation_enrollment_receipt()` lê o comprovante/atestado de férias (`VacationEnrollmentReceipt`,
+com período, código de verificação e turmas).
+
+`enrollments.get_enrollment_receipt_html(registration)` e
+`vacation_enrollments.get_vacation_enrollment_receipt_html(registration)` devolvem os mesmos
+comprovantes como HTML autocontido e sem scripts, para o navegador imprimir, e levantam
+`SigaaParseError` se o documento não trouxer a matrícula informada. Quando o SIGAA recusa a
+tela com aviso em `ul.erros` (ex.: fora do período), a abertura levanta `EnrollmentUnavailable`.
+Ausência confirmada de matrícula levanta a subclasse `EnrollmentNotFound`;
+turma ausente levanta `EnrollmentClassroomNotFound` e recusas na solicitação ou remoção levantam
+`EnrollmentRejected`. Veja o [fluxo observado na matrícula de férias](#matrícula-de-férias).
+
 `client.classrooms.list_grades()` lê "Ensino > Consultar Minhas Notas". Cada `ClassroomGrade`
 traz `subject_code`, `semester` e a menção (`Grade`) do "Resultado", ou `None` enquanto não houver
 nota lançada. Se a mesma disciplina se repete no semestre, resultados iguais aparecem uma vez.
@@ -154,6 +188,50 @@ O trecho é registrado sem mascaramento e pode conter dados acadêmicos, inclusi
 
 Quando o SIGAA recusa emitir o documento (ex.: perfil sem foto), esses métodos levantam
 `DocumentUnavailable` com o motivo informado por ele (`MissingProfilePhoto` quando falta foto).
+
+`await client.documents.get_enrollment_certificate_html(registration)` e
+`await client.documents.get_grades_html(registration)` devolvem o atestado de matrícula e o
+relatório de notas em HTML autocontido, para imprimir no navegador. Um relatório de outra matrícula
+levanta `SigaaParseError`.
+
+### Matrícula de férias
+
+Observações no SIGAA da UnB em 22/12/2026, período 2026.4. Cada operação altera uma turma.
+`can_enroll` exige seta verde, ausência de restrição e de solicitação anterior. Na linha amarela,
+`requested=True` impede um novo pedido mesmo quando a seta aparece. A retirada depende de
+`can_remove`. Choque de horários e pré-requisitos ainda podem impedir o pedido.
+
+Use `EnrollmentRejected.reason` (`EnrollmentRejectionReason`) para tratar as recusas.
+`original_message` guarda o texto do SIGAA quando disponível, inclusive se o motivo for
+`unknown`. Recusas locais podem vir sem mensagem original.
+
+| Etapa | Condição | Resposta observada |
+| --- | --- | --- |
+| Lista | Reserva de vagas, sem seta verde | Essa turma está reservada para matrizes curriculares específicas |
+| Seleção | Seta verde em linha amarela já solicitada | Você já solicitou matrícula nesta turma de férias. |
+| Seleção | Choque de horários | Ocorreram choque de horários com as solicitações de turmas realizada pelo discente [discente]: [disciplina, turma e horário] e [disciplina, turma e horário] |
+| Confirmação | Termo em “Não”, valor inicial | Para efetuar a matrícula, é necessário aceitar os Termos de Matrícula em Turmas de Férias. |
+| Confirmação | Senha incorreta no formulário que só pede senha | Dados Incorretos, a operação não foi realizada. |
+| Confirmação | Falta de pré-requisito | O Discente [discente] não pode cursar ou integralizar o componente [código e nome], pois não possui os pré-requisitos necessários. |
+| Confirmação | Solicitação registrada | Operação realizada com sucesso! |
+| Remoção | Diálogo do navegador | Confirma a remoção desta informação? |
+| Remoção | Solicitação retirada | Solicitação de Matrícula removido(a) com sucesso. |
+
+A reserva está na própria linha. Duplicidade e choque voltam à lista antes do termo. As demais
+recusas aparecem em `ul.erros` na confirmação. O texto de choque e de pré-requisito contém nome
+e matrícula. Evite repassá-lo integralmente a logs ou à API. A mensagem de dados incorretos é
+genérica e não permite identificar qual campo falhou.
+
+Na mesma turma, o SIGAA mostrou senha e CPF (`inputHiddenOpcaoExibir=3`) e, em outra abertura,
+só senha (`2`). Como na edição de perfil, o cliente sempre envia a opção `2` e confirma só com a
+senha. O argumento obrigatório `accept_terms=False` resulta em
+`terms_not_accepted` antes de acessar o SIGAA.
+
+O sucesso em `ul.info` confirma o pedido. O atestado pode mostrar `EM ESPERA` enquanto a vaga
+está pendente. A remoção observada vale para uma solicitação pendente e usa um único postback
+sem senha. O cliente envia essa ação diretamente, então a interface deve pedir a confirmação.
+O cliente não repete escritas. Se a resposta se perder ou faltar a mensagem esperada, releia a
+lista antes de tentar novamente.
 
 ### Plano de ensino
 
@@ -203,6 +281,9 @@ fica nos posts da turma (`classroom_sigaa_id`). Tarefas com ID no link trazem `s
 Atividades de disciplinas sem vínculo inequívoco com uma turma vêm sem turma.
 
 ### Editar perfil
+
+`UserProfile.status` traz a situação do discente: `active`, `canceled`, `finished` ou, fora
+desses, o nome que o SIGAA mostrar. Só alunos ativos conseguem pedir matrícula de férias.
 
 `client.profile.get_profile()` levanta `ProfileUnavailable` quando o SIGAA exibe a página de
 erro interno "Comportamento Inesperado!" no lugar do perfil.

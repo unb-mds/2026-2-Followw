@@ -3,14 +3,16 @@ from typing import Self
 import httpx
 
 from .config import DEFAULT_TIMEOUT, SIGAA_BASE_URL, USER_AGENT
-from .models import Credentials
+from .models import AcademicLink, Credentials
 from .private.classrooms import Classrooms
 from .private.documents import Documents
+from .private.enrollments import Enrollments
 from .private.institutional_evaluation import InstitutionalEvaluations
 from .private.internships import Internships
 from .private.profile import Profile
 from .private.restaurant import Restaurant
 from .private.session import OnSessionRenewed, Session
+from .private.vacation_enrollments import VacationEnrollments
 from .public.classrooms import PublicClassrooms
 from .public.courses import PublicCourses
 from .public.curricula import PublicCurricula
@@ -65,13 +67,20 @@ class SigaaClient(_BaseClient):
         self.profile = Profile(self._session)
         self.classrooms = Classrooms(self._session)
         self.documents = Documents(self._session)
+        self.enrollments = Enrollments(self._session)
         self.institutional_evaluations = InstitutionalEvaluations(self._session)
         self.internships = Internships(self._session)
         self.restaurant = Restaurant(self._session)
+        self.vacation_enrollments = VacationEnrollments(self._session)
 
     @property
     def session_token(self) -> str | None:
         return self._session.token
+
+    @property
+    def links(self) -> list[AcademicLink]:
+        """Vínculos vistos no login; vazio quando o SIGAA não pediu escolha."""
+        return self._session.links
 
     async def authenticate(self) -> str:
         return await self._session.authenticate()
