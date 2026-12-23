@@ -39,7 +39,7 @@ table.visualizacao tbody tr td, table.visualizacao tbody tr th { padding: 3px; }
 #relatorio-container { width: 640px; margin: 0 auto; text-align: left; }
 #relatorio-paisagem-container { width: 900px; margin: 0 auto; text-align: left; }
 #relatorio-cabecalho { border: 1px solid #6A6A6A; padding: 6px; background-color: #FFF; min-height: 55px; }
-#relatorio-cabecalho #ufrn { float: left; width: 22%; text-align: center; }
+#relatorio-cabecalho #ufrn { float: left; width: 22%; text-align: center; color: #003395; font-weight: bold; }
 #relatorio-cabecalho #sinfo { float: right; width: 22%; text-align: center; }
 #relatorio-cabecalho #texto { margin: 0 22%; font-size: 1em; font-variant: small-caps; text-align: center; font-weight: bold; }
 #relatorio-cabecalho #texto .dataAtual { font-weight: normal; text-align: left; }

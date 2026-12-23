@@ -18,3 +18,4 @@ table thead { background: #FFF; }
 #autenticacao { width: 97%; margin: 10px auto 2px; text-align: center; break-inside: avoid; }
 #autenticacao h4 { border-bottom: 1px solid #BBB; margin-bottom: 3px; padding-bottom: 2px; }
 #autenticacao span { color: #922; font-weight: bold; }
+#relatorio-rodape > * { position: relative; top: -2px; }
