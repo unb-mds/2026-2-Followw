@@ -7,7 +7,6 @@ import pytest
 import respx
 
 from api.cookies import REFRESH_COOKIE_NAME, decrypt_cookie
-from api.core.config import settings
 from api.db.models import User
 
 from ..conftest import FakeSigaa
@@ -45,11 +44,6 @@ class SigaaComVinculos(FakeSigaa):
         if path == "/sigaa/login/cas":
             response.headers["location"] = LINKS
         return response
-
-
-@pytest.fixture(autouse=True)
-def ligado(monkeypatch):
-    monkeypatch.setattr(settings, "multiple_links_enabled", True)
 
 
 @pytest.fixture
@@ -109,30 +103,16 @@ def test_vinculo_que_nao_existe_devolve_a_lista(client, vinculos):
     assert response.status_code == 409
 
 
-def test_desligado_o_login_falha_como_antes(client, vinculos, monkeypatch):
-    monkeypatch.setattr(settings, "multiple_links_enabled", False)
-    sigaa = vinculos("Discente", "Discente")
-
-    response = client.post("/auth/sigaa", json=LOGIN | {"link": "251000002"})
-
-    assert response.status_code == 502
-    assert sigaa.escolhido is None
-
-
-def test_sem_entrada_automatica_pergunta_mesmo_com_um_so(client, vinculos, monkeypatch):
-    monkeypatch.setattr(settings, "multiple_links_auto_select", False)
-    vinculos("Docente", "Discente")
-
-    assert client.post("/auth/sigaa", json=LOGIN).status_code == 409
-
-
-def test_pode_esconder_os_vinculos_nao_suportados(client, vinculos, monkeypatch):
-    monkeypatch.setattr(settings, "multiple_links_show_unsupported", False)
+def test_lista_marca_os_vinculos_nao_suportados(client, vinculos):
     vinculos("Docente", "Discente", "Discente")
 
     links = client.post("/auth/sigaa", json=LOGIN).json()["detail"]["links"]
 
-    assert [item["kind"] for item in links] == ["Discente", "Discente"]
+    assert [(item["kind"], item["supported"]) for item in links] == [
+        ("Docente", False),
+        ("Discente", True),
+        ("Discente", True),
+    ]
 
 
 @pytest.mark.parametrize(("escolhido", "relido"), [("1", False), ("2", True)])

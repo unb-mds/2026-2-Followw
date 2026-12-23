@@ -24,14 +24,6 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 40
     refresh_token_expire_minutes: int = 60 * 24 * 14  # 14 days
 
-    # Login em contas com mais de um vínculo no SIGAA; desligado por padrão.
-    multiple_links_enabled: bool = False
-    # Com um só vínculo de aluno, entra nele sem perguntar.
-    multiple_links_auto_select: bool = True
-    # O que aparece na escolha.
-    multiple_links_show_unsupported: bool = True
-    multiple_links_show_inactive: bool = True
-
     # URL pública da API, que o DPoP do OAuth confere.
     public_url: str
 
