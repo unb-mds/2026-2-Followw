@@ -73,7 +73,9 @@ async def _open_report(
     response = await open_menu(session, menu_action)
     with capture_parse_error(response):
         page = parse_html(response)
-        if messages := [clean_text(item) for item in page.select("ul.erros li")]:
+        if messages := [
+            text for item in page.select("ul.erros li") if (text := clean_text(item))
+        ]:
             raise DocumentUnavailable(" ".join(messages))
         if lookup_key(title) not in {
             lookup_key(clean_text(heading)) for heading in page.find_all("h3")

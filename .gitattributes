@@ -1,3 +1,0 @@
-apps/web/** text=auto eol=lf
-packages/core/** text=auto eol=lf
-*.py text eol=lf

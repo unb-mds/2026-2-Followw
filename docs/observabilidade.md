@@ -22,6 +22,10 @@ passe valores sensíveis nos campos permitidos: os nomes de eventos e tarefas s�
 código. Cookies, cabeçalhos, corpos, parâmetros de URL, credenciais, objetos de job e
 mensagens/tracebacks de exceções não são registrados.
 
+A exceção é `sigaa_message`, no `request.completed`: o aviso do SIGAA que a matrícula não reconheceu.
+Se ele só disser que não há matrículas, inclua o texto em `_NO_ENROLLMENT_MESSAGES`, no
+`sigaa-client`.
+
 Essa lista de campos se aplica ao logger estruturado `followw`; logs convencionais de outros
 módulos e bibliotecas não passam por esse filtro. O frontend inicializa o PostHog quando
 `VITE_POSTHOG_KEY` está configurada, com host opcional em `VITE_POSTHOG_HOST` e captura de Web Vitals.

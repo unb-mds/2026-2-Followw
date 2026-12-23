@@ -88,7 +88,7 @@ def test_sem_matricula_na_janela_de_ferias_nao_emite_o_regular_antigo(
 
 
 def test_indisponibilidade_na_janela_de_ferias_nao_vira_lista_vazia(
-    client, cookies, stub_sigaa, janela_de_ferias
+    client, cookies, stub_sigaa, janela_de_ferias, eventos
 ):
     janela_de_ferias("2026.4")
     client.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
@@ -97,6 +97,9 @@ def test_indisponibilidade_na_janela_de_ferias_nao_vira_lista_vazia(
         "Serviço temporariamente indisponível."
     )
     assert client.get(f"{PATH}/vacation").status_code == 422
+    assert eventos(
+        "request.completed", sigaa_message="Serviço temporariamente indisponível."
+    )
 
 
 def test_fora_da_janela_de_ferias_emite_o_comprovante_regular(

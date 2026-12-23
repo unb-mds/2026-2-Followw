@@ -37,6 +37,7 @@ if not _log.handlers:
     _log.addHandler(_handler)
 
 # Só metadados operacionais; nunca objetos, payloads, URLs ou textos de exceções.
+# A única exceção é `sigaa_message`.
 _FIELDS = {
     "request_id",
     "method",
@@ -60,6 +61,7 @@ _FIELDS = {
     "error_function",
     "error_line",
     "reason",
+    "sigaa_message",
     "course_id",
     "entry_semester",
     "curriculum_sigaa_id",

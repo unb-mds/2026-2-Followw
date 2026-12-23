@@ -32,7 +32,7 @@ export function DocumentDownloads({
               document: download.variables,
               message:
                   documentRefusal(download.error) ??
-                  'Não foi possível baixar o documento. Tente novamente.'
+                  'Não foi possível abrir o documento. Tente novamente.'
           }
         : null;
     const online = useOnline();

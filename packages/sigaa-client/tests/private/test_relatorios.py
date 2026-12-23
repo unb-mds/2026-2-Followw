@@ -76,3 +76,11 @@ async def test_recusa_do_sigaa_repassa_o_motivo(method, action, page) -> None:
     refusal = '<ul class="erros"><li>Sem vínculo ativo.</li></ul>'
     with pytest.raises(DocumentUnavailable, match="Sem vínculo ativo"):
         await getattr(Documents(_session(refusal)), method)("251000000")
+
+
+@RELATORIOS
+async def test_lista_de_erros_vazia_nao_impede_emissao(method, action, page) -> None:
+    html = await getattr(
+        Documents(_session('<ul class="erros"><li>   </li></ul>' + page)), method
+    )("251000000")
+    assert "MAT0025" in html
