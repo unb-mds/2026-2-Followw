@@ -12,6 +12,7 @@ jobs:
   python:
     name: Testes e lint (Python)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
 
@@ -31,6 +32,7 @@ jobs:
   web:
     name: Testes e lint (TypeScript)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
 
@@ -46,6 +48,7 @@ jobs:
   deploy:
     name: Implantação (Dockerfile)
     runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
     services:
       postgres:
         image: postgres:18
