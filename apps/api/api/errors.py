@@ -9,6 +9,7 @@ from sigaa_client import (
     ClassroomNotFound,
     DocumentUnavailable,
     EnrollmentClassroomNotFound,
+    EnrollmentNotFound,
     EnrollmentRejected,
     EnrollmentRejectionReason,
     EnrollmentUnavailable,
@@ -130,6 +131,15 @@ async def _enrollment_rejected(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=422)
 
 
+async def _enrollment_unavailable(_: Request, error: Exception) -> JSONResponse:
+    # Só os avisos que o sigaa-client ainda não reconhece precisam do texto.
+    if not isinstance(error, EnrollmentNotFound):
+        log_result(error_type=type(error).__name__, sigaa_message=str(error))
+    return JSONResponse(
+        {"detail": "Operação de matrícula indisponível no SIGAA."}, status_code=422
+    )
+
+
 # O Starlette escolhe o handler pela classe mais específica da exceção. Sessão do
 # SIGAA que morre mesmo após o relogin é falha da origem (502), não do login.
 EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
@@ -140,7 +150,7 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
         404, "Turma não encontrada na oferta de matrícula."
     ),
     EnrollmentRejected: _enrollment_rejected,
-    EnrollmentUnavailable: _error(422, "Operação de matrícula indisponível no SIGAA."),
+    EnrollmentUnavailable: _enrollment_unavailable,
     InternshipNotFound: _error(404, "Internship not found"),
     InstitutionalEvaluationNotFound: _error(404),
     InstitutionalEvaluationAlreadyAnswered: _error(409, "Avaliação já respondida."),

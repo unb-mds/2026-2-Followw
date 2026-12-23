@@ -147,13 +147,14 @@ async def test_comprovante_indisponivel_levanta_excecao() -> None:
 @pytest.mark.parametrize(
     ("aviso", "erro"),
     [
-        ("Sem matrícula de férias.", EnrollmentNotFound),
-        ("Sem matrículas no período.", EnrollmentNotFound),
-        ("O discente não possui matrícula em turmas de férias.", EnrollmentNotFound),
-        ("O discente não está matriculado no período 2026.4.", EnrollmentNotFound),
-        ("Não há matrículas para o período de férias.", EnrollmentNotFound),
+        (
+            (
+                "O discente selecionado não possui matrículas em componentes do "
+                "período de férias vigente."
+            ),
+            EnrollmentNotFound,
+        ),
         ("Serviço temporariamente indisponível.", EnrollmentUnavailable),
-        ("Sem matrícula de férias. Tente novamente.", EnrollmentUnavailable),
         ("Não está no período de matrícula em turma de férias.", EnrollmentUnavailable),
     ],
 )

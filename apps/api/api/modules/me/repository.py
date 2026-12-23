@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.courses import course_ids
 from api.db.enums import UserLevel
+from api.db.main import Database
 from api.db.models import (
     ClassroomParticipant,
     OAuthClient,
@@ -218,3 +219,11 @@ class UserRepository:
         await self._session.flush()
         account.email = account.email or email
         account.photo = account.photo or photo
+
+
+async def current_registration(db: Database, registration: str) -> str:
+    """Matrícula atual do discente no SIGAA (quem trocou de curso loga com a antiga)."""
+    user = await db.read(
+        lambda session: UserRepository(session).get_by_registration(registration)
+    )
+    return (user.registration if user else None) or registration

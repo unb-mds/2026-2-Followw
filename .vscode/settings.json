@@ -11,12 +11,5 @@
     "files.readonlyInclude": {
         "**/**.gen.ts": true
     },
-    "[javascript][javascriptreact][typescript][typescriptreact][json][jsonc][css][markdown]": {
-        "editor.defaultFormatter": "oxc.oxc-vscode",
-        "editor.formatOnSave": true
-    },
-    "editor.codeActionsOnSave": {
-        "source.fixAll.oxc": "always"
-    },
     "python.terminal.useEnvFile": true
 }

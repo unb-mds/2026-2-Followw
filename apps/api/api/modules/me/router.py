@@ -16,7 +16,7 @@ from starlette.datastructures import UploadFile as MultipartFile
 
 from api.cache import CacheControl, NoStore
 from api.db.main import DatabaseDep
-from api.downloads import attachment
+from api.downloads import attachment, printable
 from api.errors import SIGAA_ERRORS
 from api.modules.auth.session import WebSessionDep, end_web_session
 from api.modules.me.deletion import delete_account_data
@@ -34,7 +34,7 @@ from api.modules.me.internships import (
 )
 from api.modules.me.photo import MAX_PHOTO_BYTES, normalize_photo
 from api.modules.me.profile import ProfileServiceDep, UserProfile
-from api.modules.me.repository import MAX_PROFILE_BIO_LENGTH
+from api.modules.me.repository import MAX_PROFILE_BIO_LENGTH, current_registration
 from api.modules.me.subjects import SubjectsServiceDep
 from api.modules.me.subjects_repository import CompletedSubject, CompletedSubjects
 from api.modules.oauth.redaction import json_response
@@ -72,6 +72,10 @@ _PDF_RESPONSES = {
             "application/pdf": {"schema": {"type": "string", "format": "binary"}}
         }
     },
+}
+_PRINTABLE_RESPONSES = {
+    **_DOCUMENT_ERRORS,
+    200: {"content": {"text/html": {"schema": {"type": "string"}}}},
 }
 
 
@@ -162,6 +166,40 @@ async def get_student_card(client: SigaaClientDep, response: Response) -> Respon
 async def get_transcript(client: SigaaClientDep, response: Response) -> Response:
     pdf = await client.documents.get_transcript_pdf()
     return attachment(pdf, "historico.pdf", "application/pdf", response)
+
+
+@router.post(
+    "/enrollment-certificate",
+    response_class=Response,
+    summary="Emitir o atestado de matrícula para impressão",
+    description="Documento em HTML autocontido, para visualizar e imprimir no navegador.",
+    responses=_PRINTABLE_RESPONSES,
+    dependencies=[NoStore],
+)
+async def get_enrollment_certificate(
+    connection: SigaaConnectionDep, db: DatabaseDep, response: Response
+) -> Response:
+    registration = await current_registration(db, connection.registration)
+    client = await connection.client()
+    html = await client.documents.get_enrollment_certificate_html(registration)
+    return printable(html, response)
+
+
+@router.post(
+    "/grades",
+    response_class=Response,
+    summary="Emitir o relatório de notas para impressão",
+    description="Documento em HTML autocontido, para visualizar e imprimir no navegador.",
+    responses=_PRINTABLE_RESPONSES,
+    dependencies=[NoStore],
+)
+async def get_grades_report(
+    connection: SigaaConnectionDep, db: DatabaseDep, response: Response
+) -> Response:
+    registration = await current_registration(db, connection.registration)
+    client = await connection.client()
+    html = await client.documents.get_grades_html(registration)
+    return printable(html, response)
 
 
 @router.get(

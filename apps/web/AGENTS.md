@@ -1,7 +1,7 @@
 # Web — instruções para agentes
 
 TanStack Start + Router (file-based) + Query, `openapi-fetch`/`openapi-react-query`, Tailwind v4,
-oxlint/oxfmt. Use sempre **bun**.
+`bun lint`/`bun fmt`. Use sempre **bun**.
 
 ## Comandos
 

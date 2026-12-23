@@ -22,6 +22,6 @@ export function wrappedPageHead() {
     return { ...head, meta };
 }
 
-// quem abre o link sem sessão (e os robôs de prévia) cai no login com returnTo=/wrapped
+// o link para o login que volta ao /wrapped (card da home) usa a mesma prévia
 export const isWrappedReturn = (returnTo: string | undefined) =>
     returnTo === '/wrapped' || !!returnTo?.startsWith('/wrapped?');

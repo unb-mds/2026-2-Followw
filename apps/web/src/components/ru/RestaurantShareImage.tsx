@@ -144,6 +144,7 @@ export function RestaurantShareImage({
                 ...column,
                 width: '100%',
                 height: '100%',
+                boxSizing: 'border-box',
                 padding: '32px 48px',
                 background: palette.background,
                 color: palette.foreground,
@@ -205,6 +206,7 @@ export function RestaurantShareImage({
                         <div
                             style={{
                                 ...column,
+                                boxSizing: 'border-box',
                                 width: highlightWidth,
                                 flexShrink: 0,
                                 background: palette.highlight,
@@ -328,6 +330,7 @@ export function RestaurantShareImage({
                                         display: 'flex',
                                         alignItems: 'center',
                                         gap: 14,
+                                        boxSizing: 'border-box',
                                         width: listWidth / list.columns,
                                         padding: '11px 18px',
                                         ...(index >= list.columns && {

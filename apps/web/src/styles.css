@@ -2,7 +2,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/dm-sans';
-@import '@fontsource/caveat/latin-700.css';
+@import '@fontsource/caveat/latin-700';
 @import './components/wrapped/persona-card.css';
 
 @source './';

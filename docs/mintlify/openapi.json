@@ -3375,6 +3375,68 @@
         "x-oauth-scope": "transcript:read"
       }
     },
+    "/me/enrollment-certificate": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Emitir o atestado de matrícula para impressão",
+        "description": "Documento em HTML autocontido, para visualizar e imprimir no navegador.",
+        "operationId": "get_enrollment_certificate_me_enrollment_certificate_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
+          }
+        }
+      }
+    },
+    "/me/grades": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Emitir o relatório de notas para impressão",
+        "description": "Documento em HTML autocontido, para visualizar e imprimir no navegador.",
+        "operationId": "get_grades_report_me_grades_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
+          }
+        }
+      }
+    },
     "/me/profile": {
       "get": {
         "tags": [

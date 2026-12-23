@@ -6,13 +6,13 @@ requires-python = ">=3.14"
 dependencies = [
     "asyncpg>=0.32.0",
     "cryptography>=51.0.1",
-    "fastapi[standard]>=0.168.0",
+    "fastapi[standard]>=0.168.4",
     "httpx>=0.29.0",
     "joserfc>=1.8.0",
     "pillow>=13.0.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
-    "redis>=8.2.0",
+    "redis>=8.2.1",
     "sigaa-client",
     "sqlalchemy[asyncio]>=2.1.10",
     "tzdata>=2026.6",
@@ -31,7 +31,7 @@ api = "api:main"
 db-init = "api.db.main:db_init"
 
 [build-system]
-requires = ["uv_build>=0.13.10,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [tool.ruff.format]
@@ -42,11 +42,11 @@ module-root = ""
 
 [dependency-groups]
 dev = [
-    "fakeredis>=2.41.0",
-    "psycopg[binary]>=3.3.10",
+    "fakeredis>=2.42.0",
+    "psycopg[binary]>=3.3.11",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "respx>=0.23.1",
-    "ruff>=0.17.7",
+    "ruff>=0.17.8",
     "testcontainers[postgres]>=4.15.0",
 ]

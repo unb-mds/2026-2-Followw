@@ -12,16 +12,13 @@
         "build": "bun run --filter web build",
         "check": "bun run --filter \"*\" check",
         "test": "bun run --filter \"*\" test",
-        "fmt": "oxfmt apps/web packages/core package.json bunfig.toml .oxfmtrc.json .oxlintrc.json && uv run ruff format .",
-        "lint": "oxlint apps/web packages/core --fix && uv run ruff check --fix .",
+        "fmt": "bun fmt apps/web packages/core package.json bunfig.toml .oxfmtrc.json .oxlintrc.json && uv run ruff format .",
+        "lint": "bun lint --fix apps/web packages/core && uv run ruff check --fix .",
         "generate": "uv run python scripts/generate_docs.py && bunx openapi-typescript docs/mintlify/openapi.json -o packages/core/src/queries/schema.gen.ts && bun run --filter web generate-routes"
     },
     "devDependencies": {
         "@oxlint/plugins": "1.98.0",
-        "oxfmt": "^0.83.0",
-        "oxlint": "^1.98.0",
-        "oxlint-tsgolint": "^7.1.2000",
         "typescript": "^7.1.2"
     },
-    "packageManager": "bun@1.4.5"
+    "packageManager": "bun@1.5.0"
 }

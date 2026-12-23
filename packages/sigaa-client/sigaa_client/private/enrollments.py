@@ -23,17 +23,11 @@ _RECEIPT_COMPONENT_RE = re.compile(
 )
 _RECEIPT_TURMA_RE = re.compile(r"^(?:Turma\s+)?(.+)$", re.IGNORECASE)
 _ID_TURMA_RE = re.compile(r"idTurma=(\d+)")
-_NO_ENROLLMENT_RE = re.compile(
-    r"^(?:"
-    r"sem matriculas?(?: de ferias| (?:no|para o) periodo(?: de ferias| atual| \d{4}\.\d)?)?"
-    r"|(?:o discente(?: selecionado)?|voce) nao "
-    r"(?:possui (?:nenhuma? )?(?:solicitac(?:ao|oes) de matricula|matriculas?)"
-    r"|esta matriculad[oa](?: em (?:nenhuma? )?(?:turmas?(?: de ferias)?|componentes?(?: curriculares?)?))?)"
-    r"(?: (?:em turmas? de ferias|(?:no|neste|para o) periodo(?: de ferias| atual| \d{4}\.\d)?))?"
-    r"|nao (?:foram encontradas|ha) (?:solicitac(?:ao|oes) de matricula|matriculas?)"
-    r"(?: (?:em turmas? de ferias|(?:no|neste|para o) periodo(?: de ferias| atual| \d{4}\.\d)?))?"
-    r")$"
-)
+# Textos do SIGAA normalizados por `lookup_key`, sem o ponto final.
+_NO_ENROLLMENT_MESSAGES = {
+    "o discente selecionado nao possui matriculas em componentes do periodo de ferias vigente",
+    "o discente selecionado nao possui solicitacoes de matricula",
+}
 
 
 class Enrollments:
@@ -65,7 +59,7 @@ async def open_enrollment_page(session: Session, menu_action: str) -> HtmlSoup:
     with capture_parse_error(response):
         page = parse_html(response)
         if error := read_error_message(page):
-            if _NO_ENROLLMENT_RE.fullmatch(lookup_key(error).rstrip(".")):
+            if lookup_key(error).rstrip(".") in _NO_ENROLLMENT_MESSAGES:
                 raise EnrollmentNotFound(error)
             raise EnrollmentUnavailable(error)
         return page

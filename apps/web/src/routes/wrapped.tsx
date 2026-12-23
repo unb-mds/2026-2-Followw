@@ -4,7 +4,7 @@ import { type PersonaKey, useWrapped, wrappedYear } from '@followw/core/lib/wrap
 import { allClassroomsQueryOptions, countsInSemester } from '@followw/core/queries/classrooms.ts';
 import { loadQuery } from '@followw/core/queries/load.ts';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute, Navigate, redirect } from '@tanstack/react-router';
+import { createFileRoute, Navigate } from '@tanstack/react-router';
 import { startTransition, useCallback, useMemo, useState } from 'react';
 
 import type { UserProfile } from '#/queries/me';
@@ -17,9 +17,9 @@ import { wrappedPageHead } from '#/lib/wrapped-share';
 import { meQueryOptions } from '#/queries/me';
 
 export const Route = createFileRoute('/wrapped')({
+    // sem redirect aqui: o robô de prévia não tem sessão e precisa deste head
     loader: async ({ context: { queryClient } }) => {
-        const user = await loadQuery(queryClient, meQueryOptions);
-        if (!user) throw redirect({ to: '/', replace: true });
+        await loadQuery(queryClient, meQueryOptions);
     },
     head: wrappedPageHead,
     errorComponent: ErrorState,
