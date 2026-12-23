@@ -122,7 +122,7 @@ export function ClassroomPosts({ id }: { id: string }) {
                 <ListCard>
                     <Accordion
                         key={type}
-                        render={<m.div {...entrance} />}
+                        render={<m.ul {...entrance} />}
                         value={openedId === null ? [] : [openedId]}
                         onValueChange={(value) =>
                             setOpenedId(typeof value[0] === 'string' ? value[0] : null)
@@ -132,7 +132,7 @@ export function ClassroomPosts({ id }: { id: string }) {
                             <AccordionItem
                                 key={post.id}
                                 value={post.id}
-                                render={<m.div custom={index} variants={rise} />}
+                                render={<m.li custom={index} variants={rise} />}
                             >
                                 <AccordionTrigger className="gap-3 py-3 hover:no-underline">
                                     <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
@@ -293,17 +293,20 @@ function PostContent({ classroomId, post }: { classroomId: string; post: Classro
             {attachments.length > 0 && (
                 <div className="flex flex-col gap-1">
                     <p className="text-xs font-medium text-muted-foreground">Anexos</p>
-                    {attachments.map((attachment) => (
-                        <a
-                            key={attachment.url}
-                            href={attachment.url}
-                            target="_blank"
-                            rel="external noopener noreferrer"
-                            className="text-sm font-medium text-primary underline decoration-primary/30"
-                        >
-                            {attachment.name}
-                        </a>
-                    ))}
+                    <ul aria-label="Anexos" className="flex flex-col gap-1">
+                        {attachments.map((attachment) => (
+                            <li key={attachment.url}>
+                                <a
+                                    href={attachment.url}
+                                    target="_blank"
+                                    rel="external noopener noreferrer"
+                                    className="text-sm font-medium text-primary underline decoration-primary/30"
+                                >
+                                    {attachment.name}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             )}
             {post.type === 'news' && postDateLabel(post) && (

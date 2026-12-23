@@ -1,3 +1,4 @@
+import type { PlannedStatus } from '@followw/core/lib/planned-schedule.ts';
 import type { Classroom } from '@followw/core/queries/classrooms.ts';
 
 import { Award, MapIcon, MapPin } from 'lucide-react';
@@ -11,7 +12,16 @@ import { Skeleton } from '#/components/ui/skeleton';
 import { snappy } from '#/lib/motion';
 import { cn } from '#/lib/shadcn';
 
-export type ClassStatus = 'in_progress' | 'next' | 'pending' | 'normal' | 'warning' | 'cancelled';
+export type ClassStatus =
+    | 'in_progress'
+    | 'next'
+    | 'pending'
+    | 'unknown'
+    | 'accepted'
+    | 'denied'
+    | 'normal'
+    | 'warning'
+    | 'cancelled';
 
 interface BaseClassCardProps {
     title: string;
@@ -40,6 +50,7 @@ interface LessonCardProps extends BaseClassCardProps {
 interface PlannedCardProps extends BaseClassCardProps {
     variant: 'planned';
     code: string;
+    status?: PlannedStatus;
 }
 
 export type ClassCardProps = LessonCardProps | PlannedCardProps;
@@ -55,6 +66,18 @@ const STATUS = {
         label: 'Em processamento',
         variant: 'secondary',
         className: 'bg-warning/10 text-warning'
+    },
+    unknown: {
+        label: 'Verificar no SIGAA',
+        variant: 'secondary',
+        className: 'text-muted-foreground'
+    },
+    accepted: { label: 'Deferida', variant: 'default', className: 'bg-primary/10 text-primary' },
+    denied: { label: 'Indeferida', variant: 'destructive', className: '' },
+    enrolled: {
+        label: 'Cursando',
+        variant: 'default',
+        className: 'bg-primary/10 text-primary'
     },
     warning: { label: 'Atenção', variant: 'destructive', className: '' },
     cancelled: { label: 'Cancelada', variant: 'secondary', className: 'text-muted-foreground' }
@@ -101,7 +124,7 @@ function ClassCardBody({
 }: {
     title: string;
     // código e horário da turma planejada, em volta do título
-    planned?: { code: string; time: string };
+    planned?: { code: string; time: string; status?: PlannedStatus };
     compact: boolean;
     location?: string | null;
     professors?: string[];
@@ -131,12 +154,22 @@ function ClassCardBody({
                 {indicator}
             </div>
             {planned && (
-                <Badge
-                    variant="secondary"
-                    className="pointer-events-none h-auto max-w-full min-w-0 self-start py-0 text-left whitespace-normal tabular-nums"
-                >
-                    {planned.time}
-                </Badge>
+                <div className="pointer-events-none flex flex-wrap gap-1">
+                    <Badge
+                        variant="secondary"
+                        className="h-auto max-w-full min-w-0 py-0 text-left whitespace-normal tabular-nums"
+                    >
+                        {planned.time}
+                    </Badge>
+                    {planned.status && (
+                        <Badge
+                            variant={STATUS[planned.status].variant}
+                            className={cn('py-0', STATUS[planned.status].className)}
+                        >
+                            {STATUS[planned.status].label}
+                        </Badge>
+                    )}
+                </div>
             )}
             <div className="pointer-events-none relative flex items-center gap-1 text-xs text-muted-foreground">
                 {grade ? (
@@ -185,7 +218,11 @@ export const ClassCard: React.FC<ClassCardProps> = (props) => {
     const body = (
         <ClassCardBody
             title={title}
-            planned={props.variant === 'planned' ? { code: props.code, time } : undefined}
+            planned={
+                props.variant === 'planned'
+                    ? { code: props.code, time, status: props.status }
+                    : undefined
+            }
             compact={compact}
             location={location}
             professors={professors}

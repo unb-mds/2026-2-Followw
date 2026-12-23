@@ -108,7 +108,7 @@ test('exibe equivalências específicas separadas quando o currículo possui', a
     expect(page.getByText('Teoria dos Números')).toBeDefined();
 });
 
-test('expande e recolhe alternativas sem separar o grupo de pré-requisitos', async () => {
+test('expande e recolhe só as outras alternativas, abaixo da que já aparece', async () => {
     const page = await renderDetails({
         ...subject,
         offered_prerequisites: [subject.prerequisites![1]]
@@ -118,7 +118,10 @@ test('expande e recolhe alternativas sem separar o grupo de pré-requisitos', as
     dom.testing.fireEvent.click(button);
     expect(page.getByText('Álgebra Linear')).toBeDefined();
     expect(page.getByText('Cálculo 1')).toBeDefined();
-    expect(page.container.textContent).toMatch(/Programação.*Cálculo 1/);
+    expect(page.container.textContent).toMatch(
+        /Programação.*Ocultar outras alternativas.*Alternativa 2.*Cálculo 1/
+    );
+    expect(page.queryByText('Alternativa 1')).toBeNull();
     expect(button.getAttribute('aria-expanded')).toBe('true');
     dom.testing.fireEvent.click(button);
     expect(page.queryByText('Álgebra Linear')).toBeNull();

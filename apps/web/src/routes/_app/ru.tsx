@@ -23,7 +23,7 @@ import {
     weeklyMenuQueryOptions
 } from '@followw/core/queries/restaurant.ts';
 import { environmentManager, noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useLocation, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Coffee, Leaf, Soup, UtensilsCrossed } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useQueryStates } from 'nuqs';
@@ -33,6 +33,7 @@ import { BackToTodayBar } from '#/components/BackToTodayBar';
 import { useDesktop } from '#/components/DesktopContext';
 import { ErrorState } from '#/components/ErrorState';
 import { HeaderBar, HeaderTitle, HeaderToggle } from '#/components/HeaderBar';
+import { LoginPromptCard } from '#/components/home/LoginPromptCard';
 import { LinesSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { SlideSwitch } from '#/components/Motion';
 import { usePageState } from '#/components/PageState';
@@ -446,17 +447,9 @@ function RUPage() {
                         />
                     </Suspense>
                 ) : (
-                    <Card className="mt-4 lg:mt-0">
-                        <CardContent className="text-muted-foreground">
-                            <Link
-                                to="/login"
-                                className="rounded-sm font-bold text-primary hover:underline focus-visible:focus-ring"
-                            >
-                                Entre com o SIGAA
-                            </Link>{' '}
-                            para ver seu saldo, extrato e carteirinha do RU.
-                        </CardContent>
-                    </Card>
+                    <div className="mt-4 lg:mt-0">
+                        <LoginPromptCard description="Conecte sua conta do SIGAA para ver seu saldo, extrato e carteirinha do RU." />
+                    </div>
                 )}
             </div>
             <BackToTodayBar
@@ -549,9 +542,11 @@ function MealDetails({ sections, cascade }: { sections: MenuSection[]; cascade: 
                                 />
                                 <dt className="text-xs text-muted-foreground">{section.name}</dt>
                                 <dd className="col-start-2 flex flex-col text-sm leading-snug font-medium text-foreground">
-                                    {section.items.map((item) => (
-                                        <p key={item}>{item}</p>
-                                    ))}
+                                    <ul>
+                                        {section.items.map((item) => (
+                                            <li key={item}>{item}</li>
+                                        ))}
+                                    </ul>
                                 </dd>
                             </m.div>
                         );
@@ -568,16 +563,16 @@ function MealHighlight({ main, alternatives }: { main: MenuSection; alternatives
             <Card className="bg-primary/5 py-3 ring-primary/30">
                 <CardContent className="px-3">
                     <p className="text-xs font-semibold text-primary">{main.name}</p>
-                    <div className="mt-1 flex flex-col gap-1">
+                    <ul className="mt-1 flex flex-col gap-1">
                         {main.items.map((item) => (
-                            <p
+                            <li
                                 key={item}
                                 className="text-lg leading-tight font-bold tracking-tight"
                             >
                                 {item}
-                            </p>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
 
                     {alternatives.length > 0 && (
                         <ul className="mt-3 flex flex-col gap-2 border-t border-primary/15 pt-3">

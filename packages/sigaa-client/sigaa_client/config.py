@@ -10,6 +10,9 @@ MATERIAL_DOWNLOAD_HOSTS = ("sigaa.unb.br", "arquivos.unb.br")
 SESSION_COOKIE_NAME = "JSESSIONID"
 
 PROFILE_EDIT_PATH = "/sigaa/portais/discente/perfil.jsf"
+VACATION_ENROLLMENT_TERM_PATH = (
+    "/sigaa/graduacao/solicitacao_turma/termo_turma_ferias.jsf"
+)
 DASHBOARD_PATH = "/sigaa/portais/discente/discente.jsf"
 INSTITUTIONAL_EVALUATION_QUESTIONNAIRE_PATH = "/sigaa/avaliacao/discente.jsf"
 PORTAL_PATH = "/sigaa/verPortalDiscente.do"
@@ -20,6 +23,9 @@ PARTICIPANTS_PATH = "/sigaa/ava/participantes.jsf"
 CLASSROOM_BASE_PATH = "/sigaa/ava/"
 CLASSROOM_HOME_PATH = f"{CLASSROOM_BASE_PATH}index.jsf"
 LOGOUT_PATH = "/sigaa/logar.do?dispatch=logOff"
+# Quem tem mais de um vínculo para nesta tela antes do portal.
+LINKS_PATH = "/sigaa/vinculos.jsf"
+LINK_CHOICE_PATH = "/sigaa/escolhaVinculo.do"
 # Placeholder de quem não tem foto; aluno pode subir arquivo com o mesmo nome.
 NO_PICTURE_URL = f"{SIGAA_BASE_URL}/sigaa/img/no_picture.png"
 

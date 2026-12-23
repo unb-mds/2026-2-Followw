@@ -258,6 +258,9 @@ describe('fluxograma integrado', () => {
         client.setQueryData(allClassroomsQueryOptions.queryKey, [
             {
                 id: 'A',
+                number: '01',
+                semester: '2026.2',
+                professors: [],
                 subject: { code: 'A', name: 'Base' },
                 status: 'cursando',
                 current: true,

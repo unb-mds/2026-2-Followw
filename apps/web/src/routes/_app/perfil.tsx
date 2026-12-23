@@ -140,17 +140,17 @@ function AccountSection({
 }) {
     return (
         <ProfileSection title="Conta">
-            <ListCard>
-                <div className="-mx-3">
+            <ListCard as="ul">
+                <li className="-mx-3">
                     <EditProfile
                         user={user}
                         displayName={displayName}
                         showBadges={showBadges}
                         hasBadges={hasBadges}
                     />
-                </div>
+                </li>
                 {user.level === 'Graduação' && courseId != null && (
-                    <div className="-mx-3">
+                    <li className="-mx-3">
                         <Link
                             to="/cursos/$id"
                             params={{ id: courseId }}
@@ -169,9 +169,11 @@ function AccountSection({
                                 className="size-4 text-muted-foreground"
                             />
                         </Link>
-                    </div>
+                    </li>
                 )}
-                <LogoutButton />
+                <li className="-mx-3">
+                    <LogoutButton />
+                </li>
             </ListCard>
         </ProfileSection>
     );
@@ -189,7 +191,7 @@ function LogoutButton() {
                 render={
                     <Button
                         variant="ghost"
-                        className="-mx-3 h-auto min-h-12 justify-start gap-3 rounded-none px-3 py-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="h-auto min-h-12 w-full justify-start gap-3 rounded-none px-3 py-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     />
                 }
             >

@@ -42,6 +42,16 @@
               }
             }
           },
+          "409": {
+            "description": "Escolha o vínculo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkChoice"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3760,6 +3770,168 @@
         }
       }
     },
+    "/me/enrollments": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Solicitar ou atualizar a matrícula em turmas",
+        "description": "Envia solicitações e remoções de matrícula de férias diretamente ao SIGAA.",
+        "operationId": "request_enrollment_me_enrollments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrollmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentSubmission"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "403": {
+            "description": "Operações de matrícula não são permitidas via OAuth."
+          },
+          "200": {
+            "description": "Lote interrompido. Apenas as operações confirmadas aparecem na resposta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentSubmission"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Turma não encontrada na oferta de matrícula."
+          },
+          "422": {
+            "description": "Matrícula indisponível ou recusada pelo SIGAA."
+          }
+        }
+      }
+    },
+    "/me/enrollments/vacation": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Consultar as solicitações e os resultados de matrícula de férias",
+        "operationId": "get_vacation_receipt_me_enrollments_vacation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VacationReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "403": {
+            "description": "Operações de matrícula não são permitidas via OAuth."
+          },
+          "422": {
+            "description": "Comprovante de matrícula de férias indisponível no SIGAA."
+          }
+        }
+      }
+    },
+    "/me/enrollments/vacation/restrictions": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Consultar as turmas de férias restritas para o estudante",
+        "description": "Turmas da oferta de férias que o SIGAA não deixa o estudante solicitar, como as reservadas para outras matrizes curriculares.",
+        "operationId": "get_vacation_restrictions_me_enrollments_vacation_restrictions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RestrictedClassroom"
+                  },
+                  "type": "array",
+                  "title": "Response Get Vacation Restrictions Me Enrollments Vacation Restrictions Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "403": {
+            "description": "Operações de matrícula não são permitidas via OAuth."
+          },
+          "422": {
+            "description": "Oferta de férias indisponível no SIGAA."
+          }
+        }
+      }
+    },
+    "/me/enrollments/receipt": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Emitir o comprovante de matrícula para impressão",
+        "description": "Emite o comprovante de matrícula no SIGAA (férias ou regular) e devolve o documento em HTML autocontido, para visualizar e imprimir no navegador.",
+        "operationId": "get_receipt_me_enrollments_receipt_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "403": {
+            "description": "Operações de matrícula não são permitidas via OAuth."
+          },
+          "422": {
+            "description": "Comprovante indisponível no SIGAA."
+          }
+        }
+      }
+    },
     "/me/institutional-evaluations": {
       "get": {
         "tags": [
@@ -5726,6 +5898,114 @@
         "title": "DailyMenu",
         "description": "Refeição que o campus não serve (ou não publicou) no dia vem `None`."
       },
+      "EnrollmentClassroom": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,4}[0-9]{4}$",
+            "title": "Code"
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 1,
+            "title": "Number"
+          },
+          "semester": {
+            "type": "string",
+            "pattern": "^[0-9]{4}\\.[0-9]$",
+            "title": "Semester"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "number",
+          "semester"
+        ],
+        "title": "EnrollmentClassroom"
+      },
+      "EnrollmentRequest": {
+        "properties": {
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentClassroom"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Classrooms",
+            "description": "Turmas a solicitar.",
+            "default": []
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentClassroom"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Removed",
+            "description": "Turmas em processamento a retirar da solicitação.",
+            "default": []
+          },
+          "accept_terms": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accept Terms",
+            "description": "Aceite dos termos de matrícula em turma de férias."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EnrollmentRequest"
+      },
+      "EnrollmentSubmission": {
+        "properties": {
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submitted At"
+          },
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentClassroom"
+            },
+            "type": "array",
+            "title": "Classrooms"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentClassroom"
+            },
+            "type": "array",
+            "title": "Removed"
+          },
+          "partial_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partial Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submitted_at",
+          "classrooms",
+          "removed"
+        ],
+        "title": "EnrollmentSubmission"
+      },
       "EvaluationAnswers": {
         "properties": {
           "answers": {
@@ -6636,6 +6916,79 @@
           "cancelada"
         ],
         "title": "LessonStatus"
+      },
+      "LinkChoice": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/LinkList"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "LinkChoice"
+      },
+      "LinkList": {
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkOption"
+            },
+            "type": "array",
+            "title": "Links"
+          }
+        },
+        "type": "object",
+        "required": [
+          "links"
+        ],
+        "title": "LinkList"
+      },
+      "LinkOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "registration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "registration",
+          "description",
+          "active",
+          "supported"
+        ],
+        "title": "LinkOption"
       },
       "MaterialKind": {
         "type": "string",
@@ -8037,6 +8390,29 @@
         ],
         "title": "RestaurantStatementEntry"
       },
+      "RestrictedClassroom": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "number",
+          "semester"
+        ],
+        "title": "RestrictedClassroom"
+      },
       "Scope": {
         "type": "string",
         "enum": [
@@ -8117,6 +8493,19 @@
             "maxLength": 64,
             "minLength": 6,
             "title": "Password"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link",
+            "description": "Vínculo escolhido, para contas com mais de um."
           }
         },
         "type": "object",
@@ -8946,6 +9335,18 @@
           },
           "level": {
             "$ref": "#/components/schemas/UserLevel"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "Situação do discente: `active`, `canceled`, `finished`."
           }
         },
         "type": "object",
@@ -9006,6 +9407,97 @@
         ],
         "title": "UserSubject",
         "description": "Matéria identificada pelo código."
+      },
+      "VacationEnrollmentReceiptClassroom": {
+        "properties": {
+          "subject_code": {
+            "type": "string",
+            "title": "Subject Code"
+          },
+          "subject_name": {
+            "type": "string",
+            "title": "Subject Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room"
+          },
+          "professors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Professors",
+            "default": []
+          },
+          "component_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_code",
+          "subject_name",
+          "number",
+          "status"
+        ],
+        "title": "VacationEnrollmentReceiptClassroom",
+        "description": "Turma listada no comprovante/atestado de matrícula de férias."
+      },
+      "VacationReceipt": {
+        "properties": {
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          },
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/VacationEnrollmentReceiptClassroom"
+            },
+            "type": "array",
+            "title": "Classrooms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semester",
+          "classrooms"
+        ],
+        "title": "VacationReceipt"
       },
       "ValidationError": {
         "properties": {

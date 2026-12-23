@@ -8,12 +8,17 @@ from sigaa_client import (
     AuthenticationFailed,
     ClassroomNotFound,
     DocumentUnavailable,
+    EnrollmentClassroomNotFound,
+    EnrollmentRejected,
+    EnrollmentRejectionReason,
+    EnrollmentUnavailable,
     InstitutionalEvaluationAlreadyAnswered,
     InstitutionalEvaluationInvalidAnswer,
     InstitutionalEvaluationNotFound,
     InstitutionalEvaluationRejected,
     InstitutionalEvaluationWriteUnconfirmed,
     InternshipNotFound,
+    LinkChoiceRequired,
     MaterialNotFound,
     MissingProfilePhoto,
     NewsNotFound,
@@ -56,6 +61,13 @@ async def _authentication_failed(request: Request, __: Exception) -> JSONRespons
     return response
 
 
+async def _link_choice_required(_: Request, __: Exception) -> JSONResponse:
+    # o vínculo da sessão sumiu do SIGAA: só entrando de novo para escolher outro
+    response = JSONResponse({"detail": "Not authenticated"}, status_code=401)
+    clear_cookies(response)
+    return response
+
+
 async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
     missing_photo = isinstance(error, MissingProfilePhoto)
     message = lookup_key(str(error))
@@ -83,11 +95,52 @@ async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=422)
 
 
+ENROLLMENT_REJECTION_MESSAGES: dict[EnrollmentRejectionReason, str] = {
+    EnrollmentRejectionReason.RESERVED_CLASSROOM: (
+        "Esta turma está reservada para matrizes curriculares específicas."
+    ),
+    EnrollmentRejectionReason.ALREADY_REQUESTED: (
+        "Você já solicitou matrícula nesta turma."
+    ),
+    EnrollmentRejectionReason.SCHEDULE_CONFLICT: (
+        "Há choque de horários com outra turma solicitada."
+    ),
+    EnrollmentRejectionReason.MISSING_PREREQUISITE: (
+        "Você não possui os pré-requisitos necessários para esta disciplina."
+    ),
+    EnrollmentRejectionReason.TERMS_NOT_ACCEPTED: (
+        "É necessário aceitar os termos de matrícula para continuar."
+    ),
+    EnrollmentRejectionReason.INVALID_CONFIRMATION_DATA: (
+        "Dados de confirmação incorretos no SIGAA."
+    ),
+    EnrollmentRejectionReason.REMOVAL_UNAVAILABLE: (
+        "Não é possível remover a solicitação desta turma."
+    ),
+    EnrollmentRejectionReason.UNKNOWN: "O SIGAA recusou a operação de matrícula.",
+}
+
+
+async def _enrollment_rejected(_: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, EnrollmentRejected)
+    log_result(error_type=type(error).__name__, reason=error.reason.value)
+    detail = ENROLLMENT_REJECTION_MESSAGES.get(
+        error.reason, ENROLLMENT_REJECTION_MESSAGES[EnrollmentRejectionReason.UNKNOWN]
+    )
+    return JSONResponse({"detail": detail}, status_code=422)
+
+
 # O Starlette escolhe o handler pela classe mais específica da exceção. Sessão do
 # SIGAA que morre mesmo após o relogin é falha da origem (502), não do login.
 EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
     AuthenticationFailed: _authentication_failed,
+    LinkChoiceRequired: _link_choice_required,
     ClassroomNotFound: _error(404, "Classroom not found"),
+    EnrollmentClassroomNotFound: _error(
+        404, "Turma não encontrada na oferta de matrícula."
+    ),
+    EnrollmentRejected: _enrollment_rejected,
+    EnrollmentUnavailable: _error(422, "Operação de matrícula indisponível no SIGAA."),
     InternshipNotFound: _error(404, "Internship not found"),
     InstitutionalEvaluationNotFound: _error(404),
     InstitutionalEvaluationAlreadyAnswered: _error(409, "Avaliação já respondida."),

@@ -1,0 +1,63 @@
+/* Recorte de /shared/css/ufrn.css usado nos relatórios. */
+body { margin: 0; font-size: 70%; font-family: Verdana, sans-serif; text-align: center; background: #FFF; color: #000; }
+h1, h2, h3, h4, h5, h6, p { margin: 0; padding: 0; }
+h1 { font-size: 1.5em; }
+h2 { font-size: 1.2em; }
+h3 { font-size: 1.2em; }
+h4 { font-size: 1.1em; }
+h5 { font-size: 0.9em; }
+h6 { font-size: 0.8em; }
+img { border: 0; }
+table { border-collapse: collapse; }
+table tbody tr th, table th { text-align: right; font-weight: normal; }
+table thead { background-color: #DEDFE3; font-weight: bold; }
+table thead tr th { text-align: center; font-weight: bold; }
+.clear { clear: both; height: 1px; margin: 0; padding: 0; }
+.linhaPar { background-color: #F9FBFD; }
+.linhaImpar { background-color: #EDF1F8; }
+table.formulario { margin: 0 auto; background-color: #F9FBFD; border: 1px solid #DEDFE3; font-size: 1em; }
+table.formulario tr td { padding: 3px; }
+table.formulario thead tr th { text-align: left; }
+table.formulario caption, table.listagem caption, table.visualizacao caption {
+  margin: 0 auto; padding: 3px 0; font-weight: bold; font-variant: small-caps; letter-spacing: 1px;
+  text-align: center; color: #FFF; background: #404E82;
+}
+table.listagem { font-size: 1em; width: 100%; margin: 0 auto; border: 1px solid #DEDFE3; background-color: #F9FBFD; }
+table.listagem > tbody tr td { padding: 3px; }
+table.listagem > thead tr th, table.listagem > thead tr td { text-align: left; padding: 3px; }
+table.listagem tbody { background-color: #FAFAFA; text-align: left; }
+table.visualizacao { width: 90%; margin: 0 auto; border: 1px solid #DEDFE3; background-color: #EBEBEB; }
+table.visualizacao tbody { background-color: #F9FBFD; }
+table.visualizacao tbody tr th { text-align: right; font-weight: bold; }
+table.visualizacao tbody tr td { text-align: left; }
+table.visualizacao tbody tr td, table.visualizacao tbody tr th { padding: 3px; }
+.bg-claro { background-color: #C8D5EC !important; }
+
+/* Recorte de /shared/css/ufrn_relatorio.css. */
+#relatorio, #relatorio table, #relatorio td { font-size: 1em; }
+#relatorio thead td { background: white; }
+#relatorio-container { width: 640px; margin: 0 auto; text-align: left; }
+#relatorio-paisagem-container { width: 900px; margin: 0 auto; text-align: left; }
+#relatorio-cabecalho { border: 1px solid #6A6A6A; padding: 6px; background-color: #FFF; min-height: 55px; }
+#relatorio-cabecalho #ufrn { float: left; width: 22%; text-align: center; color: #003395; font-weight: bold; }
+#relatorio-cabecalho #sinfo { float: right; width: 22%; text-align: center; }
+#relatorio-cabecalho #texto { margin: 0 22%; font-size: 1em; font-variant: small-caps; text-align: center; font-weight: bold; }
+#relatorio-cabecalho #texto .dataAtual { font-weight: normal; text-align: left; }
+#relatorio-rodape { background: #FFF; border: 1px solid; }
+#relatorio-rodape p { clear: both; color: #000; padding: 2px; text-align: center; border: 0; }
+#relatorio-rodape table tr td { font-size: 0.65em; }
+#relatorio h2 { background: #FFF; color: #000; text-align: center; }
+#relatorio .linhaPar, #relatorio .linhaImpar { background-color: #FFF; }
+table.tabelaRelatorio { border-top: 2px black solid; border-bottom: 1px black solid; padding: 3px; }
+table.tabelaRelatorio caption { font-size: 1.1em; font-weight: bold; border-top: 2px black solid; font-variant: small-caps; text-align: center; }
+table.tabelaRelatorio tfoot { font-weight: bold; }
+table.tabelaRelatorio thead td, table.tabelaRelatorio thead th { font-weight: bold; padding: 2px; text-align: left; }
+table.tabelaRelatorio tbody td { padding: 2px; text-align: left; }
+table.tabelaRelatorio tbody th { font-weight: bold; text-align: left; }
+
+/* Ajustes do Followw para a prévia e a impressão. */
+@page { size: A4 portrait; margin: 10mm; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+:root { color-scheme: light; }
+@media screen { body { padding: 20px 0; } }
+@media print { tr { break-inside: avoid; } #relatorio-paisagem-container { padding: 0 2px; } }

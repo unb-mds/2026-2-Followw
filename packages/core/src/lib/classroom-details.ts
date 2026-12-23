@@ -1,5 +1,6 @@
 import type { Lesson, LessonMarkStatus } from '../queries/classrooms.ts';
 
+import { plural } from './plural.ts';
 import { SCHEDULE_SLOTS } from './schedule.ts';
 
 export function formatClassroomDate(date: string) {
@@ -34,8 +35,8 @@ export function formatRelativeDays(days: number) {
     const named = NAMED_DAYS.get(days);
     if (named) return named;
     const count = Math.abs(days);
-    const unit = count === 1 ? 'dia' : 'dias';
-    return days > 0 ? `em ${count} ${unit}` : `há ${count} ${unit}`;
+    const label = plural(count, 'dia', 'dias');
+    return days > 0 ? `em ${label}` : `há ${label}`;
 }
 
 export function formatRelativeDay(days: number) {

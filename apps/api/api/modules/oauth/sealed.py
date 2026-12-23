@@ -37,4 +37,5 @@ def login_claims(credentials: Credentials) -> dict:
     return {
         "registration": credentials.registration,
         "password": credentials.password.get_secret_value(),
+        "link": credentials.link,
     }

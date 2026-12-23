@@ -51,8 +51,8 @@ export function TurmaDetails({ subject, classroom }: TurmaProps) {
                             preferred={prerequisites}
                             all={subject.prerequisites}
                         >
-                            {(groups, expanded) => (
-                                <RequirementList requirements={groups} expanded={expanded} />
+                            {(groups, start) => (
+                                <RequirementList requirements={groups} start={start} />
                             )}
                         </Prerequisites>
                     </Detail>

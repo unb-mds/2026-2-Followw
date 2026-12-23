@@ -2,15 +2,21 @@ import { describe, expect, test } from 'bun:test';
 
 import { getOfferSemesters, searchSemester } from '../src/calendar.ts';
 
-const at = (date: string) => new Date(`${date}T12:00:00-03:00`);
+const at = (date: string, time = '12:00') => new Date(`${date}T${time}:00-03:00`);
 
 describe('getOfferSemesters', () => {
     test('no 2º semestre, oferece o próximo semestre e o verão', () => {
         expect(getOfferSemesters(at('2026-12-02'))).toEqual(['2027.1', '2026.4', '2026.2']);
     });
 
-    test('durante o verão, mantém os três semestres disponíveis', () => {
-        expect(getOfferSemesters(at('2027-01-20'))).toEqual(['2027.1', '2026.4', '2026.2']);
+    test('o 2º semestre sai quando abre a matrícula do verão', () => {
+        expect(getOfferSemesters(at('2026-12-22', '06:59'))).toEqual([
+            '2027.1',
+            '2026.4',
+            '2026.2'
+        ]);
+        expect(getOfferSemesters(at('2026-12-22', '07:00'))).toEqual(['2027.1', '2026.4']);
+        expect(getOfferSemesters(at('2027-01-20'))).toEqual(['2027.1', '2026.4']);
     });
 
     test('no 1º semestre, não há verão para escolher', () => {

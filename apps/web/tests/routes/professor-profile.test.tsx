@@ -82,16 +82,16 @@ describe('rota de perfil do professor (/professores/$siape)', () => {
         });
         await router.load();
 
-        const page = dom.testing.render(
+        dom.testing.renderDocument(
             <QueryClientProvider client={queryClient}>
                 <RouterProvider router={router} />
             </QueryClientProvider>
         );
 
         await dom.testing.waitFor(() => {
-            expect(page.container.innerHTML).toContain('Edson Alves da Silva');
+            expect(document.body.innerHTML).toContain('Edson Alves da Silva');
         });
-        const html = page.container.innerHTML;
+        const html = document.body.innerHTML;
 
         // Nome formatado com titleCase
         expect(html).toContain('Edson Alves da Silva');
@@ -135,7 +135,7 @@ describe('rota de perfil do professor (/professores/$siape)', () => {
                 history: createMemoryHistory({ initialEntries: [path] }),
                 context: { queryClient }
             });
-            return dom.testing.render(
+            return dom.testing.renderDocument(
                 <QueryClientProvider client={queryClient}>
                     <RouterProvider router={router} />
                 </QueryClientProvider>
@@ -143,18 +143,18 @@ describe('rota de perfil do professor (/professores/$siape)', () => {
         }
 
         test('404 da API exibe a página não encontrada', async () => {
-            const page = renderAt('/professores/99999');
+            renderAt('/professores/99999');
             await dom.testing.waitFor(() => {
-                expect(page.container.innerHTML).toContain('Essa página se perdeu.');
+                expect(document.body.innerHTML).toContain('Essa página se perdeu.');
             });
         });
 
         test.each(['abc', '1.5', '-1', '12345678'])(
             'SIAPE inválido (%s) exibe a página não encontrada sem chamar a API',
             async (siape) => {
-                const page = renderAt(`/professores/${siape}`);
+                renderAt(`/professores/${siape}`);
                 await dom.testing.waitFor(() => {
-                    expect(page.container.innerHTML).toContain('Essa página se perdeu.');
+                    expect(document.body.innerHTML).toContain('Essa página se perdeu.');
                 });
                 expect(requests).toEqual([]);
             }
@@ -172,7 +172,7 @@ describe('rota de perfil do professor (/professores/$siape)', () => {
         test('falha da API exibe erro com nova tentativa', async () => {
             const page = renderAt('/professores/99999', 502);
             await dom.testing.waitFor(() => {
-                expect(page.container.innerHTML).not.toContain('Essa página se perdeu.');
+                expect(document.body.innerHTML).not.toContain('Essa página se perdeu.');
                 expect(page.getByRole('button', { name: /tentar/i })).toBeDefined();
             });
         });

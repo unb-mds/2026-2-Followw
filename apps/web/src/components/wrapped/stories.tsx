@@ -358,19 +358,20 @@ function Subjects({ wrapped: { year, subjects } }: { wrapped: Wrapped }) {
                     horária.
                 </Rise>
             )}
-            <div className="flex flex-wrap gap-4">
+            <ul className="flex flex-wrap gap-4">
                 {subjects.semesters.map((semester, index) => (
-                    <Paper
-                        key={semester}
-                        delay={2.2 + index * 0.15}
-                        rotate={index % 2 ? 3 : -3}
-                        tapes="corner"
-                        paperClassName="px-5 py-2 text-lg font-black"
-                    >
-                        {semester}
-                    </Paper>
+                    <li key={semester} className="flex">
+                        <Paper
+                            delay={2.2 + index * 0.15}
+                            rotate={index % 2 ? 3 : -3}
+                            tapes="corner"
+                            paperClassName="px-5 py-2 text-lg font-black"
+                        >
+                            {semester}
+                        </Paper>
+                    </li>
                 ))}
-            </div>
+            </ul>
         </Page>
     );
 }
@@ -1052,9 +1053,9 @@ function Grades({
                         delay={0.8}
                     />
                 </span>
-                <div className="flex flex-col gap-3">
+                <ul className="flex flex-col gap-3">
                     {grades.counts.map((item, index) => (
-                        <div key={item.grade} className="flex items-center gap-3">
+                        <li key={item.grade} className="flex items-center gap-3">
                             <span className="w-10 text-xl font-black">{item.grade}</span>
                             <m.div
                                 className={cn(
@@ -1078,33 +1079,33 @@ function Grades({
                                     duration={1}
                                 />
                             </Rise>
-                        </div>
+                        </li>
                     ))}
-                </div>
+                </ul>
                 <Rise delay={1.8} className="flex flex-col gap-3">
                     <span className="text-lg font-bold">
                         {top.grade === 'SS'
                             ? 'Você fechou com SS em:'
                             : `Sua melhor menção, ${top.grade}, veio em:`}
                     </span>
-                    <span className="flex flex-wrap gap-2">
+                    <ul className="flex flex-wrap gap-2">
                         {grades.best.slice(0, GRADES_BEST_MAX).map((name) => (
-                            <span
+                            <li
                                 key={name}
                                 title={name}
                                 className="max-w-full truncate rounded-full bg-wrapped-paper px-3 py-1 text-sm font-black text-wrapped-ink"
                             >
                                 {name}
-                            </span>
+                            </li>
                         ))}
                         {grades.best.length > GRADES_BEST_MAX && (
-                            <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-white/80">
+                            <li className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-white/80">
                                 {grades.best.length - GRADES_BEST_MAX === 1
                                     ? 'e outra turma'
                                     : `e outras ${grades.best.length - GRADES_BEST_MAX} turmas`}
-                            </span>
+                            </li>
                         )}
-                    </span>
+                    </ul>
                 </Rise>
                 {hasSs && ssPercentile != null && (
                     <Rise delay={2.1} className="max-w-xs text-base font-medium text-white/85">
@@ -1195,18 +1196,16 @@ function Summary({
                                 ))}
                             </div>
                         )}
-                        <div className="grid grid-cols-2 gap-3">
+                        <dl className="grid grid-cols-2 gap-3">
                             {stats.map((stat) => (
                                 <div key={stat.label} className="flex flex-col">
-                                    <span className="text-xs font-bold opacity-70">
-                                        {stat.label}
-                                    </span>
-                                    <span className="text-2xl font-black tracking-tighter">
+                                    <dt className="text-xs font-bold opacity-70">{stat.label}</dt>
+                                    <dd className="text-2xl font-black tracking-tighter">
                                         {stat.value}
-                                    </span>
+                                    </dd>
                                 </div>
                             ))}
-                        </div>
+                        </dl>
                         <div className="flex items-center justify-between gap-3 rounded-2xl bg-wrapped-ink px-4 py-2 text-white">
                             <div className="flex min-w-0 flex-col gap-1">
                                 <span className="text-xs font-bold">Personalidade</span>

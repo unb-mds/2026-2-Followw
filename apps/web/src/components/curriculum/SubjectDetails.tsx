@@ -25,9 +25,15 @@ function NameList({ subjects }: { subjects: Pick<FlowSubject, 'code' | 'name'>[]
     );
 }
 
-// uma alternativa vira lista simples; várias são numeradas, cada uma com suas matérias
-function Groups({ groups }: { groups: NonNullable<ReturnType<typeof requirementGroups>> }) {
-    if (groups.length === 1)
+// uma alternativa vira lista simples; várias, ou as que continuam outra lista, são numeradas
+function Groups({
+    groups,
+    start
+}: {
+    groups: NonNullable<ReturnType<typeof requirementGroups>>;
+    start?: number;
+}) {
+    if (start === undefined && groups.length === 1)
         return (
             <>
                 {groups[0].length > 1 && <p>Todas as disciplinas deste grupo são necessárias.</p>}
@@ -42,7 +48,7 @@ function Groups({ groups }: { groups: NonNullable<ReturnType<typeof requirementG
                     className="flex flex-col gap-1"
                 >
                     <span className="text-xs">
-                        Alternativa {index + 1}
+                        Alternativa {(start ?? 0) + index + 1}
                         {subjects.length > 1 && ' · Todas as disciplinas deste grupo'}
                     </span>
                     <NameList subjects={subjects} />
@@ -52,13 +58,15 @@ function Groups({ groups }: { groups: NonNullable<ReturnType<typeof requirementG
     );
 }
 
-function list(requirements: Parameters<typeof requirementGroups>[0]) {
+function list(requirements: Parameters<typeof requirementGroups>[0], start?: number) {
     const groups = requirementGroups(requirements);
     return (
         groups && (
             <>
-                {groups.length > 1 && <p>Uma alternativa completa é suficiente.</p>}
-                <Groups groups={groups} />
+                {start === undefined && groups.length > 1 && (
+                    <p>Uma alternativa completa é suficiente.</p>
+                )}
+                <Groups groups={groups} start={start} />
             </>
         )
     );
@@ -92,7 +100,7 @@ export function SubjectDetails({
                     preferred={displayed.prerequisites}
                     all={subject.prerequisites}
                 >
-                    {list}
+                    {(groups, start) => list(groups, start)}
                 </Prerequisites>
             ) : null
         },

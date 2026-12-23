@@ -43,6 +43,7 @@ export function WeeklySchedule({
     const columns = { gridTemplateColumns: `3.25rem repeat(${days.length}, minmax(0, 1fr))` };
     const range = weeklyTimeline(times);
     const ticks = timeTicks(range);
+    const unscheduled = entries.filter((entry) => parseSchedule(entry.schedule).length === 0);
 
     return (
         <section aria-label={label} className="min-w-0">
@@ -139,13 +140,15 @@ export function WeeklySchedule({
                     </div>
                 </div>
             )}
-            {entries
-                .filter((entry) => parseSchedule(entry.schedule).length === 0)
-                .map((entry) => (
-                    <p key={entry.key} className="mt-3 text-sm text-muted-foreground">
-                        {entry.code} · T{entry.number}: horário a definir.
-                    </p>
-                ))}
+            {unscheduled.length > 0 && (
+                <ul className="mt-3 flex flex-col gap-3 text-sm text-muted-foreground">
+                    {unscheduled.map((entry) => (
+                        <li key={entry.key}>
+                            {entry.code} · T{entry.number}: horário a definir.
+                        </li>
+                    ))}
+                </ul>
+            )}
         </section>
     );
 }

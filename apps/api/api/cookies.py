@@ -60,6 +60,8 @@ def set_refresh_cookie(
         {
             "registration": credentials.registration,
             "password": credentials.password.get_secret_value(),
+            # fica só no cookie cifrado, para o relogin abrir o mesmo vínculo
+            "link": credentials.link,
             "session_id": session_id,
             "started_at": started_at.isoformat(),
         },

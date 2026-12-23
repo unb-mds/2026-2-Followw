@@ -143,7 +143,7 @@ function BuscarPage() {
                     onChange={(value) => void setSearch({ category: value })}
                 />
             </div>
-            <SchedulePreview />
+            <SchedulePreview semester={semester} />
             <div
                 aria-live="polite"
                 className="flex min-w-0 flex-col gap-5 pb-8 lg:col-start-1 lg:row-start-3"

@@ -124,6 +124,7 @@ class UserRepository:
         user.ira = profile.ira
         user.mp = profile.mp
         user.level = level
+        user.status = profile.status
         user.profile_synced_at = synced_at
         await self._session.flush()
         if changed_enrollment:

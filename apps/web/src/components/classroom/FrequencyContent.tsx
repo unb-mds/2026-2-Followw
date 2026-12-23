@@ -139,7 +139,10 @@ export function FrequencyContent({
                             <LessonCalendar lessons={lessons} onMark={onMark} pending={pending} />
                         ) : (
                             lessons.length > 0 && (
-                                <ListCard className="max-h-96 overflow-y-auto overscroll-contain">
+                                <ListCard
+                                    as="ul"
+                                    className="max-h-96 overflow-y-auto overscroll-contain"
+                                >
                                     {lessons.map((lesson) => (
                                         <LessonRow
                                             key={lesson.id}
@@ -299,7 +302,7 @@ function LessonRow({
     const secondary = tinted ? 'text-xs opacity-70' : 'text-xs text-muted-foreground';
 
     return (
-        <div
+        <li
             className={cn('flex flex-wrap items-center gap-2 py-2.5 text-sm', tinted && view.color)}
         >
             {isLessonSelectable(lesson) ? (
@@ -336,7 +339,7 @@ function LessonRow({
             )}
             {lesson.marked && <span className={secondary}>Marcada</span>}
             <span className={cn('ml-auto text-xs font-medium', view.color)}>{label}</span>
-        </div>
+        </li>
     );
 }
 

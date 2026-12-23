@@ -45,7 +45,25 @@ async def start_account(
             await connection.client()
     except ExceptionGroup as group:
         raise group.exceptions[0] from None
-    await _register_and_enqueue(connection.credentials, steps.result(), db, queue)
+    account_steps = steps.result()
+    if await db.write(partial(_forget_other_link, connection.credentials)):
+        account_steps = await _account_steps(connection.registration, db)
+    await _register_and_enqueue(connection.credentials, account_steps, db, queue)
+
+
+async def _forget_other_link(credentials: Credentials, session: AsyncSession) -> bool:
+    """Entrando por outro vínculo, o cache da conta vence na hora."""
+    link = credentials.link
+    # só a matrícula identifica o vínculo do cache; o número da linha, não
+    if link is None or len(link) != 9:
+        return False
+    user = await UserRepository(session).get_by_registration(credentials.registration)
+    if user is None or user.profile_synced_at is None or user.registration == link:
+        return False
+    user.profile_synced_at = user.classrooms_synced_at = None
+    user.grades_synced_at = user.dashboard_synced_at = None
+    user.transcript_synced_at = None
+    return True
 
 
 async def schedule_account_sync(

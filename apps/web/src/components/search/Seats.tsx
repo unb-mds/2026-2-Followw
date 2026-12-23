@@ -1,5 +1,6 @@
 import type { SubjectClassroom } from '@followw/core/queries/subjects.ts';
 
+import { vacanciesLabel } from '@followw/core/queries/internships.ts';
 import { seats } from '@followw/core/queries/subjects.ts';
 
 import { OCCUPANCY_COLOR } from '#/components/search/occupancy';
@@ -13,7 +14,7 @@ export function Seats({ classroom }: { classroom: SubjectClassroom }) {
         <span
             className={cn('shrink-0 text-xs font-medium tabular-nums', OCCUPANCY_COLOR[occupancy])}
         >
-            {available === 0 ? 'Cheia' : `${available} ${available === 1 ? 'vaga' : 'vagas'}`}
+            {available === 0 ? 'Cheia' : vacanciesLabel(available)}
         </span>
     );
 }

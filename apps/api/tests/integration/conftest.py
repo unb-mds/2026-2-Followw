@@ -357,6 +357,13 @@ def stub_sigaa(monkeypatch):
         documents=SimpleNamespace(
             get_transcript=AsyncMock(side_effect=DocumentUnavailable("Sem histórico")),
         ),
+        enrollments=SimpleNamespace(get_enrollment_receipt_html=AsyncMock()),
+        vacation_enrollments=SimpleNamespace(
+            change_vacation_enrollment=Mock(),
+            list_vacation_classrooms=AsyncMock(),
+            get_vacation_enrollment_receipt=AsyncMock(),
+            get_vacation_enrollment_receipt_html=AsyncMock(),
+        ),
         profile=SimpleNamespace(
             get_profile=AsyncMock(
                 return_value=UserProfile(
@@ -403,6 +410,8 @@ def stub_sigaa(monkeypatch):
             client.aclose,
             *vars(client.profile).values(),
             *vars(client.classrooms).values(),
+            *vars(client.enrollments).values(),
+            *vars(client.vacation_enrollments).values(),
         ):
             mock.reset_mock()
 

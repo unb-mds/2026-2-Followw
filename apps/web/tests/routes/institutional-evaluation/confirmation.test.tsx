@@ -52,7 +52,7 @@ async function renderConfirmation(answered: boolean, refusal?: string) {
         context: { queryClient: client }
     });
     await router.load();
-    const page = dom.testing.render(
+    const page = dom.testing.renderDocument(
         <QueryClientProvider client={client}>
             <RouterProvider router={router} />
         </QueryClientProvider>

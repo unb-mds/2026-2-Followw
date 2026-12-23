@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import Depends
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sigaa_client import CurriculumWorkload, UserLevel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,6 +49,10 @@ class UserProfile(BaseModel):
     ira: float | None = scoped(Scope.GRADES, "Índice de rendimento acadêmico.")
     mp: float | None = scoped(Scope.GRADES, "Média ponderada.")
     level: UserLevel
+    status: str | None = Field(
+        default=None,
+        description=("Situação do discente: `active`, `canceled`, `finished`."),
+    )
 
 
 def profile_freshness(synced_at: datetime | None) -> Freshness:
@@ -159,6 +163,7 @@ async def _build_profile(
             ira=user.ira,
             mp=user.mp,
             level=UserLevel(user.level.value),
+            status=user.status,
         ),
         can_project,
         has_current,
