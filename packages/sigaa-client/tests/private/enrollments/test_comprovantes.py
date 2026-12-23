@@ -1,6 +1,7 @@
 import pytest
 
 from sigaa_client import (
+    EnrollmentNotFound,
     EnrollmentReceiptClassroom,
     EnrollmentUnavailable,
     SigaaParseError,
@@ -139,8 +140,28 @@ async def test_le_comprovante_de_matricula_de_ferias() -> None:
 
 async def test_comprovante_indisponivel_levanta_excecao() -> None:
     session = FakeSession(_DASHBOARD_HTML, _UNAVAILABLE_HTML)
-    with pytest.raises(EnrollmentUnavailable, match="não possui solicitações"):
+    with pytest.raises(EnrollmentNotFound, match="não possui solicitações"):
         await Enrollments(session).get_enrollment_receipt()
+
+
+@pytest.mark.parametrize(
+    ("aviso", "erro"),
+    [
+        ("Sem matrícula de férias.", EnrollmentNotFound),
+        ("Sem matrículas no período.", EnrollmentNotFound),
+        ("O discente não possui matrícula em turmas de férias.", EnrollmentNotFound),
+        ("O discente não está matriculado no período 2026.4.", EnrollmentNotFound),
+        ("Não há matrículas para o período de férias.", EnrollmentNotFound),
+        ("Serviço temporariamente indisponível.", EnrollmentUnavailable),
+        ("Sem matrícula de férias. Tente novamente.", EnrollmentUnavailable),
+        ("Não está no período de matrícula em turma de férias.", EnrollmentUnavailable),
+    ],
+)
+async def test_distingue_ausencia_de_matricula_de_falha_na_consulta(aviso, erro):
+    session = FakeSession(_DASHBOARD_HTML, f'<ul class="erros"><li>{aviso}</li></ul>')
+    with pytest.raises(EnrollmentUnavailable) as exc:
+        await VacationEnrollments(session).get_vacation_enrollment_receipt()
+    assert type(exc.value) is erro
 
 
 async def test_comprovante_de_ferias_sem_identificacao_levanta_erro_de_parse() -> None:

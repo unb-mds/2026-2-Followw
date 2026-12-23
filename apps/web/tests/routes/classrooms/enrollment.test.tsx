@@ -3,6 +3,7 @@ import type { Middleware } from 'openapi-fetch';
 import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
 import { vacationReceiptOptions } from '@followw/core/queries/enrollments.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, setSystemTime, test } from 'bun:test';
 
@@ -64,6 +65,57 @@ async function render(
 }
 
 const PROMPT = /^Você ainda não tem turmas em/;
+
+test('repete o 502 uma vez e permite consultar de novo pelo aviso sem perder turmas', async () => {
+    let calls = 0;
+    respondReceipt = () => {
+        if (++calls <= 2) throw new ApiError(502, 'SIGAA is unavailable');
+        return Response.json({ semester: '2026.4', classrooms: [] });
+    };
+    const view = await render('2026-12-23', helpers.desktopClassrooms, { preloadReceipt: false });
+    const retry = await view.findByRole('button', { name: 'Tentar novamente' }, { timeout: 3000 });
+    expect(calls).toBe(2);
+    expect(view.getByText('A grade pode estar incompleta.')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Disciplina de noite' })).toBeTruthy();
+    expect(view.queryByRole('heading', { name: PROMPT })).toBeNull();
+    dom.testing.fireEvent.click(retry);
+    expect(await view.findByRole('heading', { name: PROMPT })).toBeTruthy();
+    expect(calls).toBe(3);
+});
+
+test('falha ao atualizar mantém o último comprovante de férias na tela', async () => {
+    const view = await render('2026-12-23', []);
+    const queryKey = vacationReceiptOptions.queryKey;
+    page!.client.setQueryData(queryKey, {
+        semester: '2026.4',
+        classrooms: [
+            {
+                subject_code: 'MAT0025',
+                subject_name: 'Cálculo 1',
+                number: '03',
+                professors: [],
+                status: 'EM ESPERA'
+            }
+        ]
+    });
+    respondReceipt = () => {
+        throw new ApiError(422, 'Comprovante indisponível');
+    };
+    await dom.testing.act(() => page!.client.invalidateQueries({ queryKey }));
+    expect(await view.findByText('A grade pode estar incompleta.')).toBeTruthy();
+    expect(view.getByRole('heading', { name: 'Cálculo 1' })).toBeTruthy();
+    expect(view.queryByRole('heading', { name: PROMPT })).toBeNull();
+});
+
+test('falha sem histórico não mostra lista vazia nem convite de matrícula', async () => {
+    respondReceipt = () => {
+        throw new ApiError(422, 'Comprovante indisponível');
+    };
+    const view = await render('2026-12-23', [], { preloadReceipt: false });
+    expect(await view.findByText(/O SIGAA está com problemas/)).toBeTruthy();
+    expect(view.queryByText('Nenhuma turma encontrada.')).toBeNull();
+    expect(view.queryByRole('heading', { name: PROMPT })).toBeNull();
+});
 
 test('com a matrícula aberta, o semestre abre selecionado e convida para a matrícula', async () => {
     const view = await render('2026-12-23');

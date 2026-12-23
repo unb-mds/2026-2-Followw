@@ -150,7 +150,8 @@ com período, código de verificação e turmas).
 `vacation_enrollments.get_vacation_enrollment_receipt_html(registration)` devolvem os mesmos
 comprovantes como HTML autocontido e sem scripts, para o navegador imprimir, e levantam
 `SigaaParseError` se o documento não trouxer a matrícula informada. Quando o SIGAA recusa a
-tela com aviso em `ul.erros` (ex.: fora do período), a abertura levanta `EnrollmentUnavailable`;
+tela com aviso em `ul.erros` (ex.: fora do período), a abertura levanta `EnrollmentUnavailable`.
+Ausência confirmada de matrícula levanta a subclasse `EnrollmentNotFound`;
 turma ausente levanta `EnrollmentClassroomNotFound` e recusas na solicitação ou remoção levantam
 `EnrollmentRejected`. Veja o [fluxo observado na matrícula de férias](#matrícula-de-férias).
 

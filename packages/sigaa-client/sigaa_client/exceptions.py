@@ -114,6 +114,10 @@ class EnrollmentUnavailable(SigaaError):
     """O SIGAA informou que a matrícula ou o comprovante está indisponível."""
 
 
+class EnrollmentNotFound(EnrollmentUnavailable):
+    """O SIGAA confirmou que não há matrículas ou solicitações no período."""
+
+
 class EnrollmentClassroomNotFound(SigaaError):
     """A turma não está na listagem de matrícula do SIGAA."""
 

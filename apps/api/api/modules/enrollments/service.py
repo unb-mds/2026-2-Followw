@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from sigaa_client import (
     AuthenticationFailed,
     EnrollmentClassroomNotFound,
+    EnrollmentNotFound,
     EnrollmentRejected,
     EnrollmentRejectionReason,
     EnrollmentUnavailable,
@@ -120,7 +121,7 @@ async def vacation_receipt(connection: SigaaConnection) -> VacationEnrollmentRec
     client = await connection.client()
     try:
         return await client.vacation_enrollments.get_vacation_enrollment_receipt()
-    except EnrollmentUnavailable:
+    except EnrollmentNotFound:
         if semester := vacation_receipt_semester():
             return VacationEnrollmentReceipt(semester=semester)
         raise

@@ -55,7 +55,7 @@ function TurmasPage() {
 function Classrooms({ status }: { status?: string | null }) {
     const desktop = useDesktop();
     const navigate = useNavigate();
-    const { classrooms, isPending, isReceiptPending, isLoadingError, refetch } =
+    const { classrooms, isPending, isReceiptPending, retryReceipt, isLoadingError, refetch } =
         useStudentClassrooms();
     const [selected, setSelected] = useState<string>();
     // Mantida ao fechar, para o modal sair com o conteúdo.
@@ -64,14 +64,9 @@ function Classrooms({ status }: { status?: string | null }) {
     const entrance = useEntrance();
 
     const groups = groupBySemester(classrooms);
-    const enrollment = getStudentEnrollment(status);
-    const loadingEnrollment = isPending || isReceiptPending;
-    // Só depois de carregar: antes disso, não dá para dizer que o semestre está sem turmas.
-    if (
-        !loadingEnrollment &&
-        enrollment &&
-        !groups.some(([name]) => name === enrollment.semester)
-    ) {
+    const enrollment =
+        !isPending && !isReceiptPending && !retryReceipt && getStudentEnrollment(status);
+    if (enrollment && !groups.some(([name]) => name === enrollment.semester)) {
         groups.push([enrollment.semester, []]);
         groups.sort(([a], [b]) => b.localeCompare(a));
     }
@@ -88,6 +83,8 @@ function Classrooms({ status }: { status?: string | null }) {
     };
 
     if (isLoadingError) return <ErrorCard message={SIGAA_DOWN_MESSAGE} onRetry={() => refetch()} />;
+    if (retryReceipt && !isPending && !groups.length)
+        return <ErrorCard message={SIGAA_DOWN_MESSAGE} onRetry={() => retryReceipt()} />;
 
     return (
         <div className="relative flex flex-col gap-2">
@@ -107,7 +104,7 @@ function Classrooms({ status }: { status?: string | null }) {
                             initial={direction ? false : entrance.initial}
                             animate={entrance.animate}
                         >
-                            {!loadingEnrollment && enrollment && items?.length === 0 && (
+                            {enrollment && items?.length === 0 && (
                                 <EnrollmentPrompt enrollment={enrollment} />
                             )}
                             {items && items.length > 0 && (

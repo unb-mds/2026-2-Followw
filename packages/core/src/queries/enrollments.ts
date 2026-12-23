@@ -2,6 +2,7 @@ import type { PlannedClass } from '../lib/planned-schedule.ts';
 import type { components } from './schema.gen.ts';
 
 import { api } from './api.ts';
+import { ApiError } from './errors.ts';
 
 export type EnrollmentRequest = components['schemas']['EnrollmentRequest'];
 
@@ -32,5 +33,10 @@ export const vacationReceiptOptions = api.queryOptions(
     'get',
     '/me/enrollments/vacation',
     { cache: 'no-store' },
-    { staleTime: 60_000, retry: false, meta: { persist: false } }
+    {
+        staleTime: 60_000,
+        retry: (count, error: unknown) =>
+            count === 0 && error instanceof ApiError && error.status === 502,
+        meta: { persist: false }
+    }
 );

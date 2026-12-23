@@ -1,6 +1,6 @@
 import pytest
 from pydantic import SecretStr
-from sigaa_client import Credentials, EnrollmentUnavailable
+from sigaa_client import Credentials, EnrollmentNotFound, EnrollmentUnavailable
 
 from api.db.models import User
 
@@ -71,7 +71,7 @@ def test_comprovante_usa_matricula_atual_para_quem_trocou_de_curso(
 def test_sem_matricula_na_janela_de_ferias_nao_emite_o_regular_antigo(
     client, cookies, stub_sigaa, janela_de_ferias
 ):
-    unavailable = EnrollmentUnavailable("Sem matrícula de férias.")
+    unavailable = EnrollmentNotFound("Sem matrícula de férias.")
     enrollments = stub_sigaa.enrollments
     vacation = stub_sigaa.vacation_enrollments
     vacation.get_vacation_enrollment_receipt.side_effect = unavailable
@@ -87,10 +87,22 @@ def test_sem_matricula_na_janela_de_ferias_nao_emite_o_regular_antigo(
     enrollments.get_enrollment_receipt_html.assert_not_awaited()
 
 
+def test_indisponibilidade_na_janela_de_ferias_nao_vira_lista_vazia(
+    client, cookies, stub_sigaa, janela_de_ferias
+):
+    janela_de_ferias("2026.4")
+    client.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+    vacation = stub_sigaa.vacation_enrollments
+    vacation.get_vacation_enrollment_receipt.side_effect = EnrollmentUnavailable(
+        "Serviço temporariamente indisponível."
+    )
+    assert client.get(f"{PATH}/vacation").status_code == 422
+
+
 def test_fora_da_janela_de_ferias_emite_o_comprovante_regular(
     client, cookies, stub_sigaa, janela_de_ferias
 ):
-    unavailable = EnrollmentUnavailable("Sem matrícula de férias.")
+    unavailable = EnrollmentNotFound("Sem matrícula de férias.")
     enrollments = stub_sigaa.enrollments
     vacation = stub_sigaa.vacation_enrollments
     vacation.get_vacation_enrollment_receipt.side_effect = unavailable
