@@ -3850,6 +3850,44 @@
         }
       }
     },
+    "/me/enrollments/vacation/restrictions": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Consultar as turmas de férias restritas para o estudante",
+        "description": "Turmas da oferta de férias que o SIGAA não deixa o estudante solicitar, como as reservadas para outras matrizes curriculares.",
+        "operationId": "get_vacation_restrictions_me_enrollments_vacation_restrictions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RestrictedClassroom"
+                  },
+                  "type": "array",
+                  "title": "Response Get Vacation Restrictions Me Enrollments Vacation Restrictions Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas."
+          },
+          "502": {
+            "description": "SIGAA indisponível."
+          },
+          "403": {
+            "description": "Operações de matrícula não são permitidas via OAuth."
+          },
+          "422": {
+            "description": "Oferta de férias indisponível no SIGAA."
+          }
+        }
+      }
+    },
     "/me/enrollments/receipt": {
       "post": {
         "tags": [
@@ -8268,6 +8306,29 @@
           "amount"
         ],
         "title": "RestaurantStatementEntry"
+      },
+      "RestrictedClassroom": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "number",
+          "semester"
+        ],
+        "title": "RestrictedClassroom"
       },
       "Scope": {
         "type": "string",

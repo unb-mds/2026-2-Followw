@@ -11,6 +11,7 @@ from api.downloads import printable
 from api.errors import SIGAA_ERRORS
 from api.modules.enrollments.service import (
     enrollment_receipt_html,
+    restricted_vacation_classrooms,
     submit_vacation_enrollment,
     vacation_receipt,
 )
@@ -138,6 +139,36 @@ class VacationReceipt(BaseModel):
 async def get_vacation_receipt(connection: SigaaConnectionDep) -> VacationReceipt:
     receipt = await vacation_receipt(connection)
     return VacationReceipt(semester=receipt.semester, classrooms=receipt.classrooms)
+
+
+class RestrictedClassroom(BaseModel):
+    code: str
+    number: str
+    semester: str
+
+
+@router.get(
+    "/vacation/restrictions",
+    summary="Consultar as turmas de férias restritas para o estudante",
+    description=(
+        "Turmas da oferta de férias que o SIGAA não deixa o estudante solicitar, "
+        "como as reservadas para outras matrizes curriculares."
+    ),
+    responses={
+        **SIGAA_ERRORS,
+        403: {"description": "Operações de matrícula não são permitidas via OAuth."},
+        422: {"description": "Oferta de férias indisponível no SIGAA."},
+    },
+)
+async def get_vacation_restrictions(
+    connection: SigaaConnectionDep,
+) -> list[RestrictedClassroom]:
+    return [
+        RestrictedClassroom(
+            code=item.subject_code, number=item.number, semester=item.semester
+        )
+        for item in await restricted_vacation_classrooms(connection)
+    ]
 
 
 @router.post(

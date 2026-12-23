@@ -360,6 +360,7 @@ def stub_sigaa(monkeypatch):
         enrollments=SimpleNamespace(get_enrollment_receipt_html=AsyncMock()),
         vacation_enrollments=SimpleNamespace(
             change_vacation_enrollment=Mock(),
+            list_vacation_classrooms=AsyncMock(),
             get_vacation_enrollment_receipt=AsyncMock(),
             get_vacation_enrollment_receipt_html=AsyncMock(),
         ),

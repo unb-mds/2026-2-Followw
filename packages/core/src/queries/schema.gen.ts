@@ -911,6 +911,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/enrollments/vacation/restrictions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar as turmas de férias restritas para o estudante
+         * @description Turmas da oferta de férias que o SIGAA não deixa o estudante solicitar, como as reservadas para outras matrizes curriculares.
+         */
+        get: operations["get_vacation_restrictions_me_enrollments_vacation_restrictions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/enrollments/receipt": {
         parameters: {
             query?: never;
@@ -2308,6 +2328,15 @@ export interface components {
             description: string;
             /** Amount */
             amount: string;
+        };
+        /** RestrictedClassroom */
+        RestrictedClassroom: {
+            /** Code */
+            code: string;
+            /** Number */
+            number: string;
+            /** Semester */
+            semester: string;
         };
         /**
          * Scope
@@ -5471,6 +5500,54 @@ export interface operations {
                 content?: never;
             };
             /** @description Comprovante de matrícula de férias indisponível no SIGAA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIGAA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_vacation_restrictions_me_enrollments_vacation_restrictions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestrictedClassroom"][];
+                };
+            };
+            /** @description Credenciais ausentes ou inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operações de matrícula não são permitidas via OAuth. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Oferta de férias indisponível no SIGAA. */
             422: {
                 headers: {
                     [name: string]: unknown;

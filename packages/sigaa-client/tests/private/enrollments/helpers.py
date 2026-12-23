@@ -2,6 +2,8 @@ from contextlib import asynccontextmanager
 
 import httpx
 
+from sigaa_client.config import DASHBOARD_PATH, SIGAA_BASE_URL
+
 _DASHBOARD_HTML = """
 <html><body>
 <form id="menu:form_menu_discente" action="/sigaa/portais/discente/discente.jsf" method="post">
@@ -91,11 +93,22 @@ def _rejection(message: str) -> str:
     return f'<ul class="erros"><li>{message}</li></ul>'
 
 
+def _portal() -> httpx.Response:
+    """A retirada ignorada: o SIGAA volta ao portal sem avisar nada."""
+    request = httpx.Request("GET", f"{SIGAA_BASE_URL}{DASHBOARD_PATH}")
+    return httpx.Response(200, text=_DASHBOARD_HTML, request=request)
+
+
 class _ScriptedSession:
-    def __init__(self, post_responses: list[str | Exception]) -> None:
+    def __init__(self, post_responses: list[str | httpx.Response | Exception]) -> None:
         self._post_responses = list(post_responses)
         self.gets = 0
+        self.renewals = 0
         self.posts: list[tuple[str, dict[str, str]]] = []
+
+    async def renew(self) -> str:
+        self.renewals += 1
+        return "nova"
 
     async def get(self, url: str, **_: object) -> httpx.Response:
         self.gets += 1
@@ -119,4 +132,6 @@ class _ScriptedSession:
         result = self._post_responses.pop(0)
         if isinstance(result, Exception):
             raise result
+        if isinstance(result, httpx.Response):
+            return result
         return httpx.Response(200, text=result)

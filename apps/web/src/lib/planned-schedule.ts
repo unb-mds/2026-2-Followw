@@ -50,6 +50,12 @@ export function addPlanned(item: PlannedClass) {
     replacePlanned([unmarked(item)]);
 }
 
+/** Volta ao que já foi enviado: tira as turmas novas e desfaz as remoções não confirmadas. */
+export function discardChanges(items: readonly PlannedClass[], removals: readonly PlannedClass[]) {
+    removePlanned([...items, ...removals.filter((item) => !item.submitted_at)]);
+    for (const item of removals) if (item.submitted_at) addPlanned(item);
+}
+
 /** Aplica o que o SIGAA confirmou: a retirada some e a solicitação fica em processamento. */
 export function markSubmitted(
     items: readonly PlannedClass[],

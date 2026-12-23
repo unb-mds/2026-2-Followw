@@ -16,6 +16,16 @@ export const enrollmentRequest = (
 export const useRequestEnrollment = () =>
     api.useMutation('post', '/me/enrollments', { networkMode: 'always', retry: false, gcTime: 0 });
 
+const RESTRICTIONS_STALE_TIME = 12 * 60 * 60 * 1000;
+
+/** Turmas de férias que o SIGAA não deixa o estudante solicitar; ficam salvas no navegador. */
+export const vacationRestrictionsOptions = api.queryOptions(
+    'get',
+    '/me/enrollments/vacation/restrictions',
+    { cache: 'no-store' },
+    { staleTime: RESTRICTIONS_STALE_TIME, retry: false, retryOnMount: false }
+);
+
 export type VacationReceipt = components['schemas']['VacationReceipt'];
 
 export const vacationReceiptOptions = api.queryOptions(

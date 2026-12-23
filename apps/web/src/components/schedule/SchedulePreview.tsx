@@ -21,7 +21,7 @@ import {
     DialogTitle,
     DialogTrigger
 } from '#/components/ui/dialog';
-import { removePlanned } from '#/lib/planned-schedule';
+import { discardChanges } from '#/lib/planned-schedule';
 import { cn } from '#/lib/shadcn';
 
 /** A grade do semestre escolhido na busca; as dos outros semestres continuam salvas. */
@@ -31,9 +31,11 @@ export function SchedulePreview({ semester }: { semester?: string }) {
     const inView = (list: PlannedClass[]) =>
         semester ? list.filter((item) => item.semester === semester) : list;
     const items = inView(planned.items);
+    const removals = inView(planned.removals);
     const removable = items.filter((item) => !item.status);
-    const clear = removable.length ? () => removePlanned(removable) : undefined;
-    const enrollment = useEnrollment({ items, removals: inView(planned.removals) });
+    const clear =
+        removable.length || removals.length ? () => discardChanges(removable, removals) : undefined;
+    const enrollment = useEnrollment({ items, removals });
     const { step, goTo, submitted } = enrollment;
     const [open, setOpen] = useState(false);
     const grid = weeklyGrid(items);
@@ -63,7 +65,7 @@ export function SchedulePreview({ semester }: { semester?: string }) {
                     </h2>
                     {!done && clear && (
                         <Button variant="ghost" size="sm" onClick={clear}>
-                            Limpar
+                            {removals.length ? 'Desfazer' : 'Limpar'}
                         </Button>
                     )}
                 </div>
@@ -92,6 +94,7 @@ export function SchedulePreview({ semester }: { semester?: string }) {
                 count={items.length}
                 units={['turma', 'turmas']}
                 onClear={clear}
+                clearLabel={removals.length ? 'Desfazer alterações' : undefined}
             >
                 <Button
                     variant="ghost"

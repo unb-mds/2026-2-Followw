@@ -141,8 +141,10 @@ estudante para a turma e o período escolhidos. O método devolve a mensagem de 
 `remove_vacation_enrollment(classroom_sigaa_id)` remove uma solicitação e devolve a confirmação do
 SIGAA. `change_vacation_enrollment(removed, classrooms, password, accept_terms=True)` valida todo o
 lote na oferta antes de executar as remoções e solicitações em sequência, informando cada operação
-confirmada. `get_vacation_enrollment_receipt()` lê o comprovante/atestado de férias
-(`VacationEnrollmentReceipt`, com período, código de verificação e turmas).
+confirmada. Se o SIGAA ignorar uma remoção e só abrir o portal, ela é refeita uma vez em outra
+sessão, depois de conferir na oferta que a turma ainda está solicitada.
+`get_vacation_enrollment_receipt()` lê o comprovante/atestado de férias (`VacationEnrollmentReceipt`,
+com período, código de verificação e turmas).
 
 `enrollments.get_enrollment_receipt_html(registration)` e
 `vacation_enrollments.get_vacation_enrollment_receipt_html(registration)` devolvem os mesmos

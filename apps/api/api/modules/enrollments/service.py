@@ -5,6 +5,7 @@ from sigaa_client import (
     EnrollmentClassroomNotFound,
     EnrollmentRejected,
     EnrollmentUnavailable,
+    VacationEnrollmentClassroom,
     VacationEnrollmentReceipt,
 )
 
@@ -96,6 +97,16 @@ async def vacation_receipt(connection: SigaaConnection) -> VacationEnrollmentRec
         if semester := vacation_receipt_semester():
             return VacationEnrollmentReceipt(semester=semester)
         raise
+
+
+async def restricted_vacation_classrooms(
+    connection: SigaaConnection,
+) -> list[VacationEnrollmentClassroom]:
+    """Turmas de férias que o SIGAA não deixa este aluno solicitar."""
+    _require_first_party(connection)
+    client = await connection.client()
+    offer = await client.vacation_enrollments.list_vacation_classrooms()
+    return [item for item in offer.classrooms if item.restriction]
 
 
 async def enrollment_receipt_html(connection: SigaaConnection) -> str:

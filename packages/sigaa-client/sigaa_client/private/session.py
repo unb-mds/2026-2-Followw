@@ -84,6 +84,10 @@ class Session:
                 return self._token
             return await self._login()
 
+    async def renew(self) -> str:
+        """Troca a sessão atual por uma nova, mesmo que ainda seja válida."""
+        return await self._renew(stale_token=self._token)
+
     async def request(
         self,
         method: str,

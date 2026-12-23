@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup, Tag
 
 from ..config import (
+    DASHBOARD_PATH,
     SIGAA_BASE_URL,
     SIGAA_COOKIE_DOMAIN,
     VACATION_ENROLLMENT_TERM_PATH,
@@ -28,7 +29,7 @@ from ..utils.jsf import (
     read_form,
     read_viewstate,
 )
-from ..utils.parse_context import capture_parse_error, parse_html
+from ..utils.parse_context import HtmlSoup, capture_parse_error, parse_html
 from ..utils.parsing import clean_text, lookup_key
 from .enrollments import open_enrollment_page, read_error_message
 from .printable import printable_html
@@ -183,6 +184,8 @@ class VacationEnrollments:
         icon_alt: str,
         password: str,
         page: BeautifulSoup | None = None,
+        *,
+        retry_removal: bool = True,
     ) -> str:
         if page is None:
             page = await open_enrollment_page(
@@ -198,6 +201,8 @@ class VacationEnrollments:
             action, payload = build_postback(form, params, read_viewstate(form))
         term = await self._post_action(action, payload)
         if icon_alt == _REMOVE_ICON_ALT:
+            if retry_removal and _is_dashboard(term):
+                return await self._retry_removal(classroom_sigaa_id)
             return _confirmation(term, _REMOVED_MESSAGE, "remoção")
 
         with capture_parse_error(term, include_html=False):
@@ -214,7 +219,23 @@ class VacationEnrollments:
         result = await self._post_action(action, payload)
         return _confirmation(result, _REQUESTED_MESSAGE, "solicitação")
 
-    async def _post_action(self, action: str, payload: dict[str, str]) -> BeautifulSoup:
+    async def _retry_removal(self, classroom_sigaa_id: int) -> str:
+        """Numa sessão já usada, o SIGAA pode ignorar a retirada e só abrir o portal."""
+        await self._session.renew()
+        page = await open_enrollment_page(
+            self._session, _VACATION_ENROLLMENT_MENU_ACTION
+        )
+        with capture_parse_error(page):
+            _, classroom = _find_vacation_classroom(
+                _vacation_table(page), classroom_sigaa_id
+            )
+        if not classroom.requested:
+            return _REMOVED_MESSAGE
+        return await self._change_classroom(
+            classroom_sigaa_id, _REMOVE_ICON_ALT, "", page, retry_removal=False
+        )
+
+    async def _post_action(self, action: str, payload: dict[str, str]) -> HtmlSoup:
         # Session.stream impede que um redirecionamento repita o POST.
         async with self._session.stream(
             "POST",
@@ -228,6 +249,10 @@ class VacationEnrollments:
         if error := read_error_message(page):
             raise _rejection(error)
         return page
+
+
+def _is_dashboard(page: HtmlSoup) -> bool:
+    return urlsplit(page.response_context.url or "").path == DASHBOARD_PATH
 
 
 def _rejection(message: str) -> EnrollmentRejected:

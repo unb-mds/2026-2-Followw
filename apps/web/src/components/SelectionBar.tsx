@@ -14,6 +14,7 @@ export function SelectionBar({
     open = count > 0,
     units,
     onClear,
+    clearLabel = 'Limpar seleção',
     children
 }: {
     label: string;
@@ -23,6 +24,7 @@ export function SelectionBar({
     units: [one: string, many: string];
     /** Sem ela, a barra não oferece limpar. */
     onClear?: () => void;
+    clearLabel?: string;
     children: React.ReactNode;
 }) {
     return (
@@ -31,7 +33,7 @@ export function SelectionBar({
                 <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Limpar seleção"
+                    aria-label={clearLabel}
                     className="ml-1 rounded-full"
                     onClick={onClear}
                 >

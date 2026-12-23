@@ -123,7 +123,9 @@ describe('montagem da grade semanal', () => {
             expect(button(view, 'Remover da grade: FGA0001, turma 01')).toBeTruthy();
             view.unmount();
             const restored = setup();
-            expect(button(restored, 'Adicionar à grade: FGA0108, turma 01')).toBeTruthy();
+            expect(
+                button(restored, 'Conflito de horário com FGA0001: FGA0108, turma 01')
+            ).toBeTruthy();
         }
     );
 
@@ -239,11 +241,37 @@ describe('montagem da grade semanal', () => {
         ).toBeTruthy();
     });
 
+    test('troca o + pelo relógio amarelo só enquanto há conflito de horário', () => {
+        const { fireEvent } = dom.testing;
+        const view = setup({ schedule: '3T3' });
+        const other = button(view, 'Adicionar à grade: FGA0001, turma 01');
+        expect(other.querySelector('.lucide-plus')).toBeTruthy();
+        fireEvent.click(button(view, 'Adicionar à grade: FGA0108, turma 01'));
+        expect(other.getAttribute('aria-label')).toBe(
+            'Conflito de horário com FGA0108: FGA0001, turma 01'
+        );
+        expect(other.querySelector('.lucide-clock')).toBeTruthy();
+        expect(other.className).toContain('text-warning');
+        fireEvent.click(button(view, 'Remover da grade: FGA0108, turma 01'));
+        expect(button(view, 'Adicionar à grade: FGA0001, turma 01')).toBe(other);
+        expect(other.querySelector('.lucide-plus')).toBeTruthy();
+    });
+
+    test('sem choque de horário ou em outro semestre, o + continua', () => {
+        for (const alternative of [{ schedule: '24M12' }, { semester: '2027.1' }]) {
+            const view = setup(alternative);
+            dom.testing.fireEvent.click(button(view, 'Adicionar à grade: FGA0108, turma 01'));
+            expect(button(view, 'Adicionar à grade: FGA0001, turma 01')).toBeTruthy();
+            view.unmount();
+            localStorage.clear();
+        }
+    });
+
     test('avisa sobre sobreposição parcial e permite adicionar após remover o conflito', async () => {
         const { fireEvent } = dom.testing;
         const view = setup({ schedule: '3T3' });
         fireEvent.click(button(view, 'Adicionar à grade: FGA0108, turma 01'));
-        const blocked = button(view, 'Adicionar à grade: FGA0001, turma 01');
+        const blocked = button(view, 'Conflito de horário com FGA0108: FGA0001, turma 01');
         expect(blocked.hasAttribute('disabled')).toBe(false);
         fireEvent.click(blocked);
         expect(view.getByText(/O horário de .*FGA0001.* conflita com .*FGA0108/)).toBeTruthy();

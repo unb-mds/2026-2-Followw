@@ -123,6 +123,23 @@ test('adicionar de novo pela busca desfaz a remoção ainda não confirmada', as
     expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta)]);
 });
 
+test.each([
+    ['celular', 'Desfazer alterações'],
+    ['desktop', 'Desfazer']
+])('no %s, "%s" volta à matrícula em processamento', async (device, label) => {
+    const { view, click } = setup([sent(discreta), calculo], device === 'desktop');
+    await click('Remover da grade: FGA0108, turma 01');
+    await click(label);
+    const [restored, ...others] = plannedSchedule.getSnapshot();
+    expect(restored).toMatchObject({ code: 'FGA0108', submitted_at: SUBMITTED_AT });
+    expect(restored.removing).toBeUndefined();
+    expect(others).toEqual([]);
+    expect(view.queryByRole('button', { name: 'Atualizar matrícula' })).toBeNull();
+    expect(view.queryByRole('button', { name: label })).toBeNull();
+    expect(view.getByRole('button', { name: 'Ver comprovante' })).toBeTruthy();
+    expect(requests).toHaveLength(0);
+});
+
 test.each(['celular', 'desktop'])(
     'a última turma retirada some da tela depois de confirmar no %s',
     async (device) => {
