@@ -429,7 +429,7 @@ analisar concorrência de vagas, pré-requisitos, quadro de professores e recome
   integrado ao SIGAA para turmas de férias `.4`). As turmas em curso ou com matrícula em
   processamento entram na grade pela mesma lista de `/turmas`. As em curso não podem ser
   removidas; as em processamento, só com a matrícula aberta, e a retirada vale depois de confirmar em
-  "Atualizar matrícula", que lista o que sai e o que entra.
+  "Atualizar matrícula", que lista o que sai e o que entra. Confirmada, a turma retirada some da grade.
 - A grade impede matérias repetidas no mesmo semestre, conflitos de horário e, quando disponível,
   carga horária acima do limite do estudante. Turmas sem horário identificável são exibidas à parte.
 

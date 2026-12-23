@@ -30,6 +30,7 @@ export function EnrollButton({
     className
 }: {
     enrollment: Enrollment;
+    /** Só com turmas solicitadas: uma retirada não tem resultado a mostrar. */
     onSent?: () => void;
     size?: 'sm';
     className?: string;
@@ -42,7 +43,7 @@ export function EnrollButton({
     const confirm = async () => {
         if (!(await submit())) return;
         setOpen(false);
-        onSent?.();
+        if (items.length) onSent?.();
     };
 
     if (!hasChanges && !open) return null;

@@ -6,19 +6,16 @@ import { getOpenEnrollment, isEnrollmentProcessing } from '../calendar.ts';
 import { groupBySemester } from './classroom-details.ts';
 import { overlaps, parseSchedule, visibleSlots, WEEKDAYS_SHORT } from './schedule.ts';
 
-// Retiradas e reenvios pendentes preservam a data anterior enquanto o SIGAA não atualiza.
-type EnrollmentMarks =
-    | { submitted_at?: string; removing?: true; removed_at?: never; readding?: never }
-    | { submitted_at?: never; removing?: never; removed_at: string; readding?: true };
-
-export type PlannedClass = SubjectClassroom &
-    EnrollmentMarks & {
-        code: string;
-        name: string;
-        hours: number | null;
-        /** Em curso ou em processamento, segundo as turmas do estudante. */
-        status?: PlannedStatus;
-    };
+export type PlannedClass = SubjectClassroom & {
+    code: string;
+    name: string;
+    hours: number | null;
+    /** Em curso ou em processamento, segundo as turmas do estudante. */
+    status?: PlannedStatus;
+    submitted_at?: string;
+    /** Em processamento, tirada da grade e ainda não confirmada. */
+    removing?: true;
+};
 
 export type PlannedStatus = 'enrolled' | 'pending' | 'unknown';
 
@@ -38,9 +35,6 @@ export const isPendingSubmission = (
     item: PlannedClass
 ): item is PlannedClass & { submitted_at: string } =>
     item.submitted_at != null && isEnrollmentProcessing(item.semester, item.submitted_at);
-
-export const isRemoved = (item: PlannedClass): item is PlannedClass & { removed_at: string } =>
-    item.removed_at != null && isEnrollmentProcessing(item.semester, item.removed_at);
 
 /** Em processamento, só sai enquanto a matrícula do semestre está aberta; em curso, nunca. */
 export const canRemove = ({ semester, status }: PlannedClass) =>
@@ -92,17 +86,14 @@ export function updateSummerReceipt(
     return { semester, classrooms };
 }
 
-/** Aplica às turmas do SIGAA as solicitações e retiradas que ele ainda não mostra. */
+/** Aplica às turmas do SIGAA o comprovante e as solicitações que ele ainda não mostra. */
 export function studentClassrooms(
     classrooms: readonly Classroom[],
     planned: readonly PlannedClass[],
     receipt?: SummerReceipt
 ): StudentClassroom[] {
-    const removed = new Set(planned.filter(isRemoved).map(classKey));
     const visible: StudentClassroom[] = classrooms.filter(
-        (item) =>
-            item.status !== 'pending_enrollment' ||
-            (item.semester !== receipt?.semester && !removed.has(classroomKey(item)))
+        (item) => item.status !== 'pending_enrollment' || item.semester !== receipt?.semester
     );
     if (receipt) {
         const { semester } = receipt;
@@ -171,8 +162,6 @@ export interface FullSchedule {
     items: PlannedClass[];
     /** Em processamento, tiradas da grade e ainda não confirmadas. */
     removals: PlannedClass[];
-    /** Retiradas já enviadas. */
-    removed: PlannedClass[];
 }
 
 export function fullSchedule(
@@ -180,7 +169,7 @@ export function fullSchedule(
     planned: readonly PlannedClass[]
 ): FullSchedule {
     const remaining = new Map(planned.map((item) => [classKey(item), item]));
-    const result: FullSchedule = { items: [], removals: [], removed: [] };
+    const result: FullSchedule = { items: [], removals: [] };
     for (const classroom of classrooms) {
         const key = classroomKey(classroom);
         const local = remaining.get(key);
@@ -211,14 +200,9 @@ export function fullSchedule(
     }
     const active = new Set(result.items.map(({ code, semester }) => subjectKey(code, semester)));
     for (const item of remaining.values()) {
-        if (item.readding) {
-            if (!active.has(subjectKey(item.code, item.semester))) result.items.push(item);
-        } else if (isRemoved(item)) {
-            result.removed.push(item);
-        } else if (
+        if (
             !item.submitted_at &&
             !item.removing &&
-            !item.removed_at &&
             !active.has(subjectKey(item.code, item.semester))
         )
             result.items.push(item);

@@ -65,10 +65,7 @@ const middleware: Middleware = {
     }
 };
 const SUBMITTED_AT = '2026-07-28T14:32:00-03:00';
-const sent = ({ removed_at: _removed, readding: _readding, ...item }: PlannedClass) => ({
-    ...item,
-    submitted_at: SUBMITTED_AT
-});
+const sent = (item: PlannedClass) => ({ ...item, submitted_at: SUBMITTED_AT });
 const accepted = () =>
     Response.json({ submitted_at: SUBMITTED_AT, ...requests.at(-1)?.body }, { status: 201 });
 

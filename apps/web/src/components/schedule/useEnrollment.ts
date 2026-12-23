@@ -12,6 +12,7 @@ import { ApiError } from '@followw/core/queries/errors.ts';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { toast } from '#/components/ui/toast';
 import { markSubmitted } from '#/lib/planned-schedule';
 import { meQueryOptions } from '#/queries/me';
 
@@ -22,19 +23,15 @@ export interface SubmittedEnrollment {
     semester: string;
     submittedAt: string;
     items: PlannedClass[];
-    removed: PlannedClass[];
 }
 
-function submittedEnrollment({ items, removed }: FullSchedule): SubmittedEnrollment | null {
+function submittedEnrollment({ items }: FullSchedule): SubmittedEnrollment | null {
     const pending = items.filter((item) => item.submitted_at && item.status === 'pending');
-    const changes = [...pending, ...removed];
-    const submittedAt = changes
-        .map(({ submitted_at, removed_at }) => removed_at ?? submitted_at ?? '')
+    const submittedAt = pending
+        .map(({ submitted_at }) => submitted_at ?? '')
         .toSorted()
         .at(-1);
-    return submittedAt
-        ? { semester: changes[0].semester, submittedAt, items: pending, removed }
-        : null;
+    return submittedAt ? { semester: pending[0].semester, submittedAt, items: pending } : null;
 }
 
 function enrollmentError(error: unknown) {
@@ -94,7 +91,8 @@ export function useEnrollment(schedule: FullSchedule) {
         );
         void queryClient.invalidateQueries({ queryKey });
         if (result.partial_error) return false;
-        setStep('done');
+        setStep(added.length ? 'done' : 'view');
+        if (!added.length) toast.add({ type: 'success', title: 'Matrícula atualizada' });
         return true;
     };
 

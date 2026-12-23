@@ -62,7 +62,7 @@ test('a resposta do SIGAA vale mais que o envio pelo Followw', () => {
     }
 });
 
-test('troca de turma mantém a retirada da anterior e a solicitação da nova', () => {
+test('troca de turma separa a retirada da anterior e a solicitação da nova', () => {
     setSystemTime(new Date('2026-12-24T12:00:00-03:00'));
     try {
         const original = inSigaa('pending_enrollment');
@@ -73,11 +73,6 @@ test('troca de turma mantém a retirada da anterior e a solicitação da nova', 
         const view = fullSchedule(studentClassrooms(original, draft), draft);
         expect(view.removals.map((entry) => entry.number)).toEqual(['01']);
         expect(view.items.map((entry) => entry.number)).toEqual(['02']);
-        const updated = [
-            { ...item, removed_at: sent.submitted_at },
-            { ...sent, number: '02' }
-        ];
-        expect(statuses(updated, original)).toEqual([['02', 'pending']]);
     } finally {
         setSystemTime();
     }
@@ -94,37 +89,20 @@ test('solicitação expirada fora do SIGAA não volta para a grade como rascunho
     }
 });
 
-test('re-adicionar turma retirada mantém o cache antigo do SIGAA oculto até confirmar', () => {
-    setSystemTime(new Date('2026-12-24T12:00:00-03:00'));
-    try {
-        const original = inSigaa('pending_enrollment');
-        const readded: PlannedClass[] = [
-            { ...item, removed_at: sent.submitted_at, readding: true }
-        ];
-        expect(studentClassrooms(original, readded)).toEqual([]);
-        expect(statuses(readded, original)).toEqual([['01', undefined]]);
-    } finally {
-        setSystemTime();
-    }
-});
-
 const schedule = (entry: PlannedClass, status: Classroom['status']) => {
     const planned = [entry];
     const result = fullSchedule(studentClassrooms(inSigaa(status), planned), planned);
-    return [result.items.length, result.removals.length, result.removed.length];
+    return [result.items.length, result.removals.length];
 };
 
 test('a turma em processamento só pode sair com a matrícula aberta', () => {
     const removing = { ...item, removing: true } satisfies PlannedClass;
-    const removed = { ...item, removed_at: sent.submitted_at };
     setSystemTime(new Date('2026-12-24T12:00:00-03:00'));
     try {
-        expect(schedule(removing, 'pending_enrollment')).toEqual([0, 1, 0]);
-        expect(schedule(removing, 'cursando')).toEqual([1, 0, 0]);
-        expect(schedule(removed, 'pending_enrollment')).toEqual([0, 0, 1]);
-        expect(schedule(removed, 'cursando')).toEqual([1, 0, 0]);
+        expect(schedule(removing, 'pending_enrollment')).toEqual([0, 1]);
+        expect(schedule(removing, 'cursando')).toEqual([1, 0]);
         setSystemTime(new Date('2026-12-29T12:00:00-03:00'));
-        expect(schedule(removing, 'pending_enrollment')).toEqual([1, 0, 0]);
+        expect(schedule(removing, 'pending_enrollment')).toEqual([1, 0]);
     } finally {
         setSystemTime();
     }
@@ -147,9 +125,6 @@ test('comprovante concilia inclusões e retiradas feitas diretamente no SIGAA', 
     expect(
         studentClassrooms(inSigaa('pending_enrollment'), [sent], { ...receipt, classrooms: [] })
     ).toEqual([]);
-    expect(
-        studentClassrooms([], [{ ...item, removed_at: sent.submitted_at }], receipt)
-    ).toHaveLength(1);
     expect(studentClassrooms(inSigaa('cursando'), [], receipt)).toEqual(inSigaa('cursando'));
 });
 

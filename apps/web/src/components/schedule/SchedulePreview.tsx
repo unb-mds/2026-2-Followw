@@ -33,11 +33,7 @@ export function SchedulePreview({ semester }: { semester?: string }) {
     const items = inView(planned.items);
     const removable = items.filter((item) => !item.status);
     const clear = removable.length ? () => removePlanned(removable) : undefined;
-    const enrollment = useEnrollment({
-        items,
-        removals: inView(planned.removals),
-        removed: inView(planned.removed)
-    });
+    const enrollment = useEnrollment({ items, removals: inView(planned.removals) });
     const { step, goTo, submitted } = enrollment;
     const [open, setOpen] = useState(false);
     const grid = weeklyGrid(items);

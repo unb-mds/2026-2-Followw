@@ -1,6 +1,6 @@
 import type { PlannedClass } from '@followw/core/lib/planned-schedule.ts';
 
-import { classKey, isPendingSubmission, isRemoved } from '@followw/core/lib/planned-schedule.ts';
+import { classKey, isPendingSubmission } from '@followw/core/lib/planned-schedule.ts';
 import { STORAGE_KEYS } from '@followw/core/lib/storage-keys.ts';
 
 import { storedValue } from '#/lib/local-storage';
@@ -8,15 +8,10 @@ import { storedValue } from '#/lib/local-storage';
 const EMPTY: PlannedClass[] = [];
 export const plannedSchedule = storedValue(STORAGE_KEYS.SCHEDULE, EMPTY);
 
-/** Tira da grade só as turmas dadas, preservando retiradas já enviadas ao SIGAA. */
+/** Tira da grade só as turmas dadas. */
 export function removePlanned(items: readonly PlannedClass[]) {
     const keys = new Set(items.map(classKey));
-    const kept = plannedSchedule.getSnapshot().flatMap((item) => {
-        if (!keys.has(classKey(item))) return [item];
-        return item.readding && isRemoved(item)
-            ? [{ ...unmarked(item), removed_at: item.removed_at }]
-            : [];
-    });
+    const kept = plannedSchedule.getSnapshot().filter((item) => !keys.has(classKey(item)));
     if (kept.length) plannedSchedule.set(kept);
     else plannedSchedule.clear();
 }
@@ -26,8 +21,6 @@ function unmarked({
     status: _status,
     submitted_at: _submitted,
     removing: _removing,
-    removed_at: _removed,
-    readding: _readding,
     ...item
 }: PlannedClass) {
     return item;
@@ -45,7 +38,7 @@ export function markRemoving(item: PlannedClass) {
     replacePlanned([{ ...unmarked(item), ...(submitted_at && { submitted_at }), removing: true }]);
 }
 
-/** Põe a turma na grade; desfaz remoção pendente ou marca reenvio se já foi retirada. */
+/** Põe a turma na grade; desfaz a remoção ainda não confirmada. */
 export function addPlanned(item: PlannedClass) {
     const stored = plannedSchedule
         .getSnapshot()
@@ -54,20 +47,16 @@ export function addPlanned(item: PlannedClass) {
         replacePlanned([{ ...unmarked(item), submitted_at: stored.submitted_at }]);
         return;
     }
-    if (stored && isRemoved(stored)) {
-        replacePlanned([{ ...unmarked(item), removed_at: stored.removed_at, readding: true }]);
-        return;
-    }
     replacePlanned([unmarked(item)]);
 }
 
+/** Aplica o que o SIGAA confirmou: a retirada some e a solicitação fica em processamento. */
 export function markSubmitted(
     items: readonly PlannedClass[],
     removals: readonly PlannedClass[],
     at: string
 ) {
-    replacePlanned([
-        ...items.map((item) => ({ ...unmarked(item), submitted_at: at })),
-        ...removals.map((item) => ({ ...unmarked(item), removed_at: at }))
-    ]);
+    removePlanned(removals);
+    if (items.length)
+        replacePlanned(items.map((item) => ({ ...unmarked(item), submitted_at: at })));
 }
