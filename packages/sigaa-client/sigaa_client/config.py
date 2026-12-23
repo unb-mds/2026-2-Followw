@@ -10,7 +10,7 @@ MATERIAL_DOWNLOAD_HOSTS = ("sigaa.unb.br", "arquivos.unb.br")
 SESSION_COOKIE_NAME = "JSESSIONID"
 
 PROFILE_EDIT_PATH = "/sigaa/portais/discente/perfil.jsf"
-SUMMER_ENROLLMENT_TERM_PATH = (
+VACATION_ENROLLMENT_TERM_PATH = (
     "/sigaa/graduacao/solicitacao_turma/termo_turma_ferias.jsf"
 )
 DASHBOARD_PATH = "/sigaa/portais/discente/discente.jsf"

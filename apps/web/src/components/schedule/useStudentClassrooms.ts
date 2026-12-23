@@ -1,7 +1,7 @@
-import { summerReceiptSemester } from '@followw/core/calendar.ts';
+import { vacationReceiptSemester } from '@followw/core/calendar.ts';
 import { studentClassrooms } from '@followw/core/lib/planned-schedule.ts';
 import { allClassroomsQueryOptions } from '@followw/core/queries/classrooms.ts';
-import { summerReceiptOptions } from '@followw/core/queries/enrollments.ts';
+import { vacationReceiptOptions } from '@followw/core/queries/enrollments.ts';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 
@@ -20,9 +20,9 @@ export function useStudentClassrooms(loadReceipt = true) {
         ...allClassroomsQueryOptions,
         enabled: Boolean(user)
     });
-    const semester = user && summerReceiptSemester();
+    const semester = user && vacationReceiptSemester();
     const { data: receipt } = useQuery({
-        ...summerReceiptOptions,
+        ...vacationReceiptOptions,
         enabled: Boolean(semester && loadReceipt)
     });
     const currentReceipt = receipt?.semester === semester ? receipt : undefined;

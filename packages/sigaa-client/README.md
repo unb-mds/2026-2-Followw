@@ -33,7 +33,7 @@ async with SigaaPublicClient() as client:
 
 | Client              | Login | Módulos                                                                                              |
 | --- | --- | --- |
-| `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.enrollments`, `.restaurant`, `.internships`, `.institutional_evaluations` |
+| `SigaaClient`       | sim   | `.profile`, `.classrooms`, `.documents`, `.enrollments`, `.vacation_enrollments`, `.restaurant`, `.internships`, `.institutional_evaluations` |
 | `SigaaPublicClient` | não   | `.classrooms`, `.courses`, `.subjects`, `.curricula`, `.professors`                                  |
 
 O login é feito sob demanda. O token retornado por `authenticate()` pode ser reutilizado com
@@ -127,19 +127,27 @@ semestre.
 ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`; o aviso "Extrato do
 restaurante indisponível" do SIGAA levanta `RestaurantStatementUnavailable`.
 
-`client.enrollments.list_summer_classrooms()` lê "Ensino > Matrícula On-Line > Realizar Matrícula em
-Turma de Férias" e devolve `SummerEnrollmentOffer` com o semestre e todas as turmas abertas (unidade,
-IDs do SIGAA, docentes, horário, local, restrição de reserva e flags `requested`, `can_enroll` e
-`can_remove`). Chame `request_summer_enrollment(classroom_sigaa_id, password, accept_terms=True)`
-após o aceite do estudante para a turma e o período escolhidos. O método devolve a mensagem de
-confirmação. `remove_summer_enrollment(classroom_sigaa_id)` remove uma solicitação de matrícula de
-férias e devolve a confirmação do SIGAA. `change_summer_enrollment(removed, classrooms, password, accept_terms=True)` valida todo o lote na oferta antes de executar as remoções e solicitações em sequência, informando cada operação confirmada. `get_enrollment_receipt()` lê o comprovante de solicitação
-de matrícula regular (`EnrollmentReceipt`, com número, período, turmas, status e `re_enrollment`), e
-`get_summer_enrollment_receipt()` lê o comprovante/atestado de matrícula de férias
-(`SummerEnrollmentReceipt`, com período, código de verificação e turmas).
-`get_enrollment_receipt_html(registration)` e `get_summer_enrollment_receipt_html(registration)`
-devolvem os mesmos comprovantes como HTML autocontido e sem scripts, para o navegador imprimir, e
-levantam `SigaaParseError` se o documento não trouxer a matrícula informada. Quando o SIGAA recusa a
+As matrículas regular e de férias seguem fluxos diferentes no SIGAA e têm módulos separados.
+
+`client.enrollments.get_enrollment_receipt()` lê o comprovante de solicitação de matrícula regular
+(`EnrollmentReceipt`, com número, período, turmas, status e `re_enrollment`).
+
+`client.vacation_enrollments.list_vacation_classrooms()` lê "Ensino > Matrícula On-Line > Realizar
+Matrícula em Turma de Férias" e devolve `VacationEnrollmentOffer` com o semestre e todas as turmas
+abertas (unidade, IDs do SIGAA, docentes, horário, local, restrição de reserva e flags `requested`,
+`can_enroll` e `can_remove`). Chame
+`request_vacation_enrollment(classroom_sigaa_id, password, accept_terms=True)` após o aceite do
+estudante para a turma e o período escolhidos. O método devolve a mensagem de confirmação.
+`remove_vacation_enrollment(classroom_sigaa_id)` remove uma solicitação e devolve a confirmação do
+SIGAA. `change_vacation_enrollment(removed, classrooms, password, accept_terms=True)` valida todo o
+lote na oferta antes de executar as remoções e solicitações em sequência, informando cada operação
+confirmada. `get_vacation_enrollment_receipt()` lê o comprovante/atestado de férias
+(`VacationEnrollmentReceipt`, com período, código de verificação e turmas).
+
+`enrollments.get_enrollment_receipt_html(registration)` e
+`vacation_enrollments.get_vacation_enrollment_receipt_html(registration)` devolvem os mesmos
+comprovantes como HTML autocontido e sem scripts, para o navegador imprimir, e levantam
+`SigaaParseError` se o documento não trouxer a matrícula informada. Quando o SIGAA recusa a
 tela com aviso em `ul.erros` (ex.: fora do período), a abertura levanta `EnrollmentUnavailable`;
 turma ausente levanta `EnrollmentClassroomNotFound` e recusas na solicitação ou remoção levantam
 `EnrollmentRejected`. Veja o [fluxo observado na matrícula de férias](#matrícula-de-férias).

@@ -1,5 +1,5 @@
 import type { Classroom } from '../queries/classrooms.ts';
-import type { SummerReceipt } from '../queries/enrollments.ts';
+import type { VacationReceipt } from '../queries/enrollments.ts';
 import type { SubjectClassroom } from '../queries/subjects.ts';
 
 import { getOpenEnrollment, isEnrollmentProcessing } from '../calendar.ts';
@@ -60,11 +60,11 @@ function receiptState(value: string): Pick<StudentClassroom, 'status' | 'receipt
     return { status: null, receiptStatus: 'unknown' };
 }
 
-export function updateSummerReceipt(
-    receipt: SummerReceipt | undefined,
+export function updateVacationReceipt(
+    receipt: VacationReceipt | undefined,
     added: readonly PlannedClass[],
     removed: readonly PlannedClass[]
-): SummerReceipt | undefined {
+): VacationReceipt | undefined {
     if (!receipt) return undefined;
     const { semester } = receipt;
     const changed = new Set([...added, ...removed].map(classKey));
@@ -90,7 +90,7 @@ export function updateSummerReceipt(
 export function studentClassrooms(
     classrooms: readonly Classroom[],
     planned: readonly PlannedClass[],
-    receipt?: SummerReceipt
+    receipt?: VacationReceipt
 ): StudentClassroom[] {
     const visible: StudentClassroom[] = classrooms.filter(
         (item) => item.status !== 'pending_enrollment' || item.semester !== receipt?.semester

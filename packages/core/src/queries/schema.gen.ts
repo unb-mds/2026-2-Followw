@@ -894,7 +894,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/enrollments/summer": {
+    "/me/enrollments/vacation": {
         parameters: {
             query?: never;
             header?: never;
@@ -902,7 +902,7 @@ export interface paths {
             cookie?: never;
         };
         /** Consultar as solicitações e os resultados de matrícula de férias */
-        get: operations["get_summer_receipt_me_enrollments_summer_get"];
+        get: operations["get_vacation_receipt_me_enrollments_vacation_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2486,38 +2486,6 @@ export interface components {
             /** Semesters */
             semesters: string[];
         };
-        /**
-         * SummerEnrollmentReceiptClassroom
-         * @description Turma listada no comprovante/atestado de matrícula de férias.
-         */
-        SummerEnrollmentReceiptClassroom: {
-            /** Subject Code */
-            subject_code: string;
-            /** Subject Name */
-            subject_name: string;
-            /** Number */
-            number: string;
-            /** Status */
-            status: string;
-            /** Schedule */
-            schedule?: string | null;
-            /** Room */
-            room?: string | null;
-            /**
-             * Professors
-             * @default []
-             */
-            professors: string[];
-            /** Component Type */
-            component_type?: string | null;
-        };
-        /** SummerReceipt */
-        SummerReceipt: {
-            /** Semester */
-            semester: string;
-            /** Classrooms */
-            classrooms: components["schemas"]["SummerEnrollmentReceiptClassroom"][];
-        };
         /** TaughtDiscipline */
         TaughtDiscipline: {
             /** Semester */
@@ -2658,6 +2626,38 @@ export interface components {
             /** Hours */
             hours?: number | null;
             unit?: components["schemas"]["UnitRef"] | null;
+        };
+        /**
+         * VacationEnrollmentReceiptClassroom
+         * @description Turma listada no comprovante/atestado de matrícula de férias.
+         */
+        VacationEnrollmentReceiptClassroom: {
+            /** Subject Code */
+            subject_code: string;
+            /** Subject Name */
+            subject_name: string;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Schedule */
+            schedule?: string | null;
+            /** Room */
+            room?: string | null;
+            /**
+             * Professors
+             * @default []
+             */
+            professors: string[];
+            /** Component Type */
+            component_type?: string | null;
+        };
+        /** VacationReceipt */
+        VacationReceipt: {
+            /** Semester */
+            semester: string;
+            /** Classrooms */
+            classrooms: components["schemas"]["VacationEnrollmentReceiptClassroom"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -5438,7 +5438,7 @@ export interface operations {
             };
         };
     };
-    get_summer_receipt_me_enrollments_summer_get: {
+    get_vacation_receipt_me_enrollments_vacation_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5453,7 +5453,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SummerReceipt"];
+                    "application/json": components["schemas"]["VacationReceipt"];
                 };
             };
             /** @description Credenciais ausentes ou inválidas. */

@@ -3,6 +3,7 @@ from bs4 import BeautifulSoup
 
 from sigaa_client import EnrollmentUnavailable, SigaaParseError
 from sigaa_client.private.enrollments import Enrollments
+from sigaa_client.private.vacation_enrollments import VacationEnrollments
 from tests.fakes import FakeSession
 
 from .helpers import _DASHBOARD_HTML, _rejection
@@ -23,7 +24,7 @@ REGULAR = """
 </div></div></body></html>
 """
 
-SUMMER = """
+VACATION = """
 <html><body><div id="relatorio-container">
 <div id="relatorio-cabecalho">
   <div id="ufrn"><img src="/shared/img/instituicao/ufrn.gif" height="40"></div>
@@ -72,9 +73,11 @@ async def test_comprovante_regular_sai_pronto_para_imprimir() -> None:
 
 
 async def test_comprovante_de_ferias_sai_com_a_grade_preenchida() -> None:
-    session = FakeSession(_DASHBOARD_HTML, SUMMER)
+    session = FakeSession(_DASHBOARD_HTML, VACATION)
 
-    html = await Enrollments(session).get_summer_enrollment_receipt_html("251000000")
+    html = await VacationEnrollments(session).get_vacation_enrollment_receipt_html(
+        "251000000"
+    )
 
     doc = BeautifulSoup(html, "lxml")
     assert "6e016f58e7" in doc.get_text()
@@ -93,4 +96,6 @@ async def test_recusa_do_sigaa_chega_como_comprovante_indisponivel() -> None:
     session = FakeSession(_DASHBOARD_HTML, _rejection("Sem matrículas no período."))
 
     with pytest.raises(EnrollmentUnavailable, match="Sem matrículas"):
-        await Enrollments(session).get_summer_enrollment_receipt_html("251000000")
+        await VacationEnrollments(session).get_vacation_enrollment_receipt_html(
+            "251000000"
+        )

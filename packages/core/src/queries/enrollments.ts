@@ -16,11 +16,11 @@ export const enrollmentRequest = (
 export const useRequestEnrollment = () =>
     api.useMutation('post', '/me/enrollments', { networkMode: 'always', retry: false, gcTime: 0 });
 
-export type SummerReceipt = components['schemas']['SummerReceipt'];
+export type VacationReceipt = components['schemas']['VacationReceipt'];
 
-export const summerReceiptOptions = api.queryOptions(
+export const vacationReceiptOptions = api.queryOptions(
     'get',
-    '/me/enrollments/summer',
+    '/me/enrollments/vacation',
     { cache: 'no-store' },
     { staleTime: 60_000, retry: false, meta: { persist: false } }
 );

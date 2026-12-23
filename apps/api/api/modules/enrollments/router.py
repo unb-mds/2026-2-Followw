@@ -3,7 +3,7 @@ from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
-from sigaa_client import SummerEnrollmentReceiptClassroom
+from sigaa_client import VacationEnrollmentReceiptClassroom
 
 from api.academic_calendar import now
 from api.cache import NoStore
@@ -11,8 +11,8 @@ from api.downloads import printable
 from api.errors import SIGAA_ERRORS
 from api.modules.enrollments.service import (
     enrollment_receipt_html,
-    submit_summer_enrollment,
-    summer_receipt,
+    submit_vacation_enrollment,
+    vacation_receipt,
 )
 from api.sigaa import SigaaConnectionDep
 
@@ -103,7 +103,7 @@ class EnrollmentSubmission(BaseModel):
 async def request_enrollment(
     body: EnrollmentRequest, connection: SigaaConnectionDep, response: Response
 ) -> EnrollmentSubmission:
-    confirmed, error = await submit_summer_enrollment(
+    confirmed, error = await submit_vacation_enrollment(
         connection,
         classrooms=[item.key for item in body.classrooms],
         removed=[item.key for item in body.removed],
@@ -119,13 +119,13 @@ async def request_enrollment(
     )
 
 
-class SummerReceipt(BaseModel):
+class VacationReceipt(BaseModel):
     semester: str
-    classrooms: tuple[SummerEnrollmentReceiptClassroom, ...]
+    classrooms: tuple[VacationEnrollmentReceiptClassroom, ...]
 
 
 @router.get(
-    "/summer",
+    "/vacation",
     summary="Consultar as solicitações e os resultados de matrícula de férias",
     responses={
         **SIGAA_ERRORS,
@@ -135,9 +135,9 @@ class SummerReceipt(BaseModel):
         },
     },
 )
-async def get_summer_receipt(connection: SigaaConnectionDep) -> SummerReceipt:
-    receipt = await summer_receipt(connection)
-    return SummerReceipt(semester=receipt.semester, classrooms=receipt.classrooms)
+async def get_vacation_receipt(connection: SigaaConnectionDep) -> VacationReceipt:
+    receipt = await vacation_receipt(connection)
+    return VacationReceipt(semester=receipt.semester, classrooms=receipt.classrooms)
 
 
 @router.post(

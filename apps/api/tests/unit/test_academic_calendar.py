@@ -10,8 +10,8 @@ from api.academic_calendar import (
     members_closed,
     members_frozen,
     no_class_reason,
-    summer_receipt_semester,
     unlock_semesters,
+    vacation_receipt_semester,
 )
 from api.db.enums import ClassroomStatus
 
@@ -129,4 +129,4 @@ def test_comprovante_de_ferias_vale_da_abertura_ate_inicio_das_aulas(
 ):
     agora = datetime.fromisoformat(momento)
     monkeypatch.setattr("api.academic_calendar.now", lambda: agora)
-    assert summer_receipt_semester() == esperado
+    assert vacation_receipt_semester() == esperado

@@ -6,7 +6,7 @@ import type { Classroom } from '../../src/queries/classrooms.ts';
 import {
     fullSchedule,
     studentClassrooms,
-    updateSummerReceipt
+    updateVacationReceipt
 } from '../../src/lib/planned-schedule.ts';
 
 const item = {
@@ -132,10 +132,10 @@ test('aplica as alterações confirmadas sem apagar as demais turmas do comprova
     const other = { ...receiptRow, subject_code: 'FGA0001' };
     const previous = { ...receipt, classrooms: [receiptRow, other] };
     const added = { ...item, code: 'FGA0002' };
-    const updated = updateSummerReceipt(previous, [added], [item]);
+    const updated = updateVacationReceipt(previous, [added], [item]);
     expect(updated?.classrooms.map((row) => row.subject_code)).toEqual(['FGA0001', 'FGA0002']);
     expect(previous.classrooms).toEqual([receiptRow, other]);
-    expect(updateSummerReceipt(undefined, [added], [])).toBeUndefined();
+    expect(updateVacationReceipt(undefined, [added], [])).toBeUndefined();
 });
 
 test('situação desconhecida não vira solicitação pendente nem permite reenvio', () => {

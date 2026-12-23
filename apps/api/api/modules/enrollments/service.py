@@ -5,16 +5,16 @@ from sigaa_client import (
     EnrollmentClassroomNotFound,
     EnrollmentRejected,
     EnrollmentUnavailable,
-    SummerEnrollmentReceipt,
+    VacationEnrollmentReceipt,
 )
 
-from api.academic_calendar import summer_receipt_semester
+from api.academic_calendar import vacation_receipt_semester
 from api.errors import ENROLLMENT_REJECTION_MESSAGES
 from api.logger import event, log_parse_error, log_result
 from api.sigaa import SigaaConnection
 from api.sync.engine import ORIGIN_ERRORS
 
-_SUMMER_SEMESTER_SUFFIX = ".4"
+_VACATION_SEMESTER_SUFFIX = ".4"
 
 
 def _require_first_party(connection: SigaaConnection) -> None:
@@ -35,7 +35,7 @@ def _partial_error_message(error: Exception) -> str:
     return "O SIGAA não confirmou a próxima operação."
 
 
-async def submit_summer_enrollment(
+async def submit_vacation_enrollment(
     connection: SigaaConnection,
     *,
     classrooms: list[tuple[str, str, str]],
@@ -45,7 +45,7 @@ async def submit_summer_enrollment(
     """Recebe confirmações individuais antes que uma eventual falha interrompa o lote."""
     _require_first_party(connection)
     if any(
-        not semester.endswith(_SUMMER_SEMESTER_SUFFIX)
+        not semester.endswith(_VACATION_SEMESTER_SUFFIX)
         for _, _, semester in [*removed, *classrooms]
     ):
         raise HTTPException(
@@ -57,7 +57,7 @@ async def submit_summer_enrollment(
     confirmed = 0
     started = perf_counter()
     try:
-        async for count in client.enrollments.change_summer_enrollment(
+        async for count in client.vacation_enrollments.change_vacation_enrollment(
             removed,
             classrooms,
             connection.credentials.password.get_secret_value(),
@@ -87,14 +87,14 @@ async def submit_summer_enrollment(
     return confirmed, None
 
 
-async def summer_receipt(connection: SigaaConnection) -> SummerEnrollmentReceipt:
+async def vacation_receipt(connection: SigaaConnection) -> VacationEnrollmentReceipt:
     _require_first_party(connection)
     client = await connection.client()
     try:
-        return await client.enrollments.get_summer_enrollment_receipt()
+        return await client.vacation_enrollments.get_vacation_enrollment_receipt()
     except EnrollmentUnavailable:
-        if semester := summer_receipt_semester():
-            return SummerEnrollmentReceipt(semester=semester)
+        if semester := vacation_receipt_semester():
+            return VacationEnrollmentReceipt(semester=semester)
         raise
 
 
@@ -103,11 +103,11 @@ async def enrollment_receipt_html(connection: SigaaConnection) -> str:
     _require_first_party(connection)
     client = await connection.client()
     try:
-        return await client.enrollments.get_summer_enrollment_receipt_html(
+        return await client.vacation_enrollments.get_vacation_enrollment_receipt_html(
             connection.registration
         )
     except EnrollmentUnavailable:
-        if summer_receipt_semester():
+        if vacation_receipt_semester():
             raise
         return await client.enrollments.get_enrollment_receipt_html(
             connection.registration

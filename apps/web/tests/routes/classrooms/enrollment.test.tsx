@@ -1,5 +1,5 @@
 import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries/classrooms.ts';
-import { summerReceiptOptions } from '@followw/core/queries/enrollments.ts';
+import { vacationReceiptOptions } from '@followw/core/queries/enrollments.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from 'bun:test';
 
@@ -123,7 +123,10 @@ test('exibe solicitações externas e os resultados informados no comprovante', 
     };
     const second = { ...first, subject_code: 'FGA0137', subject_name: 'Estruturas de dados' };
     const update = (classrooms: (typeof first)[]) =>
-        page.client.setQueryData(summerReceiptOptions.queryKey, { semester: '2026.4', classrooms });
+        page.client.setQueryData(vacationReceiptOptions.queryKey, {
+            semester: '2026.4',
+            classrooms
+        });
     update([first, second]);
     expect(await view.findByRole('heading', { name: first.subject_name })).toBeTruthy();
     expect(view.getAllByText('Em processamento')).toHaveLength(2);

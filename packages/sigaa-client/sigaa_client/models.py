@@ -770,7 +770,7 @@ class DashboardPost(BaseModel):
     ends_on: date | None = None
 
 
-class SummerEnrollmentClassroom(BaseModel):
+class VacationEnrollmentClassroom(BaseModel):
     """Turma listada na tela de matrícula em turma de férias."""
 
     model_config = ConfigDict(frozen=True)
@@ -793,11 +793,11 @@ class SummerEnrollmentClassroom(BaseModel):
     restriction: str | None = None
 
 
-class SummerEnrollmentOffer(BaseModel):
+class VacationEnrollmentOffer(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     semester: str
-    classrooms: tuple[SummerEnrollmentClassroom, ...] = ()
+    classrooms: tuple[VacationEnrollmentClassroom, ...] = ()
 
 
 class EnrollmentReceiptClassroom(BaseModel):
@@ -823,7 +823,7 @@ class EnrollmentReceipt(BaseModel):
     classrooms: tuple[EnrollmentReceiptClassroom, ...] = ()
 
 
-class SummerEnrollmentReceiptClassroom(BaseModel):
+class VacationEnrollmentReceiptClassroom(BaseModel):
     """Turma listada no comprovante/atestado de matrícula de férias."""
 
     model_config = ConfigDict(frozen=True)
@@ -838,9 +838,9 @@ class SummerEnrollmentReceiptClassroom(BaseModel):
     component_type: str | None = None
 
 
-class SummerEnrollmentReceipt(BaseModel):
+class VacationEnrollmentReceipt(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     semester: str
     verification_code: str | None = None
-    classrooms: tuple[SummerEnrollmentReceiptClassroom, ...] = ()
+    classrooms: tuple[VacationEnrollmentReceiptClassroom, ...] = ()

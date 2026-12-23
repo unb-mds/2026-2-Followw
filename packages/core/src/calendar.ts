@@ -170,7 +170,7 @@ export function getStudentEnrollment(status: string | null | undefined, date: Da
 }
 
 /** Consulta o comprovante desde a abertura das férias até o início das aulas, incluindo o resultado. */
-export function summerReceiptSemester(date = new Date()) {
+export function vacationReceiptSemester(date = new Date()) {
     const now = calendarTime(date);
     return listSemesters().find(({ semester, events, classes }) => {
         if (!semester.endsWith('.4') || now.slice(0, 10) > classes.start) return false;
@@ -206,15 +206,15 @@ function enrollmentStarted(semester: string, date: Date): boolean {
 export function getOfferSemesters(date: Date = new Date()): string[] {
     const current = getCurrentSemester(date);
     if (!current) return [];
-    const summer = current.semester.endsWith('.4')
+    const vacation = current.semester.endsWith('.4')
         ? current.semester
         : current.semester.endsWith('.2')
           ? current.semester.replace(/\.2$/, '.4')
           : null;
-    if (!summer || !getSemester(summer)) return [];
-    const next = `${Number(summer.slice(0, 4)) + 1}.1`;
-    if (enrollmentStarted(summer, date)) return [next, summer];
-    return [next, summer, summer.replace(/\.4$/, '.2')];
+    if (!vacation || !getSemester(vacation)) return [];
+    const next = `${Number(vacation.slice(0, 4)) + 1}.1`;
+    if (enrollmentStarted(vacation, date)) return [next, vacation];
+    return [next, vacation, vacation.replace(/\.4$/, '.2')];
 }
 
 /** O semestre da busca: o escolhido, se estiver em oferta, ou o mais recente. */

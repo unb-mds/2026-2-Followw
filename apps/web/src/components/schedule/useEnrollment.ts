@@ -1,12 +1,12 @@
 import type { FullSchedule, PlannedClass } from '@followw/core/lib/planned-schedule.ts';
 
 import { getStudentEnrollment } from '@followw/core/calendar.ts';
-import { classKey, updateSummerReceipt } from '@followw/core/lib/planned-schedule.ts';
+import { classKey, updateVacationReceipt } from '@followw/core/lib/planned-schedule.ts';
 import {
     enrollmentRequest,
     useRequestEnrollment,
-    type SummerReceipt,
-    summerReceiptOptions
+    type VacationReceipt,
+    vacationReceiptOptions
 } from '@followw/core/queries/enrollments.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
@@ -69,7 +69,7 @@ export function useEnrollment(schedule: FullSchedule) {
         const { registration } = user;
         const sameAccount = () =>
             queryClient.getQueryData(meQueryOptions.queryKey)?.registration === registration;
-        const queryKey = summerReceiptOptions.queryKey;
+        const queryKey = vacationReceiptOptions.queryKey;
         const result = await request
             .mutateAsync({ body: enrollmentRequest(items, removals) })
             .catch((error: unknown) => {
@@ -86,8 +86,8 @@ export function useEnrollment(schedule: FullSchedule) {
         const added = items.filter((item) => addedKeys.has(classKey(item)));
         const removed = removals.filter((item) => removedKeys.has(classKey(item)));
         markSubmitted(added, removed, result.submitted_at);
-        queryClient.setQueryData<SummerReceipt>(queryKey, (old) =>
-            updateSummerReceipt(old, added, removed)
+        queryClient.setQueryData<VacationReceipt>(queryKey, (old) =>
+            updateVacationReceipt(old, added, removed)
         );
         void queryClient.invalidateQueries({ queryKey });
         if (result.partial_error) return false;

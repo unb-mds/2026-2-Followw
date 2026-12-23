@@ -6,8 +6,8 @@ from sigaa_client import (
     EnrollmentClassroomNotFound,
     EnrollmentRejected,
     EnrollmentRejectionReason,
-    SummerEnrollmentReceipt,
-    SummerEnrollmentReceiptClassroom,
+    VacationEnrollmentReceipt,
+    VacationEnrollmentReceiptClassroom,
 )
 
 PATH = "/me/enrollments"
@@ -25,7 +25,7 @@ async def _confirmations(*results):
 
 
 def test_solicita_matricula_de_ferias_no_sigaa(api, cookies, stub_sigaa, eventos):
-    submit = stub_sigaa.enrollments.change_summer_enrollment
+    submit = stub_sigaa.vacation_enrollments.change_vacation_enrollment
     submit.return_value = _confirmations(1, 2)
     api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
     response = api.post(PATH, json={"classrooms": [MDS_T03, OUTRA]})
@@ -45,7 +45,7 @@ def test_solicita_matricula_de_ferias_no_sigaa(api, cookies, stub_sigaa, eventos
 
 
 def test_troca_interrompida_informa_retirada_confirmada(api, cookies, stub_sigaa):
-    submit = stub_sigaa.enrollments.change_summer_enrollment
+    submit = stub_sigaa.vacation_enrollments.change_vacation_enrollment
     submit.return_value = _confirmations(
         1, EnrollmentRejected(EnrollmentRejectionReason.SCHEDULE_CONFLICT, "FULANO")
     )
@@ -83,8 +83,8 @@ def test_recusa_matricula_em_semestre_regular(api, cookies, stub_sigaa):
 
 
 def test_turma_ausente_na_oferta_retorna_404(api, cookies, stub_sigaa):
-    stub_sigaa.enrollments.change_summer_enrollment.return_value = _confirmations(
-        EnrollmentClassroomNotFound()
+    stub_sigaa.vacation_enrollments.change_vacation_enrollment.return_value = (
+        _confirmations(EnrollmentClassroomNotFound())
     )
     api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
 
@@ -95,10 +95,12 @@ def test_turma_ausente_na_oferta_retorna_404(api, cookies, stub_sigaa):
 
 
 def test_recusa_do_sigaa_nao_vaza_dados_do_discente(api, cookies, stub_sigaa):
-    stub_sigaa.enrollments.change_summer_enrollment.return_value = _confirmations(
-        EnrollmentRejected(
-            EnrollmentRejectionReason.SCHEDULE_CONFLICT,
-            "Choque de horários do discente FULANO 251000000",
+    stub_sigaa.vacation_enrollments.change_vacation_enrollment.return_value = (
+        _confirmations(
+            EnrollmentRejected(
+                EnrollmentRejectionReason.SCHEDULE_CONFLICT,
+                "Choque de horários do discente FULANO 251000000",
+            )
         )
     )
     api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
@@ -113,12 +115,12 @@ def test_recusa_do_sigaa_nao_vaza_dados_do_discente(api, cookies, stub_sigaa):
 
 
 def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa):
-    stub_sigaa.enrollments.get_summer_enrollment_receipt.return_value = (
-        SummerEnrollmentReceipt(
+    stub_sigaa.vacation_enrollments.get_vacation_enrollment_receipt.return_value = (
+        VacationEnrollmentReceipt(
             semester="2026.4",
             verification_code="6e016f58e7",
             classrooms=(
-                SummerEnrollmentReceiptClassroom(
+                VacationEnrollmentReceiptClassroom(
                     subject_code="FGA0083",
                     subject_name="APRENDIZADO DE MAQUINA",
                     number="01",
@@ -131,7 +133,7 @@ def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa):
     )
     api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
 
-    summary = api.get(f"{PATH}/summer")
+    summary = api.get(f"{PATH}/vacation")
 
     assert summary.status_code == 200
     assert summary.json()["classrooms"][0]["status"] == "EM ESPERA"
@@ -140,14 +142,14 @@ def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa):
 
 
 def test_matricula_exige_login(api):
-    assert api.get(f"{PATH}/summer").status_code == 401
+    assert api.get(f"{PATH}/vacation").status_code == 401
     assert api.post(PATH, json={"classrooms": [MDS]}).status_code == 401
     assert api.post(f"{PATH}/receipt").status_code == 401
 
 
 def test_oauth_e_bloqueado_nas_rotas_de_matricula(api, cookies, stub_sigaa):
     headers = {"Authorization": "Bearer token-oauth"}
-    assert api.get(f"{PATH}/summer", headers=headers).status_code == 403
+    assert api.get(f"{PATH}/vacation", headers=headers).status_code == 403
     assert (
         api.post(PATH, json={"classrooms": [MDS]}, headers=headers).status_code == 403
     )

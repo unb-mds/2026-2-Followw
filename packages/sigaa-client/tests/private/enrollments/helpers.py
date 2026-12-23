@@ -11,7 +11,7 @@ _DASHBOARD_HTML = """
 </body></html>
 """
 
-_SUMMER_LIST_HTML = """
+_VACATION_LIST_HTML = """
 <html><body>
 <form id="form_ferias" name="form_ferias" action="/sigaa/graduacao/matricula/ferias/turmas_ferias.jsf" method="post">
   <input type="hidden" name="form_ferias" value="form_ferias" />

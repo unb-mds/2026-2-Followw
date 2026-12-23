@@ -92,7 +92,7 @@ def enrollment_adjusting(semester: str) -> bool:
     return start is not None and end is not None and start < today() <= end
 
 
-def summer_receipt_semester() -> str | None:
+def vacation_receipt_semester() -> str | None:
     """Período de férias entre a abertura da matrícula e o início das aulas."""
     current = now()
     for semester in load_academic_calendar().list_semesters():

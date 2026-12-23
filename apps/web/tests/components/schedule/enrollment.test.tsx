@@ -280,8 +280,8 @@ describe('solicitação de matrícula pela grade', () => {
 
     test('com turmas de vários semestres, envia só as do que está em matrícula', async () => {
         const { view, click } = setup({ desktop: true });
-        const summer = { ...calculo, semester: '2026.4' };
-        await dom.testing.act(async () => plannedSchedule.set([discreta, summer]));
+        const vacation = { ...calculo, semester: '2026.4' };
+        await dom.testing.act(async () => plannedSchedule.set([discreta, vacation]));
         await click('Fazer matrícula');
         const confirmation = view.getByRole('alertdialog', {
             name: 'Solicitar matrícula em 1 turma?'
@@ -293,7 +293,7 @@ describe('solicitação de matrícula pela grade', () => {
             classrooms: [{ code: 'FGA0108', number: '01', semester: '2026.2' }],
             removed: []
         });
-        expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), summer]);
+        expect(plannedSchedule.getSnapshot()).toEqual([sent(discreta), vacation]);
         await click('Concluir');
         expect(view.queryByRole('button', { name: 'Fazer matrícula' })).toBeNull();
         await click('Ver comprovante');

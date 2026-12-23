@@ -4,9 +4,10 @@ from sigaa_client import (
     EnrollmentReceiptClassroom,
     EnrollmentUnavailable,
     SigaaParseError,
-    SummerEnrollmentReceiptClassroom,
+    VacationEnrollmentReceiptClassroom,
 )
 from sigaa_client.private.enrollments import Enrollments
+from sigaa_client.private.vacation_enrollments import VacationEnrollments
 from tests.fakes import FakeSession
 
 _DASHBOARD_HTML = """
@@ -41,7 +42,7 @@ _REGULAR_RECEIPT_HTML = """
 </body></html>
 """
 
-_SUMMER_RECEIPT_HTML = """
+_VACATION_RECEIPT_HTML = """
 <html><body>
 <h3>Atestado de Matrícula</h3>
 <table id="identificacao">
@@ -117,13 +118,13 @@ async def test_le_comprovante_de_solicitacao_de_matricula_regular() -> None:
 
 
 async def test_le_comprovante_de_matricula_de_ferias() -> None:
-    session = FakeSession(_DASHBOARD_HTML, _SUMMER_RECEIPT_HTML)
-    receipt = await Enrollments(session).get_summer_enrollment_receipt()
+    session = FakeSession(_DASHBOARD_HTML, _VACATION_RECEIPT_HTML)
+    receipt = await VacationEnrollments(session).get_vacation_enrollment_receipt()
 
     assert receipt.semester == "2026.4"
     assert receipt.verification_code == "6e016f58e7"
     assert receipt.classrooms == (
-        SummerEnrollmentReceiptClassroom(
+        VacationEnrollmentReceiptClassroom(
             subject_code="FGA0083",
             subject_name="APRENDIZADO DE MÁQUINA",
             number="01",
@@ -145,4 +146,4 @@ async def test_comprovante_indisponivel_levanta_excecao() -> None:
 async def test_comprovante_de_ferias_sem_identificacao_levanta_erro_de_parse() -> None:
     session = FakeSession(_DASHBOARD_HTML, "<html><body><p>vazio</p></body></html>")
     with pytest.raises(SigaaParseError, match="Tabela de identificação"):
-        await Enrollments(session).get_summer_enrollment_receipt()
+        await VacationEnrollments(session).get_vacation_enrollment_receipt()

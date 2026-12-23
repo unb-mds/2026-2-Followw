@@ -5,9 +5,9 @@ from sigaa_client import (
     EnrollmentUnavailable,
     SessionRenewed,
     SigaaParseError,
-    SummerEnrollmentClassroom,
+    VacationEnrollmentClassroom,
 )
-from sigaa_client.private.enrollments import Enrollments
+from sigaa_client.private.vacation_enrollments import VacationEnrollments
 from tests.fakes import FakeSession
 
 _DASHBOARD_HTML = """
@@ -19,7 +19,7 @@ _DASHBOARD_HTML = """
 </body></html>
 """
 
-_SUMMER_OFFER_HTML = """
+_VACATION_OFFER_HTML = """
 <html><body>
 <table id="lista-turmas-curriculo" class="listagem">
   <caption>Turmas de Férias Abertas para período 2026.4 (3)</caption>
@@ -81,13 +81,13 @@ _CLOSED_PERIOD_HTML = """
 
 
 async def test_lista_turmas_de_ferias_com_solicitada_aberta_e_restrita() -> None:
-    session = FakeSession(_DASHBOARD_HTML, _SUMMER_OFFER_HTML)
-    offer = await Enrollments(session).list_summer_classrooms()
+    session = FakeSession(_DASHBOARD_HTML, _VACATION_OFFER_HTML)
+    offer = await VacationEnrollments(session).list_vacation_classrooms()
 
     assert offer.semester == "2026.4"
     assert len(offer.classrooms) == 3
 
-    assert offer.classrooms[0] == SummerEnrollmentClassroom(
+    assert offer.classrooms[0] == VacationEnrollmentClassroom(
         sigaa_id=1631635,
         subject_sigaa_id=180001,
         subject_code="FGA0083",
@@ -125,19 +125,19 @@ async def test_lista_turmas_de_ferias_com_solicitada_aberta_e_restrita() -> None
 async def test_turmas_de_ferias_fora_do_periodo_levanta_indisponivel() -> None:
     session = FakeSession(_DASHBOARD_HTML, _CLOSED_PERIOD_HTML)
     with pytest.raises(EnrollmentUnavailable, match="período de matrícula"):
-        await Enrollments(session).list_summer_classrooms()
+        await VacationEnrollments(session).list_vacation_classrooms()
 
 
 async def test_turmas_de_ferias_sem_tabela_levanta_erro_de_parse() -> None:
     session = FakeSession(_DASHBOARD_HTML, "<html><body><p>vazio</p></body></html>")
     with pytest.raises(SigaaParseError, match="Tabela de turmas de férias"):
-        await Enrollments(session).list_summer_classrooms()
+        await VacationEnrollments(session).list_vacation_classrooms()
 
 
 async def test_turmas_de_ferias_tenta_novamente_apos_renovacao_de_sessao() -> None:
     class RenewingSession(FakeSession):
         def __init__(self) -> None:
-            super().__init__(_DASHBOARD_HTML, _SUMMER_OFFER_HTML)
+            super().__init__(_DASHBOARD_HTML, _VACATION_OFFER_HTML)
             self.posts = 0
 
         async def post(
@@ -149,6 +149,6 @@ async def test_turmas_de_ferias_tenta_novamente_apos_renovacao_de_sessao() -> No
             return await super().post(url, data)
 
     session = RenewingSession()
-    offer = await Enrollments(session).list_summer_classrooms()
+    offer = await VacationEnrollments(session).list_vacation_classrooms()
     assert session.posts == 2
     assert offer.semester == "2026.4"

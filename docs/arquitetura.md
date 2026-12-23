@@ -188,7 +188,7 @@ suas interações com as bibliotecas do monorepo e dados.
 - A grade planejada e as menções simuladas ficam no armazenamento local do navegador. O simulador
   não altera índices ou menções no SIGAA.
 - A grade leva à solicitação de matrícula (`/me/enrollments`): na matrícula de férias (`.4`), a API
-  envia solicitações e retiradas diretamente ao SIGAA, consulta a situação em `/me/enrollments/summer`
+  envia solicitações e retiradas diretamente ao SIGAA, consulta a situação em `/me/enrollments/vacation`
   e emite o comprovante em `/me/enrollments/receipt` (bloqueado para OAuth).
 - Alguns documentos do SIGAA só existem em HTML, como o comprovante de matrícula. O `sigaa-client`
   remove scripts, embute os estilos e as imagens do relatório (`private/printable.py`) e a API devolve

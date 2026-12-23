@@ -9,13 +9,13 @@ from sigaa_client import (
     SigaaParseError,
 )
 from sigaa_client import EnrollmentRejectionReason as Reason
-from sigaa_client.private.enrollments import Enrollments
+from sigaa_client.private.vacation_enrollments import VacationEnrollments
 
 from .helpers import (
     _CONFIRM_OK_HTML,
     _DASHBOARD_HTML,
     _REMOVE_OK_HTML,
-    _SUMMER_LIST_HTML,
+    _VACATION_LIST_HTML,
     _rejection,
     _ScriptedSession,
     _term_html,
@@ -23,8 +23,8 @@ from .helpers import (
 
 
 async def test_solicita_matricula_de_ferias_com_apenas_senha() -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML, _term_html(), _CONFIRM_OK_HTML])
-    message = await Enrollments(session).request_summer_enrollment(
+    session = _ScriptedSession([_VACATION_LIST_HTML, _term_html(), _CONFIRM_OK_HTML])
+    message = await VacationEnrollments(session).request_vacation_enrollment(
         1631225, "segredo", accept_terms=True
     )
 
@@ -47,8 +47,8 @@ async def test_solicita_matricula_de_ferias_aceita_jsessionid_no_action() -> Non
         "termo_turma_ferias.jsf",
         "termo_turma_ferias.jsf;jsessionid=ABCDEF.app14",
     )
-    session = _ScriptedSession([_SUMMER_LIST_HTML, term, _CONFIRM_OK_HTML])
-    message = await Enrollments(session).request_summer_enrollment(
+    session = _ScriptedSession([_VACATION_LIST_HTML, term, _CONFIRM_OK_HTML])
+    message = await VacationEnrollments(session).request_vacation_enrollment(
         1631225, "segredo", accept_terms=True
     )
     assert message == "Operação realizada com sucesso!"
@@ -60,7 +60,7 @@ async def test_solicita_matricula_de_ferias_aceita_jsessionid_no_action() -> Non
 async def test_sem_aceite_recusa_antes_de_abrir_o_menu() -> None:
     session = _ScriptedSession([])
     with pytest.raises(EnrollmentRejected) as error:
-        await Enrollments(session).request_summer_enrollment(
+        await VacationEnrollments(session).request_vacation_enrollment(
             1631225, "segredo", accept_terms=False
         )
     assert error.value.reason is Reason.TERMS_NOT_ACCEPTED
@@ -78,8 +78,8 @@ async def test_confirmacao_adicional_envia_a_opcao_de_apenas_senha(
     campo: str, opcao: str
 ) -> None:
     term = _term_html(campo, option=opcao)
-    session = _ScriptedSession([_SUMMER_LIST_HTML, term, _CONFIRM_OK_HTML])
-    await Enrollments(session).request_summer_enrollment(
+    session = _ScriptedSession([_VACATION_LIST_HTML, term, _CONFIRM_OK_HTML])
+    await VacationEnrollments(session).request_vacation_enrollment(
         1631225, "segredo", accept_terms=True
     )
 
@@ -96,9 +96,9 @@ async def test_confirmacao_adicional_envia_a_opcao_de_apenas_senha(
     ],
 )
 async def test_recusa_na_lista_sem_clicar_na_seta(turma: int, motivo: Reason) -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML])
+    session = _ScriptedSession([_VACATION_LIST_HTML])
     with pytest.raises(EnrollmentRejected) as error:
-        await Enrollments(session).request_summer_enrollment(
+        await VacationEnrollments(session).request_vacation_enrollment(
             turma, "segredo", accept_terms=True
         )
     assert error.value.reason is motivo
@@ -106,9 +106,9 @@ async def test_recusa_na_lista_sem_clicar_na_seta(turma: int, motivo: Reason) ->
 
 
 async def test_solicita_matricula_em_turma_inexistente_levanta_not_found() -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML])
+    session = _ScriptedSession([_VACATION_LIST_HTML])
     with pytest.raises(EnrollmentClassroomNotFound, match="9999999"):
-        await Enrollments(session).request_summer_enrollment(
+        await VacationEnrollments(session).request_vacation_enrollment(
             9999999, "segredo", accept_terms=True
         )
 
@@ -132,9 +132,9 @@ async def test_solicita_matricula_em_turma_inexistente_levanta_not_found() -> No
 async def test_recusa_antes_do_termo_nao_envia_senha(
     motivo: Reason, aviso: str
 ) -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML, _rejection(aviso)])
+    session = _ScriptedSession([_VACATION_LIST_HTML, _rejection(aviso)])
     with pytest.raises(EnrollmentRejected) as error:
-        await Enrollments(session).request_summer_enrollment(
+        await VacationEnrollments(session).request_vacation_enrollment(
             1631225, "segredo", accept_terms=True
         )
     assert error.value.reason is motivo
@@ -170,10 +170,10 @@ async def test_recusa_na_confirmacao_prevalece_sobre_aviso_e_nao_repete_envio(
     aviso: str,
 ) -> None:
     session = _ScriptedSession(
-        [_SUMMER_LIST_HTML, _term_html(), _rejection(aviso) + _CONFIRM_OK_HTML]
+        [_VACATION_LIST_HTML, _term_html(), _rejection(aviso) + _CONFIRM_OK_HTML]
     )
     with pytest.raises(EnrollmentRejected) as error:
-        await Enrollments(session).request_summer_enrollment(
+        await VacationEnrollments(session).request_vacation_enrollment(
             1631225, "segredo", accept_terms=True
         )
     assert error.value.reason is motivo
@@ -208,42 +208,42 @@ async def test_termo_inconsistente_interrompe_antes_de_enviar_senha(
     original: str, alterado: str
 ) -> None:
     session = _ScriptedSession(
-        [_SUMMER_LIST_HTML, _term_html().replace(original, alterado)]
+        [_VACATION_LIST_HTML, _term_html().replace(original, alterado)]
     )
     with pytest.raises(SigaaParseError):
-        await Enrollments(session).request_summer_enrollment(
+        await VacationEnrollments(session).request_vacation_enrollment(
             1631225, "segredo", accept_terms=True
         )
     assert len(session.posts) == 2
 
 
 async def test_nao_remove_quando_link_indica_outra_turma() -> None:
-    page = _SUMMER_LIST_HTML.replace("'id':'1631635'", "'id':'1631225'")
+    page = _VACATION_LIST_HTML.replace("'id':'1631635'", "'id':'1631225'")
     session = _ScriptedSession([page])
     with pytest.raises(SigaaParseError):
-        await Enrollments(session).remove_summer_enrollment(1631635)
+        await VacationEnrollments(session).remove_vacation_enrollment(1631635)
     assert len(session.posts) == 1
 
 
 async def test_aviso_informativo_nao_confirma_matricula() -> None:
     info = '<ul class="info"><li>Confira seu horário.</li></ul>'
-    session = _ScriptedSession([_SUMMER_LIST_HTML, _term_html(), info])
+    session = _ScriptedSession([_VACATION_LIST_HTML, _term_html(), info])
     with pytest.raises(SigaaParseError, match="não confirmou"):
-        await Enrollments(session).request_summer_enrollment(
+        await VacationEnrollments(session).request_vacation_enrollment(
             1631225, "segredo", accept_terms=True
         )
     assert len(session.posts) == 3
 
 
 async def test_sucesso_da_solicitacao_nao_confirma_remocao() -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML, _CONFIRM_OK_HTML])
+    session = _ScriptedSession([_VACATION_LIST_HTML, _CONFIRM_OK_HTML])
     with pytest.raises(SigaaParseError, match="não confirmou"):
-        await Enrollments(session).remove_summer_enrollment(1631635)
+        await VacationEnrollments(session).remove_vacation_enrollment(1631635)
 
 
 async def test_remove_solicitacao_de_matricula_de_ferias() -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML, _REMOVE_OK_HTML])
-    message = await Enrollments(session).remove_summer_enrollment(1631635)
+    session = _ScriptedSession([_VACATION_LIST_HTML, _REMOVE_OK_HTML])
+    message = await VacationEnrollments(session).remove_vacation_enrollment(1631635)
 
     assert message == "Solicitação de Matrícula removido(a) com sucesso."
     assert len(session.posts) == 2
@@ -252,33 +252,33 @@ async def test_remove_solicitacao_de_matricula_de_ferias() -> None:
 
 
 async def test_remove_matricula_sem_botao_de_remocao_levanta_recusa() -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML])
+    session = _ScriptedSession([_VACATION_LIST_HTML])
     with pytest.raises(EnrollmentRejected) as error:
-        await Enrollments(session).remove_summer_enrollment(1631225)
+        await VacationEnrollments(session).remove_vacation_enrollment(1631225)
     assert error.value.reason is Reason.REMOVAL_UNAVAILABLE
     assert len(session.posts) == 1
 
 
 async def test_remove_matricula_sem_confirmacao_levanta_erro_de_parse() -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML, "<html><body></body></html>"])
+    session = _ScriptedSession([_VACATION_LIST_HTML, "<html><body></body></html>"])
     with pytest.raises(SigaaParseError, match="não confirmou a remoção"):
-        await Enrollments(session).remove_summer_enrollment(1631635)
+        await VacationEnrollments(session).remove_vacation_enrollment(1631635)
 
 
 @pytest.mark.parametrize("falha", [SessionExpired, httpx.ReadTimeout])
 async def test_falha_apos_envio_nao_repete_confirmacao(falha: type[Exception]) -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML, _term_html(), falha("falha")])
+    session = _ScriptedSession([_VACATION_LIST_HTML, _term_html(), falha("falha")])
     with pytest.raises(falha):
-        await Enrollments(session).request_summer_enrollment(
+        await VacationEnrollments(session).request_vacation_enrollment(
             1631225, "segredo", accept_terms=True
         )
     assert len(session.posts) == 3
 
 
 async def test_timeout_nao_repete_remocao() -> None:
-    session = _ScriptedSession([_SUMMER_LIST_HTML, httpx.ReadTimeout("timeout")])
+    session = _ScriptedSession([_VACATION_LIST_HTML, httpx.ReadTimeout("timeout")])
     with pytest.raises(httpx.ReadTimeout):
-        await Enrollments(session).remove_summer_enrollment(1631635)
+        await VacationEnrollments(session).remove_vacation_enrollment(1631635)
     assert len(session.posts) == 2
 
 
@@ -287,7 +287,7 @@ async def test_redirecionamento_nao_repete_post_com_senha(status: int) -> None:
     responses = iter(
         [
             httpx.Response(200, text=_DASHBOARD_HTML),
-            httpx.Response(200, text=_SUMMER_LIST_HTML),
+            httpx.Response(200, text=_VACATION_LIST_HTML),
             httpx.Response(200, text=_term_html()),
             httpx.Response(status, headers={"location": "/sigaa/destino"}),
         ]
@@ -301,6 +301,6 @@ async def test_redirecionamento_nao_repete_post_com_senha(status: int) -> None:
         session_token="teste", transport=httpx.MockTransport(handle)
     ) as client:
         with pytest.raises(SigaaParseError, match="Redirecionamento"):
-            await client.enrollments.request_summer_enrollment(
+            await client.vacation_enrollments.request_vacation_enrollment(
                 1631225, "segredo", accept_terms=True
             )

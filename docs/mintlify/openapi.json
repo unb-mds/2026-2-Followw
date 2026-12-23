@@ -3817,20 +3817,20 @@
         }
       }
     },
-    "/me/enrollments/summer": {
+    "/me/enrollments/vacation": {
       "get": {
         "tags": [
           "Me"
         ],
         "summary": "Consultar as solicitações e os resultados de matrícula de férias",
-        "operationId": "get_summer_receipt_me_enrollments_summer_get",
+        "operationId": "get_vacation_receipt_me_enrollments_vacation_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SummerReceipt"
+                  "$ref": "#/components/schemas/VacationReceipt"
                 }
               }
             }
@@ -8788,97 +8788,6 @@
         ],
         "title": "SubjectsSummary"
       },
-      "SummerEnrollmentReceiptClassroom": {
-        "properties": {
-          "subject_code": {
-            "type": "string",
-            "title": "Subject Code"
-          },
-          "subject_name": {
-            "type": "string",
-            "title": "Subject Name"
-          },
-          "number": {
-            "type": "string",
-            "title": "Number"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "schedule": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Schedule"
-          },
-          "room": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Room"
-          },
-          "professors": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Professors",
-            "default": []
-          },
-          "component_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Component Type"
-          }
-        },
-        "type": "object",
-        "required": [
-          "subject_code",
-          "subject_name",
-          "number",
-          "status"
-        ],
-        "title": "SummerEnrollmentReceiptClassroom",
-        "description": "Turma listada no comprovante/atestado de matrícula de férias."
-      },
-      "SummerReceipt": {
-        "properties": {
-          "semester": {
-            "type": "string",
-            "title": "Semester"
-          },
-          "classrooms": {
-            "items": {
-              "$ref": "#/components/schemas/SummerEnrollmentReceiptClassroom"
-            },
-            "type": "array",
-            "title": "Classrooms"
-          }
-        },
-        "type": "object",
-        "required": [
-          "semester",
-          "classrooms"
-        ],
-        "title": "SummerReceipt"
-      },
       "TaughtDiscipline": {
         "properties": {
           "semester": {
@@ -9341,6 +9250,97 @@
         ],
         "title": "UserSubject",
         "description": "Matéria identificada pelo código."
+      },
+      "VacationEnrollmentReceiptClassroom": {
+        "properties": {
+          "subject_code": {
+            "type": "string",
+            "title": "Subject Code"
+          },
+          "subject_name": {
+            "type": "string",
+            "title": "Subject Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room"
+          },
+          "professors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Professors",
+            "default": []
+          },
+          "component_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_code",
+          "subject_name",
+          "number",
+          "status"
+        ],
+        "title": "VacationEnrollmentReceiptClassroom",
+        "description": "Turma listada no comprovante/atestado de matrícula de férias."
+      },
+      "VacationReceipt": {
+        "properties": {
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          },
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/VacationEnrollmentReceiptClassroom"
+            },
+            "type": "array",
+            "title": "Classrooms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semester",
+          "classrooms"
+        ],
+        "title": "VacationReceipt"
       },
       "ValidationError": {
         "properties": {

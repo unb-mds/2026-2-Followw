@@ -3,16 +3,16 @@ import { expect, test } from 'bun:test';
 import {
     getOpenEnrollment,
     isEnrollmentProcessing,
-    summerReceiptSemester
+    vacationReceiptSemester
 } from '../src/calendar.ts';
 
 const at = (date: string) => getOpenEnrollment(new Date(`${date}:00-03:00`));
 
 test('a matrícula abre e fecha nos horários do calendário', () => {
-    const summer = { semester: '2026.4', endDate: '2026-12-28', endTime: '23:59' };
+    const vacation = { semester: '2026.4', endDate: '2026-12-28', endTime: '23:59' };
     expect(at('2026-12-22T06:59')).toBeUndefined();
-    expect(at('2026-12-22T07:00')).toEqual(summer);
-    expect(at('2026-12-28T23:59')).toEqual(summer);
+    expect(at('2026-12-22T07:00')).toEqual(vacation);
+    expect(at('2026-12-28T23:59')).toEqual(vacation);
     expect(at('2026-12-29T00:00')).toBeUndefined();
 });
 
@@ -53,7 +53,7 @@ test('fora do calendário, nada fica preso em processamento', () => {
     expect(processing('2020.1', '2026-12-23T12:00', '2026-12-23T12:00')).toBe(false);
 });
 
-const semester = (date: string) => summerReceiptSemester(new Date(`${date}:00-03:00`));
+const semester = (date: string) => vacationReceiptSemester(new Date(`${date}:00-03:00`));
 
 test('consulta de férias abrange o processamento e o resultado, sem rodar o ano todo', () => {
     expect(semester('2026-12-22T06:59')).toBeUndefined();
