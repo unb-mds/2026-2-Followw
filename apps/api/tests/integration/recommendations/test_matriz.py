@@ -318,3 +318,51 @@ async def test_perfil_explicito_corrige_modalidade_entre_homonimos(scene, assign
         assert user.course_id == presencial_id
         assert user.curriculum_id is None
         assert user.transcript_synced_at is None
+
+
+async def test_perfil_explicito_preserva_curso_corrigido_pelo_historico(
+    scene, assign, stub_sigaa
+):
+    from sigaa_client import Transcript
+
+    with scene.db.begin() as session:
+        course = session.get(Course, scene.course_id)
+        course.modality = "Presencial"
+        ead = Course(
+            name=course.name,
+            unit_id=course.unit_id,
+            degree="Bacharelado",
+            shift="DIURNO",
+            modality="A Distância",
+            sigaa_id=123,
+        )
+        session.add(ead)
+        session.flush()
+        ead_id = ead.id
+        session.add(
+            Curriculum(
+                course_id=ead_id,
+                sigaa_id=50,
+                code="9296/2",
+                valid_from="2020.1",
+                created_year=2020,
+                active=True,
+                matrix="EAD",
+            )
+        )
+    scene.user(curriculum_id=None, transcript_synced_at=None)
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = None
+    read.return_value = Transcript(
+        curriculum_code="9296/2", valid_from="2020.1", components=()
+    )
+    assert scene.request().status_code == 200
+    for _ in range(2):
+        await assign(modality="Presencial")
+        assert scene.request().status_code == 200
+    with scene.db() as session:
+        user = session.get(User, scene.user_id)
+        assert user.course_id == ead_id
+        assert user.curriculum.sigaa_id == 50
+        assert user.transcript_synced_at is not None
+    read.assert_awaited_once()

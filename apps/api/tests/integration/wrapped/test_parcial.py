@@ -6,7 +6,7 @@ import pytest
 from sigaa_client import ClassroomUnavailable, SigaaParseError
 from sqlalchemy import select
 
-from api.db.models import Classroom, ClassroomParticipant, OwnLink
+from api.db.models import Badge, Classroom, ClassroomParticipant, OwnLink
 from api.modules.wrapped import missing_members
 
 from .helpers import PASSADA, participantes
@@ -139,3 +139,40 @@ def test_pausa_compartilhada_pelo_redis_expira(logado, conta, redis, monkeypatch
     assert 0 < redis.dados.ttl(key) <= 300
     logado.get(PROGRESS)
     assert conta.classrooms.list_classroom_members.await_count == 2
+
+
+def test_resgate_apos_a_pausa_nao_busca_participantes(
+    logado, conta, database, monkeypatch
+):
+    conta.classrooms.list_classrooms.return_value = [
+        PASSADA.model_copy(update={"id": f"ABC{i}", "number": f"{i:02}"})
+        for i in range(5)
+    ]
+
+    def listar(codigo, **kwargs):
+        if codigo == "ABC0":
+            raise ClassroomUnavailable("Erro interno")
+        return participantes(codigo)
+
+    conta.classrooms.list_classroom_members.side_effect = listar
+    logado.get(PROGRESS)
+    wrapped = logado.get("/me/wrapped").json()
+    assert wrapped["partial_members"]
+    emblema = wrapped["persona"]
+    with database.begin() as session:
+        session.add(
+            Badge(
+                key=emblema,
+                name="Emblema",
+                description="Descrição",
+                image_path="badges/emblema.svg",
+                icon_path="badges/emblema-icon.svg",
+            )
+        )
+    monkeypatch.setattr(missing_members, "monotonic", lambda: float("inf"))
+    conta.classrooms.list_classroom_members.reset_mock()
+
+    response = logado.post("/me/wrapped/badge", json={"badge": emblema})
+
+    assert response.status_code == 201
+    conta.classrooms.list_classroom_members.assert_not_called()

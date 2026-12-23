@@ -132,7 +132,7 @@ class WrappedService:
         )
         return progress
 
-    async def get_wrapped(self, year: int) -> Wrapped:
+    async def get_wrapped(self, year: int, *, fetch_members: bool = True) -> Wrapped:
         """Lê cada turma do ano pelos services dela, com o mesmo cache das telas."""
         if self._sync.access.delegated:
             raise insufficient_scope()
@@ -144,7 +144,14 @@ class WrappedService:
         links = [link for link in every_link if counts_in_year(link, year)]
         views = await self._frequency.views(links)
         course = await self._sync.db.read(partial(_course, user, every_link, year))
-        unavailable = await unavailable_members(links)
+        if fetch_members:
+            unavailable = await unavailable_members(links)
+        else:
+            unavailable = {
+                link.row.classroom_id
+                for link in links
+                if link.row.classroom.members_synced_at is None
+            }
         available = [link for link in links if link.row.classroom_id not in unavailable]
         rows = await self._classrooms.students(available)
         students = {
@@ -213,7 +220,7 @@ class WrappedService:
             partial(_already_claimed, self._sync.registration, source)
         ):
             raise HTTPException(409, "O emblema deste Wrapped já foi resgatado.")
-        wrapped = await self.get_wrapped(year)
+        wrapped = await self.get_wrapped(year, fetch_members=False)
         if wrapped.badge_claimed:
             raise HTTPException(409, "O emblema deste Wrapped já foi resgatado.")
         if key not in {badge.key for badge in wrapped.badges}:

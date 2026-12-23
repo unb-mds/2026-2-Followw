@@ -109,6 +109,7 @@ class UserRepository:
                 profile.degree,
                 modality=profile.modality,
                 preferred_id=user.course_id if keep_course else None,
+                confirmed=user.curriculum_id is not None,
             )
         ).get(pair)
         if same_enrollment and level in _STRICTO_LEVELS and profile.course is None:

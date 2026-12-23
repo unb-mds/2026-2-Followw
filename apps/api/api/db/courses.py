@@ -18,6 +18,7 @@ async def course_ids(
     *,
     modality: str | None = None,
     preferred_id: int | None = None,
+    confirmed: bool = False,
 ) -> dict[tuple[str, str], int]:
     """Resolve cursos por nome e unidade, usando os dados do perfil para desempatar."""
     wanted = {(name, unit) for name, unit in pairs if name and unit}
@@ -53,6 +54,8 @@ async def course_ids(
 
     def priority(course: Course) -> tuple[bool, ...]:
         return (
+            # A matriz do histórico vale mais que os dados do perfil.
+            confirmed and course.id == preferred_id,
             modality is not None and course.modality == modality,
             shift is not None and course.shift == shift,
             degree is not None and course.degree == degree,
