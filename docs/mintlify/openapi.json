@@ -9724,6 +9724,11 @@
             "type": "integer",
             "title": "Year"
           },
+          "partial_members": {
+            "type": "boolean",
+            "title": "Partial Members",
+            "default": false
+          },
           "campus_year": {
             "anyOf": [
               {

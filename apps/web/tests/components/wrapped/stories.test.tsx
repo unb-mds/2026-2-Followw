@@ -480,3 +480,12 @@ describe('histórias do Wrapped', () => {
         expect(markup).not.toContain('Card escuro');
     });
 });
+
+test.each([true, false])(
+    'aviso de participantes na retrospectiva parcial (%s)',
+    async (partialMembers) => {
+        const [intro] = buildStories({ ...ONE_SUBJECT, partialMembers });
+        const html = await renderStory(intro.render({ restart: () => {} }));
+        expect(html.includes('O SIGAA não carregou todos os participantes')).toBe(partialMembers);
+    }
+);

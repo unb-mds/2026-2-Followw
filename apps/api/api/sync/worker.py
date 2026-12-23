@@ -119,6 +119,7 @@ async def run_job(db: Database, job: Job) -> list[Job]:
     with operation("job", attempt=job.attempt, step_count=len(job.steps)):
         sigaa = SigaaConnection(job.credentials)
         sync = Sync(db, sigaa, retry=job.attempt > 1)
+        sync.members_unavailable = job.members_unavailable
         try:
             failed = await _run(job, sigaa, sync)
         finally:
@@ -127,7 +128,13 @@ async def run_job(db: Database, job: Job) -> list[Job]:
         jobs = sync.jobs(force=job.force)
         if failed and job.attempt < MAX_ATTEMPTS:
             jobs.append(
-                job.model_copy(update={"steps": failed, "attempt": job.attempt + 1})
+                job.model_copy(
+                    update={
+                        "steps": failed,
+                        "attempt": job.attempt + 1,
+                        "members_unavailable": sync.members_unavailable,
+                    }
+                )
             )
         event("job.result", failed_count=len(failed), job_count=len(jobs))
         return jobs

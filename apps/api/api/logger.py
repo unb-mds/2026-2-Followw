@@ -77,6 +77,7 @@ _FIELDS = {
     "wrapped_pending_frequency",
     "wrapped_pending_members",
     "wrapped_missing_faculty",
+    "wrapped_unavailable_members",
 }
 
 

@@ -12,6 +12,12 @@ Em `list_classroom_posts`, reserve `allow_empty_panel=True` para a retentativa d
 
 Os CSVs de `data/` são gerados por scripts; veja o [guia de coletas](../../docs/coletas-sigaa.md).
 
+O campo `UserProfile.modality` informa `Presencial` ou `A Distância` quando o SIGAA indica a modalidade na linha do curso. Quando o SIGAA omite a modalidade ou o turno, o campo correspondente (`modality` ou `shift`) vale `None`.
+
+Na pós-graduação stricto sensu (mestrado, doutorado ou stricto sensu), se o SIGAA devolver o campo de curso vazio, `course` e `unit` ficam nulos. O nome completo do programa, quando reconhecido no cabeçalho, fica em `program`.
+
+A tela de erro interno do SIGAA ao abrir uma turma gera `ClassroomUnavailable`, subclasse de `SigaaParseError`.
+
 ## Exemplo de uso
 
 ```python

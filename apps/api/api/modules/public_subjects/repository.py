@@ -245,7 +245,7 @@ class SubjectCatalogRepository:
 
         def _classroom_term(term: str) -> ColumnElement[bool]:
             return or_(
-                Classroom.subject.has(_subject_term(term)),
+                _subject_term(term),
                 Classroom.professors.any(contains_term(Professor.name, term)),
             )
 
@@ -257,7 +257,12 @@ class SubjectCatalogRepository:
             criteria.offered or criteria.available or criteria.schedules
         )
         query = (
-            select(Subject.code, func.array_agg(Classroom.id).label("ids"))
+            select(
+                Subject.code,
+                func.array_agg(Classroom.id)
+                .filter(Classroom.id.is_not(None))
+                .label("ids"),
+            )
             .join(
                 Classroom,
                 and_(Classroom.subject_code == Subject.code, *offer),

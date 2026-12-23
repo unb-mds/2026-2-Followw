@@ -912,7 +912,16 @@ function Intro({ wrapped }: { wrapped: Wrapped }) {
     for (const photo of photos) {
         if (photo) preload(proxiedImage(photo), { as: 'image' });
     }
-    return <WrappedOpening year={wrapped.year} firstName={wrapped.firstName} />;
+    return (
+        <WrappedOpening year={wrapped.year} firstName={wrapped.firstName}>
+            {wrapped.partialMembers && (
+                <p className="text-sm text-balance">
+                    O SIGAA não carregou todos os participantes. As estatísticas de colegas e
+                    professores podem estar incompletas.
+                </p>
+            )}
+        </WrappedOpening>
+    );
 }
 
 function ClassmatesBackdrop() {

@@ -16,6 +16,9 @@ from api.db.models import (
 from api.modules.me.transcript import TranscriptRepository
 
 MAX_PROFILE_BIO_LENGTH = 1024
+_STRICTO_LEVELS = frozenset(
+    (UserLevel.MESTRADO, UserLevel.DOUTORADO, UserLevel.STRICTO_SENSU)
+)
 
 
 def _normalize_bio(bio: str | None) -> str | None:
@@ -92,14 +95,26 @@ class UserRepository:
         user.bio = _normalize_bio(profile.bio)
         pair = (profile.course, profile.unit)
         shift = profile.shift.value if profile.shift else None
-        course_id = (
-            await course_ids(self._session, [pair], shift, profile.degree)
-        ).get(pair)
-        changed_enrollment = (
-            changed_registration
-            or course_id != user.course_id
-            or user.level != UserLevel(profile.level.value)
+        level = UserLevel(profile.level.value)
+        same_enrollment = not changed_registration and user.level == level
+        # O PDF decide entre homônimos sem descartar o histórico antes da leitura.
+        keep_course = same_enrollment and (
+            user.curriculum_id is not None or user.transcript_synced_at is not None
         )
+        course_id = (
+            await course_ids(
+                self._session,
+                [pair],
+                shift,
+                profile.degree,
+                modality=profile.modality,
+                preferred_id=user.course_id if keep_course else None,
+                confirmed=user.curriculum_id is not None,
+            )
+        ).get(pair)
+        if same_enrollment and level in _STRICTO_LEVELS and profile.course is None:
+            course_id = user.course_id
+        changed_enrollment = not same_enrollment or course_id != user.course_id
         if changed_enrollment:
             user.curriculum_id = None
             user.transcript_synced_at = None
@@ -109,7 +124,7 @@ class UserRepository:
         user.workload = profile.workload.model_dump() if profile.workload else None
         user.ira = profile.ira
         user.mp = profile.mp
-        user.level = UserLevel(profile.level.value)
+        user.level = level
         user.status = profile.status
         user.profile_synced_at = synced_at
         await self._session.flush()

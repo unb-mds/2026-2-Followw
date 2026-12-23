@@ -2801,6 +2801,11 @@ export interface components {
         Wrapped: {
             /** Year */
             year: number;
+            /**
+             * Partial Members
+             * @default false
+             */
+            partial_members: boolean;
             /** Campus Year */
             campus_year: number | null;
             subjects: components["schemas"]["SubjectsSummary"];

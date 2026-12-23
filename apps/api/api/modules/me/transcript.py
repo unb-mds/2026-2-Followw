@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.enums import CompletedSubjectStatus
 from api.db.models import (
+    Course,
     Curriculum,
     Subject,
     TranscriptApproval,
@@ -153,15 +154,26 @@ class TranscriptRepository:
         ):
             return
         components = completed_components(transcript)
-        query = select(Curriculum.id).where(
-            Curriculum.course_id == user.course_id,
-            Curriculum.code == transcript.curriculum_code,
+        query = select(Curriculum.id, Curriculum.course_id).where(
+            Curriculum.code == transcript.curriculum_code
         )
         if transcript.valid_from is not None:
             query = query.where(Curriculum.valid_from == transcript.valid_from)
-        matches = (await self._session.scalars(query.limit(2))).all()
-        user.curriculum_id = matches[0] if len(matches) == 1 else None
-        if user.curriculum_id is None:
+        current = query.where(Curriculum.course_id == user.course_id)
+        matches = (await self._session.execute(current.limit(2))).all()
+        if not matches and user.course is not None:
+            alternatives = query.join(Course).where(
+                Course.name == user.course.name, Course.unit_id == user.course.unit_id
+            )
+            matches = (await self._session.execute(alternatives.limit(2))).all()
+        if len(matches) == 1:
+            user.curriculum_id, user.course_id = matches[0]
+            if user.course_id != account.course_id:
+                log_result(
+                    course_id=user.course_id, curriculum_match="homonymous_course"
+                )
+        else:
+            user.curriculum_id = None
             code = transcript.curriculum_code
             match = "ambiguous" if matches else "not_found"
             log_result(

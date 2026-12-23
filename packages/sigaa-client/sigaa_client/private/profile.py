@@ -15,8 +15,7 @@ from ..models import CurriculumWorkload, UserLevel, UserProfile
 from ..utils.parse_context import capture_parse_error
 from ..utils.parsing import (
     clean_text,
-    course_degree,
-    course_shift,
+    course_details,
     lookup_key,
     photo_url,
     split_course,
@@ -26,6 +25,13 @@ from .session import Session
 
 _INTEGRALIZATION_RE = re.compile(r"(\d+)\s*%\s*Integralizado")
 _SEMESTER_RE = re.compile(r"\d{4}\.[1-9]")
+
+_PROGRAM_RE = re.compile(
+    r"(PROGRAMA DE PÓS-GRADUAÇÃO EM .+?)\s+\([\d.]+\)", re.IGNORECASE
+)
+_STRICTO_LEVELS = frozenset(
+    (UserLevel.MESTRADO, UserLevel.DOUTORADO, UserLevel.STRICTO_SENSU)
+)
 
 _WORKLOAD_LABELS = {
     "total": "ch. total currículo",
@@ -107,11 +113,19 @@ class Profile:
                 )
 
             fields = _labeled_fields(card)
-            raw_course = _required(fields, "curso")
-            course, unit = split_course(raw_course)
-            if unit is None:
-                raise SigaaParseError(f"Curso `{raw_course}` não traz a unidade.")
-
+            level = _level(_required(fields, "nível"))
+            program = None
+            if level in _STRICTO_LEVELS and fields.get("curso") == "":
+                header = soup.select_one("#info-usuario .unidade")
+                if header and (match := _PROGRAM_RE.fullmatch(clean_text(header))):
+                    program = match[1]
+                course = unit = degree = shift = modality = None
+            else:
+                raw_course = _required(fields, "curso")
+                course, unit = split_course(raw_course)
+                if not unit or not course:
+                    raise SigaaParseError(f"Curso `{raw_course}` não traz a unidade.")
+                degree, shift, modality = course_details(raw_course)
             image = card.select_one(".foto img[src]")
             source = str(image["src"]).strip() if image is not None else ""
             photo = photo_url(source)
@@ -123,14 +137,16 @@ class Profile:
                 bio=_bio(card),
                 unit=unit,
                 course=course,
-                degree=course_degree(raw_course),
-                shift=course_shift(raw_course),
+                program=program,
+                degree=degree,
+                shift=shift,
+                modality=modality,
                 entry_semester=_entry_semester(fields),
                 integralization=_integralization(card),
                 workload=_workload(fields),
                 ira=_academic_index(fields, "ira"),
                 mp=_academic_index(fields, "mp"),
-                level=_level(_required(fields, "nível")),
+                level=level,
                 status=_status(fields.get("status")),
             )
 

@@ -84,7 +84,7 @@ async def test_get_profile_faz_um_unico_get():
     assert profile.registration == "251000000"
     assert (profile.course, profile.unit) == ("ENGENHARIA DE SOFTWARE", "FCTE")
     assert profile.degree == "Bacharelado"
-    assert profile.shift == CourseShift.DIURNO
+    assert profile.shift is None
     assert profile.entry_semester == "2025.1"
     assert profile.bio == "Bio de teste."
     assert profile.photo == "https://sigaa.unb.br/arquivos/foto.jpg"
@@ -100,22 +100,56 @@ async def test_get_profile_faz_um_unico_get():
 
 
 @pytest.mark.parametrize(
-    ("course", "shift"),
+    ("course", "shift", "degree", "modality"),
     [
-        ("ENGENHARIA DE SOFTWARE/FCTE - Bacharelado - MT", CourseShift.DIURNO),
-        ("ADMINISTRAÇÃO/FCTE - Bacharelado - N", CourseShift.NOTURNO),
-        ("ADMINISTRAÇÃO/FCTE - Bacharelado", CourseShift.DIURNO),
+        (
+            "ENGENHARIA DE SOFTWARE/FCTE - Bacharelado - MT",
+            CourseShift.DIURNO,
+            "Bacharelado",
+            None,
+        ),
+        (
+            "ADMINISTRAÇÃO/FCTE - Bacharelado - N",
+            CourseShift.NOTURNO,
+            "Bacharelado",
+            None,
+        ),
+        ("ADMINISTRAÇÃO/FCTE - Bacharelado", None, "Bacharelado", None),
+        (
+            "ARTES VISUAIS/VIS - Licenciatura - Presencial",
+            None,
+            "Licenciatura",
+            "Presencial",
+        ),
+        ("CURSO/FCTE - EAD", None, None, "A Distância"),
+        (
+            "CURSO/FCTE - Licenciatura - N - EAD",
+            CourseShift.NOTURNO,
+            "Licenciatura",
+            "A Distância",
+        ),
+        (
+            "CURSO/FCTE - Bacharelado - Presencial - MT",
+            CourseShift.DIURNO,
+            "Bacharelado",
+            "Presencial",
+        ),
     ],
 )
-async def test_get_profile_turno_vem_do_fim_da_linha_do_curso(course, shift):
+async def test_get_profile_separa_grau_turno_e_modalidade(
+    course, shift, degree, modality
+):
     page = DASHBOARD.replace("ENGENHARIA DE SOFTWARE/FCTE - Bacharelado", course)
     sigaa = FakeDashboard(page=page)
     async with SigaaClient(session_token="tok", transport=sigaa.transport) as client:
         profile = await client.profile.get_profile()
 
-    assert (profile.course, profile.unit) == (course.split("/")[0], "FCTE")
-    assert profile.degree == "Bacharelado"
-    assert profile.shift == shift
+    assert (profile.course, profile.unit) == tuple(course.split(" - ", 1)[0].split("/"))
+    assert (profile.degree, profile.shift, profile.modality) == (
+        degree,
+        shift,
+        modality,
+    )
 
 
 async def test_get_profile_sem_foto_nao_devolve_o_no_picture():
@@ -404,6 +438,22 @@ async def test_tela_sem_imagem_nao_e_confundida_com_foto_removida():
         with pytest.raises(SigaaParseError, match="Imagem de perfil ausente"):
             await client.profile.update_profile(password="segredo", remove_photo=True)
     assert all(request.method == "GET" for request in fake.requests)
+
+
+@pytest.mark.parametrize("nivel", ["MESTRADO", "DOUTORADO", "STRICTO SENSU"])
+async def test_stricto_sensu_sem_curso_mantem_programa_separado_da_unidade(nivel):
+    page = (
+        '<div id="info-usuario"><p class="unidade">PROGRAMA DE PÓS-GRADUAÇÃO EM LETRAS (11.01.02)</p></div>'
+        + DASHBOARD_SEM_INDICES.replace(
+            "ENGENHARIA DE SOFTWARE/FCTE - Bacharelado", ""
+        ).replace("Graduação", nivel)
+    )
+    async with SigaaClient(
+        session_token="tok", transport=FakeDashboard(page).transport
+    ) as client:
+        profile = await client.profile.get_profile()
+    assert profile.course is profile.unit is None
+    assert profile.program == "PROGRAMA DE PÓS-GRADUAÇÃO EM LETRAS"
 
 
 async def test_get_profile_sem_grau_no_curso_deixa_o_grau_vazio():

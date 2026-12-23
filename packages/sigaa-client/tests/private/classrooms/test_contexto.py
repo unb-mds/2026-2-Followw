@@ -1,6 +1,6 @@
 import pytest
 
-from sigaa_client.exceptions import SigaaParseError
+from sigaa_client.exceptions import ClassroomUnavailable, SigaaParseError
 from sigaa_client.private.classrooms import Classrooms
 
 from ...fakes import HISTORY_FORM, SharedSession
@@ -81,5 +81,5 @@ async def test_erro_interno_do_sigaa_ao_abrir_turma_informa_causa():
     )
     session = SharedSession(erro, history=HISTORY_FORM)
 
-    with pytest.raises(SigaaParseError, match="Comportamento Inesperado"):
+    with pytest.raises(ClassroomUnavailable, match="Comportamento Inesperado"):
         await Classrooms(session).list_classroom_members("AAA")  # type: ignore[arg-type]
