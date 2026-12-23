@@ -19,6 +19,7 @@ export async function getDocumentDownload(document: StudentDocument) {
     return { blob: requireDocument(data), filename: studentDocuments[document].filename };
 }
 
+/** Salva o PDF ou devolve o HTML para o `PrintPreview`. */
 export function useDownloadDocument() {
     return useMutation({
         mutationKey: ['download-document'],
@@ -26,7 +27,9 @@ export function useDownloadDocument() {
         retry: false,
         mutationFn: async (document: StudentDocument) => {
             const { blob, filename } = await getDocumentDownload(document);
+            if (!filename) return { blob, title: studentDocuments[document].label };
             saveFile(blob, filename);
+            return null;
         }
     });
 }

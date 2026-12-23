@@ -12,7 +12,6 @@ import {
     expect,
     mock,
     setSystemTime,
-    spyOn,
     test
 } from 'bun:test';
 import { useLayoutEffect } from 'react';
@@ -135,41 +134,6 @@ test.each([1440, 390])(
         dom.testing.fireEvent.click(view.getByRole('button', { name: 'Cancelar' }));
         dom.testing.fireEvent.click(view.getByRole('button', { name: 'Desconectar' }));
         expect(await view.findByRole('alertdialog', { name: 'Desconectar?' })).toBeDefined();
-    }
-);
-
-test.each(['minhas notas', 'atestado de matrícula'])(
-    'baixa %s diretamente sem abrir prévia',
-    async (label) => {
-        const view = await render('/perfil');
-        let requests = 0;
-        const middleware: Middleware = {
-            onRequest: () => {
-                requests++;
-                return new Response('%PDF-1.7\n%%EOF', {
-                    headers: { 'content-type': 'application/pdf' }
-                });
-            }
-        };
-        apiClient.use(middleware);
-        const downloads: string[] = [];
-        const anchor = Object.getPrototypeOf(document.createElement('a'));
-        const click = spyOn(anchor, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-            downloads.push(this.download);
-        });
-        try {
-            dom.testing.fireEvent.click(view.getByRole('button', { name: 'Baixar ' + label }));
-            await dom.testing.waitFor(() =>
-                expect(downloads).toEqual([
-                    label === 'minhas notas' ? 'minhas-notas.pdf' : 'atestado-de-matricula.pdf'
-                ])
-            );
-            expect(view.queryByRole('dialog')).toBeNull();
-            expect(requests).toBe(1);
-        } finally {
-            click.mockRestore();
-            apiClient.eject(middleware);
-        }
     }
 );
 

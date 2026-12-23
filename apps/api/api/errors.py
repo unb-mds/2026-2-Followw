@@ -32,7 +32,6 @@ from api.cookies import clear_cookies
 from api.db.units import UnitNotFound
 from api.logger import error_fields, event, log_parse_error, log_result, route_template
 from api.modules.oauth.auth import is_bearer_request
-from api.pdf import PrintUnavailable
 
 Handler = Callable[[Request, Exception], Awaitable[JSONResponse]]
 
@@ -43,14 +42,7 @@ def _error(status_code: int, detail: str | None = None) -> Handler:
     async def handle(request: Request, error: Exception) -> JSONResponse:
         if status_code >= 500:
             log_parse_error(error, route=route_template(request.scope))
-            extra = (
-                {"reason": error.reason, "stage": error.stage}
-                if isinstance(error, PrintUnavailable)
-                else {}
-            )
-            event(
-                "origin.failed", level=logging.WARNING, **error_fields(error), **extra
-            )
+            event("origin.failed", level=logging.WARNING, **error_fields(error))
         return JSONResponse({"detail": detail or str(error)}, status_code=status_code)
 
     return handle
@@ -163,9 +155,6 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
     SigaaSearchError: _error(422),
     UnitNotFound: _error(422),
     DocumentUnavailable: _document_unavailable,
-    PrintUnavailable: _error(
-        503, "Impressão indisponível. Tente novamente em instantes."
-    ),
     SigaaError: _error(502, "SIGAA is unavailable"),
     httpx.HTTPError: _error(502, "SIGAA is unavailable"),
     UnbBrowserError: _error(502, "UnB website is unavailable"),

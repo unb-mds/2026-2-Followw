@@ -106,7 +106,7 @@ test.each([42, null])(
             expect(documents?.textContent).toContain('Carteirinha');
             expect(documents?.textContent).toContain('Histórico');
             expect(documents?.textContent).toContain('Atestado de matrícula');
-            expect(documents?.textContent).toContain('Minhas Notas');
+            expect(documents?.textContent).toContain('Minhas notas');
             expect(documents?.querySelectorAll('button')).toHaveLength(4);
             expect(account?.querySelector('button[aria-label^="Baixar"]')).toBeNull();
         } finally {

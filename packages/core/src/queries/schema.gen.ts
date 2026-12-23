@@ -762,7 +762,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Baixar o atestado de matrícula em PDF */
+        /**
+         * Emitir o atestado de matrícula para impressão
+         * @description Documento em HTML autocontido, para visualizar e imprimir no navegador.
+         */
         post: operations["get_enrollment_certificate_me_enrollment_certificate_post"];
         delete?: never;
         options?: never;
@@ -779,7 +782,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Baixar o relatório Minhas Notas em PDF */
+        /**
+         * Emitir o relatório de notas para impressão
+         * @description Documento em HTML autocontido, para visualizar e imprimir no navegador.
+         */
         post: operations["get_grades_report_me_grades_post"];
         delete?: never;
         options?: never;
@@ -5144,7 +5150,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": string;
+                    "text/html": string;
                 };
             };
             /** @description Credenciais ausentes ou inválidas. */
@@ -5161,22 +5167,8 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Limite de impressões por matrícula atingido. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description SIGAA indisponível. */
             502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Fila de impressão cheia ou navegador indisponível. */
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5199,7 +5191,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": string;
+                    "text/html": string;
                 };
             };
             /** @description Credenciais ausentes ou inválidas. */
@@ -5216,22 +5208,8 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Limite de impressões por matrícula atingido. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description SIGAA indisponível. */
             502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Fila de impressão cheia ou navegador indisponível. */
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };

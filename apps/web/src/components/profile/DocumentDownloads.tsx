@@ -1,14 +1,15 @@
 import {
-    documentErrorMessage,
+    documentRefusal,
     studentDocuments,
     type StudentDocument
 } from '@followw/core/lib/documents.ts';
 import { useOnline } from '@followw/core/lib/online.ts';
-import { ClipboardList, Download, FileCheck, FileText, IdCard } from 'lucide-react';
+import { ClipboardList, Download, FileCheck, FileText, IdCard, Printer } from 'lucide-react';
 
 import type { useDownloadDocument } from '#/queries/documents';
 
 import { ListCard } from '#/components/ListCard';
+import { PrintPreview } from '#/components/PrintPreview';
 import { Button } from '#/components/ui/button';
 import { Spinner } from '#/components/ui/spinner';
 import { cn } from '#/lib/shadcn';
@@ -17,7 +18,7 @@ const documents: { document: StudentDocument; icon: typeof IdCard; shortLabel: s
     { document: 'student-card', icon: IdCard, shortLabel: 'Carteirinha' },
     { document: 'transcript', icon: FileText, shortLabel: 'Histórico' },
     { document: 'enrollment-certificate', icon: FileCheck, shortLabel: 'Atestado de matrícula' },
-    { document: 'grades', icon: ClipboardList, shortLabel: 'Minhas Notas' }
+    { document: 'grades', icon: ClipboardList, shortLabel: 'Minhas notas' }
 ];
 
 export function DocumentDownloads({
@@ -27,7 +28,12 @@ export function DocumentDownloads({
 }) {
     const pending = download.isPending ? download.variables : null;
     const failure = download.isError
-        ? { document: download.variables, message: documentErrorMessage(download.error) }
+        ? {
+              document: download.variables,
+              message:
+                  documentRefusal(download.error) ??
+                  'Não foi possível baixar o documento. Tente novamente.'
+          }
         : null;
     const online = useOnline();
 
@@ -35,7 +41,8 @@ export function DocumentDownloads({
         <div className="flex flex-col gap-2">
             <ListCard as="ul">
                 {documents.map(({ document, icon: Icon, shortLabel }) => {
-                    const label = studentDocuments[document].label;
+                    const { label, filename } = studentDocuments[document];
+                    const ActionIcon = filename ? Download : Printer;
                     const isPending = pending === document;
                     const message = failure?.document === document ? failure.message : null;
                     return (
@@ -45,7 +52,7 @@ export function DocumentDownloads({
                                 variant="ghost"
                                 className="h-auto min-h-12 w-full justify-start gap-3 rounded-none px-3 py-2.5"
                                 disabled={!online || pending !== null}
-                                aria-label={`Baixar ${label.toLowerCase()}`}
+                                aria-label={`${filename ? 'Baixar' : 'Abrir'} ${label.toLowerCase()}`}
                                 aria-busy={isPending}
                                 onClick={() => download.mutate(document)}
                             >
@@ -69,9 +76,9 @@ export function DocumentDownloads({
                                     )}
                                 </span>
                                 {isPending ? (
-                                    <Spinner aria-label="Preparando download" />
+                                    <Spinner aria-label="Preparando documento" />
                                 ) : (
-                                    <Download
+                                    <ActionIcon
                                         aria-hidden="true"
                                         className="text-muted-foreground"
                                     />
@@ -81,6 +88,13 @@ export function DocumentDownloads({
                     );
                 })}
             </ListCard>
+            {download.data && (
+                <PrintPreview
+                    title={download.data.title}
+                    file={download.data.blob}
+                    onClose={download.reset}
+                />
+            )}
             {!online && (
                 <output className="block px-1 text-xs text-muted-foreground">
                     Conecte-se à internet para baixar os documentos.

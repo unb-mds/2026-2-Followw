@@ -3380,16 +3380,16 @@
         "tags": [
           "Me"
         ],
-        "summary": "Baixar o atestado de matrícula em PDF",
+        "summary": "Emitir o atestado de matrícula para impressão",
+        "description": "Documento em HTML autocontido, para visualizar e imprimir no navegador.",
         "operationId": "get_enrollment_certificate_me_enrollment_certificate_post",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/pdf": {
+              "text/html": {
                 "schema": {
-                  "type": "string",
-                  "format": "binary"
+                  "type": "string"
                 }
               }
             }
@@ -3402,12 +3402,6 @@
           },
           "422": {
             "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
-          },
-          "429": {
-            "description": "Limite de impressões por matrícula atingido."
-          },
-          "503": {
-            "description": "Fila de impressão cheia ou navegador indisponível."
           }
         }
       }
@@ -3417,16 +3411,16 @@
         "tags": [
           "Me"
         ],
-        "summary": "Baixar o relatório Minhas Notas em PDF",
+        "summary": "Emitir o relatório de notas para impressão",
+        "description": "Documento em HTML autocontido, para visualizar e imprimir no navegador.",
         "operationId": "get_grades_report_me_grades_post",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/pdf": {
+              "text/html": {
                 "schema": {
-                  "type": "string",
-                  "format": "binary"
+                  "type": "string"
                 }
               }
             }
@@ -3439,12 +3433,6 @@
           },
           "422": {
             "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
-          },
-          "429": {
-            "description": "Limite de impressões por matrícula atingido."
-          },
-          "503": {
-            "description": "Fila de impressão cheia ou navegador indisponível."
           }
         }
       }

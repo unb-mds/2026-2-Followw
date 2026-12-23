@@ -17,7 +17,7 @@ from api.academic_calendar import vacation_receipt_semester
 from api.db.main import Database
 from api.errors import ENROLLMENT_REJECTION_MESSAGES
 from api.logger import event, log_parse_error, log_result
-from api.modules.me.repository import UserRepository
+from api.modules.me.repository import UserRepository, current_registration
 from api.sigaa import SigaaConnection
 from api.sync.engine import ORIGIN_ERRORS
 
@@ -137,22 +137,10 @@ async def restricted_vacation_classrooms(
     return [item for item in offer.classrooms if item.restriction]
 
 
-async def _current_registration(db: Database, connection: SigaaConnection) -> str:
-    """Matrícula atual do discente no SIGAA (quem trocou de curso loga com a antiga)."""
-    user = await db.read(
-        lambda session: UserRepository(session).get_by_registration(
-            connection.registration
-        )
-    )
-    if user is not None and user.registration:
-        return user.registration
-    return connection.registration
-
-
 async def enrollment_receipt_html(connection: SigaaConnection, db: Database) -> str:
     """Comprovante emitido pelo SIGAA (férias ou regular), pronto para impressão."""
     _require_first_party(connection)
-    registration = await _current_registration(db, connection)
+    registration = await current_registration(db, connection.registration)
     client = await connection.client()
     if vacation_receipt_semester():
         return await client.vacation_enrollments.get_vacation_enrollment_receipt_html(

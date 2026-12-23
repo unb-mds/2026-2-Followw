@@ -10,10 +10,10 @@ _SIGAA_KEEPALIVE_EXPIRY = 60.0
 _CAS_KEEPALIVE_EXPIRY = 3.0
 
 
-class SharedTransport(httpx.AsyncBaseTransport):
+class _SharedTransport(httpx.AsyncBaseTransport):
     """Visão do pool passada a cada client; fechar o client não fecha o pool."""
 
-    def __init__(self, pool: SigaaPool | httpx.AsyncBaseTransport) -> None:
+    def __init__(self, pool: SigaaPool) -> None:
         self._pool = pool
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
@@ -48,7 +48,7 @@ class SigaaPool:
         )
 
     def transport(self) -> httpx.AsyncBaseTransport:
-        return SharedTransport(self)
+        return _SharedTransport(self)
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         pool = self._cas if request.url.host == _CAS_HOST else self._default
