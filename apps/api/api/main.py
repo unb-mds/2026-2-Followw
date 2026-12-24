@@ -158,7 +158,14 @@ def custom_openapi() -> dict[str, Any]:
             },
             {
                 "name": "SIGAA",
-                "tags": ["Announcements", "Auth", "Classrooms", "Lessons", "Me", "Posts"],
+                "tags": [
+                    "Announcements",
+                    "Auth",
+                    "Classrooms",
+                    "Lessons",
+                    "Me",
+                    "Posts",
+                ],
             },
         ]
     return app.openapi_schema
