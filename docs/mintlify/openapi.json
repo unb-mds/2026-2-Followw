@@ -2037,7 +2037,7 @@
         "tags": [
           "Public Courses"
         ],
-        "summary": "Consultar currículo do curso pelo ingresso",
+        "summary": "Consultar currículo do curso",
         "description": "Matérias agrupadas por período, com optativas no período 0 e complementares em lista própria.",
         "operationId": "get_curriculum_public_courses__course_id__curriculum_get",
         "parameters": [
@@ -2084,6 +2084,18 @@
               "title": "Curriculum Sigaa Id"
             },
             "description": "ID de uma das matrizes do curso no SIGAA."
+          },
+          {
+            "name": "latest_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sem ID explícito, prioriza a matriz ativa mais recente do turno, mesmo com vigência futura. Sem ativa, usa o ingresso.",
+              "default": false,
+              "title": "Latest Active"
+            },
+            "description": "Sem ID explícito, prioriza a matriz ativa mais recente do turno, mesmo com vigência futura. Sem ativa, usa o ingresso."
           }
         ],
         "responses": {

@@ -28,7 +28,7 @@ export function curriculumQueryOptions(
                 path: { course_id: courseId },
                 query: {
                     entry_semester: entrySemester ?? '',
-                    ...(matrixId && { curriculum_sigaa_id: matrixId })
+                    ...(matrixId ? { curriculum_sigaa_id: matrixId } : { latest_active: true })
                 }
             }
         }),

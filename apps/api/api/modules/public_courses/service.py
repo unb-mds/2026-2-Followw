@@ -137,10 +137,11 @@ class PublicCourseService:
         course_id: int,
         entry_semester: str,
         curriculum_sigaa_id: int | None = None,
+        latest_active: bool = False,
     ) -> CourseCurriculum:
         return await self._db.read(
             lambda session: _load(
-                session, course_id, entry_semester, curriculum_sigaa_id
+                session, course_id, entry_semester, curriculum_sigaa_id, latest_active
             )
         )
 
@@ -209,6 +210,7 @@ async def _load(
     course_id: int,
     entry_semester: str,
     curriculum_sigaa_id: int | None,
+    latest_active: bool,
 ) -> CourseCurriculum:
     repository = PublicCourseRepository(session)
     course = await repository.get_course(course_id)
@@ -223,7 +225,9 @@ async def _load(
     selected = (
         _select(curricula, curriculum_sigaa_id)
         if curriculum_sigaa_id is not None
-        else select_curriculum(curricula, entry_semester, course.shift)
+        else select_curriculum(
+            curricula, entry_semester, course.shift, latest_active=latest_active
+        )
     )
     if selected is None:
         if curriculum_sigaa_id is not None:
@@ -321,9 +325,13 @@ def by_shift[T: Versioned](curricula: Iterable[T], shift: str | None) -> list[T]
 
 
 def select_curriculum[T: Versioned](
-    curricula: Iterable[T], entry_semester: str, shift: str | None
+    curricula: Iterable[T],
+    entry_semester: str,
+    shift: str | None,
+    *,
+    latest_active: bool = False,
 ) -> T | None:
-    """Prefere uma ativa vigente no ingresso e recorre à mais antiga se todas forem futuras."""
+    """O catálogo prioriza a ativa mais recente. Consultas históricas respeitam o ingresso."""
     dated = [
         (term, c)
         for c in by_shift(curricula, shift)
@@ -332,11 +340,18 @@ def select_curriculum[T: Versioned](
     if not dated:
         return None
     entry = parse_semester(entry_semester)
-    previous = [(term, c) for term, c in dated if entry is not None and term <= entry]
-    if previous:
-        return max(
-            previous, key=lambda item: (item[1].active, item[0], revision(item[1]))
-        )[1]
+    eligible = (
+        (term, c)
+        for term, c in dated
+        if (latest_active and c.active) or (entry is not None and term <= entry)
+    )
+    best = max(
+        eligible,
+        key=lambda item: (item[1].active, item[0], revision(item[1])),
+        default=None,
+    )
+    if best:
+        return best[1]
     oldest = min(term for term, _ in dated)
     return max(
         (c for term, c in dated if term == oldest),

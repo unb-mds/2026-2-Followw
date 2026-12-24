@@ -475,7 +475,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Consultar currículo do curso pelo ingresso
+         * Consultar currículo do curso
          * @description Matérias agrupadas por período, com optativas no período 0 e complementares em lista própria.
          */
         get: operations["get_curriculum_public_courses__course_id__curriculum_get"];
@@ -4604,6 +4604,8 @@ export interface operations {
                 entry_semester: string;
                 /** @description ID de uma das matrizes do curso no SIGAA. */
                 curriculum_sigaa_id?: number | null;
+                /** @description Sem ID explícito, prioriza a matriz ativa mais recente do turno, mesmo com vigência futura. Sem ativa, usa o ingresso. */
+                latest_active?: boolean;
             };
             header?: never;
             path: {
