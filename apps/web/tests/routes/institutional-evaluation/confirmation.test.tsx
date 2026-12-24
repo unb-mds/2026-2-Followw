@@ -31,6 +31,7 @@ async function renderConfirmation(answered: boolean, refusal?: string) {
         onRequest: ({ request }) => {
             const path = new URL(request.url).pathname;
             requests.push(path);
+            if (path.endsWith('/announcements')) return Response.json([]);
             if (path.endsWith('/institutional-evaluations/7')) {
                 if (refusal) throw new ApiError(404, refusal);
                 throw new ApiError(409, 'Avaliação já respondida.');
