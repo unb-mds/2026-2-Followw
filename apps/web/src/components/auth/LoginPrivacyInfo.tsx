@@ -9,6 +9,7 @@ import {
     DialogTitle,
     DialogTrigger
 } from '#/components/ui/dialog';
+import { FOLLOWW_GITHUB_URL } from '#/lib/social';
 
 export function LoginPrivacyInfo() {
     return (
@@ -62,7 +63,7 @@ export function LoginPrivacyInfo() {
                         O Followw é um projeto independente e de código aberto, auditável no{' '}
                         <a
                             className="text-primary underline underline-offset-4"
-                            href="https://github.com/unb-mds/2026-2-Followw"
+                            href={FOLLOWW_GITHUB_URL}
                             target="_blank"
                             rel="noopener noreferrer"
                         >

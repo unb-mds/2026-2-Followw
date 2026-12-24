@@ -47,6 +47,7 @@ import { WrappedOpening } from '#/components/wrapped/WrappedOpening';
 import { saveFile } from '#/lib/download';
 import { proxiedImage } from '#/lib/image-proxy';
 import { cn } from '#/lib/shadcn';
+import { FOLLOWW_INSTAGRAM_URL } from '#/lib/social';
 import {
     classmateName,
     createWrappedPng,
@@ -1232,8 +1233,6 @@ function Summary({
 }
 
 type ShareState = 'idle' | 'busy' | 'failed';
-
-const FOLLOWW_INSTAGRAM_URL = 'https://www.instagram.com/followwunb/';
 
 function ShareActions({
     wrapped,

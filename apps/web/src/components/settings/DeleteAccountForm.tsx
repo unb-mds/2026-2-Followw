@@ -1,6 +1,7 @@
 import type { components } from '@followw/core/queries/schema.gen.ts';
 
 import { OFFLINE_MESSAGE, useOnline } from '@followw/core/lib/online.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { useState } from 'react';
 
 import type { UserProfile } from '#/queries/me';
@@ -19,15 +20,6 @@ import { Checkbox } from '#/components/ui/checkbox';
 import { Label } from '#/components/ui/label';
 import { useDeleteAccountData } from '#/queries/auth';
 
-type Reason = components['schemas']['DeletionSurvey']['reason'];
-const reasons = [
-    { value: 'unused', label: 'Não uso mais o Followw' },
-    { value: 'graduated', label: 'Concluí meu curso' },
-    { value: 'privacy', label: 'Preocupação com a privacidade' },
-    { value: 'technical', label: 'Tive problemas técnicos' },
-    { value: 'other', label: 'Outro motivo' }
-] as const;
-
 export function DeleteAccountForm({
     user,
     onDeleted
@@ -35,8 +27,7 @@ export function DeleteAccountForm({
     user: Pick<UserProfile, 'name' | 'registration'>;
     onDeleted: () => void;
 }) {
-    const [reason, setReason] = useState<Reason>(null);
-    const [comment, setComment] = useState('');
+    const [survey, setSurvey] = useState<DeletionSurvey>({});
     const online = useOnline();
     const [acknowledged, setAcknowledged] = useState(false);
     const [confirming, setConfirming] = useState(false);
@@ -57,43 +48,11 @@ export function DeleteAccountForm({
                         funcionar para todos os usuários.
                     </p>
                 </div>
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="reason">Por que você está saindo? (opcional)</Label>
-                    <select
-                        id="reason"
-                        className="rounded-lg border bg-background p-3 text-sm"
-                        disabled={deletion.isPending}
-                        value={reason ?? ''}
-                        onChange={(event) =>
-                            setReason(
-                                reasons.find(({ value }) => value === event.target.value)?.value ??
-                                    null
-                            )
-                        }
-                    >
-                        <option value="">Prefiro não responder</option>
-                        {reasons.map(({ value, label }) => (
-                            <option key={value} value={value}>
-                                {label}
-                            </option>
-                        ))}
-                    </select>
-                    <Label htmlFor="comment">Comentário (opcional)</Label>
-                    <textarea
-                        id="comment"
-                        className="rounded-lg border bg-background p-3 text-sm"
-                        rows={3}
-                        maxLength={500}
-                        value={comment}
-                        disabled={deletion.isPending}
-                        onChange={(event) => setComment(event.target.value)}
-                        aria-describedby="feedback-info"
-                    />
-                    <p id="feedback-info" className="text-sm text-muted-foreground">
-                        Guardamos sua resposta separada da conta após a exclusão. Evite dados
-                        pessoais. Limite de 500 caracteres.
-                    </p>
-                </div>
+                <DeletionSurveyFields
+                    value={survey}
+                    onChange={setSurvey}
+                    disabled={deletion.isPending}
+                />
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-h-10 items-center gap-3">
                         <Checkbox
@@ -140,7 +99,9 @@ export function DeleteAccountForm({
                     </AlertDialogHeader>
                     {deletion.isError && (
                         <p role="alert" className="text-sm text-destructive">
-                            Não foi possível concluir a exclusão. Tente novamente.
+                            {deletion.error instanceof ApiError && deletion.error.status === 422
+                                ? 'Cancele a confirmação e revise ou remova o comentário antes de tentar novamente.'
+                                : 'Não foi possível concluir a exclusão. Tente novamente.'}
                         </p>
                     )}
                     {!online && (
@@ -155,11 +116,7 @@ export function DeleteAccountForm({
                             disabled={!online || deletion.isPending}
                             onClick={() => {
                                 if (!deletion.isPending && online && acknowledged)
-                                    deletion.mutate(
-                                        reason || comment.trim()
-                                            ? { body: { reason, comment: comment.trim() } }
-                                            : {}
-                                    );
+                                    deletion.mutate({ body: survey });
                             }}
                         >
                             {deletion.isPending ? 'Excluindo…' : 'Confirmar exclusão'}
@@ -168,5 +125,69 @@ export function DeleteAccountForm({
                 </AlertDialogContent>
             </AlertDialog>
         </section>
+    );
+}
+
+type DeletionSurvey = components['schemas']['DeletionSurvey'];
+type Reason = NonNullable<DeletionSurvey['reason']>;
+const labels = {
+    unused: 'Não uso mais o Followw',
+    graduated: 'Concluí meu curso',
+    privacy: 'Preocupação com a privacidade',
+    technical: 'Tive problemas técnicos',
+    other: 'Outro motivo'
+} satisfies Record<Reason, string>;
+
+function isReason(value: string): value is Reason {
+    return Object.hasOwn(labels, value);
+}
+
+function DeletionSurveyFields({
+    value,
+    onChange,
+    disabled
+}: {
+    value: DeletionSurvey;
+    onChange: (survey: DeletionSurvey) => void;
+    disabled: boolean;
+}) {
+    return (
+        <fieldset
+            disabled={disabled}
+            className="ph-no-capture flex flex-col gap-2"
+            aria-describedby="feedback-info"
+        >
+            <Label htmlFor="reason">Por que você está saindo? (opcional)</Label>
+            <select
+                id="reason"
+                className="rounded-lg border bg-background p-3 text-sm"
+                value={value.reason ?? ''}
+                onChange={(event) => {
+                    const reason = event.target.value;
+                    onChange({ ...value, reason: isReason(reason) ? reason : null });
+                }}
+            >
+                <option value="">Prefiro não responder</option>
+                {Object.entries(labels).map(([key, label]) => (
+                    <option key={key} value={key}>
+                        {label}
+                    </option>
+                ))}
+            </select>
+            <Label htmlFor="comment">Comentário (opcional)</Label>
+            <textarea
+                id="comment"
+                className="rounded-lg border bg-background p-3 text-sm"
+                rows={3}
+                maxLength={500}
+                value={value.comment ?? ''}
+                onChange={(event) => onChange({ ...value, comment: event.target.value })}
+                aria-describedby="feedback-info"
+            />
+            <p id="feedback-info" className="text-sm text-muted-foreground">
+                Sua resposta fica vinculada à sua conta após a exclusão. Não inclua senhas nem dados
+                pessoais. Limite de 500 caracteres.
+            </p>
+        </fieldset>
     );
 }
