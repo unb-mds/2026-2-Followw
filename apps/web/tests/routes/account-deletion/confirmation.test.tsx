@@ -114,3 +114,21 @@ test('impede envios duplicados enquanto a exclusão está pendente', async () =>
     await fixture.dom.testing.act(async () => resolve(new Response(null, { status: 204 })));
     expect(await page.findByText('Exclusão concluída')).toBeTruthy();
 });
+test('envia o motivo e o comentário após a confirmação', async () => {
+    const page = await fixture.render();
+    const { fireEvent, within, act } = fixture.dom.testing;
+    const reason = await page.findByRole('combobox');
+    fireEvent.change(reason, { target: { value: 'technical' } });
+    fireEvent.change(page.getByRole('textbox'), { target: { value: ' Erro no login ' } });
+    await act(async () => fireEvent.click(page.getByRole('checkbox')));
+    fireEvent.click(page.getByRole('button', { name: 'Excluir meus dados' }));
+    const dialog = await page.findByRole('alertdialog');
+    await act(async () =>
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar exclusão' }))
+    );
+    await page.findByText('Exclusão concluída');
+    expect(await fixture.deletions[0].json()).toEqual({
+        reason: 'technical',
+        comment: 'Erro no login'
+    });
+});

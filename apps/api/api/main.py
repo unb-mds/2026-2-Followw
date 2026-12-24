@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse
 from api.core.config import settings
 from api.errors import EXCEPTION_HANDLERS
 from api.logger import RequestLoggingMiddleware
+from api.modules.announcements.router import router as announcements_router
 from api.modules.auth.router import router as auth_router
 from api.modules.classrooms.router import router as classrooms_router
 from api.modules.enrollments.router import router as enrollments_router
@@ -157,7 +158,7 @@ def custom_openapi() -> dict[str, Any]:
             },
             {
                 "name": "SIGAA",
-                "tags": ["Auth", "Classrooms", "Lessons", "Me", "Posts"],
+                "tags": ["Announcements", "Auth", "Classrooms", "Lessons", "Me", "Posts"],
             },
         ]
     return app.openapi_schema
@@ -220,6 +221,7 @@ app.include_router(
     public_subjects_router, prefix="/public/subjects", tags=["Public Subjects"]
 )
 app.include_router(lessons_router, prefix="/lessons", tags=["Lessons"])
+app.include_router(announcements_router, tags=["Announcements"])
 app.include_router(me_router, prefix="/me", tags=["Me"])
 app.include_router(wrapped_router, prefix="/me/wrapped", tags=["Me"])
 app.include_router(enrollments_router, prefix="/me/enrollments", tags=["Me"])

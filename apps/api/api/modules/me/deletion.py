@@ -1,5 +1,7 @@
 from datetime import UTC, datetime
+from typing import Literal
 
+from pydantic import BaseModel, ConfigDict, Field
 from sigaa_client import Credentials
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.db.main import Database
 from api.db.models import (
     ClassroomParticipant,
+    DeletionFeedback,
     LessonAttendance,
     OAuthClient,
     OAuthGrant,
@@ -19,7 +22,18 @@ from api.modules.me.repository import UserRepository
 from api.sigaa import SigaaConnection
 
 
-async def delete_account_data(db: Database, credentials: Credentials) -> None:
+class DeletionSurvey(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    reason: Literal["unused", "graduated", "privacy", "technical", "other"] | None = (
+        None
+    )
+    comment: str | None = Field(default=None, max_length=500, pattern=r"^[^\x00]*$")
+
+
+async def delete_account_data(
+    db: Database, credentials: Credentials, survey: DeletionSurvey | None
+) -> None:
     # Login próprio: um cookie de antes de uma troca de senha não exclui nada.
     fresh = SigaaConnection(credentials)
     try:
@@ -38,6 +52,11 @@ async def delete_account_data(db: Database, credentials: Credentials) -> None:
             deletion = UserDataDeletion(user_id=user.id)
             session.add(deletion)
         deletion.deleted_at = datetime.now(UTC)
+
+        if survey and (survey.reason or survey.comment):
+            session.add(
+                DeletionFeedback(reason=survey.reason, comment=survey.comment or None)
+            )
 
         links = select(ClassroomParticipant.id).where(
             ClassroomParticipant.user_id == user.id
