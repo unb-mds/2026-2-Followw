@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.db.main import Database
 from api.db.models import (
     ClassroomParticipant,
-    DeletionFeedback,
     LessonAttendance,
     OAuthClient,
     OAuthGrant,
@@ -28,7 +27,9 @@ class DeletionSurvey(BaseModel):
     reason: Literal["unused", "graduated", "privacy", "technical", "other"] | None = (
         None
     )
-    comment: str | None = Field(default=None, max_length=500, pattern=r"^[^\x00]*$")
+    comment: str | None = Field(
+        default=None, max_length=500, pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$"
+    )
 
 
 async def delete_account_data(
@@ -53,10 +54,8 @@ async def delete_account_data(
             session.add(deletion)
         deletion.deleted_at = datetime.now(UTC)
 
-        if survey and (survey.reason or survey.comment):
-            session.add(
-                DeletionFeedback(reason=survey.reason, comment=survey.comment or None)
-            )
+        deletion.reason = survey.reason if survey else None
+        deletion.comment = (survey.comment or None) if survey else None
 
         links = select(ClassroomParticipant.id).where(
             ClassroomParticipant.user_id == user.id

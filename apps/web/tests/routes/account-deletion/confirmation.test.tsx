@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@followw/core/lib/storage-keys.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { onlineManager } from '@tanstack/react-query';
 import { expect, test } from 'bun:test';
 
@@ -68,6 +69,20 @@ test('encerra a sessão local após sucesso, avisa as outras abas e mostra concl
     expect(page.container.querySelector('svg')).toBeNull();
 });
 
+test('orienta a corrigir o comentário quando a API rejeita a resposta', async () => {
+    fixture.response = () => {
+        throw new ApiError(422, []);
+    };
+    const { page, within } = await confirm();
+    const { fireEvent, act } = fixture.dom.testing;
+    await act(async () =>
+        fireEvent.click(within.getByRole('button', { name: 'Confirmar exclusão' }))
+    );
+    expect((await page.findByRole('alert')).textContent).toContain('revise ou remova o comentário');
+    await act(async () => fireEvent.click(within.getByRole('button', { name: 'Cancelar' })));
+    expect(page.getByRole('textbox').hasAttribute('disabled')).toBe(false);
+});
+
 test('mantém os dados após falha e permite repetir a confirmação', async () => {
     fixture.client.setQueryData(['get', '/classrooms'], ['privado']);
     fixture.response = () => Response.json({ detail: 'Falha' }, { status: 500 });
@@ -114,10 +129,12 @@ test('impede envios duplicados enquanto a exclusão está pendente', async () =>
     await fixture.dom.testing.act(async () => resolve(new Response(null, { status: 204 })));
     expect(await page.findByText('Exclusão concluída')).toBeTruthy();
 });
+
 test('envia o motivo e o comentário após a confirmação', async () => {
     const page = await fixture.render();
     const { fireEvent, within, act } = fixture.dom.testing;
     const reason = await page.findByRole('combobox');
+    expect(page.getByText(/vinculada à sua conta/)).toBeTruthy();
     fireEvent.change(reason, { target: { value: 'technical' } });
     fireEvent.change(page.getByRole('textbox'), { target: { value: ' Erro no login ' } });
     await act(async () => fireEvent.click(page.getByRole('checkbox')));
@@ -129,6 +146,6 @@ test('envia o motivo e o comentário após a confirmação', async () => {
     await page.findByText('Exclusão concluída');
     expect(await fixture.deletions[0].json()).toEqual({
         reason: 'technical',
-        comment: 'Erro no login'
+        comment: ' Erro no login '
     });
 });

@@ -224,7 +224,9 @@ def test_falha_na_exclusao_reverte_todas_as_alteracoes(
 
     monkeypatch.setattr(deletion, "delete", fail_at_applications)
     with pytest.raises(RuntimeError, match="Falha durante"):
-        client.delete("/me/data")
+        client.request(
+            "DELETE", "/me/data", json={"reason": "other", "comment": "Teste"}
+        )
     with database() as session:
         assert session.get(User, conta.user).ira == 4
         assert session.get(UserDataDeletion, conta.user) is None
@@ -235,3 +237,74 @@ def test_falha_na_exclusao_reverte_todas_as_alteracoes(
                 LessonAttendance.classroom_participant_id == conta.shared
             )
         )
+
+
+def test_salva_motivo_e_comentario_na_exclusao(client, conta, database):
+    response = client.request(
+        "DELETE", "/me/data", json={"reason": "privacy", "comment": " Por privacidade "}
+    )
+    assert response.status_code == 204
+    with database() as session:
+        feedback = session.get(UserDataDeletion, conta.user)
+        assert feedback.reason == "privacy"
+        assert feedback.comment == "Por privacidade"
+
+
+def test_aceita_comentario_com_500_caracteres(client, conta, database):
+    comment = "á" * 500
+    response = client.request("DELETE", "/me/data", json={"comment": comment})
+    assert response.status_code == 204
+    with database() as session:
+        assert session.get(UserDataDeletion, conta.user).comment == comment
+
+
+def test_rejeita_respostas_invalidas(api, cookies, subtests):
+    api.cookies.update(
+        cookies(refresh=Credentials(registration="251000000", password="senha123"))
+    )
+    for body in (
+        {"reason": "invalid"},
+        {"comment": "a" * 501},
+        {"comment": "a\x00b"},
+        {"comment": "a\x1bb"},
+    ):
+        with subtests.test(body=body):
+            assert api.request("DELETE", "/me/data", json=body).status_code == 422
+
+
+def test_comentario_sem_motivo_e_nova_exclusao_sem_resposta(
+    client, conta, database, cookies
+):
+    comment = """Não uso mais: '); DROP TABLE users; --\n<script>alert(1)</script>"""
+    assert (
+        client.request(
+            "DELETE", "/me/data", json={"reason": None, "comment": comment}
+        ).status_code
+        == 204
+    )
+    with database() as session:
+        deletion = session.get(UserDataDeletion, conta.user)
+        assert deletion.reason is None
+        assert deletion.comment == comment
+
+    client.cookies.update(
+        cookies(refresh=Credentials(registration="251000000", password="senha123"))
+    )
+    assert client.delete("/me/data").status_code == 204
+    with database() as session:
+        deletion = session.get(UserDataDeletion, conta.user)
+        assert deletion.reason is None
+        assert deletion.comment is None
+
+
+def test_comentario_em_branco_fica_nulo(client, conta, database):
+    assert (
+        client.request(
+            "DELETE", "/me/data", json={"reason": "other", "comment": "  "}
+        ).status_code
+        == 204
+    )
+    with database() as session:
+        deletion = session.get(UserDataDeletion, conta.user)
+        assert deletion.reason == "other"
+        assert deletion.comment is None

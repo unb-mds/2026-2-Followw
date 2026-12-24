@@ -260,13 +260,6 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
 
 
-class DeletionFeedback(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    __tablename__ = "deletion_feedback"
-
-    reason: Mapped[str | None]
-    comment: Mapped[str | None]
-
-
 class UserDataDeletion(Base):
     __tablename__ = "user_data_deletions"
 
@@ -274,6 +267,8 @@ class UserDataDeletion(Base):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     deleted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str | None]
+    comment: Mapped[str | None]
 
 
 class Badge(Base, TimestampMixin):

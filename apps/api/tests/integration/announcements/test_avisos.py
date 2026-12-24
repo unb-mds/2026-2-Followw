@@ -13,13 +13,20 @@ def test_avisos_do_redis(api, cookies, monkeypatch):
         cookies(refresh=Credentials(registration="251000000", password="senha123"))
     )
     redis = AsyncMock()
-    monkeypatch.setattr("api.modules.announcements.router.redis_client", lambda: redis)
+    monkeypatch.setattr("api.modules.announcements.service.redis_client", lambda: redis)
     redis.get.return_value = b'[{"id":"1","title":"Oi","message":"Novidade"}]'
     response = api.get("/announcements")
     assert response.headers["cache-control"] == "no-store"
     assert response.json() == [{"id": "1", "title": "Oi", "message": "Novidade"}]
     redis.get.assert_awaited_once_with("followw:announcements")
+    redis.get.return_value = b'[{},{"id":"2","title":"Ok","message":"Aviso"},null]'
+    assert api.get("/announcements").json() == [
+        {"id": "2", "title": "Ok", "message": "Aviso"}
+    ]
     redis.get.return_value = b"invalid"
     assert api.get("/announcements").json() == []
-    redis.get.side_effect = ConnectionError()
+    for error in (ConnectionError(), TimeoutError()):
+        redis.get.side_effect = error
+        assert api.get("/announcements").json() == []
+    monkeypatch.setattr("api.modules.announcements.service.redis_client", lambda: None)
     assert api.get("/announcements").json() == []

@@ -6066,7 +6066,7 @@
               {
                 "type": "string",
                 "maxLength": 500,
-                "pattern": "^[^\\x00]*$"
+                "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$"
               },
               {
                 "type": "null"

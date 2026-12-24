@@ -1,10 +1,28 @@
 import type { QueryKey } from '@tanstack/react-query';
 
+import { nowInBrasilia } from '@followw/core/lib/schedule.ts';
 import { describe, expect, test } from 'bun:test';
 
 import { Route } from '#/routes/_app/index';
 
+import { appPage } from '../components/back-to-today/helpers';
+import { useDom } from '../helpers/dom';
 import { fakeQueryClient, runLoader } from '../helpers/route';
+
+const dom = useDom();
+
+test('início exibe o rodapé do Followw sem a opção de suporte', async () => {
+    const page = appPage({
+        route: Route,
+        path: '/',
+        url: '/',
+        loaderData: { now: nowInBrasilia() }
+    });
+    await page.router.load();
+    const view = dom.testing.render(page.element);
+    expect(view.getByRole('button', { name: 'Instagram' }).closest('footer')).toBeTruthy();
+    expect(view.queryByText('Relatar um problema')).toBeNull();
+});
 
 describe('tela inicial preservada', () => {
     test.each([
