@@ -58,6 +58,8 @@ test.each([false, true])(
         if (failed) await failRefresh(client);
         const html = await renderSettings(client);
         expect(html).toContain('Aparência');
+        expect(html).toContain('href="https://www.instagram.com/followwunb/"');
+        expect(html).toContain('href="https://github.com/unb-mds/2026-2-Followw"');
         expect(html).toContain('Portal de desenvolvedores');
         expect(html).not.toContain('Voltar ao perfil');
         expect(html).toContain('Apps conectados');

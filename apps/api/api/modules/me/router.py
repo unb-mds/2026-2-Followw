@@ -19,7 +19,7 @@ from api.db.main import DatabaseDep
 from api.downloads import attachment, printable
 from api.errors import SIGAA_ERRORS
 from api.modules.auth.session import WebSessionDep, end_web_session
-from api.modules.me.deletion import delete_account_data
+from api.modules.me.deletion import DeletionSurvey, delete_account_data
 from api.modules.me.edit import edit_profile
 from api.modules.me.followw_profile import (
     FollowwProfile,
@@ -54,10 +54,14 @@ router = APIRouter()
     dependencies=[NoStore],
 )
 async def erase_account_data(
-    request: Request, response: Response, session: WebSessionDep, db: DatabaseDep
+    request: Request,
+    response: Response,
+    session: WebSessionDep,
+    db: DatabaseDep,
+    survey: DeletionSurvey | None = None,
 ) -> None:
     await limit_registration(session.credentials.registration)
-    await delete_account_data(db, session.credentials)
+    await delete_account_data(db, session.credentials, survey)
     await end_web_session(request, response)
 
 

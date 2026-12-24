@@ -260,6 +260,13 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
 
 
+class DeletionFeedback(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "deletion_feedback"
+
+    reason: Mapped[str | None]
+    comment: Mapped[str | None]
+
+
 class UserDataDeletion(Base):
     __tablename__ = "user_data_deletions"
 

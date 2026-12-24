@@ -23,6 +23,27 @@ function SettingsPage() {
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 pb-6">
             <AppearanceSection />
             <ConnectedApps />
+            <section className="flex flex-col gap-3">
+                <h2 className="text-lg font-semibold">Acompanhe o Followw</h2>
+                <div className="flex gap-6 rounded-2xl bg-card p-4 text-sm font-medium shadow-card ring-1 ring-foreground/8">
+                    <a
+                        className="underline underline-offset-4"
+                        href="https://www.instagram.com/followwunb/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Instagram
+                    </a>
+                    <a
+                        className="underline underline-offset-4"
+                        href="https://github.com/unb-mds/2026-2-Followw"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        GitHub
+                    </a>
+                </div>
+            </section>
             <DeleteAccountLink />
         </div>
     );

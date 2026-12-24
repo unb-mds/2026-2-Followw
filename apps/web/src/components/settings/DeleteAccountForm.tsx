@@ -1,3 +1,5 @@
+import type { components } from '@followw/core/queries/schema.gen.ts';
+
 import { OFFLINE_MESSAGE, useOnline } from '@followw/core/lib/online.ts';
 import { useState } from 'react';
 
@@ -17,6 +19,15 @@ import { Checkbox } from '#/components/ui/checkbox';
 import { Label } from '#/components/ui/label';
 import { useDeleteAccountData } from '#/queries/auth';
 
+type Reason = components['schemas']['DeletionSurvey']['reason'];
+const reasons = [
+    { value: 'unused', label: 'Não uso mais o Followw' },
+    { value: 'graduated', label: 'Concluí meu curso' },
+    { value: 'privacy', label: 'Preocupação com a privacidade' },
+    { value: 'technical', label: 'Tive problemas técnicos' },
+    { value: 'other', label: 'Outro motivo' }
+] as const;
+
 export function DeleteAccountForm({
     user,
     onDeleted
@@ -24,6 +35,8 @@ export function DeleteAccountForm({
     user: Pick<UserProfile, 'name' | 'registration'>;
     onDeleted: () => void;
 }) {
+    const [reason, setReason] = useState<Reason>(null);
+    const [comment, setComment] = useState('');
     const online = useOnline();
     const [acknowledged, setAcknowledged] = useState(false);
     const [confirming, setConfirming] = useState(false);
@@ -42,6 +55,43 @@ export function DeleteAccountForm({
                         Se você tiver aplicativos conectados ao Followw, pode perder o acesso a
                         eles. Os aplicativos criados por você serão removidos e deixarão de
                         funcionar para todos os usuários.
+                    </p>
+                </div>
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="reason">Por que você está saindo? (opcional)</Label>
+                    <select
+                        id="reason"
+                        className="rounded-lg border bg-background p-3 text-sm"
+                        disabled={deletion.isPending}
+                        value={reason ?? ''}
+                        onChange={(event) =>
+                            setReason(
+                                reasons.find(({ value }) => value === event.target.value)?.value ??
+                                    null
+                            )
+                        }
+                    >
+                        <option value="">Prefiro não responder</option>
+                        {reasons.map(({ value, label }) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                    <Label htmlFor="comment">Comentário (opcional)</Label>
+                    <textarea
+                        id="comment"
+                        className="rounded-lg border bg-background p-3 text-sm"
+                        rows={3}
+                        maxLength={500}
+                        value={comment}
+                        disabled={deletion.isPending}
+                        onChange={(event) => setComment(event.target.value)}
+                        aria-describedby="feedback-info"
+                    />
+                    <p id="feedback-info" className="text-sm text-muted-foreground">
+                        Guardamos sua resposta separada da conta após a exclusão. Evite dados
+                        pessoais. Limite de 500 caracteres.
                     </p>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -105,7 +155,11 @@ export function DeleteAccountForm({
                             disabled={!online || deletion.isPending}
                             onClick={() => {
                                 if (!deletion.isPending && online && acknowledged)
-                                    deletion.mutate({});
+                                    deletion.mutate(
+                                        reason || comment.trim()
+                                            ? { body: { reason, comment: comment.trim() } }
+                                            : {}
+                                    );
                             }}
                         >
                             {deletion.isPending ? 'Excluindo…' : 'Confirmar exclusão'}
