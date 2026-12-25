@@ -18,6 +18,13 @@ import {
 import { Button } from '#/components/ui/button';
 import { Checkbox } from '#/components/ui/checkbox';
 import { Label } from '#/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue
+} from '#/components/ui/select';
 import { useDeleteAccountData } from '#/queries/auth';
 
 export function DeleteAccountForm({
@@ -99,7 +106,7 @@ export function DeleteAccountForm({
                     {deletion.isError && (
                         <p role="alert" className="text-sm text-destructive">
                             {deletion.error instanceof ApiError && deletion.error.status === 422
-                                ? 'Cancele a confirmação e revise ou remova o comentário antes de tentar novamente.'
+                                ? 'Cancele a confirmação e revise o motivo e o comentário. Você também pode deixar os dois em branco.'
                                 : 'Não foi possível concluir a exclusão. Tente novamente.'}
                         </p>
                     )}
@@ -130,17 +137,14 @@ export function DeleteAccountForm({
 type DeletionSurvey = components['schemas']['DeletionSurvey'];
 type Reason = NonNullable<DeletionSurvey['reason']>;
 const labels = {
+    '': 'Prefiro não responder',
     unused: 'Não uso mais o Followw',
     graduated: 'Concluí meu curso',
     left_unb: 'Não estudo mais na UnB',
     privacy: 'Por privacidade',
     technical: 'Tive problemas técnicos',
     other: 'Outro motivo'
-} satisfies Record<Reason, string>;
-
-function isReason(value: string): value is Reason {
-    return Object.hasOwn(labels, value);
-}
+} satisfies Record<Reason | '', string>;
 
 function DeletionSurveyFields({
     value,
@@ -157,23 +161,37 @@ function DeletionSurveyFields({
             className="ph-no-capture flex min-w-0 flex-col gap-2"
             aria-describedby="feedback-info"
         >
-            <Label htmlFor="reason">Por que decidiu excluir seus dados? (opcional)</Label>
-            <select
-                id="reason"
-                className="rounded-lg border bg-background p-3 text-sm"
+            <Label id="reason-label" htmlFor="reason">
+                Por que decidiu excluir seus dados? (opcional)
+            </Label>
+            <Select<Reason | ''>
+                disabled={disabled}
+                items={labels}
                 value={value.reason ?? ''}
-                onChange={(event) => {
-                    const reason = event.target.value;
-                    onChange({ ...value, reason: isReason(reason) ? reason : null });
-                }}
+                onValueChange={(reason) => onChange({ ...value, reason: reason || null })}
             >
-                <option value="">Prefiro não responder</option>
-                {Object.entries(labels).map(([key, label]) => (
-                    <option key={key} value={key}>
-                        {label}
-                    </option>
-                ))}
-            </select>
+                <SelectTrigger
+                    id="reason"
+                    aria-labelledby="reason-label"
+                    className="min-h-11 w-full bg-background px-3 dark:bg-background"
+                >
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent
+                    alignItemWithTrigger={false}
+                    className="ph-no-capture bg-background ring-border"
+                >
+                    {Object.entries(labels).map(([key, label]) => (
+                        <SelectItem
+                            key={key}
+                            value={key}
+                            className="min-h-9 rounded-none pl-3 aria-selected:bg-primary/20!"
+                        >
+                            {label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
             <Label htmlFor="comment">Comentário (opcional)</Label>
             <textarea
                 id="comment"

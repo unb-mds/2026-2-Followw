@@ -250,6 +250,20 @@ def test_salva_motivo_e_comentario_na_exclusao(client, conta, database):
         assert feedback.comment == "Por privacidade"
 
 
+def test_nova_exclusao_substitui_motivo_e_comentario(client, conta, database, cookies):
+    for reason, comment in (("privacy", "Primeira"), ("graduated", "Segunda")):
+        client.cookies.update(
+            cookies(refresh=Credentials(registration="251000000", password="senha123"))
+        )
+        response = client.request(
+            "DELETE", "/me/data", json={"reason": reason, "comment": comment}
+        )
+        assert response.status_code == 204
+        with database() as session:
+            feedback = session.get(UserDataDeletion, conta.user)
+            assert (feedback.reason, feedback.comment) == (reason, comment)
+
+
 def test_aceita_comentario_com_500_caracteres(client, conta, database):
     comment = "á" * 500
     response = client.request("DELETE", "/me/data", json={"comment": comment})
