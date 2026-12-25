@@ -58,12 +58,15 @@ test.each([false, true])(
         if (failed) await failRefresh(client);
         const html = await renderSettings(client);
         expect(html).toContain('Aparência');
+        expect(html).toContain('Problemas e sugestões');
+        expect(html).toContain('Acompanhe o Followw');
         expect(html).toContain('Portal de desenvolvedores');
         expect(html).not.toContain('Voltar ao perfil');
         expect(html).toContain('Apps conectados');
         expect(html).toContain('href="/excluir-conta"');
         expect(html).toContain('Excluir meus dados');
         expect(html).toContain('Nenhum app conectado');
+        expect(html).toContain('revogar o acesso');
         expect(html).not.toContain('Não foi possível atualizar seus acessos');
         expect(html).not.toContain('Tentar novamente');
         client.clear();

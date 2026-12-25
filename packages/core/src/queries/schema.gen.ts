@@ -618,6 +618,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avisos do Followw */
+        get: operations["announcements_announcements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/data": {
         parameters: {
             query?: never;
@@ -1103,6 +1120,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Announcement */
+        Announcement: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Message */
+            message: string;
+        };
         /** AttendanceSummary */
         AttendanceSummary: {
             /** Lessons */
@@ -1537,6 +1563,13 @@ export interface components {
             lunch?: components["schemas"]["MenuSection"][] | null;
             /** Dinner */
             dinner?: components["schemas"]["MenuSection"][] | null;
+        };
+        /** DeletionSurvey */
+        DeletionSurvey: {
+            /** Reason */
+            reason?: ("unused" | "graduated" | "left_unb" | "privacy" | "technical" | "other") | null;
+            /** Comment */
+            comment?: string | null;
         };
         /** EnrollmentClassroom */
         EnrollmentClassroom: {
@@ -4763,7 +4796,7 @@ export interface operations {
             };
         };
     };
-    erase_account_data_me_data_delete: {
+    announcements_announcements_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4771,6 +4804,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"][];
+                };
+            };
+        };
+    };
+    erase_account_data_me_data_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DeletionSurvey"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -4785,6 +4842,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
             /** @description SIGAA indisponível. */
             502: {

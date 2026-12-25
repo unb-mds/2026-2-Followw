@@ -9,6 +9,7 @@ import type { UserProfile } from '#/queries/me';
 
 import { LoginRedirect } from '#/components/auth/LoginRedirect';
 import { ErrorState } from '#/components/ErrorState';
+import { FollowwFooter } from '#/components/FollowwLinks';
 import { HeaderBar, HeaderTitle } from '#/components/HeaderBar';
 import { ListCard } from '#/components/ListCard';
 import { DocumentDownloads } from '#/components/profile/DocumentDownloads';
@@ -121,6 +122,7 @@ function PerfilPage() {
                     />
                 </div>
             </div>
+            <FollowwFooter />
         </div>
     );
 }

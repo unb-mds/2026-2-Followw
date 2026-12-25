@@ -1,8 +1,6 @@
 import { addDays, nowInBrasilia, weekDays } from '@followw/core/lib/schedule.ts';
 import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test';
 
-import { Route } from '#/routes/_app/index';
-
 import { useDom } from '../../helpers/dom';
 import { appPage } from './helpers';
 
@@ -19,6 +17,7 @@ beforeEach(() => setSystemTime(CLASS_DAY));
 afterEach(() => setSystemTime());
 
 async function render() {
+    const { Route } = await import('#/routes/_app/index');
     const now = nowInBrasilia();
     const page = appPage({ route: Route, path: '/', url: '/', loaderData: { now } });
     await page.router.load();
@@ -34,7 +33,7 @@ test('início no dia atual não mostra o atalho para hoje', async () => {
     expect(bar(view)).toBeNull();
 });
 
-test('ao escolher outro dia da semana mostra o atalho e volta para hoje', async () => {
+test('permite usar o rodapé em outro dia e voltar para hoje', async () => {
     const { now, view } = await render();
     const otherDate =
         weekDays(now.date).find((day) => day.date !== now.date)?.date ?? addDays(now.date, 1);
@@ -45,6 +44,11 @@ test('ao escolher outro dia da semana mostra o atalho e volta para hoje', async 
     expect(picker.nextElementSibling).toBe(wrapped);
     dom.testing.fireEvent.click(view.getByRole('button', { name: other }));
     expect(view.getByRole('button', { name: other }).getAttribute('aria-pressed')).toBe('true');
+    expect(bar(view)).toBeTruthy();
+    dom.testing.fireEvent.click(view.getByRole('button', { name: 'GitHub' }));
+    expect(await view.findByRole('link', { name: /Abrir GitHub/ })).toBeTruthy();
+    dom.testing.fireEvent.click(view.getByRole('button', { name: 'Cancelar' }));
+    await dom.testing.waitFor(() => expect(view.queryByRole('dialog')).toBeNull());
     dom.testing.fireEvent.click(await view.findByRole('button', { name: 'Voltar para hoje' }));
     expect(view.getByRole('button', { name: other }).getAttribute('aria-pressed')).toBe('false');
     await dom.testing.waitFor(() => expect(bar(view)).toBeNull());

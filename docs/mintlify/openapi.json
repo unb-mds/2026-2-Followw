@@ -3005,6 +3005,31 @@
         ]
       }
     },
+    "/announcements": {
+      "get": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Avisos do Followw",
+        "operationId": "announcements_announcements_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Announcement"
+                  },
+                  "type": "array",
+                  "title": "Response Announcements Announcements Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/data": {
       "delete": {
         "tags": [
@@ -3013,6 +3038,23 @@
         "summary": "Excluir dados pessoais do Followw",
         "description": "Confere a senha no SIGAA antes de excluir e encerra a sessão.",
         "operationId": "erase_account_data_me_data_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DeletionSurvey"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Survey"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -3022,6 +3064,16 @@
           },
           "502": {
             "description": "SIGAA indisponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -4346,6 +4398,35 @@
   },
   "components": {
     "schemas": {
+      "Announcement": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "message"
+        ],
+        "title": "Announcement"
+      },
       "AttendanceSummary": {
         "properties": {
           "lessons": {
@@ -5959,6 +6040,44 @@
         ],
         "title": "DailyMenu",
         "description": "Refeição que o campus não serve (ou não publicou) no dia vem `None`."
+      },
+      "DeletionSurvey": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unused",
+                  "graduated",
+                  "left_unb",
+                  "privacy",
+                  "technical",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "title": "DeletionSurvey"
       },
       "EnrollmentClassroom": {
         "properties": {
@@ -10136,6 +10255,7 @@
     {
       "name": "SIGAA",
       "tags": [
+        "Announcements",
         "Auth",
         "Classrooms",
         "Lessons",

@@ -187,8 +187,8 @@ modo offline. Veja [offline.md](offline.md).
 Confere a senha num login próprio no SIGAA e, numa única transação, limpa os dados acadêmicos e
 preferências, preserva o cadastro compartilhado e revoga autorizações OAuth, inclusive os
 aplicativos criados pelo usuário. A trava da conta é `FOR NO KEY UPDATE`, que não barra as FKs
-gravadas pelo sync dos colegas. `user_data_deletions` registra a data da última exclusão, e o cookie
-guarda quando o login abriu a sessão.
+gravadas pelo sync dos colegas. `user_data_deletions` guarda a data, o motivo e o comentário da última
+exclusão vinculados à conta. Respostas omitidas ficam nulas. O cookie guarda o início da sessão.
 
 A exclusão não encerra sessões de outros dispositivos nem descarta jobs em andamento. Depois do
 sucesso, a API encerra a sessão deste dispositivo no SIGAA e o front limpa os dados locais, avisando

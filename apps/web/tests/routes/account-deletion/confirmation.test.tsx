@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@followw/core/lib/storage-keys.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { onlineManager } from '@tanstack/react-query';
 import { expect, test } from 'bun:test';
 
@@ -68,6 +69,22 @@ test('encerra a sessão local após sucesso, avisa as outras abas e mostra concl
     expect(page.container.querySelector('svg')).toBeNull();
 });
 
+test('orienta a revisar a resposta após um erro 422 mesmo sem comentário', async () => {
+    fixture.response = () => {
+        throw new ApiError(422, []);
+    };
+    const { page, within } = await confirm();
+    const { fireEvent, act } = fixture.dom.testing;
+    await act(async () =>
+        fireEvent.click(within.getByRole('button', { name: 'Confirmar exclusão' }))
+    );
+    expect((await page.findByRole('alert')).textContent).toContain(
+        'revise o motivo e o comentário'
+    );
+    await act(async () => fireEvent.click(within.getByRole('button', { name: 'Cancelar' })));
+    expect(page.getByRole('textbox').hasAttribute('disabled')).toBe(false);
+});
+
 test('mantém os dados após falha e permite repetir a confirmação', async () => {
     fixture.client.setQueryData(['get', '/classrooms'], ['privado']);
     fixture.response = () => Response.json({ detail: 'Falha' }, { status: 500 });
@@ -113,4 +130,38 @@ test('impede envios duplicados enquanto a exclusão está pendente', async () =>
     expect(fixture.deletions).toHaveLength(1);
     await fixture.dom.testing.act(async () => resolve(new Response(null, { status: 204 })));
     expect(await page.findByText('Exclusão concluída')).toBeTruthy();
+});
+
+test.each([
+    {
+        label: 'Tive problemas técnicos',
+        expected: { reason: 'technical', comment: ' Erro no login ' }
+    },
+    { label: 'Não estudo mais na UnB', expected: { reason: 'left_unb' } },
+    { label: 'Por privacidade', expected: { reason: 'privacy' } },
+    { label: 'Prefiro não responder', expected: { reason: null, comment: 'Só o comentário' } }
+])('envia a escolha final “$label” após confirmar a exclusão', async ({ label, expected }) => {
+    const page = await fixture.render();
+    const { fireEvent, within, act } = fixture.dom.testing;
+    const reason = await page.findByRole('combobox');
+    async function choose(name: string) {
+        fireEvent.click(reason);
+        const option = await page.findByRole('option', { name });
+        fireEvent.pointerDown(option, { pointerType: 'mouse' });
+        fireEvent.click(option);
+        expect(reason.textContent).toContain(name);
+    }
+    await choose('Outro motivo');
+    if (expected.comment) {
+        fireEvent.change(page.getByRole('textbox'), { target: { value: expected.comment } });
+    }
+    await choose(label);
+    await act(async () => fireEvent.click(page.getByRole('checkbox')));
+    fireEvent.click(page.getByRole('button', { name: 'Excluir meus dados' }));
+    const dialog = await page.findByRole('alertdialog');
+    await act(async () =>
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar exclusão' }))
+    );
+    await page.findByText('Exclusão concluída');
+    expect(await fixture.deletions[0].json()).toEqual(expected);
 });
