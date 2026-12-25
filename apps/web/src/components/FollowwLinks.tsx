@@ -119,7 +119,7 @@ export function ReportProblem() {
         <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">Ajuda e suporte</h2>
             <ExternalLinkDialog
-                title="Encontrou algum problema?"
+                title="Encontrou um problema ou tem uma sugestão?"
                 href={FOLLOWW_DM_URL}
                 action="Enviar mensagem"
                 trigger={
@@ -127,20 +127,19 @@ export function ReportProblem() {
                         variant="ghost"
                         className="h-auto min-h-14 w-full gap-3 rounded-2xl bg-card p-4 text-left whitespace-normal shadow-card ring-1 ring-foreground/8"
                     >
-                        <MessageCircle className="size-5" aria-hidden="true" />
-                        <span className="flex-1">Relatar um problema</span>
+                        <MessageCircle className="size-5 text-primary" aria-hidden="true" />
+                        <span className="flex-1">Problemas e sugestões</span>
                         <ChevronRight aria-hidden="true" />
                     </Button>
                 }
             >
                 <p>
-                    Mande uma mensagem pelo Instagram. Conte o que aconteceu e em qual tela. Se
-                    puder, envie uma captura de tela.
+                    Mande sua ideia pelo Instagram. Se algo não funcionou, conte o que aconteceu e
+                    em qual tela. Uma captura de tela pode ajudar.
                 </p>
                 <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-foreground">
                     <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-                    Não envie senhas. Oculte seus dados pessoais e acadêmicos antes de enviar a
-                    captura.
+                    Não envie senhas. Oculte seus dados pessoais e acadêmicos nas capturas de tela.
                 </p>
                 <p>
                     Se a conversa não abrir, procure{' '}

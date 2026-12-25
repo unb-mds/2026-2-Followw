@@ -6050,6 +6050,7 @@
                 "enum": [
                   "unused",
                   "graduated",
+                  "left_unb",
                   "privacy",
                   "technical",
                   "other"

@@ -24,9 +24,10 @@ from api.sigaa import SigaaConnection
 class DeletionSurvey(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    reason: Literal["unused", "graduated", "privacy", "technical", "other"] | None = (
-        None
-    )
+    reason: (
+        Literal["unused", "graduated", "left_unb", "privacy", "technical", "other"]
+        | None
+    ) = None
     comment: str | None = Field(
         default=None, max_length=500, pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$"
     )

@@ -1567,7 +1567,7 @@ export interface components {
         /** DeletionSurvey */
         DeletionSurvey: {
             /** Reason */
-            reason?: ("unused" | "graduated" | "privacy" | "technical" | "other") | null;
+            reason?: ("unused" | "graduated" | "left_unb" | "privacy" | "technical" | "other") | null;
             /** Comment */
             comment?: string | null;
         };

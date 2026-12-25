@@ -21,7 +21,7 @@ test('início exibe o rodapé do Followw sem a opção de suporte', async () => 
     await page.router.load();
     const view = dom.testing.render(page.element);
     expect(view.getByRole('button', { name: 'Instagram' }).closest('footer')).toBeTruthy();
-    expect(view.queryByText('Relatar um problema')).toBeNull();
+    expect(view.queryByRole('button', { name: 'Problemas e sugestões' })).toBeNull();
 });
 
 describe('tela inicial preservada', () => {
