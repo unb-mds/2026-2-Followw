@@ -28,12 +28,27 @@ test('oferece motivo e comentário opcionais e explica a retenção da resposta'
     const reason = await page.findByRole('combobox', {
         name: /Por que decidiu excluir seus dados.*opcional/
     });
-    expect(reason).toHaveProperty('value', '');
-    expect(page.getByRole('option', { name: 'Prefiro não responder' })).toHaveProperty('value', '');
+    expect(reason.textContent).toContain('Prefiro não responder');
     const comment = page.getByRole('textbox', { name: /Comentário.*opcional/ });
     expect(comment.getAttribute('placeholder')).toContain('experiência no Followw');
     expect(comment.getAttribute('maxlength')).toBe('500');
     expect(page.getByText(/vinculada à sua conta/)).toBeTruthy();
+});
+
+test('Escape fecha a lista sem trocar o motivo escolhido', async () => {
+    const page = await fixture.render();
+    const { fireEvent, waitFor } = fixture.dom.testing;
+    const reason = await page.findByRole('combobox');
+    fireEvent.click(reason);
+    const option = await page.findByRole('option', { name: 'Concluí meu curso' });
+    fireEvent.pointerDown(option, { pointerType: 'mouse' });
+    fireEvent.click(option);
+    fireEvent.click(reason);
+    const list = await page.findByRole('listbox');
+    fireEvent.keyDown(list, { key: 'ArrowDown' });
+    fireEvent.keyDown(list, { key: 'Escape' });
+    await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+    expect(reason.textContent).toContain('Concluí meu curso');
 });
 
 test('avisa sobre aplicativos conectados e os criados pela pessoa', async () => {

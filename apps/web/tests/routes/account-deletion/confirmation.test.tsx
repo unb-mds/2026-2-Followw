@@ -69,7 +69,7 @@ test('encerra a sessão local após sucesso, avisa as outras abas e mostra concl
     expect(page.container.querySelector('svg')).toBeNull();
 });
 
-test('orienta a corrigir o comentário quando a API rejeita a resposta', async () => {
+test('orienta a revisar a resposta após um erro 422 mesmo sem comentário', async () => {
     fixture.response = () => {
         throw new ApiError(422, []);
     };
@@ -78,7 +78,9 @@ test('orienta a corrigir o comentário quando a API rejeita a resposta', async (
     await act(async () =>
         fireEvent.click(within.getByRole('button', { name: 'Confirmar exclusão' }))
     );
-    expect((await page.findByRole('alert')).textContent).toContain('revise ou remova o comentário');
+    expect((await page.findByRole('alert')).textContent).toContain(
+        'revise o motivo e o comentário'
+    );
     await act(async () => fireEvent.click(within.getByRole('button', { name: 'Cancelar' })));
     expect(page.getByRole('textbox').hasAttribute('disabled')).toBe(false);
 });
@@ -142,12 +144,18 @@ test.each([
     const page = await fixture.render();
     const { fireEvent, within, act } = fixture.dom.testing;
     const reason = await page.findByRole('combobox');
-    fireEvent.change(reason, { target: { value: 'other' } });
+    async function choose(name: string) {
+        fireEvent.click(reason);
+        const option = await page.findByRole('option', { name });
+        fireEvent.pointerDown(option, { pointerType: 'mouse' });
+        fireEvent.click(option);
+        expect(reason.textContent).toContain(name);
+    }
+    await choose('Outro motivo');
     if (expected.comment) {
         fireEvent.change(page.getByRole('textbox'), { target: { value: expected.comment } });
     }
-    const option = page.getByRole('option', { name: label });
-    fireEvent.change(reason, { target: { value: option.getAttribute('value') } });
+    await choose(label);
     await act(async () => fireEvent.click(page.getByRole('checkbox')));
     fireEvent.click(page.getByRole('button', { name: 'Excluir meus dados' }));
     const dialog = await page.findByRole('alertdialog');

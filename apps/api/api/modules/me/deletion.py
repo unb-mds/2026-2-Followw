@@ -43,6 +43,7 @@ async def delete_account_data(
     finally:
         await fresh.aclose(logout=True)
     registration = credentials.registration
+    survey = survey or DeletionSurvey()
 
     async def erase(session: AsyncSession) -> None:
         users = UserRepository(session)
@@ -55,8 +56,8 @@ async def delete_account_data(
             session.add(deletion)
         deletion.deleted_at = datetime.now(UTC)
 
-        deletion.reason = survey.reason if survey else None
-        deletion.comment = (survey.comment or None) if survey else None
+        deletion.reason = survey.reason
+        deletion.comment = survey.comment or None
 
         links = select(ClassroomParticipant.id).where(
             ClassroomParticipant.user_id == user.id

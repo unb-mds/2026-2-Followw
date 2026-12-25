@@ -42,11 +42,13 @@ async def load_announcements() -> list[Announcement]:
         event("announcements.invalid", level=logging.WARNING)
         return []
 
-    valid = _announcements.validate_python(items)
-    if len(valid) < len(items):
+    by_id: dict[str, Announcement] = {}
+    for announcement in _announcements.validate_python(items):
+        by_id.setdefault(announcement.id, announcement)
+    if len(by_id) < len(items):
         event(
             "announcements.invalid",
             level=logging.WARNING,
-            skipped_count=len(items) - len(valid),
+            skipped_count=len(items) - len(by_id),
         )
-    return valid
+    return list(by_id.values())
