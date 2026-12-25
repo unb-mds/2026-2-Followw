@@ -5,6 +5,7 @@ export const announcementsQueryOptions = api.queryOptions(
     '/announcements',
     { cache: 'no-store' },
     {
+        staleTime: 15 * 60_000,
         meta: { persist: false },
         retry: false
     }
