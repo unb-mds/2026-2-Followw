@@ -43,9 +43,8 @@ export function DeleteAccountForm({
                 <div className="flex flex-col gap-2 rounded-xl bg-destructive/10 p-4 text-sm">
                     <p className="font-semibold">Aplicativos</p>
                     <p>
-                        Se você tiver aplicativos conectados ao Followw, pode perder o acesso a
-                        eles. Os aplicativos criados por você serão removidos e deixarão de
-                        funcionar para todos os usuários.
+                        Os apps conectados perderão o acesso aos seus dados. Os apps criados por
+                        você serão removidos e deixarão de funcionar para todos.
                     </p>
                 </div>
                 <DeletionSurveyFields
@@ -133,7 +132,8 @@ type Reason = NonNullable<DeletionSurvey['reason']>;
 const labels = {
     unused: 'Não uso mais o Followw',
     graduated: 'Concluí meu curso',
-    privacy: 'Preocupação com a privacidade',
+    left_unb: 'Não estudo mais na UnB',
+    privacy: 'Por privacidade',
     technical: 'Tive problemas técnicos',
     other: 'Outro motivo'
 } satisfies Record<Reason, string>;
@@ -154,10 +154,10 @@ function DeletionSurveyFields({
     return (
         <fieldset
             disabled={disabled}
-            className="ph-no-capture flex flex-col gap-2"
+            className="ph-no-capture flex min-w-0 flex-col gap-2"
             aria-describedby="feedback-info"
         >
-            <Label htmlFor="reason">Por que você está saindo? (opcional)</Label>
+            <Label htmlFor="reason">Por que decidiu excluir seus dados? (opcional)</Label>
             <select
                 id="reason"
                 className="rounded-lg border bg-background p-3 text-sm"
@@ -177,6 +177,7 @@ function DeletionSurveyFields({
             <Label htmlFor="comment">Comentário (opcional)</Label>
             <textarea
                 id="comment"
+                placeholder="Se quiser, conte um pouco mais sobre sua experiência no Followw."
                 className="rounded-lg border bg-background p-3 text-sm"
                 rows={3}
                 maxLength={500}

@@ -87,7 +87,7 @@ test.each([42, null])(
             );
             expect(browser.document.body.textContent).toContain('a'.repeat(1024));
             expect(browser.document.querySelector('footer')?.textContent).toContain('GitHub');
-            expect(browser.document.body.textContent).not.toContain('Relatar um problema');
+            expect(browser.document.body.textContent).not.toContain('Problemas e sugestões');
             expect(browser.document.body.textContent).not.toContain('Trecho acima do limite');
             expect(browser.document.querySelector('a[href="/perfil/simulador"]')?.textContent).toBe(
                 'Simular IRA e MP'

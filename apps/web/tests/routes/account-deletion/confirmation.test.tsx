@@ -130,13 +130,24 @@ test('impede envios duplicados enquanto a exclusão está pendente', async () =>
     expect(await page.findByText('Exclusão concluída')).toBeTruthy();
 });
 
-test('envia o motivo e o comentário após a confirmação', async () => {
+test.each([
+    {
+        label: 'Tive problemas técnicos',
+        expected: { reason: 'technical', comment: ' Erro no login ' }
+    },
+    { label: 'Não estudo mais na UnB', expected: { reason: 'left_unb' } },
+    { label: 'Por privacidade', expected: { reason: 'privacy' } },
+    { label: 'Prefiro não responder', expected: { reason: null, comment: 'Só o comentário' } }
+])('envia a escolha final “$label” após confirmar a exclusão', async ({ label, expected }) => {
     const page = await fixture.render();
     const { fireEvent, within, act } = fixture.dom.testing;
     const reason = await page.findByRole('combobox');
-    expect(page.getByText(/vinculada à sua conta/)).toBeTruthy();
-    fireEvent.change(reason, { target: { value: 'technical' } });
-    fireEvent.change(page.getByRole('textbox'), { target: { value: ' Erro no login ' } });
+    fireEvent.change(reason, { target: { value: 'other' } });
+    if (expected.comment) {
+        fireEvent.change(page.getByRole('textbox'), { target: { value: expected.comment } });
+    }
+    const option = page.getByRole('option', { name: label });
+    fireEvent.change(reason, { target: { value: option.getAttribute('value') } });
     await act(async () => fireEvent.click(page.getByRole('checkbox')));
     fireEvent.click(page.getByRole('button', { name: 'Excluir meus dados' }));
     const dialog = await page.findByRole('alertdialog');
@@ -144,8 +155,5 @@ test('envia o motivo e o comentário após a confirmação', async () => {
         fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar exclusão' }))
     );
     await page.findByText('Exclusão concluída');
-    expect(await fixture.deletions[0].json()).toEqual({
-        reason: 'technical',
-        comment: ' Erro no login '
-    });
+    expect(await fixture.deletions[0].json()).toEqual(expected);
 });

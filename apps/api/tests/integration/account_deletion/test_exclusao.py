@@ -297,14 +297,15 @@ def test_comentario_sem_motivo_e_nova_exclusao_sem_resposta(
         assert deletion.comment is None
 
 
-def test_comentario_em_branco_fica_nulo(client, conta, database):
+@pytest.mark.parametrize("reason", ["other", "left_unb"])
+def test_comentario_em_branco_fica_nulo(client, conta, database, reason):
     assert (
         client.request(
-            "DELETE", "/me/data", json={"reason": "other", "comment": "  "}
+            "DELETE", "/me/data", json={"reason": reason, "comment": "  "}
         ).status_code
         == 204
     )
     with database() as session:
         deletion = session.get(UserDataDeletion, conta.user)
-        assert deletion.reason == "other"
+        assert deletion.reason == reason
         assert deletion.comment is None

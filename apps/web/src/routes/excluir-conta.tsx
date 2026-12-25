@@ -49,14 +49,11 @@ function DeleteAccountPage() {
     }
 
     return (
-        <StandalonePage to="/privacidade" title="Excluir meus dados">
-            <p className="article">
-                Se desejar, você pode apagar seus dados salvos do Followw. Isso não afeta sua conta
-                do SIGAA.
-            </p>
-            <section className="article flex flex-col gap-3">
+        <StandalonePage to="/privacidade" title="Excluir meus dados" className="gap-5">
+            <p className="article">Excluir seus dados do Followw não afeta sua conta do SIGAA.</p>
+            <section className="article flex flex-col gap-2">
                 <h2 className="text-lg font-semibold text-foreground">O que será apagado</h2>
-                <ul className="flex list-disc flex-col gap-2 pl-5">
+                <ul className="flex list-disc flex-col gap-1 pl-5">
                     <li>IRA, MP, progresso, vínculo com a matriz e histórico de disciplinas.</li>
                     <li>
                         Menções, frequência, marcações de presença, biografia, emblemas e
@@ -65,23 +62,22 @@ function DeleteAccountPage() {
                     <li>Grade planejada, simulações e dados offline deste navegador.</li>
                 </ul>
             </section>
-            <section className="article flex flex-col gap-3">
+            <section className="article flex flex-col gap-2">
                 <h2 className="text-lg font-semibold text-foreground">O que será mantido</h2>
                 <p>
                     Dados visíveis para outros usuários, como nome, matrícula, foto, e-mail, curso e
                     participação nas turmas.
                 </p>
             </section>
-            <section className="article flex flex-col gap-3">
+            <section className="article flex flex-col gap-2">
                 <h2 className="text-lg font-semibold text-foreground">O que acontece depois</h2>
                 <p>
-                    Você será desconectado deste dispositivo. Se entrar no Followw novamente, seus
-                    dados acadêmicos voltarão a ser salvos, mas os emblemas apagados não poderão ser
-                    recuperados.
+                    Você será desconectado deste dispositivo. Os dados salvos em outros dispositivos
+                    permanecerão neles.
                 </p>
                 <p>
-                    Se você fez login no Followw em outros dispositivos, os dados que ficaram salvos
-                    não são removidos automaticamente.
+                    Se entrar de novo, o Followw voltará a salvar seus dados acadêmicos. Os emblemas
+                    apagados não poderão ser recuperados.
                 </p>
             </section>
             <Suspense

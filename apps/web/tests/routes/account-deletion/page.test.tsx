@@ -9,11 +9,10 @@ test('explica o que apaga, o que mantém e que este dispositivo será desconecta
     expect(await page.findByRole('heading', { name: 'Confirmar exclusão' })).toBeTruthy();
     expect(page.getByRole('heading', { name: 'O que será apagado' })).toBeTruthy();
     expect(page.getByRole('heading', { name: 'O que será mantido' })).toBeTruthy();
-    expect(
-        page.getByText(
-            /Dados visíveis para outros usuários, como nome, matrícula, foto, e-mail, curso/
-        )
-    ).toBeTruthy();
+    const retained = page.getByRole('heading', { name: 'O que será mantido' }).closest('section');
+    expect(retained?.textContent).toContain('matrícula');
+    expect(retained?.textContent).toContain('e-mail');
+    expect(retained?.textContent).toContain('participação nas turmas');
     expect(page.getByText(/emblemas e preferências/)).toBeTruthy();
     expect(page.getByText(/emblemas apagados não poderão ser recuperados/)).toBeTruthy();
     expect(page.getByText(/desconectado deste dispositivo/)).toBeTruthy();
@@ -24,10 +23,23 @@ test('explica o que apaga, o que mantém e que este dispositivo será desconecta
     );
 });
 
+test('oferece motivo e comentário opcionais e explica a retenção da resposta', async () => {
+    const page = await fixture.render();
+    const reason = await page.findByRole('combobox', {
+        name: /Por que decidiu excluir seus dados.*opcional/
+    });
+    expect(reason).toHaveProperty('value', '');
+    expect(page.getByRole('option', { name: 'Prefiro não responder' })).toHaveProperty('value', '');
+    const comment = page.getByRole('textbox', { name: /Comentário.*opcional/ });
+    expect(comment.getAttribute('placeholder')).toContain('experiência no Followw');
+    expect(comment.getAttribute('maxlength')).toBe('500');
+    expect(page.getByText(/vinculada à sua conta/)).toBeTruthy();
+});
+
 test('avisa sobre aplicativos conectados e os criados pela pessoa', async () => {
     const page = await fixture.render();
     expect(await page.findByText('Aplicativos')).toBeTruthy();
-    expect(page.getByText(/aplicativos conectados ao Followw, pode perder o acesso/)).toBeTruthy();
+    expect(page.getByText(/perderão o acesso aos seus dados/)).toBeTruthy();
     expect(page.getByText(/criados por você serão removidos/)).toBeTruthy();
 });
 

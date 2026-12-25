@@ -12,7 +12,7 @@ test.each([
         'https://github.com/unb-mds/2026-2-Followw',
         'O GitHub é a plataforma'
     ],
-    ['Relatar um problema', 'Enviar mensagem', 'https://ig.me/m/followwunb', 'Não envie senhas']
+    ['Problemas e sugestões', 'Enviar mensagem', 'https://ig.me/m/followwunb', 'Não envie senhas']
 ])('pede confirmação antes de abrir %s e permite cancelar', async (name, action, href, message) => {
     const { FollowwFooter, ReportProblem } = await import('#/components/FollowwLinks');
     const { render, within, fireEvent, waitFor } = dom.testing;
@@ -30,7 +30,8 @@ test.each([
     expect(link.getAttribute('href')).toBe(href);
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
-    if (name === 'Relatar um problema') {
+    if (action === 'Enviar mensagem') {
+        expect(dialog.textContent).toContain('tem uma sugestão?');
         const profile = within(dialog).getByRole('link', {
             name: '@followwunb (abre em nova aba)'
         });
