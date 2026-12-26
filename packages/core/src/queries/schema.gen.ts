@@ -475,7 +475,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Consultar currículo do curso pelo ingresso
+         * Consultar currículo do curso
          * @description Matérias agrupadas por período, com optativas no período 0 e complementares em lista própria.
          */
         get: operations["get_curriculum_public_courses__course_id__curriculum_get"];
@@ -625,7 +625,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Exportar dados pessoais do Followw
+         * @description Retorna em JSON os dados pessoais armazenados no servidor para a conta autenticada. Restrito à sessão web.
+         */
+        get: operations["get_account_data_me_data_get"];
         put?: never;
         post?: never;
         /**
@@ -1103,6 +1107,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccountDataExport
+         * @description Cópia completa dos dados pessoais armazenados pelo Followw no servidor.
+         */
+        AccountDataExport: {
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            profile: components["schemas"]["ExportedProfile"];
+            /** Classrooms */
+            classrooms: components["schemas"]["ExportedClassroom"][];
+            transcript: components["schemas"]["ExportedTranscript"];
+            /** Badges */
+            badges: components["schemas"]["ExportedBadge"][];
+            /** Oauth Grants */
+            oauth_grants: components["schemas"]["ExportedOAuthGrant"][];
+            /** Oauth Clients */
+            oauth_clients: components["schemas"]["OAuthClientView"][];
+            /** Last Deletion At */
+            last_deletion_at: string | null;
+        };
         /** AttendanceSummary */
         AttendanceSummary: {
             /** Lessons */
@@ -1351,6 +1378,11 @@ export interface components {
             percentage: number;
         };
         /**
+         * ClassroomRole
+         * @enum {string}
+         */
+        ClassroomRole: "aluno" | "monitor";
+        /**
          * ClassroomStatus
          * @enum {string}
          */
@@ -1379,6 +1411,11 @@ export interface components {
             /** Hours */
             hours: number | null;
         };
+        /**
+         * CompletedSubjectStatus
+         * @enum {string}
+         */
+        CompletedSubjectStatus: "CUMP" | "DISP";
         /** CourseCurriculum */
         CourseCurriculum: {
             /** Sigaa Id */
@@ -1592,6 +1629,207 @@ export interface components {
         EvaluationSubmission: {
             /** Confirmation */
             confirmation: string;
+        };
+        /** ExportedAttendance */
+        ExportedAttendance: {
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Start Time */
+            start_time: string | null;
+            /** End Time */
+            end_time: string | null;
+            /** Scheduled */
+            scheduled: boolean;
+            status: components["schemas"]["LessonStatus"];
+            /** Marked */
+            marked: boolean;
+            /** Absences */
+            absences: number | null;
+        };
+        /** ExportedBadge */
+        ExportedBadge: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /**
+             * Claimed At
+             * Format: date-time
+             */
+            claimed_at: string;
+        };
+        /** ExportedClassroom */
+        ExportedClassroom: {
+            /** Subject Code */
+            subject_code: string;
+            /** Subject Name */
+            subject_name: string;
+            /** Number */
+            number: string;
+            /** Semester */
+            semester: string;
+            role: components["schemas"]["ClassroomRole"];
+            status: components["schemas"]["ClassroomStatus"] | null;
+            /** Locked At */
+            locked_at: string | null;
+            grade: components["schemas"]["Grade"] | null;
+            /** Current */
+            current: boolean;
+            /** Member */
+            member: boolean;
+            frequency_status: components["schemas"]["FrequencyStatus"] | null;
+            /** Frequency Synced At */
+            frequency_synced_at: string | null;
+            /** Attendances */
+            attendances: components["schemas"]["ExportedAttendance"][];
+        };
+        /** ExportedCompletedSubject */
+        ExportedCompletedSubject: {
+            /** Subject Code */
+            subject_code: string;
+            status: components["schemas"]["CompletedSubjectStatus"];
+            grade: components["schemas"]["Grade"] | null;
+        };
+        /** ExportedCourse */
+        ExportedCourse: {
+            /** Name */
+            name: string;
+            /** Shift */
+            shift: string;
+            /** Degree */
+            degree: string | null;
+            /** Modality */
+            modality: string | null;
+            unit: components["schemas"]["ExportedUnit"];
+        };
+        /** ExportedCurriculum */
+        ExportedCurriculum: {
+            /** Code */
+            code: string;
+            /** Valid From */
+            valid_from: string;
+            /** Matrix */
+            matrix: string;
+            /** Track */
+            track: string | null;
+        };
+        /** ExportedOAuthGrant */
+        ExportedOAuthGrant: {
+            /** Client Id */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /** Scopes */
+            scopes: string[];
+            /**
+             * Last Access At
+             * Format: date-time
+             */
+            last_access_at: string;
+            /** Confidential */
+            confidential: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExportedProfile */
+        ExportedProfile: {
+            /** Name */
+            name: string;
+            /** Registration */
+            registration: string | null;
+            /** Old Registration */
+            old_registration: string | null;
+            /** Photo */
+            photo: string | null;
+            /** Email */
+            email: string | null;
+            /** Bio */
+            bio: string | null;
+            course: components["schemas"]["ExportedCourse"] | null;
+            curriculum: components["schemas"]["ExportedCurriculum"] | null;
+            /** Entry Semester */
+            entry_semester: string | null;
+            /** Integralization */
+            integralization: number | null;
+            /** Workload */
+            workload: {
+                [key: string]: number;
+            } | null;
+            /** Ira */
+            ira: number | null;
+            /** Mp */
+            mp: number | null;
+            level: components["schemas"]["UserLevel"] | null;
+            /** Status */
+            status: string | null;
+            /** Registered At */
+            registered_at: string | null;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            synced_at: components["schemas"]["ExportedSyncTimestamps"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ExportedSyncTimestamps */
+        ExportedSyncTimestamps: {
+            /** Profile */
+            profile: string | null;
+            /** Classrooms */
+            classrooms: string | null;
+            /** Grades */
+            grades: string | null;
+            /** Dashboard */
+            dashboard: string | null;
+            /** Transcript */
+            transcript: string | null;
+        };
+        /** ExportedTranscript */
+        ExportedTranscript: {
+            /** Approvals */
+            approvals: components["schemas"]["ExportedTranscriptApproval"][];
+            /** Completed Subjects */
+            completed_subjects: components["schemas"]["ExportedCompletedSubject"][];
+        };
+        /** ExportedTranscriptApproval */
+        ExportedTranscriptApproval: {
+            /** Subject Code */
+            subject_code: string;
+            /** Semester */
+            semester: string | null;
+            /** Hours */
+            hours: number | null;
+        };
+        /** ExportedUnit */
+        ExportedUnit: {
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string;
         };
         /** FeedPost */
         FeedPost: {
@@ -4368,6 +4606,8 @@ export interface operations {
                 entry_semester: string;
                 /** @description ID de uma das matrizes do curso no SIGAA. */
                 curriculum_sigaa_id?: number | null;
+                /** @description Sem ID explícito, prioriza a matriz ativa mais recente do turno, mesmo com vigência futura. Sem ativa, usa o ingresso. */
+                latest_active?: boolean;
             };
             header?: never;
             path: {
@@ -4756,6 +4996,40 @@ export interface operations {
             };
             /** @description Cache em atualização. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_account_data_me_data_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDataExport"];
+                };
+            };
+            /** @description Não autenticado ou requisição com OAuth. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nenhum dado armazenado para esta conta. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

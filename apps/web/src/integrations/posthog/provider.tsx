@@ -1,37 +1,37 @@
 import type { ReactNode } from 'react';
 
 import { PostHogProvider as BasePostHogProvider } from '@posthog/react';
-import { posthog } from 'posthog-js';
+import { type PostHogConfig, posthog } from 'posthog-js';
 
-if (typeof window !== 'undefined' && import.meta.env.VITE_POSTHOG_KEY) {
-    posthog.init(import.meta.env.VITE_POSTHOG_KEY, {
-        api_host: import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',
+// solto na URL ou codificado no `returnTo` do login (`%2F` é a barra)
+const OAUTH_REQUEST = /(?:\/|2F)autorizar\b/i;
+
+/** Remove os parâmetros das URLs com pedido OAuth, em qualquer campo do evento. */
+function stripOAuthRequest(_key: string, value: unknown) {
+    if (typeof value !== 'string' || !OAUTH_REQUEST.test(value)) return value;
+    return value.split(/[?#]/, 1)[0];
+}
+
+export function createPostHogOptions(apiHost?: string): Partial<PostHogConfig> {
+    return {
+        api_host: apiHost || 'https://us.i.posthog.com',
         person_profiles: 'identified_only',
         cross_subdomain_cookie: false,
+        autocapture: false,
+        capture_dead_clicks: false,
         disable_surveys: true,
-        before_send: (event) => {
-            const sensitivePath = /^\/(?:autorizar|login)(?:\/|$)/;
-            return [
-                window.location.href,
-                event.properties.$current_url,
-                event.properties.$referrer
-            ].some((value) => {
-                if (typeof value !== 'string') return false;
-                try {
-                    return sensitivePath.test(new URL(value, window.location.origin).pathname);
-                } catch {
-                    return false;
-                }
-            })
-                ? null
-                : event;
-        },
-        capture_performance: {
-            web_vitals: true,
-            web_vitals_attribution: ['INP', 'LCP']
-        },
-        defaults: '2026-08-30'
-    });
+        disable_session_recording: true,
+        before_send: (event) => JSON.parse(JSON.stringify(event), stripOAuthRequest),
+        capture_performance: { web_vitals: true },
+        defaults: 'latest'
+    };
+}
+
+if (typeof window !== 'undefined' && import.meta.env.VITE_POSTHOG_KEY) {
+    posthog.init(
+        import.meta.env.VITE_POSTHOG_KEY,
+        createPostHogOptions(import.meta.env.VITE_POSTHOG_HOST)
+    );
 }
 
 interface PostHogProviderProps {

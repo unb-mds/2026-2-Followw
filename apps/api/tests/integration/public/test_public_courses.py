@@ -736,6 +736,12 @@ def test_id_escolhido_deve_pertencer_ao_curso(catalog, wanted, eventos):
     assert log["curriculum_sigaa_id"] == wanted
 
 
+def test_catalogo_prioriza_ativa_mais_recente_mas_respeita_id_explicito(catalog):
+    assert _get(catalog, latest_active=True).json()["sigaa_id"] == 301
+    chosen = _get(catalog, latest_active=True, curriculum_sigaa_id=401)
+    assert chosen.json()["sigaa_id"] == 401
+
+
 def test_matriz_inativa_pode_ser_escolhida_sem_mudar_o_padrao_ativo(catalog):
     default = _get(catalog).json()
     assert default["sigaa_id"] == 201

@@ -120,11 +120,14 @@ describeSearchPage('Resultados da busca', (fixture) => {
     });
 
     test('aba Todos sem resultados mostra uma única mensagem', async () => {
-        fixture.client.setQueryData(searchQueryOptions('nada').queryKey, {
-            subjects: paged([]),
-            courses: paged([]),
-            professors: noProfessors
-        });
+        fixture.client.setQueryData(
+            searchQueryOptions('nada', undefined, false, '2026.2').queryKey,
+            {
+                subjects: paged([]),
+                courses: paged([]),
+                professors: noProfessors
+            }
+        );
         const page = fixture.renderPage('?q=nada');
         expect(page.getByText('Nenhum resultado encontrado. Tente mudar a busca.')).toBeDefined();
         expect(page.queryByText(/Nenhuma matéria|Nenhum curso|Nenhum docente/)).toBeNull();
@@ -143,11 +146,14 @@ describeSearchPage('Resultados da busca', (fixture) => {
     );
 
     test('aba Turmas sem resultados informa ausência de matérias', async () => {
-        fixture.client.setQueryData(searchQueryOptions('nada', ['subjects']).queryKey, {
-            subjects: paged([]),
-            courses: null,
-            professors: null
-        });
+        fixture.client.setQueryData(
+            searchQueryOptions('nada', ['subjects'], false, '2026.2').queryKey,
+            {
+                subjects: paged([]),
+                courses: null,
+                professors: null
+            }
+        );
         const page = fixture.renderPage('?q=nada&category=classrooms');
         expect(page.getByText('Nenhuma matéria encontrada. Tente mudar a busca.')).toBeDefined();
     });
@@ -203,6 +209,7 @@ describeSearchPage('Resultados da busca', (fixture) => {
         await page.findByRole('heading', { name: 'Matérias recomendadas' });
         expect(Object.fromEntries(fixture.requests[0].searchParams)).toEqual({
             recommended: 'true',
+            semester: '2026.2',
             offered: 'true',
             days: '1',
             hours: '60'
@@ -244,6 +251,7 @@ describeSearchPage('Resultados da busca', (fixture) => {
         expect(fixture.requests[1].pathname).toBe('/api/public/subjects');
         expect(Object.fromEntries(fixture.requests[1].searchParams)).toEqual({
             q: 'materia',
+            semester: '2026.2',
             offered: 'true',
             page: '2'
         });
@@ -262,7 +270,7 @@ describeSearchPage('Resultados da busca', (fixture) => {
             ],
             classrooms: [{ number: '01', semester: '2026.2', professors: [] }]
         };
-        const options = searchQueryOptions('FGA0173');
+        const options = searchQueryOptions('FGA0173', undefined, false, '2026.2');
         fixture.client.setQueryData(options.queryKey, {
             subjects: paged([saved]),
             courses: paged([]),

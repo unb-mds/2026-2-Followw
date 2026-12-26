@@ -113,16 +113,16 @@ def test_grafo_de_dependencias_ignora_pre_requisito_legado():
 
 
 @pytest.mark.parametrize(
-    ("entry", "active_dates", "expected"),
+    ("entry", "active_dates", "historical", "public"),
     [
-        ("2026.2", {"2027.1"}, "2019.1"),
-        ("2026.2", {"2014.1", "2027.1"}, "2014.1"),
-        ("2026.2", set(), "2019.1"),
-        ("2010.1", {"2014.1", "2027.1"}, "2014.1"),
+        ("2026.2", {"2027.1"}, "2019.1", "2027.1"),
+        ("2026.2", {"2014.1", "2027.1"}, "2014.1", "2027.1"),
+        ("2026.2", set(), "2019.1", "2019.1"),
+        ("2010.1", {"2014.1", "2027.1"}, "2014.1", "2027.1"),
     ],
 )
-def test_matriz_prioriza_ativa_vigente_e_tem_fallback_historico(
-    entry, active_dates, expected
+def test_matriz_do_turno_por_ingresso_e_no_catalogo(
+    entry, active_dates, historical, public
 ):
     options = [
         SimpleNamespace(
@@ -132,7 +132,14 @@ def test_matriz_prioriza_ativa_vigente_e_tem_fallback_historico(
             shift="D",
             active=term in active_dates,
         )
-        for i, term in enumerate(("2014.1", "2019.1", "2027.1"), 1)
+        for i, term in enumerate(("2014.1", "2019.1", "2027.1", "2029.1"), 1)
     ]
+    options.append(
+        SimpleNamespace(
+            code="5/5", sigaa_id=5, valid_from="2028.1", shift="N", active=True
+        )
+    )
     selection = select_curriculum(options, entry, "DIURNO")
-    assert selection is not None and selection.valid_from == expected
+    assert selection is not None and selection.valid_from == historical
+    latest = select_curriculum(options, entry, "DIURNO", latest_active=True)
+    assert latest is not None and latest.valid_from == public

@@ -42,7 +42,7 @@ export const searchParsers = {
     start: parseAsNativeArrayOf(parseAsStringLiteral(startTimes)),
     hours: parseAsNativeArrayOf(workloadFilter),
     q: parseAsString.withDefault(''),
-    // fora da oferta do calendário, a API usa o mais recente
+    // fora da oferta do calendário, vale o semestre das aulas atuais ou das próximas
     semester: parseAsString,
     category: parseAsStringLiteral(SEARCH_CATEGORIES).withDefault('all')
 };
@@ -109,7 +109,7 @@ export function stringifyRouterSearch(search: Record<string, unknown>) {
 export const useSearchState = () =>
     useQueryStates(searchParsers, { history: 'replace', scroll: false });
 
-/** Semestres do seletor e o da busca; sem escolha válida na URL, usa o mais recente. */
+/** Semestres do seletor e o da busca; sem escolha válida na URL, o das aulas atuais ou das próximas. */
 export function useSearchSemester() {
     const [{ semester }, setSearch] = useSearchState();
     const options = getOfferSemesters();

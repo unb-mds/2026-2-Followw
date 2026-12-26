@@ -301,18 +301,26 @@ async def resolve_user_id(db: Database, registration: str) -> UUID:
     return await db.write(lambda session: user_id_of(session, registration))
 
 
-async def list_clients(db: Database, owner_id: UUID) -> list[OAuthClientView]:
-    async def read(session: AsyncSession) -> list[OAuthClientView]:
-        rows = (
-            await session.scalars(
-                select(OAuthClient)
-                .where(OAuthClient.owner_id == owner_id)
-                .order_by(OAuthClient.created_at.desc())
-            )
-        ).all()
-        return [OAuthClientView.model_validate(row) for row in rows]
+async def owned_clients(session: AsyncSession, owner_id: UUID) -> list[OAuthClientView]:
+    rows = await session.execute(
+        select(
+            OAuthClient.client_id,
+            OAuthClient.name,
+            OAuthClient.description,
+            OAuthClient.homepage_url,
+            OAuthClient.confidential,
+            OAuthClient.redirect_uris,
+            OAuthClient.created_at,
+            OAuthClient.updated_at,
+        )
+        .where(OAuthClient.owner_id == owner_id)
+        .order_by(OAuthClient.created_at.desc(), OAuthClient.client_id)
+    )
+    return [OAuthClientView.model_validate(row) for row in rows]
 
-    return await db.read(read)
+
+async def list_clients(db: Database, owner_id: UUID) -> list[OAuthClientView]:
+    return await db.read(lambda session: owned_clients(session, owner_id))
 
 
 async def create_client(
@@ -431,38 +439,45 @@ async def delete_client(db: Database, owner_id: UUID, client_id: str) -> None:
     await db.write(write)
 
 
-async def list_grants(db: Database, user_id: UUID) -> list[OAuthGrantView]:
-    now = datetime.now(UTC)
+def user_grants(user_id: UUID):
+    return (
+        select(
+            OAuthGrant.client_id,
+            OAuthClient.name.label("client_name"),
+            OAuthGrant.scopes,
+            OAuthGrant.confidential,
+            OAuthGrant.created_at,
+            # A renovação do token atualiza a autorização.
+            OAuthGrant.updated_at.label("last_access_at"),
+            OAuthGrant.expires_at,
+        )
+        .join(OAuthClient, OAuthGrant.client_id == OAuthClient.client_id)
+        .where(OAuthGrant.user_id == user_id)
+        .order_by(OAuthGrant.created_at.desc(), OAuthGrant.client_id)
+    )
 
+
+async def list_grants(db: Database, user_id: UUID) -> list[OAuthGrantView]:
     async def read(session: AsyncSession) -> list[OAuthGrantView]:
-        rows = (
-            await session.execute(
-                select(OAuthGrant, OAuthClient)
-                .outerjoin(OAuthClient, OAuthGrant.client_id == OAuthClient.client_id)
-                .where(
-                    OAuthGrant.user_id == user_id,
-                    OAuthGrant.expires_at > now,
-                )
-                .order_by(OAuthGrant.created_at.desc())
+        rows = await session.execute(
+            user_grants(user_id)
+            .add_columns(
+                OAuthGrant.id,
+                OAuthClient.description.label("client_description"),
+                OAuthClient.homepage_url.label("client_homepage_url"),
             )
-        ).all()
+            .where(OAuthGrant.expires_at > datetime.now(UTC))
+        )
         return [
-            OAuthGrantView(
-                id=grant.id,
-                client_id=grant.client_id,
-                client_name=client.name if client else None,
-                client_description=client.description if client else None,
-                client_homepage_url=client.homepage_url if client else None,
-                confidential=grant.confidential,
-                scopes=[
-                    Scope(scope) for scope in grant.scopes if scope in _VALID_SCOPES
-                ],
-                created_at=grant.created_at,
-                # `updated_at` só muda na emissão e na renovação do token.
-                last_access_at=grant.updated_at,
-                expires_at=grant.expires_at,
+            OAuthGrantView.model_validate(
+                {
+                    **row,
+                    "scopes": [
+                        scope for scope in row["scopes"] if scope in _VALID_SCOPES
+                    ],
+                }
             )
-            for grant, client in rows
+            for row in rows.mappings()
         ]
 
     return await db.read(read)

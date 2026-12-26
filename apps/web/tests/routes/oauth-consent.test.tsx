@@ -77,9 +77,9 @@ async function renderPage(search = params.toString()) {
     );
 }
 
-test('preserva o pedido completo ao exigir login', async () => {
+test('preserva o pedido completo ao exigir login', () => {
     const href = `/autorizar?${params}`;
-    await expect(
+    return expect(
         runLoader(Route, {
             context: { queryClient: fakeQueryClient(() => null) },
             location: { href }

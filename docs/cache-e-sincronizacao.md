@@ -181,6 +181,21 @@ Não passa pelo `Sync`: o cardápio é público e vem do site da UnB, sem login.
 O front tem outra camada, independente: o TanStack Query persiste os dados da API por 14 dias para o
 modo offline. Veja [offline.md](offline.md).
 
+## Exportação dos dados pessoais
+
+`GET /me/data` aceita só a sessão dos cookies (rejeita OAuth com `401`), responde com
+`Cache-Control: no-store` e aplica cotas próprias por IP e matrícula. A rota lê exclusivamente o
+Postgres, sem chamar o SIGAA, reunindo perfil, curso, matriz, preferências, timestamps de sync,
+turmas com menções e frequências, histórico, emblemas, autorizações e aplicativos OAuth criados pelo
+usuário e a data da última exclusão — omitindo identificadores internos (`front_end_id`) e segredos
+criptográficos (`secret_hash`, `secret_salt`, `salt`, `key_thumbprint`).
+
+No front, a seção **Seus dados** em `/configuracoes` consulta `GET /me/data`, anexa o bloco `device`
+com tema, grade, simulações, turmas recentes e notícias vistas do `localStorage`. Do cache offline da
+conta, inclui o extrato do RU e a lista de avaliações institucionais quando disponíveis. A exportação
+não consulta o SIGAA, não inclui a carteirinha ou respostas de avaliações e não persiste o JSON no
+cache de consultas. As autorizações incluem o último acesso, mesmo para as já expiradas.
+
 ## Exclusão dos dados pessoais
 
 `DELETE /me/data` aceita só a sessão dos cookies e conta nas cotas de login (do IP e da matrícula).

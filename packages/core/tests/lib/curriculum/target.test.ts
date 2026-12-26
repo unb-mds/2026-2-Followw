@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 
+import { listSemesters } from '../../../src/calendar.ts';
 import { flowTarget } from '../../../src/lib/curriculum/target.ts';
 
 const user = { course: { id: 7, name: 'Computação', shift: null }, entry_semester: '2020.1' };
@@ -38,6 +39,14 @@ describe('flowTarget', () => {
         expect(flowTarget(profile, 7, 19).matrixId).toBe(19);
         expect(flowTarget(profile, 8).matrixId).toBeUndefined();
         expect(flowTarget(user, 7).matrixId).toBeUndefined();
+    });
+
+    test('após o calendário mantém a consulta pública e o ingresso do aluno', () => {
+        const last = listSemesters().reduce((a, b) => (a.period.end > b.period.end ? a : b));
+        setSystemTime(new Date(`${last.period.end}T23:59:59-03:00`).getTime() + 1000);
+        expect(flowTarget(null, 7).entrySemester).toBe(last.semester);
+        expect(flowTarget(user, 8).entrySemester).toBe(last.semester);
+        expect(flowTarget(user, 7).entrySemester).toBe('2020.1');
     });
 
     test('visitante não tem curso próprio', () => {

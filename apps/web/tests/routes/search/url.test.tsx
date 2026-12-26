@@ -35,6 +35,7 @@ describeSearchPage('URL da busca', (fixture) => {
             q: '6T6 6N1',
             days: '4',
             hours: '60',
+            semester: '2026.2',
             offered: 'true'
         });
     });
@@ -141,17 +142,20 @@ describeSearchPage('URL da busca', (fixture) => {
     });
 
     test('adaptador real hidrata a URL e acompanha digitação e navegação do Router', async () => {
-        fixture.client.setQueryData(searchQueryOptions('calculo').queryKey, {
-            subjects: paged([
-                {
-                    code: 'MAT0023',
-                    name: 'Cálculo 1',
-                    classrooms: [{ number: '01', semester: '2026.2', professors: [] }]
-                }
-            ]),
-            courses: paged([]),
-            professors: noProfessors
-        });
+        fixture.client.setQueryData(
+            searchQueryOptions('calculo', undefined, false, '2026.2').queryKey,
+            {
+                subjects: paged([
+                    {
+                        code: 'MAT0023',
+                        name: 'Cálculo 1',
+                        classrooms: [{ number: '01', semester: '2026.2', professors: [] }]
+                    }
+                ]),
+                courses: paged([]),
+                professors: noProfessors
+            }
+        );
         const server = makeSearchRouter(true);
         await server.load();
         const container = document.createElement('div');
