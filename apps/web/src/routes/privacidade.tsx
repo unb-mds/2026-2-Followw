@@ -15,7 +15,7 @@ function PrivacyPage() {
         <StandalonePage to="/login" title="Privacidade e termos" className="gap-10">
             <div className="flex flex-col gap-6">
                 <p className="text-sm text-muted-foreground">
-                    Atualizado em <time dateTime="2026-12-23">23 de dezembro de 2026</time>
+                    Atualizado em <time dateTime="2026-12-26">26 de dezembro de 2026</time>
                 </p>
                 <nav aria-label="Nesta página" className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
                     <a
@@ -63,8 +63,8 @@ function PrivacyPage() {
                             O que guardamos no servidor
                         </h3>
                         <p>
-                            Para agilizar consultas e evitar sobrecarga no SIGAA, mantemos em nosso
-                            banco de dados:
+                            Para otimizar seu acesso ao Followw e evitar sobrecarga no SIGAA,
+                            mantemos em nosso banco de dados:
                         </p>
                         <ul className="flex list-disc flex-col gap-1.5 pl-5">
                             <li>
@@ -82,11 +82,38 @@ function PrivacyPage() {
                             </li>
                         </ul>
                         <p>
-                            Dados coletivos de uma turma (como postagens, aulas, plano de ensino e
-                            lista de participantes) podem ser reutilizados nas consultas de outros
-                            integrantes autorizados da mesma turma. Esse cache não expira nem é
-                            apagado automaticamente no servidor: permanece até que você solicite a
-                            exclusão.
+                            Esse cache não expira nem é apagado automaticamente no servidor:
+                            permanece até que você solicite a exclusão.
+                        </p>
+                        <p>
+                            Dados coletivos de uma turma (postagens, aulas, plano de ensino, lista
+                            de participantes e estatísticas da turma) podem ser reutilizados nas
+                            consultas de outros integrantes autorizados da mesma turma.
+                        </p>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                        <h3 className="font-semibold text-foreground">O que NÃO guardamos</h3>
+                        <p>Não são salvos conosco, em hipótese alguma:</p>
+                        <ul className="flex list-disc flex-col gap-1.5 pl-5">
+                            <li>
+                                <strong>Sua senha do SIGAA</strong>
+                            </li>
+                            <li>
+                                <strong>Documentos consultados direto no SIGAA:</strong> extrato,
+                                saldo e QR code da carteirinha do RU, respostas de avaliações
+                                institucionais e documentos em PDF (histórico e carteirinha).
+                            </li>
+                            <li>
+                                <strong>O que você faz só no navegador:</strong> tema escolhido,
+                                grade horária planejada, simulações de IRA, turmas recentes e
+                                notícias já vistas.
+                            </li>
+                        </ul>
+                        <p>
+                            Para funcionar sem internet, o Followw também mantém no seu navegador
+                            uma cópia das páginas e dados consultados por até 14 dias, além do QR
+                            code da carteirinha do RU. Os dados da conta e essa cópia são apagados
+                            do navegador quando você sai da conta.
                         </p>
                     </div>
                     <div className="flex flex-col gap-2">
@@ -106,7 +133,7 @@ function PrivacyPage() {
                             </strong>{' '}
                             Depois do login, sua sessão fica apenas no seu navegador em dois cookies{' '}
                             <code>HttpOnly</code>, <code>Secure</code> e <code>SameSite=Lax</code>,
-                            cifrados com AES-256-GCM:
+                            criptografados com AES-256-GCM:
                         </p>
                         <ul className="flex list-disc flex-col gap-1.5 pl-5">
                             <li>
@@ -128,52 +155,27 @@ function PrivacyPage() {
                             credencial vai cifrada dentro do token entregue ao aplicativo — apenas o
                             servidor do Followw consegue decifrá-la, nunca o aplicativo.
                         </p>
-                        <p>
-                            Extrato, saldo e QR code da carteirinha do RU, respostas de avaliações
-                            institucionais, ofertas de estágio e documentos em PDF (histórico e
-                            carteirinha) são consultados direto no SIGAA, sem cache no servidor.
-                        </p>
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <h3 className="font-semibold text-foreground">No seu dispositivo</h3>
-                        <p>
-                            Além dos cookies de sessão, salvamos no armazenamento local do seu
-                            navegador:
-                        </p>
-                        <ul className="flex list-disc flex-col gap-1.5 pl-5">
-                            <li>
-                                <strong>Preferências e ferramentas locais:</strong> tema escolhido,
-                                grade horária planejada, simulações de IRA, turmas recentes,
-                                notícias já vistas e o token local do QR code da carteirinha do RU.
-                            </li>
-                            <li>
-                                <strong>Cache offline:</strong> páginas e dados consultados para
-                                acesso sem internet por até 14 dias.
-                            </li>
-                        </ul>
-                        <p>
-                            Os dados vinculados à conta e o cache offline são apagados
-                            automaticamente ao sair da conta. Você também pode limpar tudo a
-                            qualquer momento nas configurações do navegador.
-                        </p>
                     </div>
                     <div className="flex flex-col gap-2">
                         <h3 className="font-semibold text-foreground">
                             Análise de uso e logs técnicos
                         </h3>
                         <p>
-                            Enviamos ao PostHog eventos de navegação e desempenho (Web Vitals) que
-                            podem incluir a URL da página, dados do dispositivo e um identificador
-                            de sessão. Desativamos a captura automática de cliques, a gravação de
-                            sessão (session replay) e os questionários do PostHog. Nenhuma métrica é
-                            enviada nas telas de login (<code>/login</code>) e autorização OAuth (
-                            <code>/autorizar</code>).
+                            Usamos o serviço PostHog para registrar dados de telemetria, isto
+                            inclui: eventos de navegação e desempenho (Web Vitals) que podem incluir
+                            a URL da página, dados do dispositivo e um identificador de sessão.
+                            Desativamos a captura automática de cliques e a gravação de sessão
+                            (session replay).
                         </p>
                         <p>
                             A API registra somente logs técnicos operacionais (rota parametrizada,
                             status HTTP, duração e tipo de erro) para diagnóstico. Cookies, senhas,
                             cabeçalhos, parâmetros de URL e corpos de requisição nunca são gravados
                             em log.
+                        </p>
+                        <p>
+                            Utilizamos esses dados para melhorar a experiência do usuário e garantir
+                            o funcionamento adequado do aplicativo.
                         </p>
                     </div>
                     <div className="flex flex-col gap-2">

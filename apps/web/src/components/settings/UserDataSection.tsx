@@ -1,9 +1,11 @@
 import { OFFLINE_MESSAGE, useOnline } from '@followw/core/lib/online.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { useIsRestoring } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Download, Loader2, Trash2 } from 'lucide-react';
 
 import { Button, buttonVariants } from '#/components/ui/button';
+import { cn } from '#/lib/shadcn';
 import { useExportAccountData } from '#/queries/export-data';
 
 export function UserDataSection() {
@@ -14,7 +16,7 @@ export function UserDataSection() {
     return (
         <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">Seus dados</h2>
-            <div className="divide-y divide-border overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8">
+            <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8">
                 <Button
                     type="button"
                     variant="ghost"
@@ -28,18 +30,15 @@ export function UserDataSection() {
                         <Download className="size-5 shrink-0" aria-hidden="true" />
                     )}
                     <span className="flex-1 text-left">
-                        {download.isPending
-                            ? 'Exportando seus dados…'
-                            : 'Exportar meus dados (JSON)'}
+                        {download.isPending ? 'Exportando seus dados…' : 'Exportar meus dados'}
                     </span>
                 </Button>
                 <Link
                     to="/excluir-conta"
-                    className={buttonVariants({
-                        variant: 'ghost',
-                        className:
-                            'h-auto min-h-14 w-full justify-start gap-3 rounded-none p-4 text-destructive hover:bg-destructive/10 hover:text-destructive'
-                    })}
+                    className={cn(
+                        buttonVariants({ variant: 'ghost' }),
+                        'h-auto min-h-14 w-full justify-start gap-3 rounded-none p-4 text-destructive hover:bg-destructive/10 hover:text-destructive'
+                    )}
                 >
                     <Trash2 className="size-5 shrink-0" aria-hidden="true" />
                     <span className="flex-1 text-left">Excluir meus dados</span>
@@ -51,7 +50,9 @@ export function UserDataSection() {
             )}
             {download.isError && (
                 <p role="alert" className="text-sm text-destructive">
-                    Não foi possível exportar seus dados. Tente novamente.
+                    {download.error instanceof ApiError && download.error.isTooManyRequests
+                        ? 'Muitas exportações seguidas. Aguarde um minuto e tente novamente.'
+                        : 'Não foi possível exportar seus dados. Tente novamente.'}
                 </p>
             )}
         </section>

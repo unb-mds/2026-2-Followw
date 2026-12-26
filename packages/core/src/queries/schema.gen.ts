@@ -1775,6 +1775,8 @@ export interface components {
             /** Mp */
             mp: number | null;
             level: components["schemas"]["UserLevel"] | null;
+            /** Status */
+            status: string | null;
             /** Registered At */
             registered_at: string | null;
             /** Settings */

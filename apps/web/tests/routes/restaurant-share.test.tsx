@@ -52,10 +52,10 @@ afterEach(() => {
 beforeAll(async () => {
     await Promise.all(
         [400, 700].map(async (weight) => {
-            const path = `@fontsource/dm-sans/files/dm-sans-latin-${weight}-normal.woff`;
+            const path = `@fontsource/dm-sans/files/dm-sans-latin-${weight}-normal.woff2`;
             const data = await Bun.file(Bun.resolveSync(path, import.meta.dir)).arrayBuffer();
             await mock.module(`${path}?inline`, () => ({
-                default: `data:font/woff;base64,${Buffer.from(data).toString('base64')}`
+                default: `data:font/woff2;base64,${Buffer.from(data).toString('base64')}`
             }));
         })
     );

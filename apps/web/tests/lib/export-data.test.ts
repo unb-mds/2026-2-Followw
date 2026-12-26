@@ -47,7 +47,7 @@ describe('export-data', () => {
         expect(JSON.stringify(device)).not.toContain('student-card');
     });
 
-    test('aceita campos opcionais ausentes na grade salva', () => {
+    test('exporta a grade que o app aceita, mesmo com turma em formato antigo', () => {
         localStorage.clear();
         const schedule = [
             {
@@ -56,7 +56,8 @@ describe('export-data', () => {
                 semester: '2026.2',
                 number: '01',
                 professors: [{ name: 'Docente' }]
-            }
+            },
+            { code: 'MAT0025', semester: '2026.2', number: '02' }
         ];
         localStorageRepository.set(STORAGE_KEYS.SCHEDULE, schedule);
 
@@ -67,9 +68,7 @@ describe('export-data', () => {
     test('retorna null para chaves ausentes ou corrompidas no storage', () => {
         localStorage.clear();
         localStorage.setItem(`${STORAGE_PREFIX}${STORAGE_KEYS.THEME}`, '{json-invalido');
-        localStorageRepository.set(STORAGE_KEYS.SCHEDULE, [
-            { code: 'FGA0158', name: 'OO', semester: '2026.2', number: '01', professors: [null] }
-        ]);
+        localStorageRepository.set(STORAGE_KEYS.SCHEDULE, [{ code: 'FGA0158', name: 'OO' }]);
         localStorageRepository.set(STORAGE_KEYS.RECENT_CLASSROOMS, ['turma-1']);
         localStorageRepository.set(STORAGE_KEYS.ACADEMIC_SIMULATION, { FGA0158: 'XX' });
         localStorageRepository.set(STORAGE_KEYS.SEEN_NEWS, ['noticia-1']);
@@ -89,6 +88,15 @@ describe('export-data', () => {
         );
         expect(buildExportFilename(null, '2026-12-22T18:00:00Z')).toBe(
             'followw-dados-2026-12-22.json'
+        );
+    });
+
+    test('usa a data de Brasília no nome do arquivo', () => {
+        expect(buildExportFilename(null, '2026-12-23T02:59:00Z')).toBe(
+            'followw-dados-2026-12-22.json'
+        );
+        expect(buildExportFilename(null, '2026-12-23T03:00:00Z')).toBe(
+            'followw-dados-2026-12-23.json'
         );
     });
 });

@@ -17,7 +17,7 @@ const isPlannedClass = (value: unknown): value is PlannedClass =>
     'semester' in value &&
     typeof value.semester === 'string';
 
-const isPlannedList = (value: unknown): value is PlannedClass[] =>
+export const isPlannedList = (value: unknown): value is PlannedClass[] =>
     Array.isArray(value) && value.every(isPlannedClass);
 
 export const plannedSchedule = storedValue(STORAGE_KEYS.SCHEDULE, EMPTY, isPlannedList);

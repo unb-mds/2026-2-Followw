@@ -139,6 +139,13 @@ test('avisa sobre a falha sem baixar arquivo e permite tentar novamente', async 
     });
 });
 
+test('no limite de exportações, pede para aguardar', async () => {
+    failure = 429;
+    const page = exportar();
+    expect((await page.findByRole('alert')).textContent).toContain('Aguarde um minuto');
+    expect(save).not.toHaveBeenCalled();
+});
+
 test('uma sessão expirada na exportação limpa o perfil em cache', async () => {
     failure = 401;
     exportar();

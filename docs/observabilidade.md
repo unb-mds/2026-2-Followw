@@ -30,4 +30,6 @@ Essa lista de campos se aplica ao logger estruturado `followw`; logs convenciona
 módulos e bibliotecas não passam por esse filtro. O frontend inicializa o PostHog quando
 `VITE_POSTHOG_KEY` está configurada, com host opcional em `VITE_POSTHOG_HOST` e captura de Web Vitals.
 A captura automática de interações, as pesquisas e a gravação de sessão ficam desativadas.
+URLs com um pedido OAuth (`/autorizar`, inclusive no `returnTo` do login) são enviadas sem os
+parâmetros.
 A página `/privacidade` descreve os eventos de navegação e desempenho enviados.

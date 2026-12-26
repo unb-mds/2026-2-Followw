@@ -79,6 +79,7 @@ class ExportedProfile(_ExportModel):
     ira: float | None
     mp: float | None
     level: UserLevel | None
+    status: str | None
     registered_at: datetime | None
     settings: dict[str, object]
     synced_at: ExportedSyncTimestamps
@@ -288,6 +289,7 @@ def _export_profile(user: User) -> ExportedProfile:
         ira=user.ira,
         mp=user.mp,
         level=user.level,
+        status=user.status,
         registered_at=user.registered_at,
         settings=dict(user.settings or {}),
         synced_at=ExportedSyncTimestamps(

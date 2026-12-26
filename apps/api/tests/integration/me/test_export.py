@@ -104,6 +104,7 @@ def test_exporta_perfil_pela_matricula_antiga(client, conta, cookies, database):
         conta.ira = 4.25
         conta.mp = 4.5
         conta.level = UserLevel.GRADUACAO
+        conta.status = "active"
         conta.profile_synced_at = synced_at
         conta.settings = {"displayName": "Ana", "showBadges": True}
         session.add(conta)
@@ -136,6 +137,7 @@ def test_exporta_perfil_pela_matricula_antiga(client, conta, cookies, database):
     assert body["profile"]["ira"] == 4.25
     assert body["profile"]["mp"] == 4.5
     assert body["profile"]["level"] == "Graduação"
+    assert body["profile"]["status"] == "active"
 
 
 def test_exporta_apenas_a_frequencia_e_a_mencao_da_conta(client, conta, database):

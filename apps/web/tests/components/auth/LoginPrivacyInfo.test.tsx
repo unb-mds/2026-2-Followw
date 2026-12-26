@@ -29,7 +29,7 @@ describe('LoginPrivacyInfo', () => {
         expect(
             await page.findByRole('heading', { name: 'Por que pedimos a senha do SIGAA?' })
         ).toBeTruthy();
-        expect(page.getByText(/não oferecem login oficial/i)).toBeTruthy();
-        expect(page.getByText(/AES-256-GCM/i)).toBeTruthy();
+        expect(page.getByText(/não oferece um login oficial/i)).toBeTruthy();
+        expect(page.getByText(/fica apenas no seu navegador/i)).toBeTruthy();
     });
 });

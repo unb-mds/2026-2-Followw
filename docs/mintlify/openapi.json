@@ -6743,6 +6743,17 @@
               }
             ]
           },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
           "registered_at": {
             "anyOf": [
               {
@@ -6790,6 +6801,7 @@
           "ira",
           "mp",
           "level",
+          "status",
           "registered_at",
           "settings",
           "synced_at",
