@@ -1,5 +1,5 @@
-import regular from '@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff?inline';
-import bold from '@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff?inline';
+import regular from '@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff2?inline';
+import bold from '@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff2?inline';
 
 export const restaurantImageFonts = [
     {

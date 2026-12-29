@@ -131,6 +131,33 @@ def test_login_limita_tentativas_por_matricula_de_qualquer_ip(
     assert "251000000" not in _gravado(redis)
 
 
+def test_exportacao_limita_dez_pedidos_por_ip_sem_consumir_a_cota_de_exclusao(redis):
+    client = TestClient(app)
+    for _ in range(10):
+        assert client.get("/me/data").status_code == 401
+    assert client.get("/me/data").status_code == 429
+    assert client.delete("/me/data").status_code == 401
+
+
+def test_exportacao_limita_cinco_pedidos_por_matricula_entre_ips(
+    redis, client, cookies
+):
+    client.cookies.update(
+        cookies(refresh=Credentials(registration="251000000", password="senha123"))
+    )
+    for _ in range(5):
+        assert client.get("/me/data").status_code == 404
+    headers = _forwarded("203.0.113.2")
+    response = client.get("/me/data", headers=headers)
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "60"
+    assert response.headers["cache-control"] == "no-store"
+    client.cookies.update(
+        cookies(refresh=Credentials(registration="251000001", password="senha123"))
+    )
+    assert client.get("/me/data", headers=headers).status_code == 404
+
+
 def test_exclusao_de_dados_usa_as_cotas_de_login_do_ip_e_da_matricula(
     redis, sigaa, cookies, monkeypatch
 ):

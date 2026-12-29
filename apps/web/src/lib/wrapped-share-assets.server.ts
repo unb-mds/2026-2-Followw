@@ -1,4 +1,4 @@
-import black from '@fontsource/dm-sans/files/dm-sans-latin-900-normal.woff?inline';
+import black from '@fontsource/dm-sans/files/dm-sans-latin-900-normal.woff2?inline';
 
 export const wrappedShareBlackFont = {
     name: 'DM Sans',

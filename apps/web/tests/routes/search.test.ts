@@ -84,7 +84,9 @@ describe('loader da busca de turmas', () => {
             unit: { id: 673, code: 'FCTE', name: 'CAMPUS UNB GAMA' }
         });
         expect(keys.map((key) => key[1])).toEqual(['/me', '/classrooms', '/public/subjects']);
-        expect(keys[2][2]).toEqual({ params: { query: { unit: 'FCTE', offered: true } } });
+        expect(keys[2][2]).toEqual({
+            params: { query: { unit: 'FCTE', semester: '2026.2', offered: true } }
+        });
     });
 
     test.each([
@@ -94,7 +96,11 @@ describe('loader da busca de turmas', () => {
         const keys = await loadWith(user, '?q=calculo');
         const search = keys.filter((key) => String(key[1]).startsWith('/public/'));
         expect(search).toEqual([
-            ['get', '/public/search', { params: { query: { q: 'calculo', offered: true } } }]
+            [
+                'get',
+                '/public/search',
+                { params: { query: { q: 'calculo', semester: '2026.2', offered: true } } }
+            ]
         ]);
     });
 
@@ -105,7 +111,7 @@ describe('loader da busca de turmas', () => {
         );
         const subjects = keys.filter((key) => key[1] === '/public/subjects');
         expect(subjects.map((key) => key[2])).toEqual([
-            { params: { query: { unit: 'FCTE', offered: true } } }
+            { params: { query: { unit: 'FCTE', semester: '2026.2', offered: true } } }
         ]);
         expect((await loadWith(null, `?q=${q}`)).map((key) => key[1])).toEqual(['/me']);
     });
@@ -125,14 +131,22 @@ describe('recomendações somente na busca', () => {
     test('graduação sem texto e filtros carrega recomendações em vez da lista da unidade', async () => {
         const keys = await loadWith(student);
         expect(keys.map((key) => key[1])).toEqual(['/me', '/classrooms', '/public/subjects']);
-        expect(keys[2][2]).toEqual({ params: { query: { recommended: true, offered: true } } });
+        expect(keys[2][2]).toEqual({
+            params: { query: { recommended: true, semester: '2026.2', offered: true } }
+        });
     });
     test('filtros de matéria continuam sobre as recomendadas', async () => {
         const keys = await loadWith(student, '?kind=optional&hideUnavailable=true');
         expect(keys.map((key) => key[1])).toEqual(['/me', '/classrooms', '/public/subjects']);
         expect(keys[2][2]).toEqual({
             params: {
-                query: { recommended: true, offered: true, available: true, kind: ['optional'] }
+                query: {
+                    recommended: true,
+                    semester: '2026.2',
+                    offered: true,
+                    available: true,
+                    kind: ['optional']
+                }
             }
         });
     });
@@ -158,7 +172,16 @@ describe('loader das categorias da busca', () => {
             [
                 'get',
                 '/public/subjects',
-                { params: { query: { q: 'fisica', offered: true, kind: ['optional'] } } }
+                {
+                    params: {
+                        query: {
+                            q: 'fisica',
+                            semester: '2026.2',
+                            offered: true,
+                            kind: ['optional']
+                        }
+                    }
+                }
             ]
         ]);
     });
@@ -180,12 +203,14 @@ describe('loader das categorias da busca', () => {
                 `?q=Carlos Silva&category=${category}`
             );
             expect(keys.map((key) => key[1])).toEqual([...expected]);
+            const offered = category === 'all' || category === 'classrooms' || undefined;
             expect(keys.at(-1)?.[2]).toStrictEqual({
                 params: {
                     query: {
                         q: 'Carlos Silva',
                         type,
-                        offered: category === 'all' || category === 'classrooms' || undefined
+                        offered,
+                        ...(offered && { semester: '2026.2' })
                     }
                 }
             });

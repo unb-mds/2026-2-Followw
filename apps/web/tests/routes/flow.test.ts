@@ -59,7 +59,7 @@ describe('rota de curso (/cursos/$id)', () => {
             {
                 params: {
                     path: { course_id: 99 },
-                    query: { entry_semester: getCurrentSemester()?.semester }
+                    query: { entry_semester: getCurrentSemester()?.semester, latest_active: true }
                 }
             }
         ]);
@@ -117,7 +117,10 @@ describe('rota de curso (/cursos/$id)', () => {
                 {
                     params: {
                         path: { course_id: 99 },
-                        query: { entry_semester: getCurrentSemester()?.semester }
+                        query: {
+                            entry_semester: getCurrentSemester()?.semester,
+                            latest_active: true
+                        }
                     }
                 }
             ]);

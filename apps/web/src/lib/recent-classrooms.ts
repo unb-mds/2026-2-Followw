@@ -12,7 +12,7 @@ export interface RecentClassroom {
 const MAX_RECENT = 4;
 const EMPTY: RecentClassroom[] = [];
 
-const isRecentList = (value: unknown): value is RecentClassroom[] =>
+export const isRecentList = (value: unknown): value is RecentClassroom[] =>
     Array.isArray(value) &&
     value.every(
         (item) =>

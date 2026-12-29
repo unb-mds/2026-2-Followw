@@ -2,7 +2,7 @@ import type { CalendarEvent, CalendarPeriod, SemesterCalendar } from '../calenda
 import type { Classroom } from '../queries/classrooms.ts';
 import type { CalendarPost } from '../queries/posts.ts';
 
-import { listSemesters } from '../calendar.ts';
+import { getCurrentOrNextClassSemester, listSemesters } from '../calendar.ts';
 import { isEnrolled } from '../queries/classrooms.ts';
 import { daysFrom } from './classroom-details.ts';
 
@@ -25,24 +25,15 @@ export function semesterCountdown(
     today: string,
     semesters: readonly SemesterCalendar[] = listSemesters()
 ): SemesterCountdown | undefined {
-    const active = semesters.find(({ classes }) => classes.start <= today && today <= classes.end);
-    if (active) {
-        return { kind: 'in_classes', semester: active, ...semesterProgress(active, today) };
+    const semester = getCurrentOrNextClassSemester(today, semesters);
+    if (!semester) return undefined;
+    if (semester.classes.start <= today) {
+        return { kind: 'in_classes', semester, ...semesterProgress(semester, today) };
     }
-
-    const next = semesters
-        .filter(({ classes }) => classes.start > today)
-        .reduce<SemesterCalendar | undefined>(
-            (earliest, semester) =>
-                !earliest || semester.classes.start < earliest.classes.start ? semester : earliest,
-            undefined
-        );
-    if (!next) return undefined;
-
     return {
         kind: 'upcoming',
-        semester: next,
-        remaining: daysFrom(today, next.classes.start)
+        semester,
+        remaining: daysFrom(today, semester.classes.start)
     };
 }
 

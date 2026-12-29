@@ -89,11 +89,11 @@ function LoginPage() {
                     <h1 className="mt-2 text-3xl leading-tight font-extrabold tracking-tight">
                         Followw
                     </h1>
-                    <p className="text-xs text-muted-foreground">Universidade de Brasília</p>
+                    <p className="text-sm text-muted-foreground">Universidade de Brasília</p>
                 </header>
 
                 <form
-                    className="mt-11 w-full max-w-90"
+                    className="mt-12 w-full max-w-96"
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (login.isPending || !online) return;
@@ -167,7 +167,7 @@ function LoginPage() {
                     to="/"
                     className={cn(
                         buttonVariants({ variant: 'link' }),
-                        'mt-5 text-xs font-semibold'
+                        'mt-4 text-xs font-semibold'
                     )}
                 >
                     Continuar sem entrar
@@ -182,7 +182,7 @@ function LoginPage() {
                     onClose={() => login.reset()}
                 />
             </div>
-            <footer className="mt-auto flex max-w-sm gap-4 px-6 pt-8 pb-6 text-center text-xs text-muted-foreground">
+            <footer className="mt-auto flex max-w-sm gap-6 px-6 pt-8 pb-6 text-center text-sm text-muted-foreground">
                 <Link
                     to="/privacidade"
                     hash="politica-de-privacidade"

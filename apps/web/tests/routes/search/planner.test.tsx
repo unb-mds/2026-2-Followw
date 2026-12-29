@@ -51,19 +51,22 @@ describeSearchPage('Montagem da grade pela busca', (fixture) => {
     });
 
     test('adiciona pelo resultado e mantém a grade ao mudar a busca', async () => {
-        fixture.client.setQueryData(searchQueryOptions('calculo').queryKey, {
-            subjects: paged([
-                {
-                    code: 'MAT0023',
-                    name: 'Cálculo 1',
-                    classrooms: [
-                        { number: '01', semester: '2026.2', professors: [], schedule: '24M12' }
-                    ]
-                }
-            ]),
-            courses: paged([]),
-            professors: noProfessors
-        });
+        fixture.client.setQueryData(
+            searchQueryOptions('calculo', undefined, false, '2026.2').queryKey,
+            {
+                subjects: paged([
+                    {
+                        code: 'MAT0023',
+                        name: 'Cálculo 1',
+                        classrooms: [
+                            { number: '01', semester: '2026.2', professors: [], schedule: '24M12' }
+                        ]
+                    }
+                ]),
+                courses: paged([]),
+                professors: noProfessors
+            }
+        );
         const page = fixture.renderPage('?q=calculo');
         fixture.testing.fireEvent.click(page.getByRole('button', { name: /MAT0023/ }));
         fixture.testing.fireEvent.click(
@@ -179,11 +182,14 @@ describeSearchPage('Montagem da grade pela busca', (fixture) => {
         const results = subjects.map(({ code, name }) => ({ code, name, classrooms }));
         fixture.electiveOffer = results;
         fixture.scheduleResults.set('matematica', results);
-        fixture.client.setQueryData(searchQueryOptions('matematica', ['subjects']).queryKey, {
-            subjects: paged(results),
-            professors: null,
-            courses: null
-        });
+        fixture.client.setQueryData(
+            searchQueryOptions('matematica', ['subjects'], false, '2026.2').queryKey,
+            {
+                subjects: paged(results),
+                professors: null,
+                courses: null
+            }
+        );
 
         const page = fixture.renderPage(params);
         expect(await page.findByText('3 resultados')).toBeDefined();

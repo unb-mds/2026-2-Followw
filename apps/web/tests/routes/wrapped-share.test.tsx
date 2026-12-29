@@ -22,8 +22,8 @@ async function inline(specifier: string, path: string, type: string) {
 beforeAll(async () => {
     await Promise.all(
         [400, 700, 900].map((weight) => {
-            const path = `@fontsource/dm-sans/files/dm-sans-latin-${weight}-normal.woff`;
-            return inline(`${path}?inline`, path, 'font/woff');
+            const path = `@fontsource/dm-sans/files/dm-sans-latin-${weight}-normal.woff2`;
+            return inline(`${path}?inline`, path, 'font/woff2');
         })
     );
 });

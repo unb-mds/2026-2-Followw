@@ -15,6 +15,8 @@ o rate limit. Os padrões ficam em `api/core/config.py` e `.env.example`:
   web não encerra a sessão por esse status.
 - `PATCH /me`: 10 tentativas por IP na janela geral (60 s por padrão) e 5 por matrícula a
   cada 60 s, com limites definidos em `api/rate_limit.py`, além da validação do tamanho do upload.
+- `GET /me/data`: 10 requisições por IP na janela geral (60 s por padrão) e 5 por matrícula a cada
+  60 s, definidos em `api/rate_limit.py`.
 - `RATE_LIMIT_WINDOW_SECONDS=60`: janela fixa das cotas acima.
 - `RATE_LIMIT_REGISTRATION_REQUESTS=10` e `RATE_LIMIT_REGISTRATION_WINDOW_SECONDS=600`: tentativas
   de login por matrícula, de qualquer IP. A desvantagem é a possibilidade de impedir um login
