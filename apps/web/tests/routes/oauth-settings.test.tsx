@@ -60,6 +60,8 @@ test.each([false, true])(
         expect(html).toContain('Aparência');
         expect(html).toContain('Problemas e sugestões');
         expect(html).toContain('Acompanhe o Followw');
+        expect(html).toContain('href="/privacidade#politica-de-privacidade"');
+        expect(html).toContain('href="/privacidade#termos-de-uso"');
         expect(html).toContain('Portal de desenvolvedores');
         expect(html).not.toContain('Voltar ao perfil');
         expect(html).toContain('Apps conectados');

@@ -78,7 +78,8 @@ function PrivacyPage() {
                                 <strong>Dados criados por você no Followw:</strong> nome de
                                 exibição, emblemas resgatados, preferências da conta, marcações
                                 manuais de presença, aplicativos OAuth criados ou autorizados por
-                                você e a data da última exclusão de dados solicitada.
+                                você e a data da última exclusão de dados, com o motivo e o
+                                comentário que você tiver informado.
                             </li>
                         </ul>
                         <p>
@@ -183,9 +184,10 @@ function PrivacyPage() {
                         <p>
                             Se você estiver conectado, pode baixar a qualquer momento uma cópia em
                             JSON com os dados pessoais da conta no servidor, preferências locais,
-                            grade planejada, simulações, turmas recentes e notícias vistas. Se
-                            estiverem salvos neste navegador, incluímos também o extrato do RU e a
-                            lista de avaliações institucionais com a situação de resposta. A cópia
+                            grade planejada, simulações, turmas recentes e notícias vistas. A cópia
+                            inclui o motivo e o comentário da última exclusão, se você os informou.
+                            Se estiverem salvos neste navegador, incluímos também o extrato do RU e
+                            a lista de avaliações institucionais com a situação de resposta. A cópia
                             exclui credenciais, tokens, respostas aos questionários e o conteúdo
                             coletivo das turmas. Para baixar, acesse{' '}
                             <Link

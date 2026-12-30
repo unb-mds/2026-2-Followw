@@ -1146,6 +1146,10 @@ export interface components {
             oauth_clients: components["schemas"]["OAuthClientView"][];
             /** Last Deletion At */
             last_deletion_at: string | null;
+            /** Last Deletion Reason */
+            last_deletion_reason: string | null;
+            /** Last Deletion Comment */
+            last_deletion_comment: string | null;
         };
         /** Announcement */
         Announcement: {

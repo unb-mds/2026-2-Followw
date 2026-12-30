@@ -159,6 +159,8 @@ class AccountDataExport(_ExportModel):
     oauth_grants: list[ExportedOAuthGrant]
     oauth_clients: list[OAuthClientView]
     last_deletion_at: datetime | None
+    last_deletion_reason: str | None
+    last_deletion_comment: str | None
 
 
 async def export_account_data(
@@ -195,6 +197,8 @@ async def _load_export(
         oauth_grants=[ExportedOAuthGrant.model_validate(row) for row in grants],
         oauth_clients=await owned_clients(session, user.id),
         last_deletion_at=deletion.deleted_at if deletion else None,
+        last_deletion_reason=deletion.reason if deletion else None,
+        last_deletion_comment=deletion.comment if deletion else None,
     )
 
 

@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { FollowwFooter, ReportProblem } from '#/components/FollowwLinks';
 import { BackHeader } from '#/components/HeaderBar';
+import { LegalLinks } from '#/components/LegalLinks';
 import { AppearanceSection } from '#/components/settings/AppearanceSection';
 import { ConnectedApps } from '#/components/settings/ConnectedApps';
 import { UserDataSection } from '#/components/settings/UserDataSection';
@@ -27,6 +28,7 @@ function SettingsPage() {
             <ReportProblem />
             <UserDataSection />
             <FollowwFooter />
+            <LegalLinks />
         </div>
     );
 }

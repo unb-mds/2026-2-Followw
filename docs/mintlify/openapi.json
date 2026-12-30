@@ -4488,6 +4488,28 @@
               }
             ],
             "title": "Last Deletion At"
+          },
+          "last_deletion_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Deletion Reason"
+          },
+          "last_deletion_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Deletion Comment"
           }
         },
         "type": "object",
@@ -4499,7 +4521,9 @@
           "badges",
           "oauth_grants",
           "oauth_clients",
-          "last_deletion_at"
+          "last_deletion_at",
+          "last_deletion_reason",
+          "last_deletion_comment"
         ],
         "title": "AccountDataExport",
         "description": "Cópia completa dos dados pessoais armazenados pelo Followw no servidor."
