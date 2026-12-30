@@ -206,11 +206,17 @@ async def test_postback_sem_extrato_nao_vira_saldo_vazio():
 EXTRATO_INDISPONIVEL = (
     "<html><body><p>Extrato do restaurante indispon&#237;vel</p></body></html>"
 )
+EXTRATO_PROCESSAMENTO = (
+    '<html><body><div id="painel-erros"><ul class="erros">'
+    "<li>Extrato indispon&#237;vel durante processamento de matr&#237;cula</li>"
+    "</ul></div></body></html>"
+)
 
 
-async def test_aviso_de_extrato_indisponivel_apos_o_postback():
+@pytest.mark.parametrize("pagina", [EXTRATO_INDISPONIVEL, EXTRATO_PROCESSAMENTO])
+async def test_aviso_de_extrato_indisponivel_apos_o_postback(pagina):
     sigaa = FakeDashboard()
-    sigaa.statement = EXTRATO_INDISPONIVEL
+    sigaa.statement = pagina
     async with SigaaClient(session_token="tok", transport=sigaa.transport) as client:
         with pytest.raises(RestaurantStatementUnavailable, match="indisponível"):
             await client.restaurant.get_restaurant_statement()

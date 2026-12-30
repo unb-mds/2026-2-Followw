@@ -5263,7 +5263,14 @@
       "ClassroomFrequencyView": {
         "properties": {
           "progress": {
-            "$ref": "#/components/schemas/ClassroomProgress"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassroomProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "frequency_status": {
             "$ref": "#/components/schemas/FrequencyStatus"

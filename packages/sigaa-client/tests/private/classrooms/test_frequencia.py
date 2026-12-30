@@ -149,6 +149,16 @@ def test_frequencia_traz_aulas_totais_e_andamento():
     )
 
 
+@pytest.mark.parametrize("html", [FREQUENCY, NOT_LAUNCHED])
+def test_andamento_indisponivel_preserva_a_chamada(html):
+    pagina = BeautifulSoup(html, "lxml")
+    chamada = _parse_frequency(pagina).frequency
+    pagina.select_one(".rich-stglpanel-body").string = "Recurso não disponível."
+    dados = _parse_frequency(pagina)
+    assert dados.progress is None
+    assert dados.frequency == chamada
+
+
 def test_frequencia_nao_lancada_vem_none_com_andamento():
     frequencia = _parse_frequency(BeautifulSoup(NOT_LAUNCHED, "lxml"))
 

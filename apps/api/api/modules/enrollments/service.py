@@ -31,6 +31,8 @@ def _require_first_party(connection: SigaaConnection) -> None:
 
 
 def _partial_error_message(error: Exception) -> str:
+    if isinstance(error, AuthenticationFailed):
+        return "Sua sessão no SIGAA expirou. Faça login novamente para continuar."
     if isinstance(error, EnrollmentRejected):
         return ENROLLMENT_REJECTION_MESSAGES.get(
             error.reason,
@@ -61,7 +63,7 @@ async def submit_vacation_enrollment(
     classrooms: list[tuple[str, str, str]],
     removed: list[tuple[str, str, str]],
     accept_terms: bool,
-) -> tuple[int, str | None]:
+) -> tuple[int, str | None, bool]:
     """Recebe confirmações individuais antes que uma eventual falha interrompa o lote."""
     _require_first_party(connection)
     user = await db.read(
@@ -93,15 +95,11 @@ async def submit_vacation_enrollment(
             )
             confirmed = count
             started = perf_counter()
-    except AuthenticationFailed:
-        if confirmed:
-            await _invalidate_classrooms(db, connection.registration)
-        raise
     except ORIGIN_ERRORS as error:
         if not confirmed:
             raise
         await _invalidate_classrooms(db, connection.registration)
-        if not isinstance(error, EnrollmentRejected):
+        if not isinstance(error, (AuthenticationFailed, EnrollmentRejected)):
             log_parse_error(error)
         log_result(
             error_type=type(error).__name__,
@@ -110,10 +108,14 @@ async def submit_vacation_enrollment(
             if isinstance(error, EnrollmentRejected)
             else "partial_enrollment",
         )
-        return confirmed, _partial_error_message(error)
+        return (
+            confirmed,
+            _partial_error_message(error),
+            isinstance(error, AuthenticationFailed),
+        )
     if confirmed:
         await _invalidate_classrooms(db, connection.registration)
-    return confirmed, None
+    return confirmed, None, False
 
 
 async def vacation_receipt(connection: SigaaConnection) -> VacationEnrollmentReceipt:

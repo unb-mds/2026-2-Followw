@@ -2,6 +2,7 @@ import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, suppress
 from datetime import UTC, datetime
+from time import perf_counter
 from typing import Annotated
 from uuid import uuid4
 from weakref import WeakValueDictionary
@@ -17,10 +18,36 @@ from api.cookies import (
     set_refresh_cookie,
 )
 from api.db.main import DatabaseDep
-from api.logger import operation
+from api.logger import event, operation
 from api.modules.oauth.auth import authenticate_bearer
 from api.modules.oauth.scopes import FULL_ACCESS, AccessPolicy
 from api.sigaa_transport import sigaa_transport
+
+
+class _SessionLock(asyncio.Lock):
+    async def acquire(self) -> bool:
+        started = perf_counter()
+        try:
+            await super().acquire()
+        except asyncio.CancelledError:
+            event(
+                "sigaa.lock.cancelled",
+                lock_wait_ms=round((perf_counter() - started) * 1000, 2),
+            )
+            raise
+        self._acquired_at = perf_counter()
+        self._wait_ms = round((self._acquired_at - started) * 1000, 2)
+        return True
+
+    def release(self) -> None:
+        super().release()
+        # Em rotas sem sync, a liberação pode ocorrer depois de request.completed.
+        event(
+            "sigaa.lock.released",
+            lock_wait_ms=self._wait_ms,
+            lock_held_ms=round((perf_counter() - self._acquired_at) * 1000, 2),
+        )
+
 
 _session_locks: WeakValueDictionary[
     tuple[asyncio.AbstractEventLoop, str], asyncio.Lock
@@ -30,7 +57,7 @@ _session_locks: WeakValueDictionary[
 def sigaa_session_lock(token: str) -> asyncio.Lock:
     """O contexto de navegação pertence ao JSESSIONID, mesmo entre requisições."""
     key = (asyncio.get_running_loop(), token)
-    return _session_locks.setdefault(key, asyncio.Lock())
+    return _session_locks.setdefault(key, _SessionLock())
 
 
 class SigaaConnection:
@@ -97,7 +124,7 @@ class SigaaConnection:
                 return client
 
     def release_navigation(self) -> None:
-        """Libera a sessão quando só falta consumir os bytes de um download já aberto."""
+        """Libera a sessão ao terminar a navegação, sem fechar o cliente HTTP."""
         lock, self._navigation_lock = self._navigation_lock, None
         if lock is not None:
             lock.release()

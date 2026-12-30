@@ -577,7 +577,7 @@ class ClassroomFrequency(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    progress: ClassroomProgress
+    progress: ClassroomProgress | None
     frequency: ClassroomAttendance | None = None
 
     @computed_field

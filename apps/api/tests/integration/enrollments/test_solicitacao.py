@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+import pytest
 from pydantic import SecretStr
 from sigaa_client import (
     AuthenticationFailed,
@@ -51,6 +52,9 @@ def test_solicita_matricula_de_ferias_no_sigaa(
     client.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
     response = client.post(PATH, json={"classrooms": [MDS_T03, OUTRA]})
     assert response.status_code == 201
+    (request,) = eventos("request.completed", status_code=201)
+    (lock,) = eventos("sigaa.lock.released")
+    assert lock["request_id"] == request["request_id"]
     steps = eventos("enrollment.step.completed")
     assert [step["step_count"] for step in steps] == [1, 2]
     assert all(step["duration_ms"] >= 0 for step in steps)
@@ -104,7 +108,20 @@ def test_lote_parcial_com_retirada_e_adicao_confirmadas(client, cookies, stub_si
     assert "pré-requisitos" in data["partial_error"].lower()
 
 
-def test_falha_de_autenticacao_parcial_retorna_401_e_limpa_cookies(
+def test_falha_de_autenticacao_antes_da_primeira_confirmacao_retorna_401(
+    client, cookies, stub_sigaa
+):
+    submit = stub_sigaa.vacation_enrollments.change_vacation_enrollment
+    submit.return_value = _confirmations(AuthenticationFailed("senha alterada"))
+    client.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+
+    response = client.post(PATH, json={"classrooms": [MDS]})
+
+    assert response.status_code == 401
+    assert "set-cookie" in response.headers
+
+
+def test_falha_de_autenticacao_parcial_preserva_confirmacoes_e_limpa_cookies(
     client, database, cookies, stub_sigaa
 ):
     _salvar_usuario(database)
@@ -114,8 +131,12 @@ def test_falha_de_autenticacao_parcial_retorna_401_e_limpa_cookies(
 
     response = client.post(PATH, json={"removed": [MDS], "classrooms": [OUTRA]})
 
-    assert response.status_code == 401
-    assert "set-cookie" in response.headers
+    assert response.status_code == 200
+    assert response.json()["removed"] == [MDS]
+    assert response.json()["classrooms"] == []
+    assert "expirou" in response.json()["partial_error"].lower()
+    headers = response.headers.get_list("set-cookie")
+    assert len(headers) == 2 and all("Max-Age=0" in header for header in headers)
     with database() as session:
         user = session.scalar(
             select(User).where(User.registration == CREDENTIALS.registration)
@@ -168,13 +189,22 @@ def test_turma_ausente_na_oferta_retorna_404(client, cookies, stub_sigaa):
     assert response.status_code == 404
 
 
-def test_recusa_do_sigaa_nao_vaza_dados_do_discente(client, cookies, stub_sigaa):
+@pytest.mark.parametrize(
+    ("motivo", "mensagem"),
+    [
+        (EnrollmentRejectionReason.SCHEDULE_CONFLICT, "choque"),
+        (
+            EnrollmentRejectionReason.VACATION_ALREADY_TAKEN,
+            "já cursou uma turma de férias",
+        ),
+    ],
+)
+def test_recusa_do_sigaa_nao_vaza_dados_do_discente(
+    client, cookies, stub_sigaa, motivo, mensagem
+):
     stub_sigaa.vacation_enrollments.change_vacation_enrollment.return_value = (
         _confirmations(
-            EnrollmentRejected(
-                EnrollmentRejectionReason.SCHEDULE_CONFLICT,
-                "Choque de horários do discente FULANO 251000000",
-            )
+            EnrollmentRejected(motivo, "Recusa para o discente FULANO 251000000")
         )
     )
     client.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
@@ -183,7 +213,7 @@ def test_recusa_do_sigaa_nao_vaza_dados_do_discente(client, cookies, stub_sigaa)
 
     assert response.status_code == 422
     detail = response.json()["detail"]
-    assert "choque" in detail.lower()
+    assert mensagem in detail.lower()
     assert "FULANO" not in detail
     assert "251000000" not in detail
 

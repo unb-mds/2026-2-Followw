@@ -130,10 +130,11 @@ class Sync:
         sigaa: SigaaConnection,
         cache: CacheControl = NO_DIRECTIVES,
         *,
-        retry: bool = False,
+        job: Job | None = None,
     ) -> None:
-        self.retry = retry
-        self.members_unavailable = False
+        self.job = job
+        self.retry = job is not None and job.attempt > 1
+        self.members_unavailable = job is not None and job.members_unavailable
         self.db = db
         self._sigaa = sigaa
         self._cache = cache

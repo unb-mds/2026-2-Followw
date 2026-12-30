@@ -1,15 +1,40 @@
 import asyncio
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, Mock
 
 import pytest
 from sigaa_client import Credentials
 
-from api.cache import Freshness
-from api.sigaa import SigaaConnection
+from api.cache import NO_DIRECTIVES, Freshness
+from api.sigaa import SigaaConnection, sigaa_session_lock
+from api.sync import get_optional_sync, get_sync
 from api.sync.engine import Cached, Sync
 
 CREDENCIAIS = Credentials(registration="251000000", password="senha123")
+
+
+@pytest.mark.parametrize("dependencia", [get_sync, get_optional_sync])
+@pytest.mark.parametrize("erro", [ValueError, asyncio.CancelledError])
+async def test_sync_libera_sessao_antes_do_fechamento_em_falha(
+    monkeypatch, dependencia, erro
+):
+    monkeypatch.setattr("api.sigaa.SigaaClient", lambda **_: AsyncMock())
+    conexao = SigaaConnection(CREDENCIAIS, "sessao")
+    lock = sigaa_session_lock("sessao")
+    fila = AsyncMock()
+    try:
+        with pytest.raises(erro):
+            async with asynccontextmanager(dependencia)(
+                Mock(), conexao, NO_DIRECTIVES, fila
+            ) as sync:
+                await sync.client()
+                assert lock.locked()
+                raise erro()
+        assert not lock.locked()
+        fila.enqueue.assert_not_awaited()
+    finally:
+        await conexao.aclose()
 
 
 @pytest.mark.parametrize("mesma_sessao", [True, False])

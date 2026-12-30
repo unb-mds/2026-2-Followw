@@ -689,7 +689,9 @@ class FrequencyRepository:
                 FrequencySummary(
                     progress=sigaa_client.ClassroomProgress(
                         taught=taught, total=total, percentage=percentage
-                    ),
+                    )
+                    if taught is not None
+                    else None,
                     frequency_status=status,
                 ),
                 synced_at,
@@ -754,10 +756,11 @@ class FrequencyRepository:
 
         summary = FrequencySummary.of(frequency)
         link.frequency_status = summary.frequency_status
-        classroom = await self._session.get_one(Classroom, link.classroom_id)
-        classroom.progress_taught = summary.progress.taught
-        classroom.progress_total = summary.progress.total
-        classroom.progress_percentage = summary.progress.percentage
+        if summary.progress is not None:
+            classroom = await self._session.get_one(Classroom, link.classroom_id)
+            classroom.progress_taught = summary.progress.taught
+            classroom.progress_total = summary.progress.total
+            classroom.progress_percentage = summary.progress.percentage
         link.frequency_synced_at = synced_at
         await self._session.flush()
 

@@ -33,13 +33,17 @@ async def mark_unavailable(link_id: UUID) -> None:
 
 
 async def unavailable_members(links: list[OwnLink]) -> set[UUID]:
-    pending = {
-        link.row.id: link.row.classroom_id
-        for link in links
-        if link.row.classroom.members_synced_at is None
-    }
     now = monotonic()
-    unavailable = {cid for key, cid in pending.items() if _local.get(key, 0) > now}
+    unavailable = set()
+    pending = {}
+    for link in links:
+        row = link.row
+        if row.classroom.members_synced_at is not None:
+            continue
+        if _local.get(row.id, 0) > now:
+            unavailable.add(row.classroom_id)
+        else:
+            pending[row.id] = row.classroom_id
     if pending and (redis := redis_client()):
         try:
             async with asyncio.timeout(settings.redis_timeout_seconds):

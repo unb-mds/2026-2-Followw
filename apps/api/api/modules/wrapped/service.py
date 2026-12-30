@@ -42,8 +42,7 @@ from api.modules.wrapped.summary import Course, Wrapped, YearClassroom, build_wr
 from api.modules.wrapped.warmup import (
     SKIPPED_STATUSES,
     counts_in_year,
-    pending_links,
-    sync_wrapped,
+    warmup_plan,
 )
 from api.schemas import ProfessorRef
 from api.sync import SyncDep
@@ -87,25 +86,21 @@ class WrappedService:
             and not link.row.classroom.professors
         ]
         unavailable = await unavailable_members(annual)
-        pending = pending_links(links, year)
         missing = Counter()
         pending_ids = set()
         blocked = _faculty_limit(len(absent) + len(unavailable), total)
         if blocked:
+            pending_ids.update(unavailable)
             pending_ids.update(link.row.classroom_id for link in absent)
-            missing[sync_members] += len(absent)
+            missing[sync_members] += len(absent) + len(unavailable)
             for link in absent:
                 self._sync.schedule(sync_members, link)
-        for link, tasks in pending:
-            if link.row.classroom_id in unavailable:
-                if not blocked:
-                    tasks.remove(sync_members)
-                if not tasks:
-                    continue
-                if sync_frequency in tasks:
-                    self._sync.schedule(sync_frequency, link)
-            else:
-                self._sync.schedule(sync_wrapped, link)
+        for link in annual:
+            paused = link.row.classroom_id in unavailable
+            tasks, warmup = warmup_plan(link, members_paused=paused)
+            if not warmup:
+                continue
+            self._sync.schedule(warmup, link)
             missing.update(tasks)
             pending_ids.add(link.row.classroom_id)
         grades_pending = bool(links) and await self._sync.db.read(

@@ -11,6 +11,7 @@ from sigaa_client import SigaaParseError
 
 from api.errors import EXCEPTION_HANDLERS
 from api.logger import RequestLoggingMiddleware, event, log_result, operation
+from api.sigaa import sigaa_session_lock
 
 
 def test_evento_sai_uma_vez_quando_o_runtime_tem_handler_na_raiz(monkeypatch):
@@ -92,6 +93,32 @@ def test_conexao_com_falha_registra_so_o_tipo_da_excecao(client, stub_sigaa, cap
     assert any(r.get("error_type") == "ConnectError" for r in records(caplog))
     assert "secret-error" not in caplog.text
     assert all(r.exc_info is None for r in caplog.records if r.name == "followw")
+
+
+@pytest.mark.parametrize(
+    "erro, caminho, esperado",
+    [
+        (httpx.ReadTimeout, "/sigaa/logar.do?dispatch=logOff", "/sigaa/logar.do"),
+        (
+            httpx.RemoteProtocolError,
+            "/sigaa/ava/participantes.jsf;jsessionid=secret",
+            "/sigaa/ava/participantes.jsf",
+        ),
+        (httpx.ReadTimeout, "/arquivo/secret", None),
+    ],
+)
+def test_falha_de_transporte_registra_so_caminhos_permitidos(
+    erro, caminho, esperado, eventos, caplog
+):
+    request = httpx.Request("GET", f"https://sigaa.unb.br{caminho}")
+    with pytest.raises(erro), operation("sigaa.connect"):
+        raise erro("secret", request=request)
+    (log,) = eventos("sigaa.connect.failed")
+    assert log["origin_method"] == "GET"
+    assert log.get("origin_path") == esperado
+    assert "origin_status_code" not in log
+    assert "secret" not in caplog.text
+    assert "dispatch" not in caplog.text
 
 
 @pytest.mark.parametrize(
@@ -226,6 +253,42 @@ def test_requisicao_conclui_antes_das_background_tasks(monkeypatch, caplog):
     assert logs[1]["duration_ms"] == 0.0
     assert logs[1]["route"] == "/fast"
     assert logs[2]["request_id"] == logs[1]["request_id"]
+
+
+async def test_lock_separa_espera_da_ocupacao_sem_registrar_token(
+    monkeypatch, eventos, caplog
+):
+    relogio = 0.0
+    monkeypatch.setattr("api.sigaa.perf_counter", lambda: relogio)
+    lock = sigaa_session_lock("token-secreto")
+    async with lock:
+        relogio = 1.0
+        pendente = asyncio.create_task(lock.acquire())
+        await asyncio.sleep(0)
+        relogio = 1.5
+    await pendente
+    relogio = 1.75
+    lock.release()
+    primeiro, segundo = eventos("sigaa.lock.released")
+    assert primeiro["lock_wait_ms"] == 0
+    assert primeiro["lock_held_ms"] == 1500
+    assert segundo["lock_wait_ms"] == 500
+    assert segundo["lock_held_ms"] == 250
+    assert "token-secreto" not in caplog.text
+
+
+async def test_cancelamento_na_fila_registra_so_a_espera(eventos):
+    lock = sigaa_session_lock("ocupada")
+    async with lock:
+        pendente = asyncio.create_task(lock.acquire())
+        await asyncio.sleep(0)
+        pendente.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await pendente
+        assert lock.locked()
+    (log,) = eventos("sigaa.lock.cancelled")
+    assert log["lock_wait_ms"] >= 0
+    assert "lock_held_ms" not in log
 
 
 def test_sigaa_parse_error_emite_evento_dedicado_uma_vez_entre_task_e_handler(caplog):

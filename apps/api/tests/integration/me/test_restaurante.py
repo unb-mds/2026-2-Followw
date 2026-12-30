@@ -8,6 +8,7 @@ from sigaa_client import (
     AuthenticationFailed,
     RestaurantCredentials,
     RestaurantStatement,
+    RestaurantStatementUnavailable,
     SigaaParseError,
 )
 
@@ -103,6 +104,17 @@ def test_extrato_sem_saldo_responde_502(client, cookies, restaurant):
         "Saldo do RU ausente no extrato."
     )
     assert client.get("/me/ru-statement").status_code == 502
+
+
+def test_extrato_indisponivel_responde_502_sem_log_de_parse(
+    client, cookies, restaurant, eventos
+):
+    client.cookies.update(cookies(refresh=CREDENCIAIS))
+    restaurant.get_restaurant_statement.side_effect = RestaurantStatementUnavailable(
+        "indisponível"
+    )
+    assert client.get("/me/ru-statement").status_code == 502
+    assert not eventos("sigaa.parse_failed")
 
 
 def test_refresh_do_extrato_abre_sessao_nova_para_obter_saldo_atual(

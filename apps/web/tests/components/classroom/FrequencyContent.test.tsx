@@ -310,6 +310,13 @@ describe('marcação das aulas', () => {
         );
     });
 
+    test('sem andamento preserva os totais e omite a barra de progresso', () => {
+        const markup = render({ ...registered, progress: null });
+        expect(markup).toContain('Frequência');
+        expect(markup).not.toContain('role="progressbar"');
+        expect(render({ ...notRegistered, progress: null })).toContain('indisponível no SIGAA');
+    });
+
     test('sem totais mostra apenas o andamento contínuo', () => {
         const markup = render(notRegistered);
         expect(markup).toContain('Andamento das aulas');

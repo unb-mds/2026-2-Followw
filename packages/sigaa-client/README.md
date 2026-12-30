@@ -8,6 +8,9 @@ Na retentativa, com `allow_missing_faculty=True`, quando o SIGAA omite a seção
 Quem mantém cache deve preservar os docentes anteriores nesse caso.
 Em `list_classroom_posts`, reserve `allow_empty_panel=True` para a retentativa de uma turma com notícia e painel de tópicos vazio.
 
+Em `get_classroom_frequency`, `progress` é `None` quando o SIGAA informa que o andamento está
+indisponível. A chamada em `frequency` é lida independentemente do andamento.
+
 ## Coletas em lote
 
 Os CSVs de `data/` são gerados por scripts; veja o [guia de coletas](../../docs/coletas-sigaa.md).
@@ -130,8 +133,9 @@ mesmo modelo (com a carga do rótulo da matriz como reserva). Os dois servem mes
 semestre.
 
 `client.restaurant.get_restaurant_statement()` retorna saldo, extrato e grupo (1 a 4), com grupo
-ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`; o aviso "Extrato do
-restaurante indisponível" do SIGAA levanta `RestaurantStatementUnavailable`.
+ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`; avisos de
+indisponibilidade do extrato (incluindo durante processamento de matrícula) levantam
+`RestaurantStatementUnavailable`.
 
 As matrículas regular e de férias seguem fluxos diferentes no SIGAA e têm módulos separados.
 
@@ -157,8 +161,10 @@ com período, código de verificação e turmas).
 comprovantes como HTML autocontido e sem scripts, para o navegador imprimir, e levantam
 `SigaaParseError` se o documento não trouxer a matrícula informada. Quando o SIGAA recusa a
 tela com aviso em `ul.erros` (ex.: fora do período), a abertura levanta `EnrollmentUnavailable`.
+Se o SIGAA informar que o discente já cursou uma turma de férias no período, a consulta e o
+envio levantam `EnrollmentRejected` com motivo `vacation_already_taken`.
 Ausência confirmada de matrícula levanta a subclasse `EnrollmentNotFound`;
-turma ausente levanta `EnrollmentClassroomNotFound` e recusas na solicitação ou remoção levantam
+turma ausente levanta `EnrollmentClassroomNotFound`. Recusas na solicitação ou remoção levantam
 `EnrollmentRejected`. Veja o [fluxo observado na matrícula de férias](#matrícula-de-férias).
 
 `client.classrooms.list_grades()` lê "Ensino > Consultar Minhas Notas". Cada `ClassroomGrade`
@@ -166,7 +172,8 @@ traz `subject_code`, `semester` e a menção (`Grade`) do "Resultado", ou `None`
 nota lançada. Se a mesma disciplina se repete no semestre, resultados iguais aparecem uma vez.
 Se divergem, `grade` fica nulo e `conflicting_grades` contém os resultados distintos, pois o
 relatório não identifica a turma. Na pós, o semestre é estimado pelo mês de início
-(janeiro a junho ou julho a dezembro).
+(janeiro a junho ou julho a dezembro). Quando o SIGAA bloqueia a consulta durante o processamento
+de matrículas, levanta `GradesUnavailable`.
 
 `client.documents.get_student_card_pdf()` retorna os bytes do PDF original da carteirinha estudantil.
 `client.restaurant.get_restaurant_credentials()` usa esse mesmo download para extrair o token do QR

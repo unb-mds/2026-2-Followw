@@ -18,11 +18,19 @@ from sigaa_client import SigaaParseError
 from sigaa_client.config import (
     CAS_LOGIN_URL,
     CAS_SERVICE_URL,
+    CLASSROOM_HOME_PATH,
+    CLASSROOMS_PATH,
     DASHBOARD_PATH,
+    INSTITUTIONAL_EVALUATION_QUESTIONNAIRE_PATH,
+    LINK_CHOICE_PATH,
+    LINKS_PATH,
     LOGIN_LANDING_PATH,
     LOGON_NOTICE_PATH,
+    LOGOUT_PATH,
+    PARTICIPANTS_PATH,
     PORTAL_PATH,
     PROFILE_EDIT_PATH,
+    VACATION_ENROLLMENT_TERM_PATH,
 )
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -44,6 +52,8 @@ _FIELDS = {
     "route",
     "status_code",
     "duration_ms",
+    "lock_wait_ms",
+    "lock_held_ms",
     "error_type",
     "origin_status_code",
     "origin_method",
@@ -85,13 +95,24 @@ _FIELDS = {
 
 # Somente caminhos fixos, sem identificadores da URL, sessão ou parâmetros.
 _ORIGIN_PATHS = {
-    urlsplit(CAS_LOGIN_URL).path,
-    urlsplit(CAS_SERVICE_URL).path,
-    DASHBOARD_PATH,
-    LOGIN_LANDING_PATH,
-    LOGON_NOTICE_PATH,
-    PORTAL_PATH,
-    PROFILE_EDIT_PATH,
+    urlsplit(path).path
+    for path in (
+        CAS_LOGIN_URL,
+        CAS_SERVICE_URL,
+        CLASSROOM_HOME_PATH,
+        CLASSROOMS_PATH,
+        DASHBOARD_PATH,
+        INSTITUTIONAL_EVALUATION_QUESTIONNAIRE_PATH,
+        LINK_CHOICE_PATH,
+        LINKS_PATH,
+        LOGIN_LANDING_PATH,
+        LOGON_NOTICE_PATH,
+        LOGOUT_PATH,
+        PARTICIPANTS_PATH,
+        PORTAL_PATH,
+        PROFILE_EDIT_PATH,
+        VACATION_ENROLLMENT_TERM_PATH,
+    )
 }
 
 _REDACTED = "[REDACTED]"
@@ -259,13 +280,19 @@ def log_parse_error(error: BaseException, *, route: str | None = None) -> None:
 
 def error_fields(error: BaseException) -> dict:
     fields: dict[str, str | int] = {"error_type": type(error).__name__}
-    origin = _find_error(error, httpx.HTTPStatusError)
-    if origin is not None:
+    origin = _find_error(error, httpx.HTTPError)
+    if isinstance(origin, httpx.HTTPStatusError):
         fields["origin_status_code"] = origin.response.status_code
-        fields["origin_method"] = origin.request.method
-        path = origin.request.url.path.partition(";")[0]
-        if path in _ORIGIN_PATHS:
-            fields["origin_path"] = path
+    if origin is not None:
+        try:
+            request = origin.request
+        except RuntimeError:
+            pass  # O httpx pode falhar antes de associar a requisição.
+        else:
+            fields["origin_method"] = request.method
+            path = request.url.path.partition(";")[0]
+            if path in _ORIGIN_PATHS:
+                fields["origin_path"] = path
     frame = error.__traceback__
     if frame is not None:
         while frame.tb_next is not None:

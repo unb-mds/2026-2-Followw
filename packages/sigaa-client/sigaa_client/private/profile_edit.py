@@ -4,7 +4,13 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 from bs4 import BeautifulSoup, Tag
 
-from ..config import DASHBOARD_PATH, PORTAL_PATH, PROFILE_EDIT_PATH, SIGAA_BASE_URL
+from ..config import (
+    DASHBOARD_PATH,
+    PORTAL_PATH,
+    PROFILE_EDIT_PATH,
+    SIGAA_BASE_URL,
+    SIGAA_CHARSET,
+)
 from ..exceptions import SigaaParseError
 from ..utils.jsf import build_submit, link_params, read_viewstate
 from ..utils.parse_context import attach_parse_context, capture_parse_error
@@ -61,7 +67,11 @@ def _payload(form: Tag, password: str, bio: str) -> dict[str, str]:
 async def _post(
     session: Session, payload: dict[str, str], photo: bytes | None
 ) -> httpx.Response:
-    files = [(name, (None, value)) for name, value in payload.items()]
+    # O formulário multipart do SIGAA usa ISO-8859-1; enviar UTF-8 gera mojibake.
+    files: list[tuple[str, tuple[str | None, bytes] | tuple[str, bytes, str]]] = [
+        (name, (None, value.encode(SIGAA_CHARSET, "xmlcharrefreplace")))
+        for name, value in payload.items()
+    ]
     if photo is not None:
         files.append((_PHOTO, ("perfil.jpg", photo, "image/jpeg")))
     return await session.post(

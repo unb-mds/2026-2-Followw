@@ -118,8 +118,10 @@ async def test_le_comprovante_de_solicitacao_de_matricula_regular() -> None:
     )
 
 
-async def test_le_comprovante_de_matricula_de_ferias() -> None:
-    session = FakeSession(_DASHBOARD_HTML, _VACATION_RECEIPT_HTML)
+@pytest.mark.parametrize("coluna_inicial", ["", "<td>Polo A</td>"])
+async def test_le_comprovante_de_matricula_de_ferias(coluna_inicial: str) -> None:
+    html = _VACATION_RECEIPT_HTML.replace("<td>FGA0083", f"{coluna_inicial}<td>FGA0083")
+    session = FakeSession(_DASHBOARD_HTML, html)
     receipt = await VacationEnrollments(session).get_vacation_enrollment_receipt()
 
     assert receipt.semester == "2026.4"

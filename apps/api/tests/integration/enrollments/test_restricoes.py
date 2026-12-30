@@ -50,7 +50,9 @@ def test_oferta_fechada_retorna_422(api, cookies, stub_sigaa):
     offer.side_effect = EnrollmentUnavailable("Fora do período.")
     api.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
 
-    assert api.get(PATH).status_code == 422
+    response = api.get(PATH)
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Operação de matrícula indisponível no SIGAA."}
 
 
 def test_restricoes_nao_sao_expostas_via_oauth(api, cookies, stub_sigaa):

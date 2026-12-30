@@ -103,6 +103,9 @@ ENROLLMENT_REJECTION_MESSAGES: dict[EnrollmentRejectionReason, str] = {
     EnrollmentRejectionReason.ALREADY_REQUESTED: (
         "Você já solicitou matrícula nesta turma."
     ),
+    EnrollmentRejectionReason.VACATION_ALREADY_TAKEN: (
+        "Segundo o SIGAA, você já cursou uma turma de férias neste período."
+    ),
     EnrollmentRejectionReason.SCHEDULE_CONFLICT: (
         "Há choque de horários com outra turma solicitada."
     ),

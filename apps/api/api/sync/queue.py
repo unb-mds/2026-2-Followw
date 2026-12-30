@@ -2,6 +2,7 @@ import asyncio
 import hmac
 import logging
 from typing import Annotated
+from uuid import uuid4
 
 from fastapi import BackgroundTasks, Depends
 
@@ -10,7 +11,7 @@ from api.crypto import derive_key
 from api.db.main import Database, DatabaseDep
 from api.logger import event
 from api.redis import redis_client
-from api.sync.engine import Job
+from api.sync.engine import Context, Job, Step, Task, run_task
 
 # O mesmo job de novo nesse intervalo é descartado.
 DEDUPLICATION_SECONDS = 30
@@ -49,40 +50,91 @@ def _job_key(job: Job) -> str:
     return f"followw:{settings.environment}:job:{digest.hex()}"
 
 
-async def claim(job: Job) -> bool:
-    """Reserva o job no Redis; sem Redis, todo job roda."""
+def _keys(job: Job) -> tuple[str, str]:
+    key = _job_key(job)
+    # Apenas a frequência compartilha a trava ativa entre tentativas.
+    if (
+        job.attempt > 1
+        and len(job.steps) == 1
+        and job.steps[0].task == "sync_frequency"
+    ):
+        first = job.model_copy(update={"attempt": 1})
+        return key, f"{_job_key(first)}:active"
+    return key, f"{key}:active"
+
+
+async def run_reserved(task: Task, ctx: Context) -> None:
+    """Um passo agrupado ou aninhado disputa a mesma reserva do job avulso."""
+    job = ctx.sync.job
+    assert job is not None
+    steps = (Step.of(task),)
+    if job.steps == steps:
+        return await run_task(task, ctx)
+    standalone = job.model_copy(update={"steps": steps})
+    token = await claim(standalone)
+    if token is None:
+        return
+    try:
+        await run_task(task, ctx)
+    finally:
+        await finish(standalone, token)
+
+
+async def _release(redis, target: str, token: bytes) -> None:
+    try:
+        async with (
+            asyncio.timeout(settings.redis_timeout_seconds),
+            redis.pipeline() as pipe,
+        ):
+            await pipe.watch(target)
+            if await pipe.get(target) == token:
+                pipe.multi()
+                pipe.delete(target)
+                await pipe.execute()
+    except Exception:  # noqa: BLE001 — a chave ainda expira pelo TTL.
+        return
+
+
+async def claim(job: Job) -> bytes | None:
+    """Devolve o token da reserva, vazio sem Redis ou None se o job é duplicado."""
     try:
         redis = redis_client()
         if redis is None:
-            return True
+            return b""
 
-        key = _job_key(job)
-        active = f"{key}:active"
+        key, active = _keys(job)
+        token = uuid4().bytes
         async with asyncio.timeout(settings.redis_timeout_seconds):
-            if job.force:
-                if not await redis.set(active, "1", nx=True, ex=ACTIVE_SECONDS):
-                    return False
-                await redis.set(key, "1", ex=DEDUPLICATION_SECONDS)
-                return True
-            if not await redis.set(key, "1", nx=True, ex=DEDUPLICATION_SECONDS):
-                return False
-            return bool(await redis.set(active, "1", nx=True, ex=ACTIVE_SECONDS))
+            if not job.force and not await redis.set(
+                key, token, nx=True, ex=DEDUPLICATION_SECONDS
+            ):
+                return None
+            acquired = await redis.set(active, token, nx=True, ex=ACTIVE_SECONDS)
+            if acquired and job.force:
+                await redis.set(key, token, ex=DEDUPLICATION_SECONDS)
     except Exception as error:  # noqa: BLE001 — Redis é opcional.
         event(
             "queue.deduplication_unavailable",
             level=logging.WARNING,
             error_type=type(error).__name__,
         )
-        return True
+        return b""
+    if not acquired:
+        if not job.force:
+            await _release(redis, key, token)
+        return None
+    return token
 
 
-async def finish(job: Job) -> None:
+async def finish(job: Job, token: bytes) -> None:
     """Libera apenas a marca de execução ativa, preservando a deduplicação."""
+    if not token:
+        return
     try:
         redis = redis_client()
-        if redis is None:
-            return
-        async with asyncio.timeout(settings.redis_timeout_seconds):
-            await redis.delete(f"{_job_key(job)}:active")
     except Exception:  # noqa: BLE001 — a trava ativa ainda expira pelo TTL.
         return
+    if redis is None:
+        return
+    _, active = _keys(job)
+    await _release(redis, active, token)

@@ -3,7 +3,12 @@ import logging
 from functools import partial
 from weakref import WeakKeyDictionary, WeakValueDictionary
 
-from sigaa_client import AuthenticationFailed
+from sigaa_client import (
+    AuthenticationFailed,
+    DocumentUnavailable,
+    GradesUnavailable,
+    lookup_key,
+)
 from sqlalchemy.exc import IntegrityError
 
 from api.db.main import Database
@@ -38,7 +43,7 @@ from api.sync.engine import (
     Task,
     run_task,
 )
-from api.sync.queue import claim, finish
+from api.sync.queue import claim, finish, run_reserved
 
 TASKS: dict[str, Task] = {
     task.__name__: task
@@ -97,7 +102,8 @@ async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
                 event("job.duplicate", attempt=job.attempt)
                 return
             covered.update(job.steps)
-            if not await claim(job):
+            token = await claim(job)
+            if token is None:
                 event("job.duplicate", attempt=job.attempt)
                 return
             try:
@@ -106,7 +112,7 @@ async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
             except Exception:  # noqa: BLE001 — já logado em `job.failed`.
                 return
             finally:
-                await finish(job)
+                await finish(job, token)
             for follow_up in follow_ups:
                 group.create_task(dispatch(follow_up))
 
@@ -118,8 +124,7 @@ async def run_job(db: Database, job: Job) -> list[Job]:
     """Loga numa sessão própria, roda as tarefas, sai e devolve os próximos jobs."""
     with operation("job", attempt=job.attempt, step_count=len(job.steps)):
         sigaa = SigaaConnection(job.credentials)
-        sync = Sync(db, sigaa, retry=job.attempt > 1)
-        sync.members_unavailable = job.members_unavailable
+        sync = Sync(db, sigaa, job=job)
         try:
             failed = await _run(job, sigaa, sync)
         finally:
@@ -138,6 +143,12 @@ async def run_job(db: Database, job: Job) -> list[Job]:
             )
         event("job.result", failed_count=len(failed), job_count=len(jobs))
         return jobs
+
+
+def _is_processing_lock(error: Exception) -> bool:
+    return isinstance(
+        error, DocumentUnavailable
+    ) and "processamento das matriculas" in lookup_key(str(error))
 
 
 async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]:
@@ -165,14 +176,19 @@ async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]
     failed = []
     for step in job.steps:
         try:
-            await run_task(TASKS[step.task], Context(client, sync, step.target(link)))
+            task = TASKS[step.task]
+            run = run_reserved if task in (sync_wrapped, sync_frequency) else run_task
+            await run(task, Context(client, sync, step.target(link)))
         except AuthenticationFailed:
             event("job.authentication_rejected", task=step.task)
             return ()
-        except (*GONE_ERRORS, IntegrityError):
-            # Sumiu do SIGAA, ou outro sync já gravou: tentar de novo não muda nada.
+        except (*GONE_ERRORS, GradesUnavailable, IntegrityError):
+            # Sumiu do SIGAA, está bloqueado no processamento ou outro sync já gravou.
             event("sync.task.discarded", task=step.task)
         except ORIGIN_ERRORS as error:
+            if _is_processing_lock(error):
+                event("sync.task.discarded", task=step.task)
+                continue
             log_parse_error(error)
             if job.attempt < MAX_ATTEMPTS:
                 event("sync.task.retry_pending", level=logging.WARNING, task=step.task)

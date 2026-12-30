@@ -15,17 +15,13 @@ from api.modules.classrooms.service import (
     stale_classroom_tasks,
     sync_classrooms,
     sync_grades,
+    sync_members,
 )
 from api.modules.me.profile import profile_freshness, sync_profile
 from api.modules.me.repository import UserRepository
 from api.modules.me.transcript_sync import stale_transcript, sync_transcript
-from api.modules.wrapped.warmup import (
-    WRAPPED_YEAR,
-    counts_in_year,
-    missing_tasks,
-    pending_links,
-    sync_wrapped,
-)
+from api.modules.wrapped.missing_members import unavailable_members
+from api.modules.wrapped.warmup import counts_in_year, warmup_plan
 from api.sigaa import SigaaConnection
 from api.sync import Context
 from api.sync.engine import Job, Step, Task, run_task
@@ -92,12 +88,7 @@ async def _account_steps(registration: str, db: Database) -> tuple[Step, ...]:
     user, links = await db.read(partial(_account, registration))
     account_tasks = _stale_account_tasks(user)
     steps = []
-    if (
-        account_tasks
-        or _stale_grades(user)
-        or any(stale_classroom_tasks(link) for link in links)
-        or pending_links(links, WRAPPED_YEAR)
-    ):
+    if account_tasks or _stale_grades(user) or await _classroom_tasks(links):
         steps.append(Step.of(sync_account))
     if sync_profile in account_tasks or stale_transcript(user):
         steps.append(Step.of(sync_transcript))
@@ -112,14 +103,8 @@ async def sync_account(ctx: Context[None]) -> None:
         await run_task(task, ctx)
 
     user, links = await ctx.sync.db.read(account)
-    for link in sorted(links, key=lambda item: not item.row.current):
-        # A retrospectiva do ano abre do cache; o que ela cobre não roda duas vezes.
-        covered = missing_tasks(link) if counts_in_year(link, WRAPPED_YEAR) else []
-        for task in stale_classroom_tasks(link):
-            if task not in covered:
-                ctx.sync.schedule(task, link)
-        if covered:
-            ctx.sync.schedule(sync_wrapped, link)
+    for task, link in await _classroom_tasks(links):
+        ctx.sync.schedule(task, link)
     if _stale_grades(user):
         await run_task(sync_grades, ctx)
 
@@ -131,6 +116,31 @@ async def _account(
     if user is None:
         return None, []
     return user, await ClassroomRepository(session).list_by_user_id(user.id)
+
+
+async def _classroom_tasks(
+    links: list[OwnLink],
+) -> list[tuple[Task[OwnLink], OwnLink]]:
+    unavailable = await unavailable_members(
+        [link for link in links if counts_in_year(link)]
+    )
+    tasks = []
+    for link in sorted(links, key=lambda item: not item.row.current):
+        paused = link.row.classroom_id in unavailable
+        # A retrospectiva do ano abre do cache; o que ela cobre não roda duas vezes.
+        covered, warmup = (
+            warmup_plan(link, members_paused=paused)
+            if counts_in_year(link)
+            else ([], None)
+        )
+        for task in stale_classroom_tasks(link):
+            if paused and task is sync_members:
+                continue
+            if task not in covered:
+                tasks.append((task, link))
+        if warmup:
+            tasks.append((warmup, link))
+    return tasks
 
 
 def _stale_grades(user: User | None) -> bool:

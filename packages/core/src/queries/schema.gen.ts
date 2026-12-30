@@ -1388,7 +1388,7 @@ export interface components {
         };
         /** ClassroomFrequencyView */
         ClassroomFrequencyView: {
-            progress: components["schemas"]["ClassroomProgress"];
+            progress: components["schemas"]["ClassroomProgress"] | null;
             frequency_status: components["schemas"]["FrequencyStatus"];
             /** Lessons */
             lessons: components["schemas"]["Lesson"][];

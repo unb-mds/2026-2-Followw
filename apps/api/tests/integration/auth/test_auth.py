@@ -60,7 +60,7 @@ def test_registered_at_marca_o_primeiro_login_e_sobrevive_ao_refresh(
 
 def test_registered_at_nao_depende_do_job(client, sigaa, fila, database, monkeypatch):
     async def descartar(job):
-        return False
+        return None
 
     monkeypatch.setattr("api.sync.worker.claim", descartar)
     assert client.post("/auth/sigaa", json=LOGIN).status_code == 200

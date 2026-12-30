@@ -5,6 +5,7 @@ from bs4 import BeautifulSoup
 from sigaa_client import (
     ClassroomGrade,
     Grade,
+    GradesUnavailable,
     SessionExpired,
     SigaaClient,
 )
@@ -158,6 +159,17 @@ def test_relatorio_sem_disciplinas_retorna_lista_vazia():
 )
 def test_notas_fora_do_formato_sao_barulhentas(pagina):
     with pytest.raises(SigaaParseError):
+        _parse_grades(BeautifulSoup(pagina, "lxml"))
+
+
+def test_notas_indisponiveis_no_processamento_de_matriculas():
+    pagina = (
+        '<div id="painel-erros"><ul class="erros">'
+        "<li>N&#227;o &#233; poss&#237;vel consultar suas notas no momento. "
+        "Por favor aguarde at&#233; o fim do processamento das matr&#237;culas.</li>"
+        "</ul></div>"
+    )
+    with pytest.raises(GradesUnavailable, match="indisponível"):
         _parse_grades(BeautifulSoup(pagina, "lxml"))
 
 

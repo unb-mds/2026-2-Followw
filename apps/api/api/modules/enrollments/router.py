@@ -7,6 +7,7 @@ from sigaa_client import VacationEnrollmentReceiptClassroom
 
 from api.academic_calendar import now
 from api.cache import NoStore
+from api.cookies import clear_cookies
 from api.db.main import DatabaseDep
 from api.downloads import printable
 from api.errors import SIGAA_ERRORS
@@ -117,13 +118,17 @@ async def request_enrollment(
     db: DatabaseDep,
     response: Response,
 ) -> EnrollmentSubmission:
-    confirmed, error = await submit_vacation_enrollment(
+    confirmed, error, invalidated = await submit_vacation_enrollment(
         connection,
         db,
         classrooms=[item.key for item in body.classrooms],
         removed=[item.key for item in body.removed],
         accept_terms=body.accept_terms is not False,
     )
+    if invalidated:
+        # A resposta parcial substitui o 401 que descartaria a renovação da sessão.
+        del response.headers["set-cookie"]
+        clear_cookies(response)
     if error:
         response.status_code = 200
     return EnrollmentSubmission(

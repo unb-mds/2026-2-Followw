@@ -1,5 +1,6 @@
 from datetime import date
 
+from sigaa_client import ClassroomFrequency
 from sqlalchemy.exc import IntegrityError
 
 from api.db.models import User
@@ -9,6 +10,17 @@ from api.modules.wrapped.warmup import sync_wrapped
 from api.sync.engine import Step
 
 from .helpers import ANTIGA, ATUAL, CREDENCIAIS, LOGIN, PASSADA
+
+
+def test_wrapped_sem_andamento_e_sem_chamada_nao_inventa_presencas(logado, conta):
+    frequencia = conta.classrooms.get_classroom_frequency
+    frequencia.return_value = ClassroomFrequency(progress=None)
+    assert logado.get("/me/wrapped/progress").status_code == 200
+    assert logado.get("/me/wrapped/progress").json()["synced"] == 2
+    resposta = logado.get("/me/wrapped", headers={"Cache-Control": "only-if-cached"})
+    assert resposta.status_code == 200
+    assert resposta.json()["attendance"] is None
+    assert frequencia.await_count == 2
 
 
 def test_progresso_conta_as_turmas_do_ano_ja_no_cache(logado, conta, eventos):

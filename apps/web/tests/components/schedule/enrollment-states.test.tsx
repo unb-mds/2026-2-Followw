@@ -157,8 +157,10 @@ function setup({
 }
 
 describe('erros, travas e períodos da matrícula', () => {
-    test('mostra a recusa específica da API sem repetir a solicitação', async () => {
-        const detail = 'Você já solicitou matrícula nesta turma.';
+    test.each([
+        'Você já solicitou matrícula nesta turma.',
+        'Segundo o SIGAA, você já cursou uma turma de férias neste período.'
+    ])('mostra a recusa da API sem repetir a solicitação — %s', async (detail) => {
         respond = () => {
             throw new ApiError(422, detail);
         };

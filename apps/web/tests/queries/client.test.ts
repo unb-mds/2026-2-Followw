@@ -109,6 +109,28 @@ describe('cliente da API', () => {
         }
     });
 
+    test('no SSR não repete nem registra como falha da API uma leitura cancelada', async () => {
+        process.env.FOLLOWW_SSR_API_ORIGIN = 'http://api:8000';
+        ssr = { url: 'https://followw.app/perfil' };
+        const controller = new AbortController();
+        const warn = spyOn(console, 'warn').mockImplementation(() => {});
+        const fetch = mock(async (request: Request) => {
+            controller.abort();
+            request.signal.throwIfAborted();
+            return Response.json(null);
+        });
+        try {
+            const result = apiClient.GET('/me', { fetch, signal: controller.signal });
+            expect(await result.catch((error: unknown) => error)).toMatchObject({
+                name: 'AbortError'
+            });
+            expect(fetch).toHaveBeenCalledTimes(1);
+            expect(warn).not.toHaveBeenCalled();
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
     test('no SSR não repete escrita pela origem pública', async () => {
         process.env.FOLLOWW_SSR_API_ORIGIN = 'http://api:8000';
         ssr = { url: 'https://followw.app/', cookie: 'access=abc' };

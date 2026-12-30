@@ -243,6 +243,52 @@ async def test_edita_bio_preservando_campos_e_sem_resetar_qrcode():
     assert len([r for r in requests if r.method == "POST"]) == 1
 
 
+async def test_edita_bio_envia_campos_em_iso_8859_1_sem_corromper_acentos():
+    nova_bio = "Cursando 2° semestre de Serviço Social."
+    interesse = "Assistência Social"
+    page = EDIT_FORM.replace("Interesse preservado", interesse)
+
+    def handle(request):
+        nonlocal page
+        if request.method == "POST":
+            # O SIGAA lê o multipart como ISO-8859-1; UTF-8 aqui viraria mojibake.
+            body = request.content.decode("iso-8859-1")
+            assert nova_bio in body
+            assert interesse in body
+            page = page.replace("Bio de teste.", nova_bio)
+            return httpx.Response(200, text=DASHBOARD_ATUALIZADO)
+        if request.url.path.endswith("discente.jsf"):
+            return httpx.Response(200, text=DASHBOARD)
+        return httpx.Response(200, text=page)
+
+    async with SigaaClient(
+        session_token="tok", transport=httpx.MockTransport(handle)
+    ) as client:
+        profile = await client.profile.update_profile(
+            password="segredo-teste", bio=nova_bio
+        )
+    assert profile.bio == nova_bio
+
+
+async def test_edita_bio_nao_aceita_entidade_html_escapada_como_sucesso():
+    page = EDIT_FORM
+
+    def handle(request):
+        nonlocal page
+        if request.method == "POST":
+            page = page.replace("Bio de teste.", "&amp;#127891;")
+            return httpx.Response(200, text=DASHBOARD_ATUALIZADO)
+        if request.url.path.endswith("discente.jsf"):
+            return httpx.Response(200, text=DASHBOARD)
+        return httpx.Response(200, text=page)
+
+    async with SigaaClient(
+        session_token="tok", transport=httpx.MockTransport(handle)
+    ) as client:
+        with pytest.raises(SigaaParseError, match="não confirmou a atualização"):
+            await client.profile.update_profile(password="segredo-teste", bio="🎓")
+
+
 async def test_recusa_action_externo_sem_enviar_senha():
     fake = FakeDashboard(
         EDIT_FORM.replace(

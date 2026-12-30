@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from sigaa_client import ClassroomGrade, Grade, SigaaError
+from sigaa_client import ClassroomGrade, Grade, GradesUnavailable, SigaaError
 
 from .helpers import (
     ANTIGA,
@@ -163,3 +163,23 @@ def test_falha_no_relatorio_nao_impede_jobs_das_turmas(client, turmas, fila):
         for call in turmas.classrooms.list_classroom_members.await_args_list
     ) == ["AAA", "BBB"]
     assert turmas.classrooms.list_grades.await_count == 2
+
+
+def test_notas_indisponiveis_no_processamento_nao_retentam_nem_logam_parse_error(
+    client, turmas, database, eventos
+):
+    turmas.classrooms.list_grades.return_value = [
+        ClassroomGrade(subject_code="FGA0146", semester="2026.2", grade=Grade.MS)
+    ]
+    _login(client)
+    synced_at = datetime.now(UTC) - timedelta(days=2)
+    _mencoes_sincronizadas_em(database, synced_at)
+    turmas.classrooms.list_grades.reset_mock()
+    turmas.classrooms.list_grades.side_effect = GradesUnavailable("processamento")
+
+    _login(client)
+
+    assert client.get("/classrooms").json()[0]["grade"] == "MS"
+    assert turmas.classrooms.list_grades.await_count == 1
+    assert _mencoes_sincronizadas(database) == synced_at
+    assert not eventos("sigaa.parse_failed")
