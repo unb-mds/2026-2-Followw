@@ -4013,6 +4013,9 @@
           "404": {
             "description": "Turma não encontrada na oferta de matrícula."
           },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
+          },
           "422": {
             "description": "Matrícula indisponível ou recusada pelo SIGAA."
           }
@@ -4045,6 +4048,9 @@
           },
           "403": {
             "description": "Operações de matrícula não são permitidas via OAuth."
+          },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
           },
           "422": {
             "description": "Comprovante de matrícula de férias indisponível no SIGAA."
@@ -4084,6 +4090,9 @@
           "403": {
             "description": "Operações de matrícula não são permitidas via OAuth."
           },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
+          },
           "422": {
             "description": "Oferta de férias indisponível no SIGAA."
           }
@@ -4117,6 +4126,9 @@
           },
           "403": {
             "description": "Operações de matrícula não são permitidas via OAuth."
+          },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
           },
           "422": {
             "description": "Comprovante indisponível no SIGAA."
@@ -6456,6 +6468,11 @@
               }
             ],
             "title": "Partial Error"
+          },
+          "session_expired": {
+            "type": "boolean",
+            "title": "Session Expired",
+            "default": false
           }
         },
         "type": "object",

@@ -106,6 +106,7 @@ def test_lote_parcial_com_retirada_e_adicao_confirmadas(client, cookies, stub_si
     assert data["removed"] == [MDS]
     assert data["classrooms"] == [OUTRA]
     assert "pré-requisitos" in data["partial_error"].lower()
+    assert data["session_expired"] is False
 
 
 def test_falha_de_autenticacao_antes_da_primeira_confirmacao_retorna_401(
@@ -135,6 +136,7 @@ def test_falha_de_autenticacao_parcial_preserva_confirmacoes_e_limpa_cookies(
     assert response.json()["removed"] == [MDS]
     assert response.json()["classrooms"] == []
     assert "expirou" in response.json()["partial_error"].lower()
+    assert response.json()["session_expired"] is True
     headers = response.headers.get_list("set-cookie")
     assert len(headers) == 2 and all("Max-Age=0" in header for header in headers)
     with database() as session:

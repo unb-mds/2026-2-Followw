@@ -130,6 +130,10 @@ class EnrollmentNotFound(EnrollmentUnavailable):
     """O SIGAA confirmou que não há matrículas ou solicitações no período."""
 
 
+class EnrollmentProcessing(EnrollmentUnavailable):
+    """O SIGAA bloqueou a matrícula ou o comprovante durante o processamento."""
+
+
 class EnrollmentClassroomNotFound(SigaaError):
     """A turma não está na listagem de matrícula do SIGAA."""
 

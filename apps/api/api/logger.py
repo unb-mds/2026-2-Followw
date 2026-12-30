@@ -212,7 +212,7 @@ def sanitize_sigaa_url(url: str) -> str:
     )
 
 
-def _find_error[T: BaseException](error: BaseException, kind: type[T]) -> T | None:
+def find_error[T: BaseException](error: BaseException, kind: type[T]) -> T | None:
     seen: set[int] = set()
     current: BaseException | None = error
     while current is not None and id(current) not in seen:
@@ -225,7 +225,7 @@ def _find_error[T: BaseException](error: BaseException, kind: type[T]) -> T | No
 
 def log_parse_error(error: BaseException, *, route: str | None = None) -> None:
     """Emite `sigaa.parse_failed` uma única vez por instância de `SigaaParseError`."""
-    parse_error = _find_error(error, SigaaParseError)
+    parse_error = find_error(error, SigaaParseError)
     if parse_error is None or parse_error in _logged_parse_errors:
         return
     _logged_parse_errors.add(parse_error)
@@ -280,7 +280,7 @@ def log_parse_error(error: BaseException, *, route: str | None = None) -> None:
 
 def error_fields(error: BaseException) -> dict:
     fields: dict[str, str | int] = {"error_type": type(error).__name__}
-    origin = _find_error(error, httpx.HTTPError)
+    origin = find_error(error, httpx.HTTPError)
     if isinstance(origin, httpx.HTTPStatusError):
         fields["origin_status_code"] = origin.response.status_code
     if origin is not None:

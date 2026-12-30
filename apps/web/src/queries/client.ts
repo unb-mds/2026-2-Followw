@@ -44,6 +44,7 @@ const ssrMiddleware: Middleware = {
         }
         const server = await ssrRequest();
         if (!server || !process.env.FOLLOWW_SSR_API_ORIGIN) return undefined;
+        if (server.getRequest().signal.aborted) return undefined;
         if (request.method !== 'GET' && request.method !== 'HEAD') return undefined;
         const { pathname, search } = new URL(request.url);
         console.warn('SSR sem acesso à API interna, usando a origem pública:', error);

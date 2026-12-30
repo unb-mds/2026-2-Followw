@@ -53,7 +53,7 @@ export function EnrollButton({
         ? `São ${totalHours(items)}h em ${semester}. `
         : '';
 
-    if (!hasChanges && !open) return null;
+    if (!semester || (!hasChanges && !open)) return null;
     return (
         <AlertDialog
             open={open}

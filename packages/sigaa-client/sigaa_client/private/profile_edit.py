@@ -24,6 +24,7 @@ _CONFIRMATION = "inputHiddenOpcaoExibir"
 _PASSWORD_ONLY = "2"
 _RESET = "checkBoxReprovacoesNoMesmoComponenteConsideradas"
 _SUCCESS = "Perfil atualizado com sucesso!"
+_NON_LATIN1_ENTITY_RE = re.compile(r"&#(\d+);")
 
 
 async def _read(session: Session) -> tuple[Tag, httpx.Response]:
@@ -62,6 +63,22 @@ def _payload(form: Tag, password: str, bio: str) -> dict[str, str]:
     payload.pop(_PHOTO, None)
     payload["tipoenviofoto"] = "on"
     return payload
+
+
+def _encoded_text(value: str) -> str:
+    return value.encode(SIGAA_CHARSET, "xmlcharrefreplace").decode(SIGAA_CHARSET)
+
+
+def _decode_non_latin1_entities(value: str) -> str:
+    """Decodifica apenas referências numéricas fora do ISO-8859-1 geradas pelo envio."""
+
+    def replace(match: re.Match[str]) -> str:
+        code = int(match[1])
+        if 255 < code <= 0x10FFFF and not (0xD800 <= code <= 0xDFFF):
+            return chr(code)
+        return match[0]
+
+    return _NON_LATIN1_ENTITY_RE.sub(replace, value)
 
 
 async def _post(
@@ -208,8 +225,17 @@ async def update_profile(
         photo_ok = photo is None or (
             current_photo is not None and (confirmed or current_photo != previous_photo)
         )
-    if photo_ok and (bio is None or saved_bio == bio):
-        return current_photo, saved_bio or None
+    # No textarea o JSF escapa `&`; emojis salvos voltam como entidades numéricas.
+    bio_ok = (
+        bio is None
+        or saved_bio == bio
+        or (
+            saved_bio == _encoded_text(bio) and (confirmed or saved_bio != original_bio)
+        )
+    )
+    if photo_ok and bio_ok:
+        result_bio = _decode_non_latin1_entities(saved_bio) if bio is None else bio
+        return current_photo, result_bio or None
     if delivery_error is not None:
         raise delivery_error
     if remove_photo:

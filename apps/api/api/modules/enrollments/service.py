@@ -5,6 +5,7 @@ from sigaa_client import (
     AuthenticationFailed,
     EnrollmentClassroomNotFound,
     EnrollmentNotFound,
+    EnrollmentProcessing,
     EnrollmentRejected,
     EnrollmentRejectionReason,
     EnrollmentUnavailable,
@@ -15,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.academic_calendar import vacation_receipt_semester
 from api.db.main import Database
-from api.errors import ENROLLMENT_REJECTION_MESSAGES
+from api.errors import ENROLLMENT_PROCESSING_MESSAGE, ENROLLMENT_REJECTION_MESSAGES
 from api.logger import event, log_parse_error, log_result
 from api.modules.me.repository import UserRepository, current_registration
 from api.sigaa import SigaaConnection
@@ -40,6 +41,8 @@ def _partial_error_message(error: Exception) -> str:
         )
     if isinstance(error, EnrollmentClassroomNotFound):
         return "Turma não encontrada na oferta de matrícula."
+    if isinstance(error, EnrollmentProcessing):
+        return ENROLLMENT_PROCESSING_MESSAGE
     if isinstance(error, EnrollmentUnavailable):
         return "Operação de matrícula indisponível no SIGAA."
     return "O SIGAA não confirmou a próxima operação."

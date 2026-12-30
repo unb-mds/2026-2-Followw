@@ -163,8 +163,9 @@ comprovantes como HTML autocontido e sem scripts, para o navegador imprimir, e l
 tela com aviso em `ul.erros` (ex.: fora do período), a abertura levanta `EnrollmentUnavailable`.
 Se o SIGAA informar que o discente já cursou uma turma de férias no período, a consulta e o
 envio levantam `EnrollmentRejected` com motivo `vacation_already_taken`.
-Ausência confirmada de matrícula levanta a subclasse `EnrollmentNotFound`;
-turma ausente levanta `EnrollmentClassroomNotFound`. Recusas na solicitação ou remoção levantam
+Ausência confirmada de matrícula levanta a subclasse `EnrollmentNotFound`; o bloqueio durante o
+processamento das matrículas levanta `EnrollmentProcessing`; turma ausente levanta
+`EnrollmentClassroomNotFound`. Recusas na solicitação ou remoção levantam
 `EnrollmentRejected`. Veja o [fluxo observado na matrícula de férias](#matrícula-de-férias).
 
 `client.classrooms.list_grades()` lê "Ensino > Consultar Minhas Notas". Cada `ClassroomGrade`

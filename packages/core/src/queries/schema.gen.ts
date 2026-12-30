@@ -1711,6 +1711,11 @@ export interface components {
             removed: components["schemas"]["EnrollmentClassroom"][];
             /** Partial Error */
             partial_error?: string | null;
+            /**
+             * Session Expired
+             * @default false
+             */
+            session_expired: boolean;
         };
         /** EvaluationAnswers */
         EvaluationAnswers: {
@@ -6053,6 +6058,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Matrícula indisponível ou recusada pelo SIGAA. */
             422: {
                 headers: {
@@ -6096,6 +6108,13 @@ export interface operations {
             };
             /** @description Operações de matrícula não são permitidas via OAuth. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6149,6 +6168,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Oferta de férias indisponível no SIGAA. */
             422: {
                 headers: {
@@ -6192,6 +6218,13 @@ export interface operations {
             };
             /** @description Operações de matrícula não são permitidas via OAuth. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,5 +1,6 @@
 import type { GridSemester } from '@followw/core/lib/planned-schedule.ts';
 
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { Download, FileText } from 'lucide-react';
 import { useState } from 'react';
 
@@ -81,10 +82,14 @@ function GridActions({ grid, enrollment }: { grid: GridSemester[]; enrollment: E
 
 function DoneActions({ finish }: { finish: React.ReactNode }) {
     const receipt = useEnrollmentReceipt();
+    const error =
+        receipt.error instanceof ApiError &&
+        receipt.error.isConflict &&
+        typeof receipt.error.detail === 'string'
+            ? receipt.error.detail
+            : receipt.isError && 'Não foi possível abrir o comprovante. Tente novamente.';
     return (
-        <Actions
-            error={receipt.isError && 'Não foi possível abrir o comprovante. Tente novamente.'}
-        >
+        <Actions error={error}>
             <Button
                 variant="outline"
                 className="h-10 flex-1"

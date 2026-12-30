@@ -270,23 +270,76 @@ async def test_edita_bio_envia_campos_em_iso_8859_1_sem_corromper_acentos():
     assert profile.bio == nova_bio
 
 
-async def test_edita_bio_nao_aceita_entidade_html_escapada_como_sucesso():
+async def test_edita_bio_confirma_emojis_quando_textarea_devolve_entidades_numericas():
+    nova_bio = "DIEGOL\n❤️\n🇧🇷"
     page = EDIT_FORM
+    dashboard = DASHBOARD
 
     def handle(request):
-        nonlocal page
+        nonlocal page, dashboard
         if request.method == "POST":
-            page = page.replace("Bio de teste.", "&amp;#127891;")
+            body = request.content.decode("iso-8859-1")
+            assert "&#10084;&#65039;" in body
+            assert "&#127463;&#127479;" in body
+            # No textarea de edição o JSF escapa `&`; no painel renderiza o emoji.
+            page = page.replace(
+                "Bio de teste.",
+                "DIEGOL\n&amp;#10084;&amp;#65039;\n&amp;#127463;&amp;#127479;",
+            )
+            dashboard = DASHBOARD.replace(
+                "Bio de teste.", "DIEGOL &#10084;&#65039; &#127463;&#127479;"
+            )
             return httpx.Response(200, text=DASHBOARD_ATUALIZADO)
         if request.url.path.endswith("discente.jsf"):
-            return httpx.Response(200, text=DASHBOARD)
+            return httpx.Response(200, text=dashboard)
         return httpx.Response(200, text=page)
 
     async with SigaaClient(
         session_token="tok", transport=httpx.MockTransport(handle)
     ) as client:
-        with pytest.raises(SigaaParseError, match="não confirmou a atualização"):
+        profile = await client.profile.update_profile(
+            password="segredo-teste", bio=nova_bio
+        )
+    assert profile.bio == nova_bio
+
+
+async def test_timeout_com_entidade_preexistente_nao_confirma_edicao_de_emoji():
+    page = EDIT_FORM.replace("Bio de teste.", "&amp;#127891;")
+
+    def handle(request):
+        if request.method == "POST":
+            raise httpx.ReadTimeout("timeout", request=request)
+        return httpx.Response(200, text=page)
+
+    async with SigaaClient(
+        session_token="tok", transport=httpx.MockTransport(handle)
+    ) as client:
+        with pytest.raises(httpx.ReadTimeout):
             await client.profile.update_profile(password="segredo-teste", bio="🎓")
+
+
+async def test_edita_foto_preserva_quebras_espacos_e_emojis_do_formulario():
+    page = EDIT_FORM.replace(
+        "Bio de teste.", "Linha 1\nLinha  2 &amp;#10084;&amp;#65039;"
+    )
+    dashboard = DASHBOARD.replace("Bio de teste.", "")
+
+    def handle(request):
+        nonlocal page
+        if request.method == "POST":
+            page = page.replace("/sigaa/img/no_picture.png", "/arquivos/nova.jpg")
+            return httpx.Response(200, text=DASHBOARD_ATUALIZADO)
+        if request.url.path.endswith("discente.jsf"):
+            return httpx.Response(200, text=dashboard)
+        return httpx.Response(200, text=page)
+
+    async with SigaaClient(
+        session_token="tok", transport=httpx.MockTransport(handle)
+    ) as client:
+        profile = await client.profile.update_profile(
+            password="segredo-teste", photo=b"foto"
+        )
+    assert profile.bio == "Linha 1\nLinha  2 ❤️"
 
 
 async def test_recusa_action_externo_sem_enviar_senha():

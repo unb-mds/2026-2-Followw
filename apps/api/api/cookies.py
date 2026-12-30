@@ -88,6 +88,7 @@ def read_refresh_cookie(request: Request) -> WebSession | None:
 
 def clear_cookies(response: Response) -> None:
     for name in (ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME):
+        _drop_cookie(response, name)
         response.delete_cookie(name)
 
 
@@ -111,18 +112,22 @@ def _key(name: str) -> OctKey:
     return OctKey.import_key(derive_key(f"followw:cookie:{name}"))
 
 
-def _set_cookie(
-    response: Response, name: str, payload: dict, expire_minutes: int
-) -> None:
-    expires = datetime.now(UTC) + timedelta(minutes=expire_minutes)
-    token = encrypt_cookie(name, {**payload, "exp": int(expires.timestamp())})
-    # Gravar de novo na mesma resposta substitui o cookie em vez de repeti-lo.
+def _drop_cookie(response: Response, name: str) -> None:
     prefix = f"{name}=".encode("latin-1")
     response.raw_headers[:] = [
         (key, value)
         for key, value in response.raw_headers
         if not (key == b"set-cookie" and value.startswith(prefix))
     ]
+
+
+def _set_cookie(
+    response: Response, name: str, payload: dict, expire_minutes: int
+) -> None:
+    expires = datetime.now(UTC) + timedelta(minutes=expire_minutes)
+    token = encrypt_cookie(name, {**payload, "exp": int(expires.timestamp())})
+    # Gravar de novo na mesma resposta substitui o cookie em vez de repeti-lo.
+    _drop_cookie(response, name)
     response.set_cookie(
         key=name,
         value=token,

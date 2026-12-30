@@ -12,6 +12,7 @@ from ..config import (
 )
 from ..exceptions import (
     EnrollmentClassroomNotFound,
+    EnrollmentProcessing,
     EnrollmentRejected,
     SigaaParseError,
 )
@@ -33,6 +34,7 @@ from ..utils.parse_context import HtmlSoup, capture_parse_error, parse_html
 from ..utils.parsing import clean_text, lookup_key
 from .enrollments import (
     enrollment_rejection,
+    is_processing_error,
     open_enrollment_page,
     read_error_message,
 )
@@ -246,6 +248,8 @@ class VacationEnrollments:
             await response.aread()
             page = parse_html(response)
         if error := read_error_message(page):
+            if is_processing_error(error):
+                raise EnrollmentProcessing(error)
             raise enrollment_rejection(error)
         return page
 

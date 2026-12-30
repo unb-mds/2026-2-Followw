@@ -12,7 +12,7 @@ from sigaa_client import (
 from sqlalchemy.exc import IntegrityError
 
 from api.db.main import Database
-from api.logger import event, log_parse_error, operation
+from api.logger import event, find_error, log_parse_error, operation
 from api.modules.auth.account import sync_account
 from api.modules.classrooms.frequency import sync_frequency
 from api.modules.classrooms.posts import (
@@ -145,10 +145,11 @@ async def run_job(db: Database, job: Job) -> list[Job]:
         return jobs
 
 
-def _is_processing_lock(error: Exception) -> bool:
-    return isinstance(
-        error, DocumentUnavailable
-    ) and "processamento das matriculas" in lookup_key(str(error))
+def _is_processing_lock(error: BaseException) -> bool:
+    found = find_error(error, DocumentUnavailable)
+    return found is not None and "processamento das matriculas" in lookup_key(
+        str(found)
+    )
 
 
 async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]:

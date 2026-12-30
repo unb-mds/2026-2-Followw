@@ -231,7 +231,9 @@ export function FrequencySummary({ data }: { data: ClassroomFrequency }) {
             />
         </ListCard>
     ) : (
-        <p className="text-sm text-muted-foreground">Andamento das aulas indisponível no SIGAA.</p>
+        <p className="px-1 text-center text-sm text-muted-foreground">
+            Andamento das aulas indisponível no SIGAA.
+        </p>
     );
 }
 

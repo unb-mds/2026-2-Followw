@@ -4,6 +4,7 @@ from bs4 import BeautifulSoup, Tag
 
 from ..exceptions import (
     EnrollmentNotFound,
+    EnrollmentProcessing,
     EnrollmentRejected,
     EnrollmentUnavailable,
     SigaaParseError,
@@ -43,6 +44,7 @@ _NO_ENROLLMENT_MESSAGES = {
     "o discente selecionado nao possui matriculas em componentes do periodo de ferias vigente",
     "o discente selecionado nao possui solicitacoes de matricula",
 }
+_PROCESSING_MESSAGE = "processamento das matriculas"
 
 
 class Enrollments:
@@ -76,6 +78,8 @@ async def open_enrollment_page(session: Session, menu_action: str) -> HtmlSoup:
         if error := read_error_message(page):
             if lookup_key(error).rstrip(".") in _NO_ENROLLMENT_MESSAGES:
                 raise EnrollmentNotFound(error)
+            if is_processing_error(error):
+                raise EnrollmentProcessing(error)
             rejection = enrollment_rejection(error)
             if rejection.reason is Reason.VACATION_ALREADY_TAKEN:
                 raise rejection
@@ -85,6 +89,10 @@ async def open_enrollment_page(session: Session, menu_action: str) -> HtmlSoup:
 
 def read_error_message(page: BeautifulSoup) -> str:
     return " ".join(clean_text(item) for item in page.select("ul.erros li")).strip()
+
+
+def is_processing_error(message: str) -> bool:
+    return _PROCESSING_MESSAGE in lookup_key(message)
 
 
 def enrollment_rejection(message: str) -> EnrollmentRejected:

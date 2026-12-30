@@ -1,6 +1,11 @@
 import pytest
 from pydantic import SecretStr
-from sigaa_client import Credentials, EnrollmentNotFound, EnrollmentUnavailable
+from sigaa_client import (
+    Credentials,
+    EnrollmentNotFound,
+    EnrollmentProcessing,
+    EnrollmentUnavailable,
+)
 
 from api.db.models import User
 
@@ -100,6 +105,31 @@ def test_indisponibilidade_na_janela_de_ferias_nao_vira_lista_vazia(
     assert eventos(
         "request.completed", sigaa_message="Serviço temporariamente indisponível."
     )
+
+
+def test_processamento_de_matriculas_retorna_409_sem_logar_sigaa_message(
+    client, cookies, stub_sigaa, janela_de_ferias, eventos
+):
+    janela_de_ferias("2026.4")
+    client.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+    erro = EnrollmentProcessing(
+        "Não é possível emitir o comprovante no momento. "
+        "Por favor aguarde até o fim do processamento das matrículas."
+    )
+    stub_sigaa.vacation_enrollments.get_vacation_enrollment_receipt.side_effect = erro
+    stub_sigaa.vacation_enrollments.get_vacation_enrollment_receipt_html.side_effect = (
+        erro
+    )
+
+    consulta = client.get(f"{PATH}/vacation")
+    impressao = client.post(f"{PATH}/receipt")
+
+    assert consulta.status_code == 409
+    assert impressao.status_code == 409
+    assert "processando as matrículas" in consulta.json()["detail"].lower()
+    logs = eventos("request.completed", reason="enrollment_processing")
+    assert len(logs) == 2
+    assert all("sigaa_message" not in log for log in logs)
 
 
 def test_fora_da_janela_de_ferias_emite_o_comprovante_regular(

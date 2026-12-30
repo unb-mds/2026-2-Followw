@@ -117,6 +117,28 @@ test('falha sem histórico não mostra lista vazia nem convite de matrícula', a
     expect(view.queryByRole('heading', { name: PROMPT })).toBeNull();
 });
 
+test('processamento de matrículas avisa sem tentar novamente e preserva a tela', async () => {
+    respondReceipt = () => {
+        throw new ApiError(409, 'O SIGAA está processando as matrículas no momento.');
+    };
+    const view = await render('2026-12-30', helpers.desktopClassrooms, { preloadReceipt: false });
+    expect(await view.findByText('Matrículas em processamento no SIGAA.')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Tentar novamente' })).toBeNull();
+    expect(view.getByRole('button', { name: 'Disciplina de noite' })).toBeTruthy();
+});
+
+test('processamento de matrículas sem histórico não mostra erro de SIGAA fora do ar', async () => {
+    respondReceipt = () => {
+        throw new ApiError(409, 'O SIGAA está processando as matrículas no momento.');
+    };
+    const view = await render('2026-12-30', [], { preloadReceipt: false });
+    expect(await view.findByText(/O SIGAA está processando as matrículas/)).toBeTruthy();
+    expect(view.queryByText('Matrículas em processamento no SIGAA.')).toBeNull();
+    expect(view.queryByText(/O SIGAA está com problemas/)).toBeNull();
+    expect(view.queryByRole('button', { name: 'Tentar novamente' })).toBeNull();
+    expect(view.queryByText('Nenhuma turma encontrada.')).toBeNull();
+});
+
 test('com a matrícula aberta, o semestre abre selecionado e convida para a matrícula', async () => {
     const view = await render('2026-12-23');
     const tab = view.getByRole('button', { name: '2026.4' });

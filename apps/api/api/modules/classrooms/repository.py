@@ -691,6 +691,8 @@ class FrequencyRepository:
                         taught=taught, total=total, percentage=percentage
                     )
                     if taught is not None
+                    and total is not None
+                    and percentage is not None
                     else None,
                     frequency_status=status,
                 ),

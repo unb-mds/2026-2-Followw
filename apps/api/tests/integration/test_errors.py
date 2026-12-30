@@ -3,6 +3,7 @@ import pytest
 from sigaa_client import (
     AuthenticationFailed,
     EnrollmentClassroomNotFound,
+    EnrollmentProcessing,
     EnrollmentRejected,
     EnrollmentRejectionReason,
     EnrollmentUnavailable,
@@ -29,6 +30,7 @@ from sigaa_client import (
         (InstitutionalEvaluationRejected("recusada"), 422),
         (InstitutionalEvaluationWriteUnconfirmed("sem confirmação"), 502),
         (EnrollmentClassroomNotFound("ausente"), 404),
+        (EnrollmentProcessing("processamento das matrículas"), 409),
         (EnrollmentUnavailable("fora do período"), 422),
         (
             EnrollmentRejected(

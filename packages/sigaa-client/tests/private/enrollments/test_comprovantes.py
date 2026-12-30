@@ -2,6 +2,7 @@ import pytest
 
 from sigaa_client import (
     EnrollmentNotFound,
+    EnrollmentProcessing,
     EnrollmentReceiptClassroom,
     EnrollmentUnavailable,
     SigaaParseError,
@@ -155,6 +156,13 @@ async def test_comprovante_indisponivel_levanta_excecao() -> None:
                 "período de férias vigente."
             ),
             EnrollmentNotFound,
+        ),
+        (
+            (
+                "Não é possível emitir o comprovante no momento. "
+                "Por favor aguarde até o fim do processamento das matrículas."
+            ),
+            EnrollmentProcessing,
         ),
         ("Serviço temporariamente indisponível.", EnrollmentUnavailable),
         ("Não está no período de matrícula em turma de férias.", EnrollmentUnavailable),

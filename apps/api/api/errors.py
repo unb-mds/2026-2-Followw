@@ -10,6 +10,7 @@ from sigaa_client import (
     DocumentUnavailable,
     EnrollmentClassroomNotFound,
     EnrollmentNotFound,
+    EnrollmentProcessing,
     EnrollmentRejected,
     EnrollmentRejectionReason,
     EnrollmentUnavailable,
@@ -84,6 +85,8 @@ async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
         reason = "document_pending_requirements"
     elif "temporariamente indisponivel" in message:
         reason = "document_temporarily_unavailable"
+    elif "processamento das matriculas" in message:
+        reason = "enrollment_processing"
     log_result(
         error_type=type(error).__name__,
         reason=reason,
@@ -134,6 +137,16 @@ async def _enrollment_rejected(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=422)
 
 
+ENROLLMENT_PROCESSING_MESSAGE = (
+    "O SIGAA está processando as matrículas no momento. Aguarde o fim do processamento."
+)
+
+
+async def _enrollment_processing(_: Request, error: Exception) -> JSONResponse:
+    log_result(error_type=type(error).__name__, reason="enrollment_processing")
+    return JSONResponse({"detail": ENROLLMENT_PROCESSING_MESSAGE}, status_code=409)
+
+
 async def _enrollment_unavailable(_: Request, error: Exception) -> JSONResponse:
     # Só os avisos que o sigaa-client ainda não reconhece precisam do texto.
     if not isinstance(error, EnrollmentNotFound):
@@ -153,6 +166,7 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
         404, "Turma não encontrada na oferta de matrícula."
     ),
     EnrollmentRejected: _enrollment_rejected,
+    EnrollmentProcessing: _enrollment_processing,
     EnrollmentUnavailable: _enrollment_unavailable,
     InternshipNotFound: _error(404, "Internship not found"),
     InstitutionalEvaluationNotFound: _error(404),

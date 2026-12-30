@@ -82,16 +82,24 @@ def test_download_recusado_pelo_sigaa_retorna_422_com_motivo(
     }
 
 
+@pytest.mark.parametrize(
+    ("mensagem", "motivo"),
+    [
+        ("Discente 251000000 sem vínculo ativo", "document_enrollment_restriction"),
+        (
+            "Por favor aguarde até o fim do processamento das matrículas.",
+            "enrollment_processing",
+        ),
+    ],
+)
 def test_recusa_do_documento_registra_so_a_categoria(
-    client, cookies, documents, eventos
+    client, cookies, documents, eventos, mensagem, motivo
 ):
     client.cookies.update(cookies(refresh=CREDENCIAIS))
-    documents.get_student_card_pdf.side_effect = DocumentUnavailable(
-        "Discente 251000000 sem vínculo ativo"
-    )
+    documents.get_student_card_pdf.side_effect = DocumentUnavailable(mensagem)
     assert client.post("/me/student-card").status_code == 422
     (log,) = eventos("request.completed", status_code=422)
-    assert log["reason"] == "document_enrollment_restriction"
+    assert log["reason"] == motivo
     assert "251000000" not in str(log)
 
 
