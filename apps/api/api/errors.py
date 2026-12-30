@@ -14,6 +14,7 @@ from sigaa_client import (
     EnrollmentRejected,
     EnrollmentRejectionReason,
     EnrollmentUnavailable,
+    GradesUnavailable,
     InstitutionalEvaluationAlreadyAnswered,
     InstitutionalEvaluationInvalidAnswer,
     InstitutionalEvaluationNotFound,
@@ -24,6 +25,7 @@ from sigaa_client import (
     MaterialNotFound,
     MissingProfilePhoto,
     NewsNotFound,
+    RestaurantStatementProcessing,
     SigaaError,
     SigaaSearchError,
     lookup_key,
@@ -167,6 +169,8 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
     ),
     EnrollmentRejected: _enrollment_rejected,
     EnrollmentProcessing: _enrollment_processing,
+    GradesUnavailable: _enrollment_processing,
+    RestaurantStatementProcessing: _enrollment_processing,
     EnrollmentUnavailable: _enrollment_unavailable,
     InternshipNotFound: _error(404, "Internship not found"),
     InstitutionalEvaluationNotFound: _error(404),
@@ -191,4 +195,8 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
 SIGAA_ERRORS = {
     401: {"description": "Credenciais ausentes ou inválidas."},
     502: {"description": "SIGAA indisponível."},
+}
+PROCESSING_ERRORS = {
+    **SIGAA_ERRORS,
+    409: {"description": "Matrículas em processamento no SIGAA."},
 }

@@ -79,8 +79,7 @@ export function WrappedLoading({
                         animate={finishing ? 'finished' : 'shown'}
                         onAnimationComplete={(variant) => {
                             if (variant === 'finished') onFinished?.();
-                        }}
-                    >
+                        }}>
                         {/* oxlint-disable-next-line followw/no-raw-ui-element -- barra semântica sr-only do cartaz do Wrapped */}
                         <progress
                             className="sr-only"
@@ -90,8 +89,7 @@ export function WrappedLoading({
                         />
                         <div
                             aria-hidden
-                            className="h-2 w-full overflow-hidden bg-wrapped-olive/30 wrapped-tape"
-                        >
+                            className="h-2 w-full overflow-hidden bg-wrapped-olive/30 wrapped-tape">
                             <m.div
                                 className="h-full bg-wrapped-cover-progress"
                                 initial={false}
@@ -110,8 +108,7 @@ export function WrappedLoading({
                                         initial={{ opacity: 0, y: 5 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -5 }}
-                                        transition={{ duration: 0.15 }}
-                                    >
+                                        transition={{ duration: 0.15 }}>
                                         {status}
                                     </m.span>
                                 </AnimatePresence>
@@ -128,26 +125,30 @@ export function WrappedLoading({
     );
 }
 
-export function WrappedError() {
+export function WrappedError({ processing = false }: { processing?: boolean }) {
     return (
         <main className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-wrapped-earth px-8 text-center text-white">
-            <h1 className="text-4xl font-black tracking-tighter">Esse cartaz descolou.</h1>
+            <h1 className="text-4xl font-black tracking-tighter">
+                {processing ? 'Matrículas em processamento' : 'Esse cartaz descolou.'}
+            </h1>
             <p className="max-w-xs text-lg text-white/85">
-                Estamos com problemas para carregar sua retrospectiva
+                {processing
+                    ? 'O SIGAA pausou a consulta de menções. Volte após o processamento das matrículas.'
+                    : 'Estamos com problemas para carregar sua retrospectiva'}
             </p>
             <div className="flex gap-3">
-                {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
-                <button
-                    type="button"
-                    onClick={() => window.location.reload()}
-                    className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink focus-visible:focus-ring"
-                >
-                    Tentar de novo
-                </button>
+                {!processing && (
+                    /* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink focus-visible:focus-ring">
+                        Tentar de novo
+                    </button>
+                )}
                 <Link
                     to="/"
-                    className="rounded-full bg-white/15 px-6 py-3 font-bold focus-visible:focus-ring"
-                >
+                    className="rounded-full bg-white/15 px-6 py-3 font-bold focus-visible:focus-ring">
                     Voltar
                 </Link>
             </div>

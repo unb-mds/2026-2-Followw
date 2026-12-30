@@ -10,7 +10,7 @@ from api.cache import NoStore
 from api.cookies import clear_cookies
 from api.db.main import DatabaseDep
 from api.downloads import printable
-from api.errors import SIGAA_ERRORS
+from api.errors import PROCESSING_ERRORS
 from api.modules.enrollments.service import (
     enrollment_receipt_html,
     restricted_vacation_classrooms,
@@ -33,9 +33,8 @@ router = APIRouter(dependencies=[NoStore, Depends(_forbid_oauth)])
 MAX_CLASSROOMS = 20
 _VACATION_SEMESTER_SUFFIX = ".4"
 _ENROLLMENT_ERRORS = {
-    **SIGAA_ERRORS,
+    **PROCESSING_ERRORS,
     403: {"description": "Operações de matrícula não são permitidas via OAuth."},
-    409: {"description": "Matrículas em processamento no SIGAA."},
 }
 
 

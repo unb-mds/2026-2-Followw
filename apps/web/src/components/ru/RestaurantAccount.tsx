@@ -14,6 +14,7 @@ import {
     statementEntries
 } from '@followw/core/lib/restaurant.ts';
 import { nowInBrasilia } from '@followw/core/lib/schedule.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import {
     credentialsQueryOptions,
     formatBalance,
@@ -122,12 +123,18 @@ export function RestaurantAccount({
     );
 
     const loadingStatement = statement.isPending && !statement.data;
+    const processing = statement.error instanceof ApiError && statement.error.isConflict;
     const statementStatus = (
         <AccountStatus
             query={statement}
             hasData={Boolean(statement.data)}
             label="saldo e extrato"
-            onRetry={() => refresh('statement')}
+            failure={
+                processing
+                    ? 'O extrato do RU está indisponível durante o processamento das matrículas.'
+                    : undefined
+            }
+            onRetry={processing ? undefined : () => refresh('statement')}
             retryDisabled={statementRefreshDisabled}
         />
     );
@@ -376,7 +383,7 @@ function AccountStatus({
     label: string;
     failure?: string | null;
     showUpdatedAt?: boolean;
-    onRetry: () => Promise<void>;
+    onRetry?: () => Promise<void>;
     retryDisabled: boolean;
 }) {
     const online = useOnline();
@@ -391,15 +398,17 @@ function AccountStatus({
             {showError && (
                 <p className="text-destructive">
                     {failure ?? failureMessage}{' '}
-                    <Button
-                        variant="link"
-                        size="xs"
-                        onClick={onRetry}
-                        disabled={retryDisabled}
-                        className="h-auto p-0"
-                    >
-                        Tentar novamente
-                    </Button>
+                    {onRetry && (
+                        <Button
+                            variant="link"
+                            size="xs"
+                            onClick={onRetry}
+                            disabled={retryDisabled}
+                            className="h-auto p-0"
+                        >
+                            Tentar novamente
+                        </Button>
+                    )}
                 </p>
             )}
             {showUpdatedAt && hasData && query.dataUpdatedAt > 0 && (

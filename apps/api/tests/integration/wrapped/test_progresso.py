@@ -1,6 +1,6 @@
 from datetime import date
 
-from sigaa_client import ClassroomFrequency
+from sigaa_client import ClassroomFrequency, GradesUnavailable
 from sqlalchemy.exc import IntegrityError
 
 from api.db.models import User
@@ -10,6 +10,39 @@ from api.modules.wrapped.warmup import sync_wrapped
 from api.sync.engine import Step
 
 from .helpers import ANTIGA, ATUAL, CREDENCIAIS, LOGIN, PASSADA
+
+
+def test_processamento_sem_notas_interrompe_progresso_ate_expirar_pausa(
+    logado, conta, monkeypatch
+):
+    notas = conta.classrooms.list_grades
+    notas.side_effect = GradesUnavailable()
+    path = "/me/wrapped/progress"
+    assert logado.get(path).json()["grades_synced"] is False
+    assert logado.get(path).status_code == 409
+    notas.assert_awaited_once()
+    assert logado.get("/me/subjects").status_code == 409
+    assert logado.get("/me/wrapped").status_code == 409
+    monkeypatch.setattr(
+        "api.modules.wrapped.missing_members.monotonic", lambda: float("inf")
+    )
+    notas.side_effect = None
+    assert logado.get(path).status_code == 200
+    assert logado.get(path).json()["grades_synced"] is True
+
+
+def test_pausa_de_notas_no_redis_e_por_matricula(logado, conta, redis):
+    from api.modules.wrapped import missing_members
+
+    path = "/me/wrapped/progress"
+    logado.portal.call(missing_members.pause_grades, "outra")
+    conta.classrooms.list_grades.side_effect = GradesUnavailable()
+    assert logado.get(path).status_code == 200
+    missing_members._local.clear()
+    assert logado.get(path).status_code == 409
+    chaves = list(redis.dados.scan_iter())
+    assert chaves
+    assert all(CREDENCIAIS.registration not in key for key in chaves)
 
 
 def test_wrapped_sem_andamento_e_sem_chamada_nao_inventa_presencas(logado, conta):

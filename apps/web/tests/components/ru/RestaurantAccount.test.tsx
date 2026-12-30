@@ -1,6 +1,7 @@
 import type { Middleware } from 'openapi-fetch';
 
 import { apiClient } from '@followw/core/queries/client.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import {
     credentialsQueryOptions,
     statementQueryOptions
@@ -14,6 +15,7 @@ import {
     StatementDetails,
     StudentCard
 } from '#/components/ru/RestaurantAccount';
+import { getContext } from '#/integrations/tanstack-query/root-provider';
 import { clearSession } from '#/queries/auth';
 
 import { useDom } from '../../helpers/dom';
@@ -24,6 +26,45 @@ const NOW = new Date('2026-11-24T15:00:00Z');
 describe('RestaurantAccount', () => {
     beforeEach(() => setSystemTime(NOW));
     afterEach(() => setSystemTime());
+
+    test.each([false, true])(
+        'processamento do RU avisa sem repetir a consulta (cache=%s)',
+        async (cached) => {
+            const registration = '202622222';
+            const { queryClient: client } = getContext();
+            const statement = statementQueryOptions(registration);
+            const onRequest = mock(() => {
+                throw new ApiError(409, 'Processando');
+            });
+            const middleware: Middleware = { onRequest };
+            client.setQueryData(credentialsQueryOptions(registration).queryKey, {
+                token: 'qr',
+                valid_until: '2027-03-01'
+            });
+            if (cached)
+                client.setQueryData(
+                    statement.queryKey,
+                    { balance: '15.00', group: 2, entries: [] },
+                    { updatedAt: 1 }
+                );
+            apiClient.use(middleware);
+            try {
+                const view = dom.testing.render(
+                    <QueryClientProvider client={client}>
+                        <RestaurantAccount registration={registration} />
+                    </QueryClientProvider>
+                );
+                expect(await view.findByText(/processamento das matrículas/)).toBeTruthy();
+                expect(view.queryByRole('button', { name: 'Tentar novamente' })).toBeNull();
+                if (cached) expect(view.getByText(/15,00/)).toBeTruthy();
+                expect(onRequest).toHaveBeenCalledTimes(1);
+                view.unmount();
+            } finally {
+                apiClient.eject(middleware);
+                client.clear();
+            }
+        }
+    );
 
     test('atualizar a conta renova o saldo sem recarregar uma carteirinha válida', async () => {
         const registration = '202622222';

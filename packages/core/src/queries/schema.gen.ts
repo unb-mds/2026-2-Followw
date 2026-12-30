@@ -5012,6 +5012,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA ao consultar as recomendações. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Filtros inválidos ou dados insuficientes para recomendar matérias. */
             422: {
                 headers: {
@@ -5388,6 +5395,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -5433,6 +5447,13 @@ export interface operations {
             };
             /** @description O aplicativo não possui a permissão exigida. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5880,6 +5901,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -5921,6 +5949,13 @@ export interface operations {
             };
             /** @description Credenciais ausentes ou inválidas. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5983,7 +6018,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description O emblema deste Wrapped já foi resgatado. */
+            /** @description O emblema deste Wrapped já foi resgatado ou as matrículas estão em processamento no SIGAA. */
             409: {
                 headers: {
                     [name: string]: unknown;

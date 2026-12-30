@@ -133,9 +133,10 @@ mesmo modelo (com a carga do rótulo da matriz como reserva). Os dois servem mes
 semestre.
 
 `client.restaurant.get_restaurant_statement()` retorna saldo, extrato e grupo (1 a 4), com grupo
-ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`; avisos de
-indisponibilidade do extrato (incluindo durante processamento de matrícula) levantam
-`RestaurantStatementUnavailable`.
+ausente representado por `None`. Extrato sem saldo levanta `SigaaParseError`. Avisos de
+indisponibilidade do extrato levantam `RestaurantStatementUnavailable`. Se o SIGAA bloquear
+o extrato durante o processamento de matrículas, o cliente levanta a subclasse
+`RestaurantStatementProcessing`.
 
 As matrículas regular e de férias seguem fluxos diferentes no SIGAA e têm módulos separados.
 

@@ -6,6 +6,7 @@ import type { UserProfile } from '../queries/me.ts';
 import type { components } from '../queries/schema.gen.ts';
 
 import { getCurrentSemester } from '../calendar.ts';
+import { ApiError } from '../queries/errors.ts';
 import {
     isWrappedSynced,
     wrappedCachedQueryOptions,
@@ -245,14 +246,15 @@ export const wrappedYear = () => WRAPPED_YEAR;
 export const WRAPPED_POLL_MS = 1000;
 const STALL_MS = 120_000;
 
+type Failure = { status: 'error'; processing: boolean };
 type Loading = { status: 'loading'; progress: WrappedProgress | null };
 
 export type WrappedSummaryState =
     | Loading
-    | { status: 'error' }
+    | Failure
     | { status: 'success'; summary: WrappedSummary };
 
-export type WrappedState = Loading | { status: 'error' } | { status: 'success'; wrapped: Wrapped };
+export type WrappedState = Loading | Failure | { status: 'success'; wrapped: Wrapped };
 
 /**
  * A retrospectiva do ano, uma vez por aba. Tenta só o cache da API junto com o progresso;
@@ -320,7 +322,10 @@ export function useWrappedSummary({ poll = true } = {}): WrappedSummaryState {
 
     const data = summary.data ?? instant.data;
     if (data) return { status: 'success', summary: data };
-    if (failed) return { status: 'error' };
+    if (failed) {
+        const error = synced ? summary.error : progress.error;
+        return { status: 'error', processing: error instanceof ApiError && error.isConflict };
+    }
     return { status: 'loading', progress: progress.data ?? null };
 }
 

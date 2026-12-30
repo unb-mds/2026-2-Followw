@@ -189,8 +189,10 @@ export function BadgePicker({
             >
                 {error != null && (
                     <p role="alert" className="text-center text-sm text-white/80">
-                        {error instanceof ApiError && error.isConflict
-                            ? 'Você já resgatou o emblema deste Wrapped.'
+                        {error instanceof ApiError &&
+                        error.isConflict &&
+                        typeof error.detail === 'string'
+                            ? error.detail
                             : 'Não deu para resgatar agora. Tente de novo.'}
                     </p>
                 )}

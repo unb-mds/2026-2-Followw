@@ -169,5 +169,9 @@ class RestaurantStatementUnavailable(SigaaError):
     """O SIGAA informou que o extrato do RU está indisponível."""
 
 
+class RestaurantStatementProcessing(RestaurantStatementUnavailable):
+    """O SIGAA bloqueou o extrato durante o processamento de matrículas."""
+
+
 class GradesUnavailable(SigaaError):
     """O SIGAA informou que o relatório de notas está indisponível."""

@@ -495,7 +495,15 @@ def test_openapi_so_tem_os_filtros_do_banco(api):
         "page",
         "Cache-Control",
     }
-    assert set(operation["responses"]) == {"200", "401", "404", "422", "502", "503"}
+    assert set(operation["responses"]) == {
+        "200",
+        "401",
+        "404",
+        "409",
+        "422",
+        "502",
+        "503",
+    }
 
 
 def test_referencias_sinalizam_so_equivalencia_geral_individual_reciproca(

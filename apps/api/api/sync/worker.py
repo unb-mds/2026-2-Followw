@@ -31,6 +31,7 @@ from api.modules.classrooms.service import (
 )
 from api.modules.me.profile import sync_profile
 from api.modules.me.transcript_sync import sync_transcript, sync_transcript_with_grades
+from api.modules.wrapped.missing_members import pause_grades
 from api.modules.wrapped.warmup import sync_wrapped
 from api.sigaa import SigaaConnection
 from api.sync import Sync
@@ -183,7 +184,9 @@ async def _run(job: Job, sigaa: SigaaConnection, sync: Sync) -> tuple[Step, ...]
         except AuthenticationFailed:
             event("job.authentication_rejected", task=step.task)
             return ()
-        except (*GONE_ERRORS, GradesUnavailable, IntegrityError):
+        except (*GONE_ERRORS, GradesUnavailable, IntegrityError) as error:
+            if isinstance(error, GradesUnavailable):
+                await pause_grades(job.registration)
             # Sumiu do SIGAA, está bloqueado no processamento ou outro sync já gravou.
             event("sync.task.discarded", task=step.task)
         except ORIGIN_ERRORS as error:

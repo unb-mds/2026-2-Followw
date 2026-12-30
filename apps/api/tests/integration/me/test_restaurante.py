@@ -8,6 +8,7 @@ from sigaa_client import (
     AuthenticationFailed,
     RestaurantCredentials,
     RestaurantStatement,
+    RestaurantStatementProcessing,
     RestaurantStatementUnavailable,
     SigaaParseError,
 )
@@ -106,14 +107,18 @@ def test_extrato_sem_saldo_responde_502(client, cookies, restaurant):
     assert client.get("/me/ru-statement").status_code == 502
 
 
-def test_extrato_indisponivel_responde_502_sem_log_de_parse(
-    client, cookies, restaurant, eventos
+@pytest.mark.parametrize(
+    "erro,status",
+    [(RestaurantStatementUnavailable, 502), (RestaurantStatementProcessing, 409)],
+)
+def test_extrato_indisponivel_preserva_sessao_sem_log_de_parse(
+    client, cookies, restaurant, eventos, erro, status
 ):
     client.cookies.update(cookies(refresh=CREDENCIAIS))
-    restaurant.get_restaurant_statement.side_effect = RestaurantStatementUnavailable(
-        "indisponível"
-    )
-    assert client.get("/me/ru-statement").status_code == 502
+    restaurant.get_restaurant_statement.side_effect = erro("indisponível")
+    response = client.get("/me/ru-statement")
+    assert response.status_code == status
+    assert "set-cookie" not in response.headers
     assert not eventos("sigaa.parse_failed")
 
 

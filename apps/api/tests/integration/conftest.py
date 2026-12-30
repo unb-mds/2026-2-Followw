@@ -162,6 +162,11 @@ class Fila:
         self.erros: list[Exception] = []
 
 
+@pytest.fixture(autouse=True)
+def limpa_pausas_do_wrapped(monkeypatch):
+    monkeypatch.setattr("api.modules.wrapped.missing_members._local", {})
+
+
 @pytest.fixture
 def fila(monkeypatch):
     """Registra cada job despachado e roda a retentativa sem a espera."""

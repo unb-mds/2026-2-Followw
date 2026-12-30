@@ -85,7 +85,12 @@ class WrappedService:
             if link.row.classroom.members_synced_at is not None
             and not link.row.classroom.professors
         ]
-        unavailable = await unavailable_members(annual)
+        grades_pending = bool(links) and await self._sync.db.read(
+            partial(_needs_grades, user.id)
+        )
+        unavailable = await unavailable_members(
+            annual, check_grades_for=self._sync.registration if grades_pending else None
+        )
         missing = Counter()
         pending_ids = set()
         blocked = _faculty_limit(len(absent) + len(unavailable), total)
@@ -103,9 +108,6 @@ class WrappedService:
             self._sync.schedule(warmup, link)
             missing.update(tasks)
             pending_ids.add(link.row.classroom_id)
-        grades_pending = bool(links) and await self._sync.db.read(
-            partial(_needs_grades, user.id)
-        )
         if grades_pending:
             self._sync.schedule(sync_grades, None)
         if (pending_ids or grades_pending) and stale_transcript(user):

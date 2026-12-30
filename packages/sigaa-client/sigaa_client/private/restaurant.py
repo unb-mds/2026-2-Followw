@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup, Tag
 
 from ..config import DASHBOARD_PATH
 from ..exceptions import (
+    RestaurantStatementProcessing,
     RestaurantStatementUnavailable,
     SessionRenewed,
     SigaaParseError,
@@ -101,10 +102,14 @@ async def _read_statement(
 
 
 def _raise_if_unavailable(soup: BeautifulSoup) -> None:
-    if _UNAVAILABLE_TEXT in lookup_key(clean_text(soup)) or any(
+    if any(
         _UNAVAILABLE_ERROR_TEXT in lookup_key(clean_text(item))
         for item in soup.select("ul.erros li")
     ):
+        raise RestaurantStatementProcessing(
+            "Extrato indisponível durante o processamento de matrícula."
+        )
+    if _UNAVAILABLE_TEXT in lookup_key(clean_text(soup)):
         raise RestaurantStatementUnavailable(
             "O SIGAA informou que o extrato do RU está indisponível."
         )

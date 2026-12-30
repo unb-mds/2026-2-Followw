@@ -100,7 +100,7 @@ def test_pausa_confirmada_nao_depende_de_segunda_leitura_do_redis(
 ):
     conta.classrooms.list_classrooms.return_value = [PASSADA]
     redis = AsyncMock()
-    redis.mget.side_effect = [[b"1"], TimeoutError()]
+    redis.mget.side_effect = [[b"1", None], TimeoutError()]
     monkeypatch.setattr(missing_members, "redis_client", lambda: redis)
 
     assert logado.get(PROGRESS).status_code == 200
