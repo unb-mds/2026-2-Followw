@@ -1,9 +1,7 @@
-import { EMAILS, mailto } from '@followw/core/lib/contact.ts';
+import { EMAILS, FOLLOWW_GITHUB_URL, mailto } from '@followw/core/lib/contact.ts';
 import { createFileRoute, Link } from '@tanstack/react-router';
 
 import { StandalonePage } from '#/components/StandalonePage';
-
-const REPO_URL = 'https://github.com/unb-mds/2026-2-Followw';
 
 export const Route = createFileRoute('/privacidade')({
     head: () => ({ meta: [{ title: 'Privacidade e termos | Followw' }] }),
@@ -48,7 +46,7 @@ function PrivacyPage() {
                         O Followw é um projeto independente de estudantes da UnB com{' '}
                         <a
                             className="rounded-sm text-primary underline underline-offset-4 focus-visible:focus-ring"
-                            href={REPO_URL}
+                            href={FOLLOWW_GITHUB_URL}
                             target="_blank"
                             rel="noreferrer"
                         >

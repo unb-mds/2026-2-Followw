@@ -38,18 +38,6 @@ O `db-init` não roda no deploy. Rode no terminal da Application `api` (`db-init
 - no primeiro deploy, para criar as tabelas e semear os dados de referência;
 - depois de um deploy que adicione tabelas ou dados semeados.
 
-O `db-init` não altera colunas de tabelas existentes. Como os dois containers atendem durante o
-rolling update, mantenha o esquema compatível com a versão anterior.
-
-Se `user_data_deletions` já existe, adicione as colunas opcionais antes do merge que ativa o
-feedback de exclusão. O push na `main` dispara o deploy automaticamente.
-
-```sql
-ALTER TABLE user_data_deletions
-    ADD COLUMN IF NOT EXISTS reason varchar,
-    ADD COLUMN IF NOT EXISTS comment varchar;
-```
-
 ## Limites do rolling update
 
 - Jobs de sync em memória são perdidos quando o container antigo recebe SIGTERM. O dado vencido é

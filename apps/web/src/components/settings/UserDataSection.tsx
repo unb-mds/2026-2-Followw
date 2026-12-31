@@ -25,9 +25,12 @@ export function UserDataSection() {
                     className="h-auto min-h-14 w-full justify-start gap-3 rounded-none p-4"
                 >
                     {download.isPending ? (
-                        <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden="true" />
+                        <Loader2
+                            className="size-5 shrink-0 animate-spin text-primary"
+                            aria-hidden="true"
+                        />
                     ) : (
-                        <Download className="size-5 shrink-0" aria-hidden="true" />
+                        <Download className="size-5 shrink-0 text-primary" aria-hidden="true" />
                     )}
                     <span className="flex-1 text-left">
                         {download.isPending ? 'Exportando seus dados…' : 'Exportar meus dados'}

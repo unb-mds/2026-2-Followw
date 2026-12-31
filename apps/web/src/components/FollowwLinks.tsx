@@ -1,5 +1,10 @@
 import type { ReactElement, ReactNode } from 'react';
 
+import {
+    FOLLOWW_DM_URL,
+    FOLLOWW_GITHUB_URL,
+    FOLLOWW_INSTAGRAM_URL
+} from '@followw/core/lib/contact.ts';
 import { ArrowUpRight, ChevronRight, MessageCircle, ShieldCheck } from 'lucide-react';
 
 import { Button, buttonVariants } from '#/components/ui/button';
@@ -13,7 +18,6 @@ import {
     DialogTitle,
     DialogTrigger
 } from '#/components/ui/dialog';
-import { FOLLOWW_DM_URL, FOLLOWW_GITHUB_URL, FOLLOWW_INSTAGRAM_URL } from '#/lib/social';
 
 function ExternalLinkDialog({
     trigger,
@@ -118,43 +122,51 @@ export function ReportProblem() {
     return (
         <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">Ajuda e suporte</h2>
-            <ExternalLinkDialog
-                title="Encontrou um problema ou tem uma sugestão?"
-                href={FOLLOWW_DM_URL}
-                action="Enviar mensagem"
-                trigger={
-                    <Button
-                        variant="ghost"
-                        className="h-auto min-h-14 w-full gap-3 rounded-2xl bg-card p-4 text-left whitespace-normal shadow-card ring-1 ring-foreground/8"
-                    >
-                        <MessageCircle className="size-5 text-primary" aria-hidden="true" />
-                        <span className="flex-1">Problemas e sugestões</span>
-                        <ChevronRight aria-hidden="true" />
-                    </Button>
-                }
-            >
-                <p>
-                    Mande sua ideia pelo Instagram. Se algo não funcionou, conte o que aconteceu e
-                    em qual tela. Uma captura de tela pode ajudar.
-                </p>
-                <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-foreground">
-                    <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-                    Não envie senhas. Oculte seus dados pessoais e acadêmicos nas capturas de tela.
-                </p>
-                <p>
-                    Se a conversa não abrir, procure{' '}
-                    <a
-                        className="underline underline-offset-4"
-                        href={FOLLOWW_INSTAGRAM_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        @followwunb
-                        <span className="sr-only"> (abre em nova aba)</span>
-                    </a>{' '}
-                    no Instagram.
-                </p>
-            </ExternalLinkDialog>
+            <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/8">
+                <ExternalLinkDialog
+                    title="Encontrou um problema ou tem uma sugestão?"
+                    href={FOLLOWW_DM_URL}
+                    action="Enviar mensagem"
+                    trigger={
+                        <Button
+                            variant="ghost"
+                            className="h-auto min-h-14 w-full justify-start gap-3 rounded-none p-4"
+                        >
+                            <MessageCircle
+                                className="size-5 shrink-0 text-primary"
+                                aria-hidden="true"
+                            />
+                            <span className="flex-1 text-left">Problemas e sugestões</span>
+                            <ChevronRight
+                                className="size-4 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                        </Button>
+                    }
+                >
+                    <p>
+                        Mande sua ideia pelo Instagram. Se algo não funcionou, conte o que aconteceu
+                        e em qual tela. Uma captura de tela pode ajudar.
+                    </p>
+                    <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-foreground">
+                        <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+                        Não envie senhas ou dados sensíveis.
+                    </p>
+                    <p>
+                        Se a conversa não abrir, procure{' '}
+                        <a
+                            className="underline underline-offset-4"
+                            href={FOLLOWW_INSTAGRAM_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            @followwunb
+                            <span className="sr-only"> (abre em nova aba)</span>
+                        </a>{' '}
+                        no Instagram.
+                    </p>
+                </ExternalLinkDialog>
+            </div>
         </section>
     );
 }

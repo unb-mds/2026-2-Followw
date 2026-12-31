@@ -1,3 +1,4 @@
+import { FOLLOWW_GITHUB_URL } from '@followw/core/lib/contact.ts';
 import { ShieldCheck, X } from 'lucide-react';
 
 import { Button } from '#/components/ui/button';
@@ -9,7 +10,6 @@ import {
     DialogTitle,
     DialogTrigger
 } from '#/components/ui/dialog';
-import { FOLLOWW_GITHUB_URL } from '#/lib/social';
 
 export function LoginPrivacyInfo() {
     return (

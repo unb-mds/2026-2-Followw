@@ -7,6 +7,7 @@ import type {
 import type { Classroom } from '@followw/core/queries/classrooms.ts';
 import type { OwnedBadge } from '@followw/core/queries/followw-profile.ts';
 
+import { FOLLOWW_INSTAGRAM_URL } from '@followw/core/lib/contact.ts';
 import { plural } from '@followw/core/lib/plural.ts';
 import { describeSchedule } from '@followw/core/lib/schedule.ts';
 import { previewPersona, wrappedCourseLabel } from '@followw/core/lib/wrapped.ts';
@@ -47,7 +48,6 @@ import { WrappedOpening } from '#/components/wrapped/WrappedOpening';
 import { saveFile } from '#/lib/download';
 import { proxiedImage } from '#/lib/image-proxy';
 import { cn } from '#/lib/shadcn';
-import { FOLLOWW_INSTAGRAM_URL } from '#/lib/social';
 import {
     classmateName,
     createWrappedPng,
