@@ -1,5 +1,6 @@
 import logging
 
+import pytest
 from sigaa_client import SigaaError
 
 from api.db.models import User
@@ -179,6 +180,32 @@ async def test_job_forcado_nao_duplica_execucao_em_andamento(redis):
 
     await finish(PERFIL, token)
     assert await claim(forced)
+
+
+@pytest.mark.parametrize("forcado", [False, True])
+async def test_falha_apos_gravar_trava_permite_nova_tentativa_ao_terminar(
+    redis, monkeypatch, forcado
+):
+    cliente = redis_client()
+    assert cliente is not None
+    original = cliente.set
+    job = PERFIL.model_copy(update={"force": forcado})
+
+    async def falhar(name, *args, **kwargs):
+        ativa = name.endswith(":active")
+        if forcado and not ativa:
+            raise TimeoutError
+        resultado = await original(name, *args, **kwargs)
+        if ativa and not forcado:
+            raise TimeoutError
+        return resultado
+
+    monkeypatch.setattr(cliente, "set", falhar)
+    token = await claim(job)
+    monkeypatch.setattr(cliente, "set", original)
+    assert token is not None
+    await finish(job, token)
+    assert await claim(PERFIL.model_copy(update={"force": True}))
 
 
 def test_redis_fora_nao_impede_o_job(client, stub_sigaa, fila, redis, caplog):

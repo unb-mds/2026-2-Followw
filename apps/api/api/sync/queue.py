@@ -97,6 +97,7 @@ async def _release(redis, target: str, token: bytes) -> None:
 
 async def claim(job: Job) -> bytes | None:
     """Devolve o token da reserva, vazio sem Redis ou None se o job é duplicado."""
+    token = b""
     try:
         redis = redis_client()
         if redis is None:
@@ -118,7 +119,7 @@ async def claim(job: Job) -> bytes | None:
             level=logging.WARNING,
             error_type=type(error).__name__,
         )
-        return b""
+        return token
     if not acquired:
         if not job.force:
             await _release(redis, key, token)
