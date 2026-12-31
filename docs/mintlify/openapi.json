@@ -10642,7 +10642,28 @@
         "title": "UserSubject",
         "description": "Matéria identificada pelo código."
       },
-      "VacationEnrollmentReceiptClassroom": {
+      "VacationReceipt": {
+        "properties": {
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          },
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/VacationReceiptClassroom"
+            },
+            "type": "array",
+            "title": "Classrooms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semester",
+          "classrooms"
+        ],
+        "title": "VacationReceipt"
+      },
+      "VacationReceiptClassroom": {
         "properties": {
           "subject_code": {
             "type": "string",
@@ -10658,6 +10679,12 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "accepted",
+              "denied",
+              "pending",
+              "unknown"
+            ],
             "title": "Status"
           },
           "schedule": {
@@ -10709,29 +10736,7 @@
           "number",
           "status"
         ],
-        "title": "VacationEnrollmentReceiptClassroom",
-        "description": "Turma listada no comprovante/atestado de matrícula de férias."
-      },
-      "VacationReceipt": {
-        "properties": {
-          "semester": {
-            "type": "string",
-            "title": "Semester"
-          },
-          "classrooms": {
-            "items": {
-              "$ref": "#/components/schemas/VacationEnrollmentReceiptClassroom"
-            },
-            "type": "array",
-            "title": "Classrooms"
-          }
-        },
-        "type": "object",
-        "required": [
-          "semester",
-          "classrooms"
-        ],
-        "title": "VacationReceipt"
+        "title": "VacationReceiptClassroom"
       },
       "ValidationError": {
         "properties": {

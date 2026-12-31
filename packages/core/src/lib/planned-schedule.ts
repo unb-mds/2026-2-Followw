@@ -42,26 +42,18 @@ export const isPendingSubmission = (
 export const canRemove = ({ semester, status }: PlannedClass, studentStatus?: string | null) =>
     !status || (status === 'pending' && getStudentEnrollment(studentStatus)?.semester === semester);
 
+export type ReceiptStatus = VacationReceipt['classrooms'][number]['status'];
+
 export type StudentClassroom = Classroom & {
-    receiptStatus?: 'accepted' | 'denied' | 'pending' | 'unknown';
+    receiptStatus?: ReceiptStatus;
 };
 
-function receiptState(value: string): Pick<StudentClassroom, 'status' | 'receiptStatus'> {
-    const status = value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .trim()
-        .replace(/\s+/g, ' ')
-        .toUpperCase()
-        .replace(/O\(A\)$/, 'O');
-    if (['DEFERIDA', 'DEFERIDO', 'MATRICULADO', 'MATRICULADA'].includes(status))
-        return { status: 'cursando', receiptStatus: 'accepted' };
-    if (['INDEFERIDA', 'INDEFERIDO', 'NEGADA', 'CANCELADA'].includes(status))
-        return { status: 'denied', receiptStatus: 'denied' };
-    if (['EM ESPERA', 'EM PROCESSAMENTO', 'SOLICITADA', 'MATRICULA SOLICITADA'].includes(status))
-        return { status: 'pending_enrollment', receiptStatus: 'pending' };
-    return { status: null, receiptStatus: 'unknown' };
-}
+const RECEIPT_CLASSROOM_STATUS: Record<ReceiptStatus, Classroom['status']> = {
+    accepted: 'cursando',
+    denied: 'denied',
+    pending: 'pending_enrollment',
+    unknown: null
+};
 
 export function updateVacationReceipt(
     receipt: VacationReceipt | undefined,
@@ -83,7 +75,7 @@ export function updateVacationReceipt(
             schedule: item.schedule,
             room: item.room,
             professors: item.professors.map((p) => p.name),
-            status: 'EM ESPERA'
+            status: 'pending'
         });
     }
     return { semester, classrooms };
@@ -107,6 +99,9 @@ export function studentClassrooms(
             const id = classKey({ code, number, semester });
             if (known.has(id)) continue;
             known.add(id);
+            const receiptStatus = Object.hasOwn(RECEIPT_CLASSROOM_STATUS, row.status)
+                ? row.status
+                : 'unknown';
             visible.push({
                 id,
                 semester,
@@ -121,7 +116,8 @@ export function studentClassrooms(
                     photo: null,
                     email: null
                 })),
-                ...receiptState(row.status)
+                status: RECEIPT_CLASSROOM_STATUS[receiptStatus],
+                receiptStatus
             });
         }
     }

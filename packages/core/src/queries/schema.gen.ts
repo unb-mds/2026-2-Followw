@@ -3062,19 +3062,26 @@ export interface components {
             hours?: number | null;
             unit?: components["schemas"]["UnitRef"] | null;
         };
-        /**
-         * VacationEnrollmentReceiptClassroom
-         * @description Turma listada no comprovante/atestado de matrícula de férias.
-         */
-        VacationEnrollmentReceiptClassroom: {
+        /** VacationReceipt */
+        VacationReceipt: {
+            /** Semester */
+            semester: string;
+            /** Classrooms */
+            classrooms: components["schemas"]["VacationReceiptClassroom"][];
+        };
+        /** VacationReceiptClassroom */
+        VacationReceiptClassroom: {
             /** Subject Code */
             subject_code: string;
             /** Subject Name */
             subject_name: string;
             /** Number */
             number: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "denied" | "pending" | "unknown";
             /** Schedule */
             schedule?: string | null;
             /** Room */
@@ -3086,13 +3093,6 @@ export interface components {
             professors: string[];
             /** Component Type */
             component_type?: string | null;
-        };
-        /** VacationReceipt */
-        VacationReceipt: {
-            /** Semester */
-            semester: string;
-            /** Classrooms */
-            classrooms: components["schemas"]["VacationEnrollmentReceiptClassroom"][];
         };
         /** ValidationError */
         ValidationError: {

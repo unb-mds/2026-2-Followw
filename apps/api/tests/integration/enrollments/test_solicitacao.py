@@ -220,20 +220,35 @@ def test_recusa_do_sigaa_nao_vaza_dados_do_discente(
     assert "251000000" not in detail
 
 
-def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa):
+def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa, eventos):
+    casos = [
+        ("EM ESPERA", "pending"),
+        ("EM PROCESSAMENTO", "pending"),
+        ("MATRICULADO(A)", "accepted"),
+        ("DEFERIDA", "accepted"),
+        ("DEFERIDO(A)", "accepted"),
+        ("INDEFERIDA", "denied"),
+        ("INDEFERIDO", "denied"),
+        ("INDEFERIDO(A)", "denied"),
+        ("Matrícula  solicitada", "pending"),
+        ("EM ANÁLISE", "unknown"),
+        ("em  análise", "unknown"),
+        ("251000000", "unknown"),
+    ]
     stub_sigaa.vacation_enrollments.get_vacation_enrollment_receipt.return_value = (
         VacationEnrollmentReceipt(
             semester="2026.4",
             verification_code="6e016f58e7",
-            classrooms=(
+            classrooms=tuple(
                 VacationEnrollmentReceiptClassroom(
                     subject_code="FGA0083",
-                    subject_name="APRENDIZADO DE MAQUINA",
-                    number="01",
-                    status="EM ESPERA",
+                    subject_name="Disciplina",
+                    number=str(i),
+                    status=bruto,
                     schedule="4M12345",
                     room="FCTE - MOCAP",
-                ),
+                )
+                for i, (bruto, _) in enumerate(casos, 1)
             ),
         )
     )
@@ -242,9 +257,14 @@ def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa):
     summary = api.get(f"{PATH}/vacation")
 
     assert summary.status_code == 200
-    assert summary.json()["classrooms"][0]["status"] == "EM ESPERA"
+    rows = summary.json()["classrooms"]
+    assert [row["status"] for row in rows] == [esperado for _, esperado in casos]
+    assert rows[0]["schedule"] == "4M12345"
+    assert rows[0]["room"] == "FCTE - MOCAP"
     assert "verification_code" not in summary.json()
     assert summary.headers["cache-control"] == "no-store"
+    (aviso,) = eventos("enrollment.unknown_receipt_status", level="WARNING")
+    assert aviso["receipt_statuses"] == "EM ANALISE, [omitido]"
 
 
 def test_matricula_exige_login(api):

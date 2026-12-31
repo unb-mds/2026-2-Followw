@@ -2,7 +2,7 @@ import type { Middleware } from 'openapi-fetch';
 
 import { allClassroomsQueryOptions, type Classroom } from '@followw/core/queries/classrooms.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
-import { vacationReceiptOptions } from '@followw/core/queries/enrollments.ts';
+import { type VacationReceipt, vacationReceiptOptions } from '@followw/core/queries/enrollments.ts';
 import { ApiError } from '@followw/core/queries/errors.ts';
 import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, setSystemTime, test } from 'bun:test';
@@ -94,7 +94,7 @@ test('falha ao atualizar mantém o último comprovante de férias na tela', asyn
                 subject_name: 'Cálculo 1',
                 number: '03',
                 professors: [],
-                status: 'EM ESPERA'
+                status: 'pending'
             }
         ]
     });
@@ -167,7 +167,7 @@ test('não exibe o convite antes do comprovante de férias terminar de carregar'
                         subject_name: 'Banco de dados',
                         number: '1',
                         professors: [],
-                        status: 'EM ESPERA'
+                        status: 'pending'
                     }
                 ]
             })
@@ -213,7 +213,7 @@ test('a turma em processamento abre o modal da busca mesmo com número sem zero 
                 number: '3',
                 schedule: '24M12',
                 professors: [],
-                status: 'EM ESPERA'
+                status: 'pending'
             }
         ]
     });
@@ -252,11 +252,12 @@ test('exibe solicitações externas e os resultados informados no comprovante', 
         subject_name: 'Banco de dados',
         number: '01',
         professors: [],
-        status: 'EM ESPERA'
+        status: 'pending' as const
     };
     const second = { ...first, subject_code: 'FGA0137', subject_name: 'Estruturas de dados' };
-    const update = (classrooms: (typeof first)[]) =>
-        page!.client.setQueryData(vacationReceiptOptions.queryKey, {
+    const { client } = page!;
+    const update = (classrooms: VacationReceipt['classrooms']) =>
+        client.setQueryData(vacationReceiptOptions.queryKey, {
             semester: '2026.4',
             classrooms
         });
@@ -264,12 +265,12 @@ test('exibe solicitações externas e os resultados informados no comprovante', 
     expect(await view.findByRole('heading', { name: first.subject_name })).toBeTruthy();
     expect(view.getAllByText('Em processamento')).toHaveLength(2);
     update([
-        { ...first, status: 'DEFERIDA' },
-        { ...second, status: 'INDEFERIDA' }
+        { ...first, status: 'accepted' },
+        { ...second, status: 'denied' }
     ]);
     expect(await view.findByText('Deferida')).toBeTruthy();
     expect(view.getByText('Indeferida')).toBeTruthy();
-    update([{ ...first, status: 'NOVA SITUAÇÃO' }]);
+    update([{ ...first, status: 'unknown' }]);
     expect(await view.findByText('Verificar no SIGAA')).toBeTruthy();
     expect(view.queryByText('Em processamento')).toBeNull();
 });

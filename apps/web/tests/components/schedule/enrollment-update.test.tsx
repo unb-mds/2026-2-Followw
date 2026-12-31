@@ -71,7 +71,7 @@ const middleware: Middleware = {
             schedule: item.code === calculo.code ? calculo.schedule : discreta.schedule,
             room: null,
             professors: [],
-            status: 'EM ESPERA'
+            status: 'pending' as const
         }));
         receiptData = {
             semester: '2026.4',
@@ -112,7 +112,7 @@ function setup(
                 schedule: item.schedule,
                 room: item.room ?? null,
                 professors: [],
-                status: 'EM ESPERA'
+                status: 'pending' as const
             }))
     }
 ) {
@@ -189,7 +189,7 @@ test('desfazer retirada de turma vinda só do SIGAA via busca não deixa rascunh
                 schedule: discreta.schedule,
                 room: null,
                 professors: [],
-                status: 'EM ESPERA'
+                status: 'pending' as const
             }
         ]
     });

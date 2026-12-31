@@ -1,6 +1,10 @@
+import logging
+import re
 from time import perf_counter
+from typing import Literal
 
 from fastapi import HTTPException, status
+from pydantic import BaseModel
 from sigaa_client import (
     AuthenticationFailed,
     EnrollmentClassroomNotFound,
@@ -10,7 +14,8 @@ from sigaa_client import (
     EnrollmentRejectionReason,
     EnrollmentUnavailable,
     VacationEnrollmentClassroom,
-    VacationEnrollmentReceipt,
+    VacationEnrollmentReceiptClassroom,
+    lookup_key,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +26,25 @@ from api.logger import event, log_parse_error, log_result
 from api.modules.me.repository import UserRepository, current_registration
 from api.sigaa import SigaaConnection
 from api.sync.engine import ORIGIN_ERRORS
+
+ReceiptStatus = Literal["accepted", "denied", "pending", "unknown"]
+_RECEIPT_STATUSES: dict[str, ReceiptStatus] = {
+    **dict.fromkeys(("DEFERIDA", "DEFERIDO", "MATRICULADO", "MATRICULADA"), "accepted"),
+    **dict.fromkeys(("INDEFERIDA", "INDEFERIDO", "NEGADA", "CANCELADA"), "denied"),
+    **dict.fromkeys(
+        ("EM ESPERA", "EM PROCESSAMENTO", "SOLICITADA", "MATRICULA SOLICITADA"),
+        "pending",
+    ),
+}
+
+
+class VacationReceiptClassroom(VacationEnrollmentReceiptClassroom):
+    status: ReceiptStatus
+
+
+class VacationReceipt(BaseModel):
+    semester: str
+    classrooms: tuple[VacationReceiptClassroom, ...]
 
 
 def _require_first_party(connection: SigaaConnection) -> None:
@@ -121,15 +145,35 @@ async def submit_vacation_enrollment(
     return confirmed, None, False
 
 
-async def vacation_receipt(connection: SigaaConnection) -> VacationEnrollmentReceipt:
+async def vacation_receipt(connection: SigaaConnection) -> VacationReceipt:
     _require_first_party(connection)
     client = await connection.client()
     try:
-        return await client.vacation_enrollments.get_vacation_enrollment_receipt()
+        receipt = await client.vacation_enrollments.get_vacation_enrollment_receipt()
     except EnrollmentNotFound:
         if semester := vacation_receipt_semester():
-            return VacationEnrollmentReceipt(semester=semester)
+            return VacationReceipt(semester=semester, classrooms=())
         raise
+
+    classrooms = []
+    unknown: set[str] = set()
+    for row in receipt.classrooms:
+        raw = lookup_key(row.status).upper()
+        classified = _RECEIPT_STATUSES.get(re.sub(r"O\(A\)$", "O", raw), "unknown")
+        if classified == "unknown":
+            unknown.add(raw if re.fullmatch(r"[A-Z ()/-]{1,80}", raw) else "[omitido]")
+        classrooms.append(
+            VacationReceiptClassroom(
+                **row.model_dump(exclude={"status"}), status=classified
+            )
+        )
+    if unknown:
+        event(
+            "enrollment.unknown_receipt_status",
+            level=logging.WARNING,
+            receipt_statuses=", ".join(sorted(unknown)),
+        )
+    return VacationReceipt(semester=receipt.semester, classrooms=tuple(classrooms))
 
 
 async def restricted_vacation_classrooms(

@@ -92,7 +92,7 @@ const accepted = () => {
         schedule: item.code === calculo.code ? calculo.schedule : discreta.schedule,
         room: null,
         professors: [],
-        status: 'EM ESPERA'
+        status: 'pending' as const
     }));
     receiptData = { semester: '2026.4', classrooms: [...receiptData.classrooms, ...added] };
     return Response.json({ submitted_at: SUBMITTED_AT, ...body }, { status: 201 });
@@ -182,7 +182,7 @@ describe('erros, travas e períodos da matrícula', () => {
                 subject_name: discreta.name,
                 number: '01',
                 professors: [],
-                status: 'EM ESPERA'
+                status: 'pending' as const
             }
         ]
     };

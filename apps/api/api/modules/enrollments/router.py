@@ -3,7 +3,6 @@ from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
-from sigaa_client import VacationEnrollmentReceiptClassroom
 
 from api.academic_calendar import now
 from api.cache import NoStore
@@ -12,6 +11,7 @@ from api.db.main import DatabaseDep
 from api.downloads import printable
 from api.errors import PROCESSING_ERRORS
 from api.modules.enrollments.service import (
+    VacationReceipt,
     enrollment_receipt_html,
     restricted_vacation_classrooms,
     submit_vacation_enrollment,
@@ -143,11 +143,6 @@ async def request_enrollment(
     )
 
 
-class VacationReceipt(BaseModel):
-    semester: str
-    classrooms: tuple[VacationEnrollmentReceiptClassroom, ...]
-
-
 @router.get(
     "/vacation",
     summary="Consultar as solicitações e os resultados de matrícula de férias",
@@ -159,8 +154,7 @@ class VacationReceipt(BaseModel):
     },
 )
 async def get_vacation_receipt(connection: SigaaConnectionDep) -> VacationReceipt:
-    receipt = await vacation_receipt(connection)
-    return VacationReceipt(semester=receipt.semester, classrooms=receipt.classrooms)
+    return await vacation_receipt(connection)
 
 
 class RestrictedClassroom(BaseModel):

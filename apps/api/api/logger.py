@@ -45,12 +45,13 @@ if not _log.handlers:
     _log.addHandler(_handler)
 
 # Só metadados operacionais; nunca objetos, payloads, URLs ou textos de exceções.
-# A única exceção é `sigaa_message`.
+# As exceções são `sigaa_message` e `receipt_statuses`.
 _FIELDS = {
     "request_id",
     "method",
     "route",
     "status_code",
+    "receipt_statuses",
     "duration_ms",
     "lock_wait_ms",
     "lock_held_ms",
