@@ -49,13 +49,14 @@ Todos, exceto cursos, aceitam `--workers N` (sessões em paralelo, padrão 4).
 docentes mudam com frequência. Com o banco configurado:
 
 ```sh
-uv run db-init
+uv run db-migrate
+uv run db-seed
 ```
 
 O seed carrega os CSVs de `data/` e pula os que não existirem. As turmas só entram se o componente
 constar no catálogo, e os docentes entram depois delas. Matrizes ausentes da coleta ficam inativas
 no banco, preservando seus componentes e vínculos.
 
-Turmas gravadas que o CSV não traz são mantidas. Com `uv run db-init --replace-semester`, as dos
+Turmas gravadas que o CSV não traz são mantidas. Com `uv run db-seed --replace-semester`, as dos
 semestres presentes no CSV que ele não traz são apagadas, junto com participantes, posts e vínculos.
 Os demais semestres não mudam.

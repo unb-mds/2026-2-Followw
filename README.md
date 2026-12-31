@@ -109,13 +109,16 @@ na raiz do repositório, salvo quando indicado.
     docker compose up -d
     uv run python packages/sigaa-client/scripts/collect_classrooms.py
     uv run python packages/sigaa-client/scripts/collect_subjects.py
-    uv run db-init
+    uv run db-migrate
+    uv run db-seed
     ```
 
     A API fica em <http://localhost:8000> e a documentação local, gerada das suas rotas, em
-    <http://localhost:8000/docs>. O `db-init` cria as tabelas e carrega os dados públicos iniciais,
-    incluindo o `classrooms.csv` gerado localmente. Para escolher outro semestre ou atualizar os
-    demais catálogos, consulte o [guia de coletas](docs/coletas-sigaa.md).
+    <http://localhost:8000/docs>. O `db-migrate` cria e atualiza as tabelas, e o
+    `db-seed` carrega os dados públicos iniciais, incluindo o `classrooms.csv` gerado localmente.
+    Para escolher outro semestre ou atualizar os demais catálogos, consulte o
+    [guia de coletas](docs/coletas-sigaa.md). Para mudar as tabelas ou aproveitar um banco local
+    antigo, veja [Banco de dados](docs/banco-de-dados.md).
 
 3. Inicie a API e a aplicação web juntas, da raiz:
 

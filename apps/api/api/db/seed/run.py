@@ -1,10 +1,13 @@
+import argparse
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from time import perf_counter
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from api.db.config import DatabaseSettings
 from api.db.seed.classrooms import CLASSROOMS_CSV, seed_classrooms
 from api.db.seed.courses import seed_courses
 from api.db.seed.curricula import seed_curricula
@@ -63,3 +66,21 @@ async def seed_database(
     ]
     for number, (name, seed) in enumerate(steps, 1):
         await _step(f"{number}/{len(steps)}", name, seed)
+
+
+async def _run(*, replace_semester: bool) -> None:
+    engine = create_async_engine(DatabaseSettings().database_url)
+    async with AsyncSession(engine) as session, session.begin():
+        await seed_database(session, replace_semester=replace_semester)
+    await engine.dispose()
+
+
+def db_seed() -> None:
+    parser = argparse.ArgumentParser(description="Semeia os CSVs no banco migrado.")
+    parser.add_argument(
+        "--replace-semester",
+        action="store_true",
+        help="Apaga as turmas dos semestres do CSV ausentes dele, com seus vínculos.",
+    )
+    args = parser.parse_args()
+    asyncio.run(_run(replace_semester=args.replace_semester))

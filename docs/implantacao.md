@@ -33,12 +33,15 @@ cliente em `X-Forwarded-For`, e só valem atrás do Traefik.
 
 ## Banco
 
-O `db-init` não roda no deploy. Rode no terminal da Application `api` (`db-init`):
+As migrações ainda não rodam no deploy. Rode no terminal da Application `api`:
 
-- no primeiro deploy, para criar as tabelas e semear os dados de referência;
-- depois de um deploy que adicione tabelas ou dados semeados.
+- `db-migrate` no primeiro deploy e depois de um que traga migração nova;
+- `db-seed` no primeiro deploy e depois de um que mude os dados semeados.
 
-Como não há migrações de esquema, mudanças de colunas exigem recriar o banco. Com rolling update o
+O banco criado antes do Alembic precisa ser adotado uma vez, antes do primeiro `db-migrate`. Veja
+[Banco de dados](banco-de-dados.md#adotar-um-banco-que-já-existe).
+
+Com rolling update o
 container antigo atende com o esquema antigo até o novo ficar healthy, então mudanças de esquema
 precisam ser compatíveis com o código anterior.
 
@@ -51,5 +54,5 @@ precisam ser compatíveis com o código anterior.
 ## Migrar do Compose
 
 1. Crie as duas Applications com os valores acima e as variáveis do `deploy/.env.example`.
-2. Rode `db-init` na `api` se o banco ainda não estiver semeado.
+2. Rode `db-migrate` e `db-seed` na `api` se o banco ainda não estiver pronto.
 3. Mova o domínio do recurso Compose para as Applications e remova o recurso antigo.

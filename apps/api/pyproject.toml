@@ -4,6 +4,7 @@ description = "API pública do Followw UnB."
 version = "0.0.1"
 requires-python = ">=3.14"
 dependencies = [
+    "alembic>=1.16",
     "asyncpg>=0.32.0",
     "cryptography>=51.0.1",
     "fastapi[standard]>=0.168.4",
@@ -28,7 +29,12 @@ entrypoint = "api.main:app"
 
 [project.scripts]
 api = "api:main"
-db-init = "api.db.main:db_init"
+db-migrate = "api.db.migrations:db_migrate"
+db-seed = "api.db.seed.run:db_seed"
+
+[tool.alembic]
+script_location = "%(here)s/api/db/migrations"
+file_template = "%%(rev)s_%%(slug)s"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]

@@ -218,15 +218,16 @@ def redis(monkeypatch):
 @pytest.fixture(scope="session")
 def postgres():
     """Banco Postgres em container para a sessão de testes."""
+    from alembic import command
     from sqlalchemy import create_engine
     from testcontainers.community.postgres import PostgresContainer
 
-    from api.db.main import create_schema
+    from api.db.migrations import alembic_config
 
     with PostgresContainer("postgres:18-alpine", driver="psycopg") as container:
         engine = create_engine(container.get_connection_url())
         with engine.begin() as conn:
-            create_schema(conn)
+            command.upgrade(alembic_config(conn), "head")
         yield engine
         engine.dispose()
 

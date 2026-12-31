@@ -170,8 +170,8 @@ suas interações com as bibliotecas do monorepo e dados.
 
 ### Seed Estático de Dados Públicos e Regras do Calendário Acadêmico
 
-- **Semeadura de Dados (`api/db/seed/`)**: na inicialização do banco (`db-init`), arquivos CSV
-  pré-coletados em `packages/sigaa-client/data/` populam automaticamente unidades acadêmicas
+- **Semeadura de Dados (`api/db/seed/`)**: depois das migrações, o `db-seed` lê arquivos CSV
+  pré-coletados em `packages/sigaa-client/data/` e popula unidades acadêmicas
   (`units`), cursos (`courses`), estruturas curriculares (`curricula`), matérias (`subjects`) e
   turmas (`classrooms`) e docentes (`professors`). `classrooms.csv` e `professors.csv` são gerados
   localmente e o seed pula os que não existirem. [Guia de coletas](coletas-sigaa.md).

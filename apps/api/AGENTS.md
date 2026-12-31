@@ -55,9 +55,11 @@ tests/                  # unit/ (sem Docker) e integration/<feature>/
 - **Repositories** recebem `AsyncSession` e não fazem commit (`Database.write` faz). Nunca persista
   credenciais; grave em lote (turmas têm milhares de participantes).
 - **Modelos** herdam `Base, UUIDPrimaryKeyMixin, TimestampMixin`, salvo os de chave natural
-  (`subjects`, `units`); enums gravam o `.value`. Sem migrations: `db-init` cria tabelas ausentes e
-  semeia os CSVs de `packages/sigaa-client/data/` (turmas e docentes são gerados localmente e
-  pulados se ausentes); alterar colunas exige recriar o banco. O sync preserva a unidade semeada e
+  (`subjects`, `units`); enums gravam o `.value`. Toda mudança neles leva uma
+  migração em `db/migrations/versions/` na mesma PR (`docs/banco-de-dados.md`): o autogenerate não
+  vê valores de enum, e os testes de `integration/migrations/` acusam o que faltar. `db-seed` semeia
+  os CSVs de `packages/sigaa-client/data/` (turmas e docentes são gerados localmente e
+  pulados se ausentes). O sync preserva a unidade semeada e
   resolve cursos homônimos pelo turno do perfil (diurno se ausente).
 - **Settings** é instanciado no import: env de teste vai antes do primeiro import de
   `api.core.config`.
@@ -84,7 +86,9 @@ SIGAA é testada uma vez em `test_errors.py`; cada rota testa só um caso de pro
 ```fish
 uv run pytest apps/api       # testes da api (da raiz do monorepo)
 docker compose up -d        # Postgres e Redis locais (compose.yml da raiz)
-uv run db-init               # cria as tabelas e semeia os CSVs existentes
+uv run db-migrate            # aplica as migrações pendentes
+uv run db-seed               # semeia os CSVs existentes
+uv run --directory apps/api alembic revision --autogenerate --rev-id 0002 -m "descrição"
 uv run api                   # api em dev (reload on)
 ```
 

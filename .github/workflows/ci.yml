@@ -72,7 +72,7 @@ jobs:
         run: |
           docker build -f deploy/Dockerfile --target api -t followw-api .
           docker build -f deploy/Dockerfile --target web -t followw-web .
-      - name: Semear o banco
+      - name: Migrar e semear o banco
         run: |
           cat > "$RUNNER_TEMP/api.env" <<'EOF'
           ENVIRONMENT=production
@@ -84,7 +84,10 @@ jobs:
           PUBLIC_URL=https://localhost/api
           CORS_ORIGINS=["https://localhost"]
           EOF
-          docker run --rm --env-file "$RUNNER_TEMP/api.env" followw-api db-init
+          # Só o endereço do banco: os dois não podem depender dos segredos da API.
+          database_url=$(grep '^DATABASE_URL=' "$RUNNER_TEMP/api.env")
+          docker run --rm -e "$database_url" followw-api db-migrate
+          docker run --rm -e "$database_url" followw-api db-seed
       - name: Subir api e web
         run: |
           docker network create followw
