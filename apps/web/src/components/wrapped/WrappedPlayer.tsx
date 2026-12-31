@@ -383,6 +383,7 @@ function ShareStory({
             transition={{ ...spring, delay }}
         >
             <div className="animate-hint">
+                {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
                 <button
                     type="button"
                     onClick={() => void share()}
@@ -422,6 +423,7 @@ function SideButton({
     children: React.ReactNode;
 }) {
     return (
+        // oxlint-disable-next-line followw/no-raw-ui-element -- controle lateral do player do Wrapped
         <button
             type="button"
             aria-label={label}

@@ -8,6 +8,7 @@ import type { EvaluationAnswers } from '@followw/core/queries/institutional-eval
 import { commentRecipient, fieldValue } from '@followw/core/lib/institutional-evaluation.ts';
 import { useId } from 'react';
 
+import { Label } from '#/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -43,12 +44,12 @@ export function EvaluationComment({
     }
     return (
         <div className="flex flex-col gap-2">
-            <label
+            <Label
                 htmlFor={id}
                 className={general ? 'text-lg font-semibold' : 'text-sm font-medium'}
             >
                 {target ? 'Comentário opcional' : comment.label}
-            </label>
+            </Label>
             {target && (
                 <p id={`${id}-hint`} className="text-xs leading-relaxed text-muted-foreground">
                     {instructorField
@@ -75,9 +76,9 @@ export function EvaluationComment({
             </span>
             {!target && instructorField && (
                 <div className="flex flex-col gap-2">
-                    <label id={`${id}-recipient`} htmlFor={`${id}-select`} className="text-sm">
+                    <Label id={`${id}-recipient`} htmlFor={`${id}-select`} className="font-normal">
                         Docente referente ao comentário
-                    </label>
+                    </Label>
                     <Select
                         disabled={disabled}
                         value={fieldValue(edits, instructorField, comment.instructor_answer)}
@@ -88,7 +89,7 @@ export function EvaluationComment({
                         <SelectTrigger
                             id={`${id}-select`}
                             aria-labelledby={`${id}-recipient`}
-                            className="h-11 w-full"
+                            className="w-full"
                         >
                             <SelectValue placeholder="Selecione um docente" />
                         </SelectTrigger>

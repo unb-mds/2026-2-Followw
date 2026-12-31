@@ -32,6 +32,7 @@
         "typescript/no-deprecated": "error",
         "followw/no-classname-concat": "error",
         "followw/no-hardcoded-email": "error",
+        "followw/no-raw-ui-element": "error",
         "no-restricted-globals": [
             "error",
             {
@@ -72,6 +73,12 @@
             ],
             "rules": {
                 "followw/no-hardcoded-email": "off"
+            }
+        },
+        {
+            "files": ["apps/web/tests/**"],
+            "rules": {
+                "followw/no-raw-ui-element": "off"
             }
         },
         {

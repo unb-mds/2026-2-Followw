@@ -23,6 +23,7 @@ import {
     DialogTitle,
     DialogTrigger
 } from '#/components/ui/dialog';
+import { FieldSet } from '#/components/ui/field';
 import { Input } from '#/components/ui/input';
 import { Label } from '#/components/ui/label';
 import { PersonPhoto } from '#/components/ui/person-photo';
@@ -209,7 +210,7 @@ export function ProfileForm({
                     }}
                     className="flex flex-col gap-4"
                 >
-                    <fieldset disabled={pending} className="flex flex-col gap-6">
+                    <FieldSet disabled={pending} className="gap-6">
                         <div className="flex flex-col gap-2">
                             <Label htmlFor="profile-photo">Foto de perfil</Label>
                             <div className="flex items-center gap-4">
@@ -307,7 +308,7 @@ export function ProfileForm({
                                 />
                             </div>
                         )}
-                    </fieldset>
+                    </FieldSet>
                     {error && (
                         <p role="alert" className="text-sm text-destructive">
                             {error}

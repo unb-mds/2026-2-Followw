@@ -18,6 +18,7 @@ import { EvaluationComment } from '#/components/institutional-evaluation/Evaluat
 import { EvaluationQuestion } from '#/components/institutional-evaluation/EvaluationQuestion';
 import { EvaluationSummary } from '#/components/institutional-evaluation/EvaluationSummary';
 import { Button } from '#/components/ui/button';
+import { FieldSet } from '#/components/ui/field';
 import { PersonPhoto } from '#/components/ui/person-photo';
 import { cn } from '#/lib/shadcn';
 
@@ -104,10 +105,10 @@ export function EvaluationFields({
                 ) : null}
             </header>
             {target ? (
-                <fieldset
+                <FieldSet
                     disabled={disabled}
                     aria-label="Respostas da avaliação"
-                    className="flex min-w-0 flex-col gap-5 disabled:opacity-70"
+                    className="min-w-0 gap-5 disabled:opacity-70"
                 >
                     <div className="flex flex-col gap-2">
                         {target.questions.map((question, index) => (
@@ -134,7 +135,7 @@ export function EvaluationFields({
                                 />
                             </div>
                         ))}
-                </fieldset>
+                </FieldSet>
             ) : (
                 <EvaluationSummary
                     questionnaire={questionnaire}

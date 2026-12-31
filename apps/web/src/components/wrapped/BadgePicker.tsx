@@ -283,6 +283,7 @@ function ConfirmClaim({
                         </AlertDialog.Description>
                     </div>
                     <div className="flex w-full flex-col gap-2">
+                        {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
                         <button
                             type="button"
                             disabled={pending}
@@ -347,6 +348,7 @@ function InteractiveBadgeCard({
     }
 
     return (
+        // oxlint-disable-next-line followw/no-raw-ui-element -- carta 3D interativa arrastável
         <button
             type="button"
             aria-label={`Inclinar ${badge.name}`}

@@ -81,6 +81,7 @@ export function WrappedLoading({
                             if (variant === 'finished') onFinished?.();
                         }}
                     >
+                        {/* oxlint-disable-next-line followw/no-raw-ui-element -- barra semântica sr-only do cartaz do Wrapped */}
                         <progress
                             className="sr-only"
                             aria-label={`Preparando seu Wrapped ${year}`}
@@ -135,6 +136,7 @@ export function WrappedError() {
                 Estamos com problemas para carregar sua retrospectiva
             </p>
             <div className="flex gap-3">
+                {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
                 <button
                     type="button"
                     onClick={() => window.location.reload()}

@@ -8,6 +8,7 @@ import { CardSkeleton, LoadingSkeleton } from '#/components/LoadingSkeleton';
 import { DeleteAccountForm } from '#/components/settings/DeleteAccountForm';
 import { StandalonePage } from '#/components/StandalonePage';
 import { buttonVariants } from '#/components/ui/button';
+import { Card, CardContent } from '#/components/ui/card';
 import { meQueryOptions } from '#/queries/me';
 
 export const Route = createFileRoute('/excluir-conta')({
@@ -29,21 +30,26 @@ function DeleteAccountPage() {
     if (deleted) {
         return (
             <main className="min-h-dvh bg-background px-6 py-10 text-foreground">
-                <section className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl bg-card p-5 shadow-card ring-1 ring-foreground/8">
-                    <h1 ref={focusHeading} tabIndex={-1} className="text-xl font-semibold">
-                        Exclusão concluída
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        Seus dados acadêmicos e preferências foram apagados do Followw e você foi
-                        desconectado.
-                    </p>
-                    <Link
-                        to="/"
-                        className={buttonVariants({ variant: 'outline', className: 'self-start' })}
-                    >
-                        Voltar ao início
-                    </Link>
-                </section>
+                <Card as="section" className="mx-auto max-w-2xl py-5">
+                    <CardContent className="flex flex-col gap-4 px-5">
+                        <h1 ref={focusHeading} tabIndex={-1} className="text-xl font-semibold">
+                            Exclusão concluída
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            Seus dados acadêmicos e preferências foram apagados do Followw e você
+                            foi desconectado.
+                        </p>
+                        <Link
+                            to="/"
+                            className={buttonVariants({
+                                variant: 'outline',
+                                className: 'self-start'
+                            })}
+                        >
+                            Voltar ao início
+                        </Link>
+                    </CardContent>
+                </Card>
             </main>
         );
     }
@@ -99,19 +105,21 @@ function DeletionPanel({ onDeleted }: { onDeleted: () => void }) {
     if (user) return <DeleteAccountForm user={user} onDeleted={onDeleted} />;
 
     return (
-        <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-card ring-1 ring-foreground/8">
-            <h2 className="font-semibold">Você não está conectado</h2>
-            <p className="text-sm leading-6 text-muted-foreground">
-                Entre com o SIGAA para continuar. Se você nunca entrou no Followw, não há dados
-                obtidos pelo seu login para apagar.
-            </p>
-            <Link
-                to="/login"
-                search={{ returnTo: '/excluir-conta' }}
-                className={buttonVariants({ className: 'self-start' })}
-            >
-                Entrar para excluir meus dados
-            </Link>
-        </section>
+        <Card as="section" className="py-5">
+            <CardContent className="flex flex-col gap-4 px-5">
+                <h2 className="font-semibold">Você não está conectado</h2>
+                <p className="text-sm leading-6 text-muted-foreground">
+                    Entre com o SIGAA para continuar. Se você nunca entrou no Followw, não há dados
+                    obtidos pelo seu login para apagar.
+                </p>
+                <Link
+                    to="/login"
+                    search={{ returnTo: '/excluir-conta' }}
+                    className={buttonVariants({ className: 'self-start' })}
+                >
+                    Entrar para excluir meus dados
+                </Link>
+            </CardContent>
+        </Card>
     );
 }

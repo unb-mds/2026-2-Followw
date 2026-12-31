@@ -181,7 +181,7 @@ export function EvaluationQuestion({
                     onValueChange={(next) => change(next ?? '')}
                     disabled={disabled}
                 >
-                    <SelectTrigger aria-labelledby={id} className="h-11 w-full sm:w-48">
+                    <SelectTrigger aria-labelledby={id} className="w-full sm:w-48">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

@@ -1261,6 +1261,7 @@ function ShareActions({
     const busy = state === 'busy';
     return (
         <div className="flex flex-col gap-3">
+            {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
             <button
                 type="button"
                 onClick={() => void run(share)}
@@ -1271,6 +1272,7 @@ function ShareActions({
                 {busy ? 'Gerando imagem…' : 'Compartilhar imagem'}
             </button>
             <div className="flex gap-3">
+                {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
                 <button
                     type="button"
                     onClick={() => void run(async (blob) => saveFile(blob, filename))}
@@ -1280,6 +1282,7 @@ function ShareActions({
                     <Download className="size-4" />
                     Baixar
                 </button>
+                {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
                 <button
                     type="button"
                     onClick={restart}

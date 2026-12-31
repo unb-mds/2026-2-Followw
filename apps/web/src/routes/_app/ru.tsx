@@ -207,7 +207,7 @@ function MenuFilters({
                         if (selected) onSelect({ campus: selected });
                     }}
                 >
-                    <SelectTrigger id="menu-campus" className="w-full bg-background">
+                    <SelectTrigger id="menu-campus" className="w-full">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
