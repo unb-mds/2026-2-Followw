@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 from sigaa_client import Credentials
@@ -17,6 +18,7 @@ from api.db.models import (
     UserCompletedSubject,
     UserDataDeletion,
 )
+from api.modules.announcements.service import forget_user
 from api.modules.me.repository import UserRepository
 from api.sigaa import SigaaConnection
 
@@ -45,7 +47,7 @@ async def delete_account_data(
     registration = credentials.registration
     survey = survey or DeletionSurvey()
 
-    async def erase(session: AsyncSession) -> None:
+    async def erase(session: AsyncSession) -> UUID:
         users = UserRepository(session)
         await users.register(registration)
         user = await users.get_by_registration(registration, for_update=True)
@@ -99,5 +101,6 @@ async def delete_account_data(
             None
         )
         user.settings = {}
+        return user.id
 
-    await db.write(erase)
+    await forget_user(await db.write(erase))

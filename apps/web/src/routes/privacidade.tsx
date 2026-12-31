@@ -76,8 +76,9 @@ function PrivacyPage() {
                                 <strong>Dados criados por você no Followw:</strong> nome de
                                 exibição, emblemas resgatados, preferências da conta, marcações
                                 manuais de presença, aplicativos OAuth criados ou autorizados por
-                                você e a data da última exclusão de dados, com o motivo e o
-                                comentário que você tiver informado.
+                                você, avisos do Followw enviados a você e quais já leu, e a data da
+                                última exclusão de dados, com o motivo e o comentário que você tiver
+                                informado.
                             </li>
                         </ul>
                         <p>

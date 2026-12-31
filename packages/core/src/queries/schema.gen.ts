@@ -625,10 +625,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Avisos do Followw */
+        /** Avisos não lidos do usuário */
         get: operations["announcements_announcements_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements/{announcement_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marcar aviso como lido */
+        post: operations["read_announcement_announcements__announcement_id__read_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1157,8 +1174,48 @@ export interface components {
             id: string;
             /** Title */
             title: string;
-            /** Message */
+            /**
+             * Message
+             * @description Em markdown.
+             */
             message: string;
+            media?: components["schemas"]["AnnouncementMedia"] | null;
+            /**
+             * Buttons
+             * @description Na ordem de exibição; o último ganha destaque.
+             * @default [
+             *       {
+             *         "label": "Entendi"
+             *       }
+             *     ]
+             */
+            buttons: components["schemas"]["AnnouncementButton"][];
+        };
+        /** AnnouncementButton */
+        AnnouncementButton: {
+            /** Label */
+            label: string;
+            /**
+             * Url
+             * @description Sem link, o botão só fecha o aviso.
+             */
+            url?: string | null;
+        };
+        /** AnnouncementMedia */
+        AnnouncementMedia: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "image" | "video";
+            /** Url */
+            url: string;
+            /**
+             * Alt
+             * @description Descrição da mídia.
+             * @default
+             */
+            alt: string;
         };
         /** AttendanceSummary */
         AttendanceSummary: {
@@ -5057,6 +5114,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Announcement"][];
                 };
+            };
+        };
+    };
+    read_announcement_announcements__announcement_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                announcement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Avisos indisponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cache import Freshness
 from api.db.main import Database
 from api.db.models import OwnLink, User
+from api.modules.announcements.service import welcome
 from api.modules.classrooms.repository import ClassroomRepository
 from api.modules.classrooms.service import (
     classrooms_freshness,
@@ -77,9 +78,11 @@ async def _register_and_enqueue(
     credentials: Credentials, steps: tuple[Step, ...], db: Database, queue: JobQueue
 ) -> None:
     """O registro só vale com a senha conferida; ele não mexe no que venceu."""
-    await db.write(
+    new_user_id = await db.write(
         lambda session: UserRepository(session).register(credentials.registration)
     )
+    if new_user_id is not None:
+        await welcome(new_user_id)
     if steps:
         job = Job(credentials=credentials, steps=steps)
         await queue.enqueue(job)

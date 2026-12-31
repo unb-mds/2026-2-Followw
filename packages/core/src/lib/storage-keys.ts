@@ -2,7 +2,6 @@
 export const STORAGE_KEYS = {
     THEME: 'theme',
     SCHEDULE: 'schedule',
-    SEEN_ANNOUNCEMENT: 'seen-announcement',
     SEEN_NEWS: 'seen-news',
     STUDENT_CARD: 'student-card',
     ACADEMIC_SIMULATION: 'academic-simulation',

@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from uuid import UUID
 
 from sigaa_client import UserProfile
 from sqlalchemy import delete, or_, select, update
@@ -44,20 +45,21 @@ class UserRepository:
             statement = statement.with_for_update(of=User, key_share=True)
         return await self._session.scalar(statement)
 
-    async def register(self, registration: str) -> None:
+    async def register(self, registration: str) -> UUID | None:
+        """Devolve o id do usuário só quando este é o seu primeiro registro."""
         user = await self.get_by_registration(registration)
         now = datetime.now(UTC)
         if user is None:
-            self._session.add(
-                User(registration=registration, name="", registered_at=now)
-            )
-        else:
-            await self._session.execute(
-                update(User)
-                .where(User.id == user.id, User.registered_at.is_(None))
-                .values(registered_at=now)
-            )
-        await self._session.flush()
+            user = User(registration=registration, name="", registered_at=now)
+            self._session.add(user)
+            await self._session.flush()
+            return user.id
+        return await self._session.scalar(
+            update(User)
+            .where(User.id == user.id, User.registered_at.is_(None))
+            .values(registered_at=now)
+            .returning(User.id)
+        )
 
     async def save_profile(
         self,

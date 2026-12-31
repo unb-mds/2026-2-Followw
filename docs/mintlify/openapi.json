@@ -3022,7 +3022,7 @@
         "tags": [
           "Announcements"
         ],
-        "summary": "Avisos do Followw",
+        "summary": "Avisos não lidos do usuário",
         "operationId": "announcements_announcements_get",
         "responses": {
           "200": {
@@ -3035,6 +3035,46 @@
                   },
                   "type": "array",
                   "title": "Response Announcements Announcements Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/announcements/{announcement_id}/read": {
+      "post": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Marcar aviso como lido",
+        "operationId": "read_announcement_announcements__announcement_id__read_post",
+        "parameters": [
+          {
+            "name": "announcement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[a-z0-9-]+$",
+              "title": "Announcement Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Avisos indisponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -4533,7 +4573,7 @@
           "id": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
+            "pattern": "^[a-z0-9-]+$",
             "title": "Id"
           },
           "title": {
@@ -4546,7 +4586,33 @@
             "type": "string",
             "maxLength": 2000,
             "minLength": 1,
-            "title": "Message"
+            "title": "Message",
+            "description": "Em markdown."
+          },
+          "media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnnouncementMedia"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buttons": {
+            "items": {
+              "$ref": "#/components/schemas/AnnouncementButton"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Buttons",
+            "description": "Na ordem de exibição; o último ganha destaque.",
+            "default": [
+              {
+                "label": "Entendi"
+              }
+            ]
           }
         },
         "type": "object",
@@ -4556,6 +4622,66 @@
           "message"
         ],
         "title": "Announcement"
+      },
+      "AnnouncementButton": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^(/|(https://|/)[^/\\\\\\s]\\S*)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Sem link, o botão só fecha o aviso."
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "AnnouncementButton"
+      },
+      "AnnouncementMedia": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "title": "Type"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^(/|(https://|/)[^/\\\\\\s]\\S*)$",
+            "title": "Url"
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Alt",
+            "description": "Descrição da mídia.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "url"
+        ],
+        "title": "AnnouncementMedia"
       },
       "AttendanceSummary": {
         "properties": {
