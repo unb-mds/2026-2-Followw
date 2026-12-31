@@ -188,7 +188,7 @@ async def get_student_card(client: SigaaClientDep, response: Response) -> Respon
     openapi_extra=oauth(Scope.TRANSCRIPT),
     response_class=Response,
     summary="Baixar o histórico acadêmico em PDF",
-    responses=_PDF_RESPONSES,
+    responses={**_PDF_RESPONSES, **PROCESSING_ERRORS},
     dependencies=[NoStore],
 )
 async def get_transcript(client: SigaaClientDep, response: Response) -> Response:
@@ -218,7 +218,7 @@ async def get_enrollment_certificate(
     response_class=Response,
     summary="Emitir o relatório de notas para impressão",
     description="Documento em HTML autocontido, para visualizar e imprimir no navegador.",
-    responses=_PRINTABLE_RESPONSES,
+    responses={**_PRINTABLE_RESPONSES, **PROCESSING_ERRORS},
     dependencies=[NoStore],
 )
 async def get_grades_report(

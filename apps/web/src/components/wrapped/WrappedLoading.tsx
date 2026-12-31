@@ -79,7 +79,8 @@ export function WrappedLoading({
                         animate={finishing ? 'finished' : 'shown'}
                         onAnimationComplete={(variant) => {
                             if (variant === 'finished') onFinished?.();
-                        }}>
+                        }}
+                    >
                         {/* oxlint-disable-next-line followw/no-raw-ui-element -- barra semântica sr-only do cartaz do Wrapped */}
                         <progress
                             className="sr-only"
@@ -89,7 +90,8 @@ export function WrappedLoading({
                         />
                         <div
                             aria-hidden
-                            className="h-2 w-full overflow-hidden bg-wrapped-olive/30 wrapped-tape">
+                            className="h-2 w-full overflow-hidden bg-wrapped-olive/30 wrapped-tape"
+                        >
                             <m.div
                                 className="h-full bg-wrapped-cover-progress"
                                 initial={false}
@@ -108,7 +110,8 @@ export function WrappedLoading({
                                         initial={{ opacity: 0, y: 5 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -5 }}
-                                        transition={{ duration: 0.15 }}>
+                                        transition={{ duration: 0.15 }}
+                                    >
                                         {status}
                                     </m.span>
                                 </AnimatePresence>
@@ -142,13 +145,15 @@ export function WrappedError({ processing = false }: { processing?: boolean }) {
                     <button
                         type="button"
                         onClick={() => window.location.reload()}
-                        className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink focus-visible:focus-ring">
+                        className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink focus-visible:focus-ring"
+                    >
                         Tentar de novo
                     </button>
                 )}
                 <Link
                     to="/"
-                    className="rounded-full bg-white/15 px-6 py-3 font-bold focus-visible:focus-ring">
+                    className="rounded-full bg-white/15 px-6 py-3 font-bold focus-visible:focus-ring"
+                >
                     Voltar
                 </Link>
             </div>

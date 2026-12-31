@@ -184,7 +184,7 @@ async def update_profile(
         original_bio = form.find("textarea", attrs={"name": _BIO}).get_text()
     if remove_photo:
         if previous_photo is None:
-            return None, original_bio or None
+            return None, _decode_non_latin1_entities(original_bio) or None
         form, page = await _stage_removal(session, form, page, password, original_bio)
     elif photo is None and bio is None:
         return previous_photo, original_bio or None

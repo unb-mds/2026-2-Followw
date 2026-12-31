@@ -5582,6 +5582,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description O SIGAA recusou emitir o documento (ex.: perfil sem foto). */
             422: {
                 headers: {
@@ -5659,6 +5666,13 @@ export interface operations {
             };
             /** @description Credenciais ausentes ou inválidas. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

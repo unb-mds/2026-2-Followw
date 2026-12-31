@@ -3499,6 +3499,9 @@
           "422": {
             "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
           },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
+          },
           "403": {
             "description": "O aplicativo não possui a permissão exigida."
           }
@@ -3572,6 +3575,9 @@
           },
           "422": {
             "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
+          },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
           }
         }
       }

@@ -1,3 +1,5 @@
+from unittest.mock import AsyncMock
+
 import pytest
 from sigaa_client import (
     DocumentUnavailable,
@@ -10,6 +12,7 @@ from api.cookies import (
     REFRESH_COOKIE_NAME,
 )
 from api.db.main import get_sessionmaker
+from api.errors import ENROLLMENT_PROCESSING_MESSAGE
 
 from .helpers import (
     _SEM_FOTO,
@@ -80,6 +83,27 @@ def test_download_recusado_pelo_sigaa_retorna_422_com_motivo(
     assert response.json() == {
         "detail": "Não foi possível emitir o documento: Motivo do SIGAA"
     }
+
+
+@pytest.mark.parametrize(
+    "path,method",
+    [("transcript", "get_transcript_pdf"), ("grades", "get_grades_html")],
+)
+def test_processamento_bloqueia_historico_e_notas_sem_encerrar_sessao(
+    client, cookies, documents, path, method, eventos
+):
+    client.cookies.update(cookies(refresh=CREDENCIAIS))
+    erro = DocumentUnavailable(
+        "Por favor aguarde até o fim do processamento das matrículas."
+    )
+    setattr(documents, method, AsyncMock(side_effect=erro))
+
+    response = client.post(f"/me/{path}")
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": ENROLLMENT_PROCESSING_MESSAGE}
+    assert REFRESH_COOKIE_NAME in client.cookies
+    assert eventos("request.completed", status_code=409, reason="enrollment_processing")
 
 
 @pytest.mark.parametrize(

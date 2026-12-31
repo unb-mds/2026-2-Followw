@@ -4,6 +4,11 @@ import { documentRefusal } from '../../src/lib/documents.ts';
 import { ApiError } from '../../src/queries/errors.ts';
 
 describe('documentRefusal', () => {
+    test('repassa o aviso de processamento das matrículas', () => {
+        const detail = 'O SIGAA está processando as matrículas no momento.';
+        expect(documentRefusal(new ApiError(409, detail))).toBe(detail);
+    });
+
     test('repassa a mensagem da API quando o SIGAA recusa emitir a carteirinha', () => {
         const detail = 'Não foi possível emitir a carteirinha pois você não possui foto de perfil.';
         expect(documentRefusal(new ApiError(422, detail))).toBe(detail);

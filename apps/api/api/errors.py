@@ -72,13 +72,17 @@ async def _link_choice_required(_: Request, __: Exception) -> JSONResponse:
     return response
 
 
-async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
+async def _document_unavailable(request: Request, error: Exception) -> JSONResponse:
     missing_photo = isinstance(error, MissingProfilePhoto)
     message = lookup_key(str(error))
     # A resposta do SIGAA pode incluir dados do discente.
     reason = "document_unavailable"
     if missing_photo:
         reason = "missing_profile_photo"
+    elif "processamento das matriculas" in message:
+        if route_template(request.scope) in ("/me/transcript", "/me/grades"):
+            return await _enrollment_processing(request, error)
+        reason = "enrollment_processing"
     elif "vinculo ativo" in message or "vinculo inativo" in message:
         reason = "document_enrollment_restriction"
     elif "nao esta matriculad" in message or "sem matricula" in message:
@@ -87,8 +91,6 @@ async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
         reason = "document_pending_requirements"
     elif "temporariamente indisponivel" in message:
         reason = "document_temporarily_unavailable"
-    elif "processamento das matriculas" in message:
-        reason = "enrollment_processing"
     log_result(
         error_type=type(error).__name__,
         reason=reason,
