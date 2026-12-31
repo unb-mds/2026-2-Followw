@@ -85,6 +85,25 @@ async def test_confirmacao_da_remocao_vem_da_releitura_do_sigaa(com_aviso):
     assert posts == 2
 
 
+async def test_remocao_de_foto_ja_ausente_devolve_bio_com_emojis():
+    page = _WITHOUT_PHOTO.replace("Bio anterior", "Oi &amp;#10084;&amp;#65039;")
+
+    def handle(request):
+        assert request.method == "GET"
+        if request.url.path == DASHBOARD_PATH:
+            return httpx.Response(200, text=_DASHBOARD)
+        return httpx.Response(200, text=page)
+
+    async with SigaaClient(
+        session_token="tok", transport=httpx.MockTransport(handle)
+    ) as client:
+        profile = await client.profile.update_profile(
+            password="segredo", remove_photo=True
+        )
+    assert profile.photo is None
+    assert profile.bio == "Oi ❤️"
+
+
 @pytest.mark.parametrize(
     ("after", "notice", "bio"),
     [

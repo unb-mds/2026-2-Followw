@@ -80,8 +80,10 @@ _CLOSED_PERIOD_HTML = """
 """
 
 
-async def test_lista_turmas_de_ferias_com_solicitada_aberta_e_restrita() -> None:
-    session = FakeSession(_DASHBOARD_HTML, _VACATION_OFFER_HTML)
+@pytest.mark.parametrize("polo", ["", " - Polo: MULTIPOLO"])
+async def test_lista_turmas_de_ferias_com_solicitada_aberta_e_restrita(polo) -> None:
+    html = _VACATION_OFFER_HTML.replace("(2026.4)</a>", f"(2026.4){polo}</a>")
+    session = FakeSession(_DASHBOARD_HTML, html)
     offer = await VacationEnrollments(session).list_vacation_classrooms()
 
     assert offer.semester == "2026.4"

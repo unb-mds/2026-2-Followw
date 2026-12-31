@@ -114,7 +114,7 @@ const receiptRow = {
     subject_code: item.code,
     subject_name: item.name,
     number: '1',
-    status: 'EM ESPERA',
+    status: 'pending' as const,
     professors: []
 };
 const receipt = { semester: item.semester, classrooms: [receiptRow] };
@@ -140,21 +140,33 @@ test('aplica as alterações confirmadas sem apagar as demais turmas do comprova
     expect(updateVacationReceipt(undefined, [added], [])).toBeUndefined();
 });
 
-test('situação desconhecida não vira solicitação pendente nem permite reenvio', () => {
+test.each([
+    ['accepted', 'cursando'],
+    ['denied', 'denied'],
+    ['pending', 'pending_enrollment']
+] as const)(
+    'mapeia %s no comprovante antes da sincronização da turma',
+    (status, classroomStatus) => {
+        const [row] = studentClassrooms([], [], {
+            ...receipt,
+            classrooms: [{ ...receiptRow, status }]
+        });
+        expect(row.receiptStatus).toBe(status);
+        expect(row.status).toBe(classroomStatus);
+    }
+);
+
+test.each(['unknown', 'EM ESPERA'])('situação não reconhecida (%s) impede reenvio', (status) => {
     const rows = studentClassrooms([], [item], {
         ...receipt,
-        classrooms: [{ ...receiptRow, status: 'SITUAÇÃO NOVA' }]
+        // @ts-expect-error A API anterior devolvia o texto bruto do SIGAA.
+        classrooms: [{ ...receiptRow, status }]
     });
+    expect(rows[0].receiptStatus).toBe('unknown');
     expect(rows[0].status).toBeNull();
     const grade = fullSchedule(rows, [item]);
     expect(grade.items[0].status).toBe('unknown');
     expect(grade.removals).toEqual([]);
-
-    const unaccented = studentClassrooms([], [], {
-        ...receipt,
-        classrooms: [{ ...receiptRow, status: 'MATRICULA  SOLICITADA' }]
-    });
-    expect(unaccented[0].receiptStatus).toBe('pending');
 });
 
 test('conflito de horário normaliza zeros à esquerda e não conflita a turma consigo mesma', () => {

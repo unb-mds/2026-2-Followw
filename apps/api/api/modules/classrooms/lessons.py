@@ -89,7 +89,7 @@ class FrequencySummary(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    progress: ClassroomProgress
+    progress: ClassroomProgress | None
     frequency_status: FrequencyStatus
 
     @classmethod
@@ -102,7 +102,7 @@ class FrequencySummary(BaseModel):
 class ClassroomFrequencyView(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    progress: ClassroomProgress
+    progress: ClassroomProgress | None
     frequency_status: FrequencyStatus
     lessons: tuple[Lesson, ...]
     totals: FrequencyTotals | None

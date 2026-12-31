@@ -1,8 +1,13 @@
 import logging
 
+import pytest
 from sigaa_client import SigaaError
 
 from api.db.models import User
+from api.modules.classrooms.frequency import sync_frequency
+from api.modules.wrapped.warmup import sync_wrapped
+from api.redis import redis_client
+from api.sync.engine import Job, Step
 from api.sync.queue import claim, finish
 
 from .helpers import CREDENCIAIS, LOGIN, PERFIL, _envelhecer, _rodar, _telas
@@ -57,15 +62,150 @@ def test_job_forcado_ignora_deduplicacao_e_renova_reserva(
     assert fetch.await_count == 3
 
 
+async def test_retentativa_ativa_bloqueia_nova_execucao_da_frequencia(redis):
+    frequencia = Job(
+        credentials=CREDENCIAIS, classroom_id="turma", steps=(Step.of(sync_frequency),)
+    )
+    retry = frequencia.model_copy(update={"attempt": 2})
+    token = await claim(retry)
+    assert token
+    assert not await claim(frequencia)
+    await finish(retry, token)
+    assert await claim(frequencia.model_copy(update={"force": True}))
+
+
+async def test_retentativa_bloqueada_por_execucao_ativa_nao_envenena_deduplicacao(
+    redis,
+):
+    frequencia = Job(
+        credentials=CREDENCIAIS, classroom_id="turma", steps=(Step.of(sync_frequency),)
+    )
+    retry = frequencia.model_copy(update={"attempt": 2})
+    token = await claim(frequencia)
+    assert token
+    assert await claim(retry) is None
+    await finish(frequencia, token)
+    assert await claim(retry)
+
+
+async def test_falha_ao_desfazer_chave_de_retentativa_bloqueada_nao_libera_duplicata(
+    redis, monkeypatch
+):
+    frequencia = Job(
+        credentials=CREDENCIAIS, classroom_id="turma", steps=(Step.of(sync_frequency),)
+    )
+    retry = frequencia.model_copy(update={"attempt": 2})
+    token = await claim(frequencia)
+    assert token
+    cliente = redis_client()
+    assert cliente is not None
+    original = cliente.set
+
+    async def desconectar_ao_tentar_ativa(name, *args, **kwargs):
+        result = await original(name, *args, **kwargs)
+        if name.endswith(":active") and not result:
+            redis.server.connected = False
+        return result
+
+    monkeypatch.setattr(cliente, "set", desconectar_ao_tentar_ativa)
+    assert await claim(retry) is None
+    assert not redis.server.connected
+
+
+async def test_retentativa_bloqueada_nao_apaga_deduplicacao_de_job_forcado_concorrente(
+    redis, monkeypatch
+):
+    frequencia = Job(
+        credentials=CREDENCIAIS, classroom_id="turma", steps=(Step.of(sync_frequency),)
+    )
+    retry = frequencia.model_copy(update={"attempt": 2})
+    forced = retry.model_copy(update={"force": True})
+    token = await claim(frequencia)
+    assert token
+    cliente = redis_client()
+    assert cliente is not None
+    original = cliente.set
+    forced_token = None
+
+    async def interceptar(name, *args, **kwargs):
+        nonlocal forced_token
+        if forced_token is None and name.endswith(":active"):
+            await finish(frequencia, token)
+            monkeypatch.setattr(cliente, "set", original)
+            forced_token = await claim(forced)
+        return await original(name, *args, **kwargs)
+
+    monkeypatch.setattr(cliente, "set", interceptar)
+    assert await claim(retry) is None
+    assert forced_token
+    await finish(forced, forced_token)
+    assert await claim(retry) is None
+
+
+async def test_retentativa_do_wrapped_nao_e_descartada_por_nova_primeira_tentativa(
+    redis,
+):
+    wrapped = Job(
+        credentials=CREDENCIAIS, classroom_id="turma", steps=(Step.of(sync_wrapped),)
+    )
+    primeira = await claim(wrapped)
+    assert primeira
+    await finish(wrapped, primeira)
+    redis.dados.flushall()
+    nova_primeira = await claim(wrapped)
+    assert nova_primeira
+    retry = wrapped.model_copy(update={"attempt": 2, "members_unavailable": True})
+    assert await claim(retry)
+
+
+async def test_job_expirado_nao_libera_reserva_do_sucessor(redis):
+    antigo = await claim(PERFIL)
+    [ativa] = redis.dados.keys("*:active")
+    redis.dados.expire(ativa, 0)
+    forcado = PERFIL.model_copy(update={"force": True})
+    novo = await claim(forcado)
+    assert antigo and novo
+    await finish(PERFIL, antigo)
+    assert not await claim(forcado)
+    await finish(forcado, novo)
+    assert await claim(forcado)
+
+
 async def test_job_forcado_nao_duplica_execucao_em_andamento(redis):
     forced = PERFIL.model_copy(update={"force": True})
 
-    assert await claim(PERFIL) is True
-    assert await claim(forced) is False
+    token = await claim(PERFIL)
+    assert token
+    assert await claim(forced) is None
 
-    await finish(PERFIL)
-    assert await claim(forced) is True
-    await finish(forced)
+    await finish(PERFIL, token)
+    assert await claim(forced)
+
+
+@pytest.mark.parametrize("forcado", [False, True])
+async def test_falha_apos_gravar_trava_permite_nova_tentativa_ao_terminar(
+    redis, monkeypatch, forcado
+):
+    cliente = redis_client()
+    assert cliente is not None
+    original = cliente.set
+    job = PERFIL.model_copy(update={"force": forcado})
+
+    async def falhar(name, *args, **kwargs):
+        ativa = name.endswith(":active")
+        if forcado and not ativa:
+            raise TimeoutError
+        resultado = await original(name, *args, **kwargs)
+        if ativa and not forcado:
+            raise TimeoutError
+        return resultado
+
+    monkeypatch.setattr(cliente, "set", falhar)
+    token = await claim(job)
+    monkeypatch.setattr(cliente, "set", original)
+    assert token is not None
+    await finish(job, token)
+    assert await claim(PERFIL.model_copy(update={"force": True}))
 
 
 def test_redis_fora_nao_impede_o_job(client, stub_sigaa, fila, redis, caplog):

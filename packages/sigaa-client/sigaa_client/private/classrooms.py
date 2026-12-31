@@ -497,9 +497,11 @@ def _parse_frequency(soup: BeautifulSoup) -> ClassroomFrequency:
     )
 
 
-def _parse_progress(soup: BeautifulSoup) -> ClassroomProgress:
+def _parse_progress(soup: BeautifulSoup) -> ClassroomProgress | None:
     label = soup.find(string=re.compile(PROGRESS_PANEL_LABEL))
     panel = label.find_next("div", class_="rich-stglpanel-body") if label else None
+    if isinstance(panel, Tag) and clean_text(panel) == "Recurso não disponível.":
+        return None
     bar = panel.find("div", class_="progress-bar") if isinstance(panel, Tag) else None
     counts = _COUNTS_RE.search(clean_text(panel)) if isinstance(panel, Tag) else None
     bar_text = clean_text(bar) if isinstance(bar, Tag) else None

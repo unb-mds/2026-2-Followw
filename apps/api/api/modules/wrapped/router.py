@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from api.errors import SIGAA_ERRORS
+from api.errors import PROCESSING_ERRORS, SIGAA_ERRORS
 from api.modules.badges.service import OwnedBadge
 from api.modules.wrapped.service import WrappedProgress, WrappedServiceDep
 from api.modules.wrapped.summary import Wrapped
@@ -15,7 +15,7 @@ router = APIRouter()
     response_model=WrappedProgress,
     summary="Progresso da retrospectiva",
     description=f"Quantas turmas de {WRAPPED_YEAR} já estão no cache e se as menções já foram sincronizadas; agenda o que falta. Só na sessão web.",
-    responses=SIGAA_ERRORS,
+    responses=PROCESSING_ERRORS,
 )
 async def get_wrapped_progress(service: WrappedServiceDep) -> WrappedProgress:
     return await service.get_progress(WRAPPED_YEAR)
@@ -27,7 +27,7 @@ async def get_wrapped_progress(service: WrappedServiceDep) -> WrappedProgress:
     summary="Retrospectiva do ano",
     description=f"Matérias, presença, professores, colegas e menções das turmas cursadas em {WRAPPED_YEAR}. Só na sessão web.",
     responses={
-        **SIGAA_ERRORS,
+        **PROCESSING_ERRORS,
         504: {"description": "Cache incompleto com `Cache-Control: only-if-cached`."},
     },
 )
@@ -50,7 +50,9 @@ class BadgeClaim(BaseModel):
     ),
     responses={
         **SIGAA_ERRORS,
-        409: {"description": "O emblema deste Wrapped já foi resgatado."},
+        409: {
+            "description": "O emblema deste Wrapped já foi resgatado ou as matrículas estão em processamento no SIGAA."
+        },
         422: {"description": "Emblema fora das personalidades desbloqueadas."},
     },
 )

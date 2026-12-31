@@ -3,14 +3,15 @@ from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
-from sigaa_client import VacationEnrollmentReceiptClassroom
 
 from api.academic_calendar import now
 from api.cache import NoStore
+from api.cookies import clear_cookies
 from api.db.main import DatabaseDep
 from api.downloads import printable
-from api.errors import SIGAA_ERRORS
+from api.errors import PROCESSING_ERRORS
 from api.modules.enrollments.service import (
+    VacationReceipt,
     enrollment_receipt_html,
     restricted_vacation_classrooms,
     submit_vacation_enrollment,
@@ -31,6 +32,10 @@ router = APIRouter(dependencies=[NoStore, Depends(_forbid_oauth)])
 
 MAX_CLASSROOMS = 20
 _VACATION_SEMESTER_SUFFIX = ".4"
+_ENROLLMENT_ERRORS = {
+    **PROCESSING_ERRORS,
+    403: {"description": "Operações de matrícula não são permitidas via OAuth."},
+}
 
 
 class EnrollmentClassroom(BaseModel):
@@ -91,6 +96,7 @@ class EnrollmentSubmission(BaseModel):
     classrooms: list[EnrollmentClassroom]
     removed: list[EnrollmentClassroom]
     partial_error: str | None = None
+    session_expired: bool = False
 
 
 @router.post(
@@ -101,8 +107,7 @@ class EnrollmentSubmission(BaseModel):
         "Envia solicitações e remoções de matrícula de férias diretamente ao SIGAA."
     ),
     responses={
-        **SIGAA_ERRORS,
-        403: {"description": "Operações de matrícula não são permitidas via OAuth."},
+        **_ENROLLMENT_ERRORS,
         200: {
             "model": EnrollmentSubmission,
             "description": "Lote interrompido. Apenas as operações confirmadas aparecem na resposta.",
@@ -117,13 +122,16 @@ async def request_enrollment(
     db: DatabaseDep,
     response: Response,
 ) -> EnrollmentSubmission:
-    confirmed, error = await submit_vacation_enrollment(
+    confirmed, error, invalidated = await submit_vacation_enrollment(
         connection,
         db,
         classrooms=[item.key for item in body.classrooms],
         removed=[item.key for item in body.removed],
         accept_terms=body.accept_terms is not False,
     )
+    if invalidated:
+        # A resposta parcial substitui o 401 que descartaria a renovação da sessão.
+        clear_cookies(response)
     if error:
         response.status_code = 200
     return EnrollmentSubmission(
@@ -131,28 +139,22 @@ async def request_enrollment(
         classrooms=body.classrooms[: max(0, confirmed - len(body.removed))],
         removed=body.removed[:confirmed],
         partial_error=error,
+        session_expired=invalidated,
     )
-
-
-class VacationReceipt(BaseModel):
-    semester: str
-    classrooms: tuple[VacationEnrollmentReceiptClassroom, ...]
 
 
 @router.get(
     "/vacation",
     summary="Consultar as solicitações e os resultados de matrícula de férias",
     responses={
-        **SIGAA_ERRORS,
-        403: {"description": "Operações de matrícula não são permitidas via OAuth."},
+        **_ENROLLMENT_ERRORS,
         422: {
             "description": "Comprovante de matrícula de férias indisponível no SIGAA."
         },
     },
 )
 async def get_vacation_receipt(connection: SigaaConnectionDep) -> VacationReceipt:
-    receipt = await vacation_receipt(connection)
-    return VacationReceipt(semester=receipt.semester, classrooms=receipt.classrooms)
+    return await vacation_receipt(connection)
 
 
 class RestrictedClassroom(BaseModel):
@@ -169,8 +171,7 @@ class RestrictedClassroom(BaseModel):
         "como as reservadas para outras matrizes curriculares."
     ),
     responses={
-        **SIGAA_ERRORS,
-        403: {"description": "Operações de matrícula não são permitidas via OAuth."},
+        **_ENROLLMENT_ERRORS,
         422: {"description": "Oferta de férias indisponível no SIGAA."},
     },
 )
@@ -194,9 +195,8 @@ async def get_vacation_restrictions(
         "documento em HTML autocontido, para visualizar e imprimir no navegador."
     ),
     responses={
-        **SIGAA_ERRORS,
+        **_ENROLLMENT_ERRORS,
         200: {"content": {"text/html": {"schema": {"type": "string"}}}},
-        403: {"description": "Operações de matrícula não são permitidas via OAuth."},
         422: {"description": "Comprovante indisponível no SIGAA."},
     },
 )

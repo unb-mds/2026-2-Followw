@@ -63,7 +63,7 @@ function WrappedContent({ user }: { user: UserProfile }) {
         [claimedBadge, selectPersona, selected, wrapped, yearClassrooms]
     );
 
-    if (state.status === 'error') return <WrappedError />;
+    if (state.status === 'error') return <WrappedError processing={state.processing} />;
     return (
         <WrappedExperience
             year={year}

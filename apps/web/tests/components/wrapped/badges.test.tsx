@@ -4,6 +4,7 @@ import type { Middleware } from 'openapi-fetch';
 
 import { previewPersona } from '@followw/core/lib/wrapped.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { type WrappedSummary, wrappedQueryOptions } from '@followw/core/queries/wrapped.ts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test';
@@ -315,6 +316,37 @@ test('com uma carta só, o título pede o resgate e o botão resgata sem confirm
     await waitFor(() => expect(claimed).toEqual([OWNED]));
     expect(page.queryByRole('alertdialog')).toBeNull();
     expect(await requests[0].json()).toEqual({ badge: 'foguete' });
+});
+
+test.each([
+    [
+        new ApiError(409, 'O SIGAA está processando as matrículas no momento.'),
+        'O SIGAA está processando as matrículas no momento.'
+    ],
+    [
+        new ApiError(409, 'O emblema deste Wrapped já foi resgatado.'),
+        'O emblema deste Wrapped já foi resgatado.'
+    ],
+    [new ApiError(502, 'SIGAA indisponível'), 'Não deu para resgatar agora. Tente de novo.']
+])('no conflito do resgate exibe a mensagem devolvida pela API (%s)', async (erro, esperado) => {
+    const { fireEvent, waitFor } = dom.testing;
+    apiClient.eject(middleware);
+    middleware = {
+        onRequest: () => {
+            throw erro;
+        }
+    };
+    apiClient.use(middleware);
+
+    const page = dom.testing.render(
+        <QueryClientProvider client={client}>
+            <BadgePicker badges={[FOGUETE]} year={2026} onClaimed={() => {}} />
+        </QueryClientProvider>
+    );
+
+    fireEvent.click(page.getByRole('button', { name: 'Resgatar emblema' }));
+
+    await waitFor(() => expect(page.getByRole('alert').textContent).toBe(esperado));
 });
 
 test('o resumo mantém o emblema escolhido ao navegar por outras personalidades', () => {

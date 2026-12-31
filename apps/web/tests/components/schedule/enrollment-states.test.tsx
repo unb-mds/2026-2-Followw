@@ -23,6 +23,7 @@ import {
 } from 'bun:test';
 
 import { DesktopContext } from '#/components/DesktopContext';
+import { Toaster } from '#/components/ui/toast';
 import { getContext } from '#/integrations/tanstack-query/root-provider';
 import { localStorageRepository } from '#/lib/local-storage';
 import { plannedSchedule } from '#/lib/planned-schedule';
@@ -91,7 +92,7 @@ const accepted = () => {
         schedule: item.code === calculo.code ? calculo.schedule : discreta.schedule,
         room: null,
         professors: [],
-        status: 'EM ESPERA'
+        status: 'pending' as const
     }));
     receiptData = { semester: '2026.4', classrooms: [...receiptData.classrooms, ...added] };
     return Response.json({ submitted_at: SUBMITTED_AT, ...body }, { status: 201 });
@@ -146,9 +147,11 @@ function setup({
     plannedSchedule.set(planned);
     const view = dom.testing.render(
         <QueryClientProvider client={queryClient}>
-            <DesktopContext value={desktop}>
-                <SchedulePreview />
-            </DesktopContext>
+            <Toaster>
+                <DesktopContext value={desktop}>
+                    <SchedulePreview />
+                </DesktopContext>
+            </Toaster>
         </QueryClientProvider>
     );
     const click = async (name: string) =>
@@ -157,8 +160,10 @@ function setup({
 }
 
 describe('erros, travas e períodos da matrícula', () => {
-    test('mostra a recusa específica da API sem repetir a solicitação', async () => {
-        const detail = 'Você já solicitou matrícula nesta turma.';
+    test.each([
+        'Você já solicitou matrícula nesta turma.',
+        'Segundo o SIGAA, você já cursou uma turma de férias neste período.'
+    ])('mostra a recusa da API sem repetir a solicitação — %s', async (detail) => {
         respond = () => {
             throw new ApiError(422, detail);
         };
@@ -168,6 +173,19 @@ describe('erros, travas e períodos da matrícula', () => {
         expect((await view.findByRole('alert')).textContent).toBe(detail);
         expect(requests).toHaveLength(1);
     });
+
+    const discretaReceipt: VacationReceipt = {
+        semester: '2026.4',
+        classrooms: [
+            {
+                subject_code: discreta.code,
+                subject_name: discreta.name,
+                number: '01',
+                professors: [],
+                status: 'pending' as const
+            }
+        ]
+    };
 
     test('envio parcial marca somente a turma confirmada e mantém o título de atualização', async () => {
         respond = () =>
@@ -180,18 +198,7 @@ describe('erros, travas e períodos da matrícula', () => {
         const { view, click } = setup({
             desktop: true,
             planned: [{ ...sent(discreta), removing: true }, calculo],
-            receipt: {
-                semester: '2026.4',
-                classrooms: [
-                    {
-                        subject_code: discreta.code,
-                        subject_name: discreta.name,
-                        number: '01',
-                        professors: [],
-                        status: 'EM ESPERA'
-                    }
-                ]
-            }
+            receipt: discretaReceipt
         });
         await click('Atualizar matrícula');
         await click('Confirmar');
@@ -202,6 +209,80 @@ describe('erros, travas e períodos da matrícula', () => {
         expect(plannedSchedule.getSnapshot()).toEqual([calculo]);
         expect(view.queryByText('Solicitação enviada')).toBeNull();
     });
+
+    test.each([false, true])(
+        'expiração de sessão no meio do lote preserva o aviso em toast e fecha o diálogo (desktop=%s)',
+        async (desktop) => {
+            respond = () =>
+                Response.json({
+                    submitted_at: SUBMITTED_AT,
+                    classrooms: [],
+                    removed: [{ code: discreta.code, number: '1', semester: discreta.semester }],
+                    partial_error:
+                        'Sua sessão no SIGAA expirou. Faça login novamente para continuar.',
+                    session_expired: true
+                });
+            const { view, click } = setup({
+                desktop,
+                planned: [{ ...sent(discreta), removing: true }, calculo],
+                receipt: discretaReceipt
+            });
+            await click('Atualizar matrícula');
+            await click('Confirmar');
+            expect(await view.findByText('Sessão expirada durante a matrícula')).toBeTruthy();
+            expect(
+                view.getByText(/Retiradas confirmadas: 1\. Solicitações confirmadas: 0\./)
+            ).toBeTruthy();
+            expect(view.queryByRole('alertdialog')).toBeNull();
+            expect(activeClient?.getQueryData(meQueryOptions.queryKey)).toBeNull();
+        }
+    );
+
+    test.each([
+        [200, /Retiradas confirmadas: 1\. Solicitações confirmadas: 0\. Choque de horários\./],
+        [409, /Matrículas em processamento/],
+        [422, /Choque de horários/],
+        [502, /Confira o SIGAA antes de tentar novamente/]
+    ] as const)(
+        'prazo encerrado durante o envio preserva o aviso e a sessão (HTTP %i)',
+        async (status, aviso) => {
+            setSystemTime(new Date('2026-12-28T23:59:58-03:00'));
+            const pending = Promise.withResolvers<Response>();
+            respond = () => pending.promise;
+            const { view, click } = setup({
+                desktop: true,
+                planned: [{ ...sent(discreta), removing: true }, calculo],
+                receipt: discretaReceipt
+            });
+            await click('Atualizar matrícula');
+            await click('Confirmar');
+            await dom.testing.waitFor(() => expect(requests).toHaveLength(1));
+            setSystemTime(new Date('2026-12-29T00:00:02-03:00'));
+            await dom.testing.act(async () => {
+                if (status !== 200) {
+                    const detail =
+                        status === 409 ? 'Matrículas em processamento' : 'Choque de horários';
+                    pending.reject(new ApiError(status, detail));
+                    return;
+                }
+                pending.resolve(
+                    Response.json({
+                        submitted_at: '2026-12-29T00:00:01-03:00',
+                        classrooms: [],
+                        removed: [
+                            { code: discreta.code, number: '1', semester: discreta.semester }
+                        ],
+                        partial_error: 'Choque de horários.',
+                        session_expired: false
+                    })
+                );
+            });
+            expect(await view.findByText('Matrícula encerrada durante o envio')).toBeTruthy();
+            expect(view.getByText(aviso)).toBeTruthy();
+            expect(view.queryByRole('alertdialog')).toBeNull();
+            expect(activeClient?.getQueryData(meQueryOptions.queryKey)).toEqual(user);
+        }
+    );
 
     test('falha 502 mantém a grade e permite tentar de novo', async () => {
         respond = () => {

@@ -1,3 +1,5 @@
+from unittest.mock import AsyncMock
+
 import pytest
 from sigaa_client import (
     DocumentUnavailable,
@@ -10,6 +12,7 @@ from api.cookies import (
     REFRESH_COOKIE_NAME,
 )
 from api.db.main import get_sessionmaker
+from api.errors import ENROLLMENT_PROCESSING_MESSAGE
 
 from .helpers import (
     _SEM_FOTO,
@@ -82,16 +85,45 @@ def test_download_recusado_pelo_sigaa_retorna_422_com_motivo(
     }
 
 
-def test_recusa_do_documento_registra_so_a_categoria(
-    client, cookies, documents, eventos
+@pytest.mark.parametrize(
+    "path,method",
+    [("transcript", "get_transcript_pdf"), ("grades", "get_grades_html")],
+)
+def test_processamento_bloqueia_historico_e_notas_sem_encerrar_sessao(
+    client, cookies, documents, path, method, eventos
 ):
     client.cookies.update(cookies(refresh=CREDENCIAIS))
-    documents.get_student_card_pdf.side_effect = DocumentUnavailable(
-        "Discente 251000000 sem vínculo ativo"
+    erro = DocumentUnavailable(
+        "Por favor aguarde até o fim do processamento das matrículas."
     )
+    setattr(documents, method, AsyncMock(side_effect=erro))
+
+    response = client.post(f"/me/{path}")
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": ENROLLMENT_PROCESSING_MESSAGE}
+    assert REFRESH_COOKIE_NAME in client.cookies
+    assert eventos("request.completed", status_code=409, reason="enrollment_processing")
+
+
+@pytest.mark.parametrize(
+    ("mensagem", "motivo"),
+    [
+        ("Discente 251000000 sem vínculo ativo", "document_enrollment_restriction"),
+        (
+            "Por favor aguarde até o fim do processamento das matrículas.",
+            "enrollment_processing",
+        ),
+    ],
+)
+def test_recusa_do_documento_registra_so_a_categoria(
+    client, cookies, documents, eventos, mensagem, motivo
+):
+    client.cookies.update(cookies(refresh=CREDENCIAIS))
+    documents.get_student_card_pdf.side_effect = DocumentUnavailable(mensagem)
     assert client.post("/me/student-card").status_code == 422
     (log,) = eventos("request.completed", status_code=422)
-    assert log["reason"] == "document_enrollment_restriction"
+    assert log["reason"] == motivo
     assert "251000000" not in str(log)
 
 

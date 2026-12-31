@@ -3,7 +3,13 @@ import { ApiError, toApiError } from '@followw/core/queries/errors.ts';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 
 // Requisição recebida pelo SSR; `null` simula o código fora de uma requisição.
-let ssr: { url: string; cookie?: string; ip?: string; setCookie?: string[] } | null = null;
+let ssr: {
+    url: string;
+    cookie?: string;
+    ip?: string;
+    signal?: AbortSignal;
+    setCookie?: string[];
+} | null = null;
 const originalSecret = process.env.RATE_LIMIT_SECRET_KEY;
 const originalVercel = process.env.VERCEL;
 const originalApiOrigin = process.env.FOLLOWW_SSR_API_ORIGIN;
@@ -24,7 +30,7 @@ beforeAll(async () => {
             const headers = new Headers();
             if (incoming.cookie) headers.set('cookie', incoming.cookie);
             if (incoming.ip) headers.set('x-vercel-forwarded-for', incoming.ip);
-            return new Request(incoming.url, { headers });
+            return new Request(incoming.url, { headers, signal: incoming.signal });
         },
         getRequestUrl: () => new URL(inRequest().url),
         setResponseHeader: (name: string, value: string[]) => {
@@ -104,6 +110,47 @@ describe('cliente da API', () => {
                 'https://followw.app/api/me'
             ]);
             expect(requests[1]?.headers.get('cookie')).toBe('access=abc');
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    test('no SSR não repete nem registra como falha da API uma leitura cancelada', async () => {
+        process.env.FOLLOWW_SSR_API_ORIGIN = 'http://api:8000';
+        ssr = { url: 'https://followw.app/perfil' };
+        const controller = new AbortController();
+        const warn = spyOn(console, 'warn').mockImplementation(() => {});
+        const fetch = mock(async (request: Request) => {
+            controller.abort();
+            request.signal.throwIfAborted();
+            return Response.json(null);
+        });
+        try {
+            const result = apiClient.GET('/me', { fetch, signal: controller.signal });
+            expect(await result.catch((error: unknown) => error)).toMatchObject({
+                name: 'AbortError'
+            });
+            expect(fetch).toHaveBeenCalledTimes(1);
+            expect(warn).not.toHaveBeenCalled();
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    test('no SSR não tenta origem pública quando a requisição da página foi cancelada', async () => {
+        process.env.FOLLOWW_SSR_API_ORIGIN = 'http://api:8000';
+        const page = new AbortController();
+        ssr = { url: 'https://followw.app/perfil', signal: page.signal };
+        const warn = spyOn(console, 'warn').mockImplementation(() => {});
+        const fetch = mock(async () => {
+            page.abort();
+            throw new Error('getaddrinfo EAI_AGAIN api');
+        });
+        try {
+            const error = await apiClient.GET('/me', { fetch }).catch((e: unknown) => e);
+            expect(error).toMatchObject({ message: 'getaddrinfo EAI_AGAIN api' });
+            expect(fetch).toHaveBeenCalledTimes(1);
+            expect(warn).not.toHaveBeenCalled();
         } finally {
             warn.mockRestore();
         }

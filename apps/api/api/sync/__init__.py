@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends
@@ -12,6 +13,7 @@ from api.sync.queue import JobQueue, JobQueueDep
 __all__ = ["Cached", "Context", "Item", "OptionalSyncDep", "Sync", "SyncDep"]
 
 
+@asynccontextmanager
 async def _sync_lifecycle(
     db: Database,
     sigaa: SigaaConnection,
@@ -19,8 +21,11 @@ async def _sync_lifecycle(
     queue: JobQueue,
 ) -> AsyncGenerator[Sync]:
     sync = Sync(db, sigaa, cache)
-    yield sync
-    # Os jobs rodam depois da resposta, numa sessão própria do SIGAA.
+    try:
+        yield sync
+    finally:
+        # Os jobs rodam depois da resposta, numa sessão própria do SIGAA.
+        sigaa.release_navigation()
     await queue.enqueue(*sync.jobs())
 
 
@@ -34,7 +39,7 @@ async def get_optional_sync(
     if sigaa is None:
         yield None
         return
-    async for sync in _sync_lifecycle(db, sigaa, cache, queue):
+    async with _sync_lifecycle(db, sigaa, cache, queue) as sync:
         yield sync
 
 
@@ -47,7 +52,7 @@ async def get_sync(
     cache: CacheControlDep,
     queue: JobQueueDep,
 ) -> AsyncGenerator[Sync]:
-    async for sync in _sync_lifecycle(db, sigaa, cache, queue):
+    async with _sync_lifecycle(db, sigaa, cache, queue) as sync:
         yield sync
 
 

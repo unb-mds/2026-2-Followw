@@ -5,6 +5,7 @@ import { api } from './api.ts';
 import { ApiError } from './errors.ts';
 
 export type EnrollmentRequest = components['schemas']['EnrollmentRequest'];
+export type EnrollmentSubmission = components['schemas']['EnrollmentSubmission'];
 
 const references = (items: readonly PlannedClass[]) =>
     items.map(({ code, number, semester }) => ({ code, number, semester }));

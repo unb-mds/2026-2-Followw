@@ -114,10 +114,19 @@ class ClassroomRepository:
         self._session = session
         self._lessons = LessonRepository(session)
 
-    async def list_by_user_id(self, user_id: UUID) -> list[OwnLink]:
+    async def list_by_user_id(
+        self, user_id: UUID, *, with_statistics: bool = False
+    ) -> list[OwnLink]:
         """Vínculos da lista de turmas do próprio usuário, com turma e componente."""
+        query = _OWN
+        if with_statistics:
+            query = query.options(
+                contains_eager(ClassroomParticipant.classroom).undefer(
+                    Classroom.statistics
+                )
+            )
         rows = await self._session.scalars(
-            _OWN.where(
+            query.where(
                 ClassroomParticipant.user_id == user_id,
                 ClassroomParticipant.front_end_id.is_not(None),
             )
@@ -689,7 +698,11 @@ class FrequencyRepository:
                 FrequencySummary(
                     progress=sigaa_client.ClassroomProgress(
                         taught=taught, total=total, percentage=percentage
-                    ),
+                    )
+                    if taught is not None
+                    and total is not None
+                    and percentage is not None
+                    else None,
                     frequency_status=status,
                 ),
                 synced_at,
@@ -754,10 +767,11 @@ class FrequencyRepository:
 
         summary = FrequencySummary.of(frequency)
         link.frequency_status = summary.frequency_status
-        classroom = await self._session.get_one(Classroom, link.classroom_id)
-        classroom.progress_taught = summary.progress.taught
-        classroom.progress_total = summary.progress.total
-        classroom.progress_percentage = summary.progress.percentage
+        if summary.progress is not None:
+            classroom = await self._session.get_one(Classroom, link.classroom_id)
+            classroom.progress_taught = summary.progress.taught
+            classroom.progress_total = summary.progress.total
+            classroom.progress_percentage = summary.progress.percentage
         link.frequency_synced_at = synced_at
         await self._session.flush()
 

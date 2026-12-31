@@ -162,26 +162,27 @@ class Fila:
         self.erros: list[Exception] = []
 
 
+@pytest.fixture(autouse=True)
+def limpa_pausas_do_wrapped(monkeypatch):
+    monkeypatch.setattr("api.modules.wrapped.missing_members._local", {})
+
+
 @pytest.fixture
 def fila(monkeypatch):
     """Registra cada job despachado e roda a retentativa sem a espera."""
     from api.sync import worker
 
     fila = Fila()
-    claim, run_job = worker.claim, worker.run_job
-
-    async def registrar(job):
-        fila.jobs.append(job)
-        return await claim(job)
+    run_job = worker.run_job
 
     async def rodar(db, job):
+        fila.jobs.append(job)
         try:
             return await run_job(db, job)
         except Exception as error:
             fila.erros.append(error)
             raise
 
-    monkeypatch.setattr(worker, "claim", registrar)
     monkeypatch.setattr(worker, "run_job", rodar)
     monkeypatch.setattr(worker, "RETRY_DELAY", 0)
     return fila

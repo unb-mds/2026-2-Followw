@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Sequence
+from dataclasses import replace
 from functools import partial
 
 from sigaa_client import ClassroomUnavailable
@@ -10,9 +10,10 @@ from api.db.models import OwnLink
 from api.logger import event
 from api.modules.classrooms.frequency import sync_frequency
 from api.modules.classrooms.service import find_link, sync_members
-from api.modules.wrapped.missing_members import mark_unavailable
+from api.modules.wrapped.missing_members import mark_unavailable, unavailable_members
 from api.sync import Context
 from api.sync.engine import Task, run_task
+from api.sync.queue import run_reserved
 
 # Ano fixo da retrospectiva (semestres 2026.1 e 2026.2).
 WRAPPED_YEAR = 2026
@@ -37,41 +38,49 @@ def counts_in_year(link: OwnLink, year: int = WRAPPED_YEAR) -> bool:
     )
 
 
-def missing_tasks(link: OwnLink) -> list[Task[OwnLink]]:
+def missing_tasks(link: OwnLink, *, members_paused: bool) -> list[Task[OwnLink]]:
     """O que a retrospectiva lê da turma e ainda não está no cache."""
     missing: list[Task[OwnLink]] = []
-    if link.row.classroom.members_synced_at is None:
+    if not members_paused and link.row.classroom.members_synced_at is None:
         missing.append(sync_members)
     if link.row.frequency_synced_at is None:
         missing.append(sync_frequency)
     return missing
 
 
-def pending_links(
-    links: Sequence[OwnLink], year: int
-) -> list[tuple[OwnLink, list[Task[OwnLink]]]]:
-    return [
-        (link, tasks)
-        for link in links
-        if counts_in_year(link, year) and (tasks := missing_tasks(link))
-    ]
+def warmup_plan(
+    link: OwnLink, *, members_paused: bool
+) -> tuple[list[Task[OwnLink]], Task[OwnLink] | None]:
+    missing = missing_tasks(link, members_paused=members_paused)
+    if not missing:
+        return missing, None
+    # Durante a pausa, a frequência não reserva a chave dos participantes.
+    return missing, sync_frequency if members_paused else sync_wrapped
 
 
 async def sync_wrapped(ctx: Context[OwnLink]) -> None:
     """Um passo só por turma: a chave do job não muda enquanto o cache enche."""
-    # Relido: outro passo do mesmo job pode ter acabado de gravar.
-    link, _ = await ctx.sync.db.read(
-        partial(find_link, ctx.sync.registration, str(ctx.target.row.classroom_id))
-    )
+    assert ctx.sync.job is not None
+    link: OwnLink | None = ctx.target
+    if ctx.sync.job.steps[0].task != sync_wrapped.__name__:
+        # Relido só quando outro passo do mesmo job pode ter acabado de gravar.
+        link, _ = await ctx.sync.db.read(
+            partial(find_link, ctx.sync.registration, str(ctx.target.row.classroom_id))
+        )
+        if link is None:
+            return
+        ctx = replace(ctx, target=link)
+    paused = link.row.classroom_id in await unavailable_members([link])
     failure = None
-    for task in missing_tasks(link or ctx.target):
+    for task in missing_tasks(link, members_paused=paused):
         try:
-            await run_task(task, ctx)
+            run = run_reserved if task is sync_frequency else run_task
+            await run(task, ctx)
         except ClassroomUnavailable as error:
             if task is not sync_members:
                 raise
             if ctx.sync.retry and ctx.sync.members_unavailable:
-                await mark_unavailable(ctx.target.row.id)
+                await mark_unavailable(link.row.id)
             ctx.sync.members_unavailable = True
             # A frequência tem sua própria tela e ainda pode ser salva.
             failure = error

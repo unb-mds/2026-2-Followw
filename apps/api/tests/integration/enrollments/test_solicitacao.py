@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+import pytest
 from pydantic import SecretStr
 from sigaa_client import (
     AuthenticationFailed,
@@ -51,6 +52,9 @@ def test_solicita_matricula_de_ferias_no_sigaa(
     client.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
     response = client.post(PATH, json={"classrooms": [MDS_T03, OUTRA]})
     assert response.status_code == 201
+    (request,) = eventos("request.completed", status_code=201)
+    (lock,) = eventos("sigaa.lock.released")
+    assert lock["request_id"] == request["request_id"]
     steps = eventos("enrollment.step.completed")
     assert [step["step_count"] for step in steps] == [1, 2]
     assert all(step["duration_ms"] >= 0 for step in steps)
@@ -102,9 +106,23 @@ def test_lote_parcial_com_retirada_e_adicao_confirmadas(client, cookies, stub_si
     assert data["removed"] == [MDS]
     assert data["classrooms"] == [OUTRA]
     assert "pré-requisitos" in data["partial_error"].lower()
+    assert data["session_expired"] is False
 
 
-def test_falha_de_autenticacao_parcial_retorna_401_e_limpa_cookies(
+def test_falha_de_autenticacao_antes_da_primeira_confirmacao_retorna_401(
+    client, cookies, stub_sigaa
+):
+    submit = stub_sigaa.vacation_enrollments.change_vacation_enrollment
+    submit.return_value = _confirmations(AuthenticationFailed("senha alterada"))
+    client.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
+
+    response = client.post(PATH, json={"classrooms": [MDS]})
+
+    assert response.status_code == 401
+    assert "set-cookie" in response.headers
+
+
+def test_falha_de_autenticacao_parcial_preserva_confirmacoes_e_limpa_cookies(
     client, database, cookies, stub_sigaa
 ):
     _salvar_usuario(database)
@@ -114,8 +132,13 @@ def test_falha_de_autenticacao_parcial_retorna_401_e_limpa_cookies(
 
     response = client.post(PATH, json={"removed": [MDS], "classrooms": [OUTRA]})
 
-    assert response.status_code == 401
-    assert "set-cookie" in response.headers
+    assert response.status_code == 200
+    assert response.json()["removed"] == [MDS]
+    assert response.json()["classrooms"] == []
+    assert "expirou" in response.json()["partial_error"].lower()
+    assert response.json()["session_expired"] is True
+    headers = response.headers.get_list("set-cookie")
+    assert len(headers) == 2 and all("Max-Age=0" in header for header in headers)
     with database() as session:
         user = session.scalar(
             select(User).where(User.registration == CREDENTIALS.registration)
@@ -168,13 +191,22 @@ def test_turma_ausente_na_oferta_retorna_404(client, cookies, stub_sigaa):
     assert response.status_code == 404
 
 
-def test_recusa_do_sigaa_nao_vaza_dados_do_discente(client, cookies, stub_sigaa):
+@pytest.mark.parametrize(
+    ("motivo", "mensagem"),
+    [
+        (EnrollmentRejectionReason.SCHEDULE_CONFLICT, "choque"),
+        (
+            EnrollmentRejectionReason.VACATION_ALREADY_TAKEN,
+            "já cursou uma turma de férias",
+        ),
+    ],
+)
+def test_recusa_do_sigaa_nao_vaza_dados_do_discente(
+    client, cookies, stub_sigaa, motivo, mensagem
+):
     stub_sigaa.vacation_enrollments.change_vacation_enrollment.return_value = (
         _confirmations(
-            EnrollmentRejected(
-                EnrollmentRejectionReason.SCHEDULE_CONFLICT,
-                "Choque de horários do discente FULANO 251000000",
-            )
+            EnrollmentRejected(motivo, "Recusa para o discente FULANO 251000000")
         )
     )
     client.cookies.update(cookies(access="app14~WEB", refresh=CREDENTIALS))
@@ -183,25 +215,40 @@ def test_recusa_do_sigaa_nao_vaza_dados_do_discente(client, cookies, stub_sigaa)
 
     assert response.status_code == 422
     detail = response.json()["detail"]
-    assert "choque" in detail.lower()
+    assert mensagem in detail.lower()
     assert "FULANO" not in detail
     assert "251000000" not in detail
 
 
-def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa):
+def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa, eventos):
+    casos = [
+        ("EM ESPERA", "pending"),
+        ("EM PROCESSAMENTO", "pending"),
+        ("MATRICULADO(A)", "accepted"),
+        ("DEFERIDA", "accepted"),
+        ("DEFERIDO(A)", "accepted"),
+        ("INDEFERIDA", "denied"),
+        ("INDEFERIDO", "denied"),
+        ("INDEFERIDO(A)", "denied"),
+        ("Matrícula  solicitada", "pending"),
+        ("EM ANÁLISE", "unknown"),
+        ("em  análise", "unknown"),
+        ("251000000", "unknown"),
+    ]
     stub_sigaa.vacation_enrollments.get_vacation_enrollment_receipt.return_value = (
         VacationEnrollmentReceipt(
             semester="2026.4",
             verification_code="6e016f58e7",
-            classrooms=(
+            classrooms=tuple(
                 VacationEnrollmentReceiptClassroom(
                     subject_code="FGA0083",
-                    subject_name="APRENDIZADO DE MAQUINA",
-                    number="01",
-                    status="EM ESPERA",
+                    subject_name="Disciplina",
+                    number=str(i),
+                    status=bruto,
                     schedule="4M12345",
                     room="FCTE - MOCAP",
-                ),
+                )
+                for i, (bruto, _) in enumerate(casos, 1)
             ),
         )
     )
@@ -210,9 +257,14 @@ def test_consulta_a_situacao_das_turmas_de_ferias(api, cookies, stub_sigaa):
     summary = api.get(f"{PATH}/vacation")
 
     assert summary.status_code == 200
-    assert summary.json()["classrooms"][0]["status"] == "EM ESPERA"
+    rows = summary.json()["classrooms"]
+    assert [row["status"] for row in rows] == [esperado for _, esperado in casos]
+    assert rows[0]["schedule"] == "4M12345"
+    assert rows[0]["room"] == "FCTE - MOCAP"
     assert "verification_code" not in summary.json()
     assert summary.headers["cache-control"] == "no-store"
+    (aviso,) = eventos("enrollment.unknown_receipt_status", level="WARNING")
+    assert aviso["receipt_statuses"] == "EM ANALISE, [omitido]"
 
 
 def test_matricula_exige_login(api):

@@ -59,7 +59,7 @@ export function CourseSummary({
     return (
         <section aria-label="Informações do curso">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-muted-foreground">
-                <h2 className="min-w-0 basis-full text-xl leading-tight font-semibold tracking-tight text-balance break-words text-foreground sm:basis-auto">
+                <h2 className="min-w-0 basis-full text-xl leading-tight font-semibold tracking-tight text-balance wrap-break-word text-foreground sm:basis-auto">
                     {curriculum ? matrixName(curriculum, course.name) : course.name}
                     {curriculum?.track && ` · ${titleCase(curriculum.track)}`}
                 </h2>

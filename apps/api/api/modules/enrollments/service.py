@@ -1,25 +1,50 @@
+import logging
+import re
 from time import perf_counter
+from typing import Literal
 
 from fastapi import HTTPException, status
+from pydantic import BaseModel
 from sigaa_client import (
     AuthenticationFailed,
     EnrollmentClassroomNotFound,
     EnrollmentNotFound,
+    EnrollmentProcessing,
     EnrollmentRejected,
     EnrollmentRejectionReason,
     EnrollmentUnavailable,
     VacationEnrollmentClassroom,
-    VacationEnrollmentReceipt,
+    VacationEnrollmentReceiptClassroom,
+    lookup_key,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.academic_calendar import vacation_receipt_semester
 from api.db.main import Database
-from api.errors import ENROLLMENT_REJECTION_MESSAGES
+from api.errors import ENROLLMENT_PROCESSING_MESSAGE, ENROLLMENT_REJECTION_MESSAGES
 from api.logger import event, log_parse_error, log_result
 from api.modules.me.repository import UserRepository, current_registration
 from api.sigaa import SigaaConnection
 from api.sync.engine import ORIGIN_ERRORS
+
+ReceiptStatus = Literal["accepted", "denied", "pending", "unknown"]
+_RECEIPT_STATUSES: dict[str, ReceiptStatus] = {
+    **dict.fromkeys(("DEFERIDA", "DEFERIDO", "MATRICULADO", "MATRICULADA"), "accepted"),
+    **dict.fromkeys(("INDEFERIDA", "INDEFERIDO", "NEGADA", "CANCELADA"), "denied"),
+    **dict.fromkeys(
+        ("EM ESPERA", "EM PROCESSAMENTO", "SOLICITADA", "MATRICULA SOLICITADA"),
+        "pending",
+    ),
+}
+
+
+class VacationReceiptClassroom(VacationEnrollmentReceiptClassroom):
+    status: ReceiptStatus
+
+
+class VacationReceipt(BaseModel):
+    semester: str
+    classrooms: tuple[VacationReceiptClassroom, ...]
 
 
 def _require_first_party(connection: SigaaConnection) -> None:
@@ -31,6 +56,8 @@ def _require_first_party(connection: SigaaConnection) -> None:
 
 
 def _partial_error_message(error: Exception) -> str:
+    if isinstance(error, AuthenticationFailed):
+        return "Sua sessão no SIGAA expirou. Faça login novamente para continuar."
     if isinstance(error, EnrollmentRejected):
         return ENROLLMENT_REJECTION_MESSAGES.get(
             error.reason,
@@ -38,6 +65,8 @@ def _partial_error_message(error: Exception) -> str:
         )
     if isinstance(error, EnrollmentClassroomNotFound):
         return "Turma não encontrada na oferta de matrícula."
+    if isinstance(error, EnrollmentProcessing):
+        return ENROLLMENT_PROCESSING_MESSAGE
     if isinstance(error, EnrollmentUnavailable):
         return "Operação de matrícula indisponível no SIGAA."
     return "O SIGAA não confirmou a próxima operação."
@@ -61,7 +90,7 @@ async def submit_vacation_enrollment(
     classrooms: list[tuple[str, str, str]],
     removed: list[tuple[str, str, str]],
     accept_terms: bool,
-) -> tuple[int, str | None]:
+) -> tuple[int, str | None, bool]:
     """Recebe confirmações individuais antes que uma eventual falha interrompa o lote."""
     _require_first_party(connection)
     user = await db.read(
@@ -93,15 +122,11 @@ async def submit_vacation_enrollment(
             )
             confirmed = count
             started = perf_counter()
-    except AuthenticationFailed:
-        if confirmed:
-            await _invalidate_classrooms(db, connection.registration)
-        raise
     except ORIGIN_ERRORS as error:
         if not confirmed:
             raise
         await _invalidate_classrooms(db, connection.registration)
-        if not isinstance(error, EnrollmentRejected):
+        if not isinstance(error, (AuthenticationFailed, EnrollmentRejected)):
             log_parse_error(error)
         log_result(
             error_type=type(error).__name__,
@@ -110,21 +135,45 @@ async def submit_vacation_enrollment(
             if isinstance(error, EnrollmentRejected)
             else "partial_enrollment",
         )
-        return confirmed, _partial_error_message(error)
+        return (
+            confirmed,
+            _partial_error_message(error),
+            isinstance(error, AuthenticationFailed),
+        )
     if confirmed:
         await _invalidate_classrooms(db, connection.registration)
-    return confirmed, None
+    return confirmed, None, False
 
 
-async def vacation_receipt(connection: SigaaConnection) -> VacationEnrollmentReceipt:
+async def vacation_receipt(connection: SigaaConnection) -> VacationReceipt:
     _require_first_party(connection)
     client = await connection.client()
     try:
-        return await client.vacation_enrollments.get_vacation_enrollment_receipt()
+        receipt = await client.vacation_enrollments.get_vacation_enrollment_receipt()
     except EnrollmentNotFound:
         if semester := vacation_receipt_semester():
-            return VacationEnrollmentReceipt(semester=semester)
+            return VacationReceipt(semester=semester, classrooms=())
         raise
+
+    classrooms = []
+    unknown: set[str] = set()
+    for row in receipt.classrooms:
+        raw = lookup_key(row.status).upper()
+        classified = _RECEIPT_STATUSES.get(re.sub(r"O\(A\)$", "O", raw), "unknown")
+        if classified == "unknown":
+            unknown.add(raw if re.fullmatch(r"[A-Z ()/-]{1,80}", raw) else "[omitido]")
+        classrooms.append(
+            VacationReceiptClassroom(
+                **row.model_dump(exclude={"status"}), status=classified
+            )
+        )
+    if unknown:
+        event(
+            "enrollment.unknown_receipt_status",
+            level=logging.WARNING,
+            receipt_statuses=", ".join(sorted(unknown)),
+        )
+    return VacationReceipt(semester=receipt.semester, classrooms=tuple(classrooms))
 
 
 async def restricted_vacation_classrooms(

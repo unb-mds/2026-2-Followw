@@ -130,6 +130,23 @@ def test_refresh_reconsulta_sigaa_e_atualiza_mesmo_cache(logged, account):
     assert account.classrooms.get_classroom_frequency.await_count == 2
 
 
+@pytest.mark.parametrize("com_cache", [False, True])
+def test_andamento_indisponivel_preserva_chamada_e_ultimo_andamento(
+    logged, account, com_cache
+):
+    if com_cache:
+        logged.get(FREQ)
+    account.classrooms.get_classroom_frequency.return_value = FREQUENCY.model_copy(
+        update={"progress": None}
+    )
+    response = logged.get(FREQ, headers=NO_CACHE)
+    assert response.status_code == 200
+    esperado = FREQUENCY_JSON["progress"] if com_cache else None
+    assert without_ids(response.json()) == {**FREQUENCY_JSON, "progress": esperado}
+    salvo = logged.get(FREQ, headers={"Cache-Control": "only-if-cached"})
+    assert salvo.json() == response.json()
+
+
 def test_refresh_agregado_atualiza_lista_e_so_consulta_turmas_que_continuam_ativas(
     logged, account, id_da_turma
 ):

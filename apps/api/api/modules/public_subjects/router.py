@@ -48,6 +48,9 @@ async def subject_statistics(
         404: {
             "description": "Matriz curricular não encontrada ao filtrar pelo tipo de matéria."
         },
+        409: {
+            "description": "Matrículas em processamento no SIGAA ao consultar as recomendações."
+        },
         422: {
             "description": "Filtros inválidos ou dados insuficientes para recomendar matérias."
         },

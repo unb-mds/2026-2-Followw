@@ -1388,7 +1388,7 @@ export interface components {
         };
         /** ClassroomFrequencyView */
         ClassroomFrequencyView: {
-            progress: components["schemas"]["ClassroomProgress"];
+            progress: components["schemas"]["ClassroomProgress"] | null;
             frequency_status: components["schemas"]["FrequencyStatus"];
             /** Lessons */
             lessons: components["schemas"]["Lesson"][];
@@ -1711,6 +1711,11 @@ export interface components {
             removed: components["schemas"]["EnrollmentClassroom"][];
             /** Partial Error */
             partial_error?: string | null;
+            /**
+             * Session Expired
+             * @default false
+             */
+            session_expired: boolean;
         };
         /** EvaluationAnswers */
         EvaluationAnswers: {
@@ -3057,19 +3062,26 @@ export interface components {
             hours?: number | null;
             unit?: components["schemas"]["UnitRef"] | null;
         };
-        /**
-         * VacationEnrollmentReceiptClassroom
-         * @description Turma listada no comprovante/atestado de matrícula de férias.
-         */
-        VacationEnrollmentReceiptClassroom: {
+        /** VacationReceipt */
+        VacationReceipt: {
+            /** Semester */
+            semester: string;
+            /** Classrooms */
+            classrooms: components["schemas"]["VacationReceiptClassroom"][];
+        };
+        /** VacationReceiptClassroom */
+        VacationReceiptClassroom: {
             /** Subject Code */
             subject_code: string;
             /** Subject Name */
             subject_name: string;
             /** Number */
             number: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "denied" | "pending" | "unknown";
             /** Schedule */
             schedule?: string | null;
             /** Room */
@@ -3081,13 +3093,6 @@ export interface components {
             professors: string[];
             /** Component Type */
             component_type?: string | null;
-        };
-        /** VacationReceipt */
-        VacationReceipt: {
-            /** Semester */
-            semester: string;
-            /** Classrooms */
-            classrooms: components["schemas"]["VacationEnrollmentReceiptClassroom"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -5007,6 +5012,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA ao consultar as recomendações. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Filtros inválidos ou dados insuficientes para recomendar matérias. */
             422: {
                 headers: {
@@ -5383,6 +5395,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -5428,6 +5447,13 @@ export interface operations {
             };
             /** @description O aplicativo não possui a permissão exigida. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5556,6 +5582,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description O SIGAA recusou emitir o documento (ex.: perfil sem foto). */
             422: {
                 headers: {
@@ -5633,6 +5666,13 @@ export interface operations {
             };
             /** @description Credenciais ausentes ou inválidas. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5875,6 +5915,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -5916,6 +5963,13 @@ export interface operations {
             };
             /** @description Credenciais ausentes ou inválidas. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5978,7 +6032,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description O emblema deste Wrapped já foi resgatado. */
+            /** @description O emblema deste Wrapped já foi resgatado ou as matrículas estão em processamento no SIGAA. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6053,6 +6107,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Matrícula indisponível ou recusada pelo SIGAA. */
             422: {
                 headers: {
@@ -6096,6 +6157,13 @@ export interface operations {
             };
             /** @description Operações de matrícula não são permitidas via OAuth. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6149,6 +6217,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Oferta de férias indisponível no SIGAA. */
             422: {
                 headers: {
@@ -6192,6 +6267,13 @@ export interface operations {
             };
             /** @description Operações de matrícula não são permitidas via OAuth. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrículas em processamento no SIGAA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

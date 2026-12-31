@@ -3,6 +3,7 @@ import type { Middleware } from 'openapi-fetch';
 
 import { useWrappedSummary } from '@followw/core/lib/wrapped.ts';
 import { apiClient } from '@followw/core/queries/client.ts';
+import { ApiError } from '@followw/core/queries/errors.ts';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test';
 
@@ -22,7 +23,7 @@ let progress: WrappedProgress[];
 let cachedInApi: boolean;
 let partial = false;
 let pendingSummary: Promise<Response> | undefined;
-let progressFailed: boolean;
+let progressFailure: number | undefined;
 
 beforeEach(async () => {
     await ssrRequest();
@@ -33,13 +34,13 @@ beforeEach(async () => {
     cachedInApi = false;
     partial = false;
     pendingSummary = undefined;
-    progressFailed = false;
+    progressFailure = undefined;
     middleware = {
         onRequest: ({ request }) => {
             const { pathname } = new URL(request.url);
             if (pathname.endsWith('/progress')) {
                 requests.push(pathname);
-                if (progressFailed) return Response.json({ detail: 'Falha' }, { status: 502 });
+                if (progressFailure) throw new ApiError(progressFailure, 'Falha');
                 return Response.json(progress.length > 1 ? progress.shift() : progress[0]);
             }
             if (request.headers.get('Cache-Control') === 'only-if-cached') {
@@ -65,6 +66,7 @@ afterEach(() => {
 
 function Probe() {
     const state = useWrappedSummary();
+    if (state.status === 'error' && state.processing) return <p>processamento</p>;
     if (state.status !== 'loading') return <p>{state.status}</p>;
     return (
         <p>{state.progress ? `${state.progress.synced}/${state.progress.total}` : 'contando'}</p>
@@ -249,15 +251,21 @@ test('o pré-carregamento deixa a consulta periódica para a página', async () 
     expect(page.getByText('success')).toBeTruthy();
 });
 
-test('encerra as consultas se a revalidação falha após receber progresso', async () => {
-    const page = await render();
-    expect(page.getByText('0/2')).toBeTruthy();
-    progressFailed = true;
-    await advance(1_000);
-    expect(page.getByText('error')).toBeTruthy();
-    await advance(30_000);
-    expect(progressRequests()).toHaveLength(2);
-});
+test.each([
+    [409, 'processamento'],
+    [502, 'error']
+] as const)(
+    'encerra as consultas após receber progresso e falhar com %i',
+    async (status, estado) => {
+        const page = await render();
+        expect(page.getByText('0/2')).toBeTruthy();
+        progressFailure = status;
+        await advance(1_000);
+        expect(page.getByText(estado)).toBeTruthy();
+        await advance(30_000);
+        expect(progressRequests()).toHaveLength(2);
+    }
+);
 
 test('para de consultar quando o progresso fica parado por dois minutos', async () => {
     progress = [initial];

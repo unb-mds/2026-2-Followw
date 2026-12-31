@@ -130,6 +130,10 @@ class EnrollmentNotFound(EnrollmentUnavailable):
     """O SIGAA confirmou que não há matrículas ou solicitações no período."""
 
 
+class EnrollmentProcessing(EnrollmentUnavailable):
+    """O SIGAA bloqueou a matrícula ou o comprovante durante o processamento."""
+
+
 class EnrollmentClassroomNotFound(SigaaError):
     """A turma não está na listagem de matrícula do SIGAA."""
 
@@ -137,6 +141,7 @@ class EnrollmentClassroomNotFound(SigaaError):
 class EnrollmentRejectionReason(StrEnum):
     RESERVED_CLASSROOM = "reserved_classroom"
     ALREADY_REQUESTED = "already_requested"
+    VACATION_ALREADY_TAKEN = "vacation_already_taken"
     SCHEDULE_CONFLICT = "schedule_conflict"
     MISSING_PREREQUISITE = "missing_prerequisite"
     TERMS_NOT_ACCEPTED = "terms_not_accepted"
@@ -162,3 +167,11 @@ class MissingProfilePhoto(DocumentUnavailable):
 
 class RestaurantStatementUnavailable(SigaaError):
     """O SIGAA informou que o extrato do RU está indisponível."""
+
+
+class RestaurantStatementProcessing(RestaurantStatementUnavailable):
+    """O SIGAA bloqueou o extrato durante o processamento de matrículas."""
+
+
+class GradesUnavailable(SigaaError):
+    """O SIGAA informou que o relatório de notas está indisponível."""

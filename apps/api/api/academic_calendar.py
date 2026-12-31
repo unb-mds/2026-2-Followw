@@ -14,6 +14,7 @@ _BRASILIA = ZoneInfo("America/Sao_Paulo")
 _SEMESTER = re.compile(r"([0-9]{4})\.([0-9])")
 # Dá tempo de o último sync da turma marcar os alunos como concluídos.
 MEMBERS_TOLERANCE = timedelta(days=3)
+STATISTICS_TOLERANCE = timedelta(days=30)
 # Docente que consolida a turma com atraso ainda tem a menção lida.
 GRADES_TOLERANCE = timedelta(days=3)
 _NO_CLASS = {
@@ -119,6 +120,16 @@ def members_closed(semester: str) -> bool:
 def members_frozen(semester: str, synced_at: datetime) -> bool:
     """Os participantes sincronizados depois da tolerância não são ressincronizados."""
     return ended(semester, Event.SEMESTER_END, MEMBERS_TOLERANCE, local_date(synced_at))
+
+
+def statistics_closed(semester: str, at: datetime | None = None) -> bool:
+    """A janela de atualização já terminou na data consultada?"""
+    return ended(
+        semester,
+        Event.SEMESTER_END,
+        STATISTICS_TOLERANCE,
+        local_date(at) if at else None,
+    )
 
 
 def grades_closed(semester: str) -> bool:

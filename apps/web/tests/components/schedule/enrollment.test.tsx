@@ -92,7 +92,7 @@ const accepted = () => {
         schedule: item.code === calculo.code ? calculo.schedule : discreta.schedule,
         room: null,
         professors: [],
-        status: 'EM ESPERA'
+        status: 'pending' as const
     }));
     receiptData = { semester: '2026.4', classrooms: [...receiptData.classrooms, ...added] };
     return Response.json({ submitted_at: SUBMITTED_AT, ...body }, { status: 201 });
@@ -238,7 +238,7 @@ describe('solicitação de matrícula pela grade', () => {
                         subject_name: 'Banco de dados',
                         number: '1',
                         professors: [],
-                        status: 'EM ESPERA'
+                        status: 'pending' as const
                     }
                 ]
             }

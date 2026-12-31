@@ -12,6 +12,7 @@ from ..config import (
 )
 from ..exceptions import (
     EnrollmentClassroomNotFound,
+    EnrollmentProcessing,
     EnrollmentRejected,
     SigaaParseError,
 )
@@ -31,7 +32,12 @@ from ..utils.jsf import (
 )
 from ..utils.parse_context import HtmlSoup, capture_parse_error, parse_html
 from ..utils.parsing import clean_text, lookup_key
-from .enrollments import open_enrollment_page, read_error_message
+from .enrollments import (
+    enrollment_rejection,
+    is_processing_error,
+    open_enrollment_page,
+    read_error_message,
+)
 from .printable import printable_html
 from .session import Session
 
@@ -49,6 +55,7 @@ _VACATION_CAPTION_RE = re.compile(r"per[ií]odo\s+(\d{4}\.\d)", re.IGNORECASE)
 _VACATION_CLASSROOM_RE = re.compile(
     r"^(?P<code>[A-Z0-9]+)\s*-\s*(?P<name>.+?)\s*\((?P<hours>\d+)h\)\s*-\s*"
     r"Turma:\s*(?P<number>[^\s(]+)\s*\((?P<semester>\d{4}\.\d)\)"
+    r"(?:\s*-\s*Polo:\s*[^()]+)?"
     r"(?:\s*\((?P<extra>[^)]+)\))?$"
 )
 _PAINEL_TURMA_RE = re.compile(r"PainelTurma\.show\((\d+)\)")
@@ -76,14 +83,6 @@ _CONFIRM_BUTTON = "Confirmar Matrícula"
 _CONFIRMATION_OPTION = "confirmacaoMatriculaFerias:inputHiddenOpcaoExibir"
 _PASSWORD_ONLY = "2"
 _PASSWORD_FIELD = "confirmacaoMatriculaFerias:senha"
-_REJECTIONS = {
-    "reservada para matrizes curriculares": Reason.RESERVED_CLASSROOM,
-    "ja solicitou matricula nesta turma": Reason.ALREADY_REQUESTED,
-    "choque de horarios": Reason.SCHEDULE_CONFLICT,
-    "nao possui os pre-requisitos": Reason.MISSING_PREREQUISITE,
-    "necessario aceitar os termos": Reason.TERMS_NOT_ACCEPTED,
-    "dados incorretos": Reason.INVALID_CONFIRMATION_DATA,
-}
 
 
 class VacationEnrollments:
@@ -249,20 +248,14 @@ class VacationEnrollments:
             await response.aread()
             page = parse_html(response)
         if error := read_error_message(page):
-            raise _rejection(error)
+            if is_processing_error(error):
+                raise EnrollmentProcessing(error)
+            raise enrollment_rejection(error)
         return page
 
 
 def _is_dashboard(page: HtmlSoup) -> bool:
     return urlsplit(page.response_context.url or "").path == DASHBOARD_PATH
-
-
-def _rejection(message: str) -> EnrollmentRejected:
-    text = lookup_key(message)
-    for fragment, reason in _REJECTIONS.items():
-        if fragment in text:
-            return EnrollmentRejected(reason, message)
-    return EnrollmentRejected(Reason.UNKNOWN, message)
 
 
 def _confirmation(page: BeautifulSoup, expected: str, operation: str) -> str:
@@ -315,7 +308,7 @@ def _action_params(
         if classroom.requested:
             raise EnrollmentRejected(Reason.ALREADY_REQUESTED)
         if classroom.restriction:
-            raise _rejection(classroom.restriction)
+            raise enrollment_rejection(classroom.restriction)
         raise EnrollmentRejected(Reason.UNKNOWN)
     if icon_alt == _REMOVE_ICON_ALT and not classroom.can_remove:
         raise EnrollmentRejected(Reason.REMOVAL_UNAVAILABLE)
@@ -491,6 +484,8 @@ def _parse_vacation_receipt(page: BeautifulSoup) -> VacationEnrollmentReceipt:
         cells = row.find_all("td", recursive=False)
         if not cells:
             continue
+        if len(cells) == 6 and cells[2].select_one("span.componente"):
+            cells = cells[1:]
         if len(cells) < 5:
             raise SigaaParseError(
                 "Linha de turma com colunas insuficientes no comprovante de férias."

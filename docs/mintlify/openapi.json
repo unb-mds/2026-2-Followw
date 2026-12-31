@@ -2925,6 +2925,9 @@
           "404": {
             "description": "Matriz curricular não encontrada ao filtrar pelo tipo de matéria."
           },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA ao consultar as recomendações."
+          },
           "422": {
             "description": "Filtros inválidos ou dados insuficientes para recomendar matérias."
           },
@@ -3336,6 +3339,9 @@
           "502": {
             "description": "SIGAA indisponível."
           },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3384,6 +3390,9 @@
           },
           "502": {
             "description": "SIGAA indisponível."
+          },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
           },
           "403": {
             "description": "O aplicativo não possui a permissão exigida."
@@ -3490,6 +3499,9 @@
           "422": {
             "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
           },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
+          },
           "403": {
             "description": "O aplicativo não possui a permissão exigida."
           }
@@ -3563,6 +3575,9 @@
           },
           "422": {
             "description": "O SIGAA recusou emitir o documento (ex.: perfil sem foto)."
+          },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
           }
         }
       }
@@ -3824,6 +3839,9 @@
           "502": {
             "description": "SIGAA indisponível."
           },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3881,6 +3899,9 @@
           },
           "502": {
             "description": "SIGAA indisponível."
+          },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
           },
           "504": {
             "description": "Cache incompleto com `Cache-Control: only-if-cached`."
@@ -3954,7 +3975,7 @@
             "description": "SIGAA indisponível."
           },
           "409": {
-            "description": "O emblema deste Wrapped já foi resgatado."
+            "description": "O emblema deste Wrapped já foi resgatado ou as matrículas estão em processamento no SIGAA."
           },
           "422": {
             "description": "Emblema fora das personalidades desbloqueadas."
@@ -3996,6 +4017,9 @@
           },
           "502": {
             "description": "SIGAA indisponível."
+          },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
           },
           "403": {
             "description": "Operações de matrícula não são permitidas via OAuth."
@@ -4043,6 +4067,9 @@
           "502": {
             "description": "SIGAA indisponível."
           },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
+          },
           "403": {
             "description": "Operações de matrícula não são permitidas via OAuth."
           },
@@ -4081,6 +4108,9 @@
           "502": {
             "description": "SIGAA indisponível."
           },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
+          },
           "403": {
             "description": "Operações de matrícula não são permitidas via OAuth."
           },
@@ -4114,6 +4144,9 @@
           },
           "502": {
             "description": "SIGAA indisponível."
+          },
+          "409": {
+            "description": "Matrículas em processamento no SIGAA."
           },
           "403": {
             "description": "Operações de matrícula não são permitidas via OAuth."
@@ -5263,7 +5296,14 @@
       "ClassroomFrequencyView": {
         "properties": {
           "progress": {
-            "$ref": "#/components/schemas/ClassroomProgress"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassroomProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "frequency_status": {
             "$ref": "#/components/schemas/FrequencyStatus"
@@ -6449,6 +6489,11 @@
               }
             ],
             "title": "Partial Error"
+          },
+          "session_expired": {
+            "type": "boolean",
+            "title": "Session Expired",
+            "default": false
           }
         },
         "type": "object",
@@ -10603,7 +10648,28 @@
         "title": "UserSubject",
         "description": "Matéria identificada pelo código."
       },
-      "VacationEnrollmentReceiptClassroom": {
+      "VacationReceipt": {
+        "properties": {
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          },
+          "classrooms": {
+            "items": {
+              "$ref": "#/components/schemas/VacationReceiptClassroom"
+            },
+            "type": "array",
+            "title": "Classrooms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semester",
+          "classrooms"
+        ],
+        "title": "VacationReceipt"
+      },
+      "VacationReceiptClassroom": {
         "properties": {
           "subject_code": {
             "type": "string",
@@ -10619,6 +10685,12 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "accepted",
+              "denied",
+              "pending",
+              "unknown"
+            ],
             "title": "Status"
           },
           "schedule": {
@@ -10670,29 +10742,7 @@
           "number",
           "status"
         ],
-        "title": "VacationEnrollmentReceiptClassroom",
-        "description": "Turma listada no comprovante/atestado de matrícula de férias."
-      },
-      "VacationReceipt": {
-        "properties": {
-          "semester": {
-            "type": "string",
-            "title": "Semester"
-          },
-          "classrooms": {
-            "items": {
-              "$ref": "#/components/schemas/VacationEnrollmentReceiptClassroom"
-            },
-            "type": "array",
-            "title": "Classrooms"
-          }
-        },
-        "type": "object",
-        "required": [
-          "semester",
-          "classrooms"
-        ],
-        "title": "VacationReceipt"
+        "title": "VacationReceiptClassroom"
       },
       "ValidationError": {
         "properties": {

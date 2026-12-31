@@ -128,22 +128,28 @@ export function WrappedLoading({
     );
 }
 
-export function WrappedError() {
+export function WrappedError({ processing = false }: { processing?: boolean }) {
     return (
         <main className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-wrapped-earth px-8 text-center text-white">
-            <h1 className="text-4xl font-black tracking-tighter">Esse cartaz descolou.</h1>
+            <h1 className="text-4xl font-black tracking-tighter">
+                {processing ? 'Matrículas em processamento' : 'Esse cartaz descolou.'}
+            </h1>
             <p className="max-w-xs text-lg text-white/85">
-                Estamos com problemas para carregar sua retrospectiva
+                {processing
+                    ? 'O SIGAA pausou a consulta de menções. Volte após o processamento das matrículas.'
+                    : 'Estamos com problemas para carregar sua retrospectiva'}
             </p>
             <div className="flex gap-3">
-                {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
-                <button
-                    type="button"
-                    onClick={() => window.location.reload()}
-                    className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink focus-visible:focus-ring"
-                >
-                    Tentar de novo
-                </button>
+                {!processing && (
+                    /* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        className="rounded-full bg-white px-6 py-3 font-bold text-wrapped-ink focus-visible:focus-ring"
+                    >
+                        Tentar de novo
+                    </button>
+                )}
                 <Link
                     to="/"
                     className="rounded-full bg-white/15 px-6 py-3 font-bold focus-visible:focus-ring"

@@ -17,7 +17,7 @@ from starlette.datastructures import UploadFile as MultipartFile
 from api.cache import CacheControl, NoStore
 from api.db.main import DatabaseDep
 from api.downloads import attachment, printable
-from api.errors import SIGAA_ERRORS
+from api.errors import PROCESSING_ERRORS, SIGAA_ERRORS
 from api.modules.auth.session import WebSessionDep, end_web_session
 from api.modules.me.deletion import DeletionSurvey, delete_account_data
 from api.modules.me.edit import edit_profile
@@ -130,7 +130,7 @@ async def get_me(
     response_model=dict[str, CompletedSubject],
     summary="Consultar matérias concluídas",
     description="Aprovadas nas turmas, cumpridas ou dispensadas no histórico, pelo código da matéria.",
-    responses=SIGAA_ERRORS,
+    responses=PROCESSING_ERRORS,
 )
 async def get_subjects(service: SubjectsServiceDep) -> CompletedSubjects:
     return await service.get_subjects()
@@ -141,7 +141,7 @@ async def get_subjects(service: SubjectsServiceDep) -> CompletedSubjects:
     openapi_extra=oauth(Scope.RU),
     response_model=RestaurantStatement,
     summary="Consultar extrato, saldo e grupo do RU",
-    responses=SIGAA_ERRORS,
+    responses=PROCESSING_ERRORS,
     dependencies=[NoStore],
 )
 async def get_statement(
@@ -188,7 +188,7 @@ async def get_student_card(client: SigaaClientDep, response: Response) -> Respon
     openapi_extra=oauth(Scope.TRANSCRIPT),
     response_class=Response,
     summary="Baixar o histórico acadêmico em PDF",
-    responses=_PDF_RESPONSES,
+    responses={**_PDF_RESPONSES, **PROCESSING_ERRORS},
     dependencies=[NoStore],
 )
 async def get_transcript(client: SigaaClientDep, response: Response) -> Response:
@@ -218,7 +218,7 @@ async def get_enrollment_certificate(
     response_class=Response,
     summary="Emitir o relatório de notas para impressão",
     description="Documento em HTML autocontido, para visualizar e imprimir no navegador.",
-    responses=_PRINTABLE_RESPONSES,
+    responses={**_PRINTABLE_RESPONSES, **PROCESSING_ERRORS},
     dependencies=[NoStore],
 )
 async def get_grades_report(

@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Iterable, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -16,6 +16,7 @@ from sigaa_client import (
     MaterialFile,
     SigaaError,
     StatisticsShare,
+    StudentSituation,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -74,9 +75,26 @@ def members_freshness(link: OwnLink, synced_at: datetime | None) -> Freshness:
     )
 
 
-def statistics_freshness(synced_at: datetime | None) -> Freshness:
-    # Só `no-cache` revalida: a estatística de uma turma encerrada não muda.
-    return freshness(synced_at, None)
+def has_enrolled(shares: Iterable[StatisticsShare]) -> bool:
+    return any(
+        share.situation is StudentSituation.MATRICULADO and share.percentage > 0
+        for share in shares
+    )
+
+
+def statistics_freshness(
+    semester: str, synced_at: datetime | None, shares: Iterable[StatisticsShare]
+) -> Freshness:
+    if synced_at is None:
+        return Freshness.STALE
+    # FROZEN impediria até a revalidação explícita com no-cache.
+    if academic_calendar.statistics_closed(semester, synced_at) or not has_enrolled(
+        shares
+    ):
+        return Freshness.FRESH
+    if academic_calendar.statistics_closed(semester):
+        return Freshness.STALE
+    return freshness(synced_at, DETAILS_TTL)
 
 
 def teaching_plan_freshness(synced_at: datetime | None) -> Freshness:
@@ -97,7 +115,15 @@ def stale_classroom_tasks(link: OwnLink) -> list[Task[OwnLink]]:
         stale.append(sync_members)
     if (
         not link.row.current
-        and statistics_freshness(classroom.statistics_synced_at) is Freshness.STALE
+        and statistics_freshness(
+            classroom.semester,
+            classroom.statistics_synced_at,
+            (
+                StatisticsShare.model_validate(item)
+                for item in classroom.statistics or []
+            ),
+        )
+        is Freshness.STALE
     ):
         stale.append(sync_statistics)
     if (
@@ -362,13 +388,16 @@ class ClassroomService:
             )
             if classroom is None or classroom.statistics_synced_at is None:
                 return None
+            shares = [
+                StatisticsShare.model_validate(item)
+                for item in classroom.statistics or []
+            ]
             return Cached(
-                [
-                    StatisticsShare.model_validate(share)
-                    for share in classroom.statistics or []
-                ],
+                shares,
                 classroom.statistics_synced_at,
-                statistics_freshness(classroom.statistics_synced_at),
+                statistics_freshness(
+                    classroom.semester, classroom.statistics_synced_at, shares
+                ),
             )
 
         return await self._sync.resolve(sync_statistics, link, load)

@@ -202,11 +202,17 @@ def test_secure_so_em_producao(ler_cookies, monkeypatch: pytest.MonkeyPatch):
 
 def test_clear_cookies_apaga_os_dois(ler_cookies):
     response = Response()
+    set_access_cookie(response, "app14~TOKEN1", CREDENCIAIS.registration)
+    set_refresh_cookie(response, CREDENCIAIS, "sessao", INICIO)
+    response.set_cookie("outro", "valor")
     clear_cookies(response)
 
+    headers = response.headers.getlist("set-cookie")
+    assert len(headers) == 3
     assert _cookies(response, ler_cookies) == {
         ACCESS_COOKIE_NAME: "",
         REFRESH_COOKIE_NAME: "",
+        "outro": "valor",
     }
 
 

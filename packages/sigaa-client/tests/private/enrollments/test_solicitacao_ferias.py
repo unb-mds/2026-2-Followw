@@ -3,6 +3,7 @@ import pytest
 
 from sigaa_client import (
     EnrollmentClassroomNotFound,
+    EnrollmentProcessing,
     EnrollmentRejected,
     SessionExpired,
     SigaaClient,
@@ -113,12 +114,44 @@ async def test_solicita_matricula_em_turma_inexistente_levanta_not_found() -> No
         )
 
 
+@pytest.mark.parametrize("na_abertura", [True, False])
+async def test_ferias_cursadas_tem_a_mesma_prioridade_na_abertura_e_na_selecao(
+    na_abertura,
+):
+    erros = _rejection(
+        "Você já cursou uma turma de férias no período 2026.4</li><li>Você já solicitou matrícula nesta turma."
+    )
+    session = _ScriptedSession([erros] if na_abertura else [_VACATION_LIST_HTML, erros])
+    with pytest.raises(EnrollmentRejected) as exc:
+        await VacationEnrollments(session).request_vacation_enrollment(
+            1631225, "segredo", accept_terms=True
+        )
+    assert exc.value.reason is Reason.VACATION_ALREADY_TAKEN
+
+
+@pytest.mark.parametrize("na_abertura", [True, False])
+async def test_processamento_de_matriculas_levanta_enrollment_processing(na_abertura):
+    erros = _rejection(
+        "Não é possível realizar matrícula no momento. "
+        "Por favor aguarde até o fim do processamento das matrículas."
+    )
+    session = _ScriptedSession([erros] if na_abertura else [_VACATION_LIST_HTML, erros])
+    with pytest.raises(EnrollmentProcessing):
+        await VacationEnrollments(session).request_vacation_enrollment(
+            1631225, "segredo", accept_terms=True
+        )
+
+
 @pytest.mark.parametrize(
     ("motivo", "aviso"),
     [
         (
             Reason.ALREADY_REQUESTED,
             "Você já solicitou matrícula nesta turma de férias.",
+        ),
+        (
+            Reason.VACATION_ALREADY_TAKEN,
+            "Você já cursou uma turma de férias no período 2026.4",
         ),
         (
             Reason.SCHEDULE_CONFLICT,

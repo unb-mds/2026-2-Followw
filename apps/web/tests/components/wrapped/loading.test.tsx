@@ -67,6 +67,12 @@ test('o progresso e as atividades ocupam uma única mensagem de carregamento', (
     expect(html).not.toContain('Contando suas presenças');
 });
 
+test('explica a pausa das menções sem oferecer nova tentativa', () => {
+    const html = renderWithRouter(<WrappedError processing />);
+    expect(html).toContain('Matrículas em processamento');
+    expect(html).not.toContain('Tentar de novo');
+});
+
 test('mostra o aviso de erro antes do botão de tentar de novo', () => {
     const html = renderWithRouter(<WrappedError />);
     expect(html).toMatch(

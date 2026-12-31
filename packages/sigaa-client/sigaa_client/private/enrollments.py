@@ -2,7 +2,14 @@ import re
 
 from bs4 import BeautifulSoup, Tag
 
-from ..exceptions import EnrollmentNotFound, EnrollmentUnavailable, SigaaParseError
+from ..exceptions import (
+    EnrollmentNotFound,
+    EnrollmentProcessing,
+    EnrollmentRejected,
+    EnrollmentUnavailable,
+    SigaaParseError,
+)
+from ..exceptions import EnrollmentRejectionReason as Reason
 from ..models import EnrollmentReceipt, EnrollmentReceiptClassroom
 from ..utils.parse_context import HtmlSoup, capture_parse_error, parse_html
 from ..utils.parsing import clean_text, lookup_key
@@ -24,10 +31,20 @@ _RECEIPT_COMPONENT_RE = re.compile(
 _RECEIPT_TURMA_RE = re.compile(r"^(?:Turma\s+)?(.+)$", re.IGNORECASE)
 _ID_TURMA_RE = re.compile(r"idTurma=(\d+)")
 # Textos do SIGAA normalizados por `lookup_key`, sem o ponto final.
+_REJECTIONS = {
+    "voce ja cursou uma turma de ferias no periodo": Reason.VACATION_ALREADY_TAKEN,
+    "reservada para matrizes curriculares": Reason.RESERVED_CLASSROOM,
+    "ja solicitou matricula nesta turma": Reason.ALREADY_REQUESTED,
+    "choque de horarios": Reason.SCHEDULE_CONFLICT,
+    "nao possui os pre-requisitos": Reason.MISSING_PREREQUISITE,
+    "necessario aceitar os termos": Reason.TERMS_NOT_ACCEPTED,
+    "dados incorretos": Reason.INVALID_CONFIRMATION_DATA,
+}
 _NO_ENROLLMENT_MESSAGES = {
     "o discente selecionado nao possui matriculas em componentes do periodo de ferias vigente",
     "o discente selecionado nao possui solicitacoes de matricula",
 }
+_PROCESSING_MESSAGE = "processamento das matriculas"
 
 
 class Enrollments:
@@ -61,12 +78,29 @@ async def open_enrollment_page(session: Session, menu_action: str) -> HtmlSoup:
         if error := read_error_message(page):
             if lookup_key(error).rstrip(".") in _NO_ENROLLMENT_MESSAGES:
                 raise EnrollmentNotFound(error)
+            if is_processing_error(error):
+                raise EnrollmentProcessing(error)
+            rejection = enrollment_rejection(error)
+            if rejection.reason is Reason.VACATION_ALREADY_TAKEN:
+                raise rejection
             raise EnrollmentUnavailable(error)
         return page
 
 
 def read_error_message(page: BeautifulSoup) -> str:
     return " ".join(clean_text(item) for item in page.select("ul.erros li")).strip()
+
+
+def is_processing_error(message: str) -> bool:
+    return _PROCESSING_MESSAGE in lookup_key(message)
+
+
+def enrollment_rejection(message: str) -> EnrollmentRejected:
+    text = lookup_key(message)
+    for fragment, reason in _REJECTIONS.items():
+        if fragment in text:
+            return EnrollmentRejected(reason, message)
+    return EnrollmentRejected(Reason.UNKNOWN, message)
 
 
 def _parse_enrollment_receipt(page: BeautifulSoup) -> EnrollmentReceipt:

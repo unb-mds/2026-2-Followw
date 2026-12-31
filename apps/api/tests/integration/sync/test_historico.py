@@ -1,7 +1,13 @@
 from datetime import UTC, datetime, timedelta
 
 from httpx import ConnectError
-from sigaa_client import ClassroomGrade, Grade, Transcript, TranscriptComponent
+from sigaa_client import (
+    ClassroomGrade,
+    DocumentUnavailable,
+    Grade,
+    Transcript,
+    TranscriptComponent,
+)
 from sqlalchemy import func, select, update
 
 from api.cache import CacheControl
@@ -40,6 +46,64 @@ def test_falha_do_pdf_repete_apenas_o_passo_do_historico(logado, stub_sigaa, fil
     ]
     assert read.await_count == 2
     stub_sigaa.classrooms.list_grades.assert_awaited_once()
+
+
+def test_historico_recusado_pelo_sigaa_nao_retenta_em_segundo_plano(
+    logado, stub_sigaa, fila
+):
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = DocumentUnavailable(
+        "Não é possível emitir o histórico no momento. "
+        "Por favor aguarde até o fim do processamento das matrículas."
+    )
+
+    assert logado.post("/auth/sigaa/refresh").status_code == 204
+
+    assert [tuple(step.task for step in job.steps) for job in fila.jobs] == [
+        ("sync_account", "sync_transcript"),
+    ]
+    assert read.await_count == 1
+
+    fila.jobs.clear()
+    read.reset_mock()
+    read.side_effect = DocumentUnavailable("Serviço temporariamente indisponível.")
+    assert logado.post("/auth/sigaa/refresh").status_code == 204
+    assert read.await_count == 2
+
+
+def test_conflito_de_mencoes_com_historico_bloqueado_no_processamento_nao_retenta(
+    logado, stub_sigaa, fila
+):
+    stub_sigaa.classrooms.list_grades.return_value = [
+        ClassroomGrade(
+            subject_code="FGA0146",
+            semester="2026.2",
+            grade=None,
+            conflicting_grades=frozenset({Grade.MS, Grade.SS}),
+        )
+    ]
+    read = stub_sigaa.documents.get_transcript
+    read.side_effect = DocumentUnavailable(
+        "Não é possível emitir o histórico no momento. "
+        "Por favor aguarde até o fim do processamento das matrículas."
+    )
+
+    assert logado.post("/auth/sigaa/refresh").status_code == 204
+    assert [tuple(step.task for step in job.steps) for job in fila.jobs] == [
+        ("sync_account", "sync_transcript"),
+    ]
+    assert stub_sigaa.classrooms.list_grades.await_count == 1
+
+    fila.jobs.clear()
+    stub_sigaa.classrooms.list_grades.reset_mock()
+    read.reset_mock()
+    read.side_effect = DocumentUnavailable("Serviço temporariamente indisponível.")
+    assert logado.post("/auth/sigaa/refresh").status_code == 204
+    assert [tuple(step.task for step in job.steps) for job in fila.jobs] == [
+        ("sync_account", "sync_transcript"),
+        ("sync_account", "sync_transcript"),
+    ]
+    assert stub_sigaa.classrooms.list_grades.await_count == 2
 
 
 def test_falha_nas_mencoes_nao_atrasa_primeiro_historico(logado, stub_sigaa, fila):

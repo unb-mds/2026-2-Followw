@@ -222,7 +222,7 @@ export function FrequencySummary({ data }: { data: ClassroomFrequency }) {
             </dl>
             <LessonsProgress data={data} />
         </Card>
-    ) : (
+    ) : data.progress ? (
         <ListCard>
             <Meter
                 label="Andamento das aulas"
@@ -230,6 +230,10 @@ export function FrequencySummary({ data }: { data: ClassroomFrequency }) {
                 detail={`${data.progress.taught} / ${data.progress.total}`}
             />
         </ListCard>
+    ) : (
+        <p className="px-1 text-center text-sm text-muted-foreground">
+            Andamento das aulas indisponível no SIGAA.
+        </p>
     );
 }
 
@@ -241,6 +245,7 @@ const RUN_COLOR = {
 
 /** Andamento das aulas com as dadas divididas em sequências de presenças e faltas. */
 function LessonsProgress({ data }: { data: ClassroomFrequency }) {
+    if (!data.progress) return null;
     const { percentage, taught, total } = data.progress;
     const filled = Math.min(100, Math.max(0, percentage));
     const runs = lessonRuns(data.lessons);

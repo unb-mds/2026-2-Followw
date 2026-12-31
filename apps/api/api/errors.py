@@ -10,9 +10,11 @@ from sigaa_client import (
     DocumentUnavailable,
     EnrollmentClassroomNotFound,
     EnrollmentNotFound,
+    EnrollmentProcessing,
     EnrollmentRejected,
     EnrollmentRejectionReason,
     EnrollmentUnavailable,
+    GradesUnavailable,
     InstitutionalEvaluationAlreadyAnswered,
     InstitutionalEvaluationInvalidAnswer,
     InstitutionalEvaluationNotFound,
@@ -23,6 +25,7 @@ from sigaa_client import (
     MaterialNotFound,
     MissingProfilePhoto,
     NewsNotFound,
+    RestaurantStatementProcessing,
     SigaaError,
     SigaaSearchError,
     lookup_key,
@@ -69,13 +72,17 @@ async def _link_choice_required(_: Request, __: Exception) -> JSONResponse:
     return response
 
 
-async def _document_unavailable(_: Request, error: Exception) -> JSONResponse:
+async def _document_unavailable(request: Request, error: Exception) -> JSONResponse:
     missing_photo = isinstance(error, MissingProfilePhoto)
     message = lookup_key(str(error))
     # A resposta do SIGAA pode incluir dados do discente.
     reason = "document_unavailable"
     if missing_photo:
         reason = "missing_profile_photo"
+    elif "processamento das matriculas" in message:
+        if route_template(request.scope) in ("/me/transcript", "/me/grades"):
+            return await _enrollment_processing(request, error)
+        reason = "enrollment_processing"
     elif "vinculo ativo" in message or "vinculo inativo" in message:
         reason = "document_enrollment_restriction"
     elif "nao esta matriculad" in message or "sem matricula" in message:
@@ -102,6 +109,9 @@ ENROLLMENT_REJECTION_MESSAGES: dict[EnrollmentRejectionReason, str] = {
     ),
     EnrollmentRejectionReason.ALREADY_REQUESTED: (
         "Você já solicitou matrícula nesta turma."
+    ),
+    EnrollmentRejectionReason.VACATION_ALREADY_TAKEN: (
+        "Segundo o SIGAA, você já cursou uma turma de férias neste período."
     ),
     EnrollmentRejectionReason.SCHEDULE_CONFLICT: (
         "Há choque de horários com outra turma solicitada."
@@ -131,6 +141,16 @@ async def _enrollment_rejected(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=422)
 
 
+ENROLLMENT_PROCESSING_MESSAGE = (
+    "O SIGAA está processando as matrículas no momento. Aguarde o fim do processamento."
+)
+
+
+async def _enrollment_processing(_: Request, error: Exception) -> JSONResponse:
+    log_result(error_type=type(error).__name__, reason="enrollment_processing")
+    return JSONResponse({"detail": ENROLLMENT_PROCESSING_MESSAGE}, status_code=409)
+
+
 async def _enrollment_unavailable(_: Request, error: Exception) -> JSONResponse:
     # Só os avisos que o sigaa-client ainda não reconhece precisam do texto.
     if not isinstance(error, EnrollmentNotFound):
@@ -150,6 +170,9 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
         404, "Turma não encontrada na oferta de matrícula."
     ),
     EnrollmentRejected: _enrollment_rejected,
+    EnrollmentProcessing: _enrollment_processing,
+    GradesUnavailable: _enrollment_processing,
+    RestaurantStatementProcessing: _enrollment_processing,
     EnrollmentUnavailable: _enrollment_unavailable,
     InternshipNotFound: _error(404, "Internship not found"),
     InstitutionalEvaluationNotFound: _error(404),
@@ -174,4 +197,8 @@ EXCEPTION_HANDLERS: dict[type[Exception], Handler] = {
 SIGAA_ERRORS = {
     401: {"description": "Credenciais ausentes ou inválidas."},
     502: {"description": "SIGAA indisponível."},
+}
+PROCESSING_ERRORS = {
+    **SIGAA_ERRORS,
+    409: {"description": "Matrículas em processamento no SIGAA."},
 }

@@ -55,8 +55,15 @@ function TurmasPage() {
 function Classrooms({ status }: { status?: string | null }) {
     const desktop = useDesktop();
     const navigate = useNavigate();
-    const { classrooms, isPending, isReceiptPending, retryReceipt, isLoadingError, refetch } =
-        useStudentClassrooms();
+    const {
+        classrooms,
+        isPending,
+        isReceiptPending,
+        receiptProcessing,
+        retryReceipt,
+        isLoadingError,
+        refetch
+    } = useStudentClassrooms(true, { hideEmptyToast: true });
     const [selected, setSelected] = useState<string>();
     // Mantida ao fechar, para o modal sair com o conteúdo.
     const [pending, setPending] = useState<Classroom>();
@@ -65,7 +72,11 @@ function Classrooms({ status }: { status?: string | null }) {
 
     const groups = groupBySemester(classrooms);
     const enrollment =
-        !isPending && !isReceiptPending && !retryReceipt && getStudentEnrollment(status);
+        !isPending &&
+        !isReceiptPending &&
+        !retryReceipt &&
+        !receiptProcessing &&
+        getStudentEnrollment(status);
     if (enrollment && !groups.some(([name]) => name === enrollment.semester)) {
         groups.push([enrollment.semester, []]);
         groups.sort(([a], [b]) => b.localeCompare(a));
@@ -161,7 +172,9 @@ function Classrooms({ status }: { status?: string | null }) {
                 groups.length === 0 && (
                     <Card>
                         <CardContent className="text-center text-sm text-muted-foreground">
-                            Nenhuma turma encontrada.
+                            {receiptProcessing
+                                ? 'O SIGAA está processando as matrículas. O comprovante volta a ficar disponível após o resultado.'
+                                : 'Nenhuma turma encontrada.'}
                         </CardContent>
                     </Card>
                 )
