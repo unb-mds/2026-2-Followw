@@ -13,6 +13,7 @@ import { LoginSubmitButton } from '#/components/auth/LoginSubmitButton';
 import { CookiesBlockedPage } from '#/components/CookiesBlockedPage';
 import { ErrorState } from '#/components/ErrorState';
 import { FollowwLogo } from '#/components/FollowwLogo';
+import { LegalLinks } from '#/components/LegalLinks';
 import { Button, buttonVariants } from '#/components/ui/button';
 import { Input } from '#/components/ui/input';
 import { Label } from '#/components/ui/label';
@@ -182,21 +183,8 @@ function LoginPage() {
                     onClose={() => login.reset()}
                 />
             </div>
-            <footer className="mt-auto flex max-w-sm gap-6 px-6 pt-8 pb-6 text-center text-sm text-muted-foreground">
-                <Link
-                    to="/privacidade"
-                    hash="politica-de-privacidade"
-                    className="block underline underline-offset-4 hover:text-foreground"
-                >
-                    Política de privacidade
-                </Link>
-                <Link
-                    to="/privacidade"
-                    hash="termos-de-uso"
-                    className="block underline underline-offset-4 hover:text-foreground"
-                >
-                    Termos de uso
-                </Link>
+            <footer className="mt-auto max-w-sm px-6 pt-8 pb-6">
+                <LegalLinks />
             </footer>
         </main>
     );

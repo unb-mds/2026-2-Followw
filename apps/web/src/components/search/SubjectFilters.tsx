@@ -11,6 +11,7 @@ import { useId } from 'react';
 
 import { Button } from '#/components/ui/button';
 import { Checkbox } from '#/components/ui/checkbox';
+import { FieldLegend, FieldSet } from '#/components/ui/field';
 import { Label } from '#/components/ui/label';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '#/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group';
@@ -37,8 +38,8 @@ function FilterChoices({
     onChange: (values: string[]) => void;
 }) {
     return (
-        <fieldset>
-            <legend className="mb-2 font-medium">{label}</legend>
+        <FieldSet className="gap-0">
+            <FieldLegend className="mb-2 text-base font-medium">{label}</FieldLegend>
             <ToggleGroup
                 multiple
                 size="sm"
@@ -57,7 +58,7 @@ function FilterChoices({
                     </ToggleGroupItem>
                 ))}
             </ToggleGroup>
-        </fieldset>
+        </FieldSet>
     );
 }
 

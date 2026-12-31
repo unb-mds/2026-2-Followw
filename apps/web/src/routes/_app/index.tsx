@@ -8,6 +8,7 @@ import { lazy, Suspense } from 'react';
 
 import { BackToTodayBar } from '#/components/BackToTodayBar';
 import { ErrorState } from '#/components/ErrorState';
+import { FollowwFooter } from '#/components/FollowwLinks';
 import { HeaderBar, HeaderToggle } from '#/components/HeaderBar';
 import { DayClock } from '#/components/home/DayClock';
 import { TodayDashboard } from '#/components/home/TodayDashboard';
@@ -16,6 +17,7 @@ import { usePageState } from '#/components/PageState';
 import { WeekDayPicker } from '#/components/WeekDayPicker';
 import { useBrasiliaClock } from '#/lib/clock';
 import { publicPageHead } from '#/lib/seo';
+import { cn } from '#/lib/shadcn';
 import { meQueryOptions } from '#/queries/me';
 
 const NewsNotifications = lazy(() =>
@@ -122,7 +124,7 @@ function HomePage() {
     const [weekOpen] = useWeekOpen();
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className={cn('flex flex-col gap-6', !isToday && 'pb-12 lg:pb-8')}>
             {user && <WrappedCard />}
             <TodayDashboard
                 user={user}
@@ -141,6 +143,7 @@ function HomePage() {
                 }
             />
             <BackToTodayBar open={!isToday} onBack={() => setPicked(null)} />
+            <FollowwFooter />
         </div>
     );
 }

@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 
+import { FollowwFooter, ReportProblem } from '#/components/FollowwLinks';
 import { BackHeader } from '#/components/HeaderBar';
+import { LegalLinks } from '#/components/LegalLinks';
 import { AppearanceSection } from '#/components/settings/AppearanceSection';
 import { ConnectedApps } from '#/components/settings/ConnectedApps';
 import { UserDataSection } from '#/components/settings/UserDataSection';
@@ -23,7 +25,10 @@ function SettingsPage() {
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 pb-6">
             <AppearanceSection />
             <ConnectedApps />
+            <ReportProblem />
             <UserDataSection />
+            <FollowwFooter />
+            <LegalLinks />
         </div>
     );
 }

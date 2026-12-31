@@ -107,6 +107,7 @@ export function WeeklySchedule({
                                             const className =
                                                 'absolute flex flex-col justify-center gap-0.5 overflow-hidden rounded-lg border border-primary/50 bg-primary/10 px-1 py-2 text-center text-primary shadow-xs';
                                             return onSelect ? (
+                                                // oxlint-disable-next-line followw/no-raw-ui-element -- bloco posicionado na grade semanal
                                                 <button
                                                     key={`${entry.key}-${start}`}
                                                     type="button"

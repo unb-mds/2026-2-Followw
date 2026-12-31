@@ -7,6 +7,7 @@ import type {
 import type { Classroom } from '@followw/core/queries/classrooms.ts';
 import type { OwnedBadge } from '@followw/core/queries/followw-profile.ts';
 
+import { FOLLOWW_INSTAGRAM_URL } from '@followw/core/lib/contact.ts';
 import { plural } from '@followw/core/lib/plural.ts';
 import { describeSchedule } from '@followw/core/lib/schedule.ts';
 import { previewPersona, wrappedCourseLabel } from '@followw/core/lib/wrapped.ts';
@@ -1233,8 +1234,6 @@ function Summary({
 
 type ShareState = 'idle' | 'busy' | 'failed';
 
-const FOLLOWW_INSTAGRAM_URL = 'https://www.instagram.com/followwunb/';
-
 function ShareActions({
     wrapped,
     persona,
@@ -1262,6 +1261,7 @@ function ShareActions({
     const busy = state === 'busy';
     return (
         <div className="flex flex-col gap-3">
+            {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
             <button
                 type="button"
                 onClick={() => void run(share)}
@@ -1272,6 +1272,7 @@ function ShareActions({
                 {busy ? 'Gerando imagem…' : 'Compartilhar imagem'}
             </button>
             <div className="flex gap-3">
+                {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
                 <button
                     type="button"
                     onClick={() => void run(async (blob) => saveFile(blob, filename))}
@@ -1281,6 +1282,7 @@ function ShareActions({
                     <Download className="size-4" />
                     Baixar
                 </button>
+                {/* oxlint-disable-next-line followw/no-raw-ui-element -- botão estilizado do tema próprio do Wrapped */}
                 <button
                     type="button"
                     onClick={restart}

@@ -231,6 +231,7 @@ export function PersonaDeck({
                         if (order.length < 2) return null;
                         const Arrow = step === 1 ? ChevronRight : ChevronLeft;
                         return (
+                            // oxlint-disable-next-line followw/no-raw-ui-element -- controle de navegação do carrossel do Wrapped
                             <button
                                 key={step}
                                 type="button"

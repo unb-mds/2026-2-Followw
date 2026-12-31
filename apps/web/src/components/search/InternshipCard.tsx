@@ -20,6 +20,7 @@ export function InternshipCard({
     const id = useId();
 
     return (
+        // oxlint-disable-next-line followw/no-raw-ui-element -- card inteiro clicável
         <button
             type="button"
             onClick={onClick}

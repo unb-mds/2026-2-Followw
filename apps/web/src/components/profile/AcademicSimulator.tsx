@@ -99,7 +99,7 @@ export function AcademicSimulator({
                                 >
                                     <SelectTrigger
                                         aria-label={`Menção de ${name}, ${classroom.semester}`}
-                                        className="h-9 shrink-0 bg-background"
+                                        className="shrink-0"
                                     >
                                         <SelectValue />
                                     </SelectTrigger>

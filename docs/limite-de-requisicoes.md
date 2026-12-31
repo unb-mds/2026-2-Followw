@@ -27,7 +27,8 @@ o rate limit. Os padrões ficam em `api/core/config.py` e `.env.example`:
 
 As cotas são compartilhadas entre instâncias e separadas por ambiente. As chaves são um HMAC do IP
 (ou da matrícula) derivado de `JWT_SECRET_KEY`. Endereços IPv6 são agrupados por prefixo `/64`.
-Nenhum dado pessoal, cookie ou credencial é gravado no Redis. Os padrões consideram redes da UnB
+Nenhum cookie ou credencial é gravado no Redis; as listas de [avisos](avisos.md) guardam só o id interno
+dos usuários. Os padrões consideram redes da UnB
 atrás de NAT e evitam que os IPs de saída do Followw sejam bloqueados pela universidade.
 
 O excesso retorna `429` com `Cache-Control: no-store` e `Retry-After`. `OPTIONS` não consome cota.

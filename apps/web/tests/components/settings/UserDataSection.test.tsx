@@ -46,6 +46,8 @@ beforeEach(() => {
             if (failure) throw new ApiError(failure, 'Falha');
             return Response.json({
                 profile: { registration },
+                last_deletion_reason: 'privacy',
+                last_deletion_comment: 'Prefiro não manter meus dados.',
                 exported_at: '2026-12-22T18:00:00Z'
             });
         }
@@ -116,6 +118,8 @@ test('baixa o JSON com o extrato da conta e a lista de avaliações, sem carteir
     const json = await blob.text();
     expect(JSON.parse(json)).toMatchObject({
         profile: { registration },
+        last_deletion_reason: 'privacy',
+        last_deletion_comment: 'Prefiro não manter meus dados.',
         device: { ru_statement: statement, institutional_evaluations: evaluations }
     });
     expect(json).not.toContain('SEGREDO');

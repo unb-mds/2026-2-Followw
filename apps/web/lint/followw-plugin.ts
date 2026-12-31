@@ -47,10 +47,47 @@ const noHardcodedEmail: Rule = {
     }
 };
 
+const SHADCN_REPLACEMENTS: Record<string, string> = {
+    button: 'Button (#/components/ui/button)',
+    input: 'Input, Checkbox, Switch, RadioGroup ou Slider (#/components/ui/*)',
+    select: 'Select (#/components/ui/select)',
+    textarea: 'Textarea (#/components/ui/textarea)',
+    label: 'Label (#/components/ui/label)',
+    fieldset: 'FieldSet (#/components/ui/field)',
+    legend: 'FieldLegend (#/components/ui/field)',
+    progress: 'Progress (#/components/ui/progress)',
+    dialog: 'Dialog ou AlertDialog (#/components/ui/dialog)',
+    hr: 'Separator (#/components/ui/separator)'
+};
+
+const noRawUiElement: Rule = {
+    meta: {
+        type: 'suggestion',
+        messages: {
+            rawElement: 'Use o componente padronizado {{replacement}} em vez de <{{tag}}> nativo.'
+        }
+    },
+    create(context) {
+        return {
+            JSXOpeningElement(node) {
+                if (node.name.type !== 'JSXIdentifier') return;
+                const tag = node.name.name;
+                if (!Object.hasOwn(SHADCN_REPLACEMENTS, tag)) return;
+                context.report({
+                    node: node.name,
+                    messageId: 'rawElement',
+                    data: { tag, replacement: SHADCN_REPLACEMENTS[tag] }
+                });
+            }
+        };
+    }
+};
+
 export default {
     meta: { name: 'followw' },
     rules: {
         'no-classname-concat': noClassNameConcat,
-        'no-hardcoded-email': noHardcodedEmail
+        'no-hardcoded-email': noHardcodedEmail,
+        'no-raw-ui-element': noRawUiElement
     }
 } satisfies Plugin;

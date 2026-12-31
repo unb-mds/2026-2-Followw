@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react';
 import { animate, m, useMotionValue, useTransform } from 'motion/react';
 import { useEffect, useState } from 'react';
 
+import { Button } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
 import { ease, useReducedMotionPreference } from '#/lib/motion';
 
@@ -54,6 +55,7 @@ export function SemesterProgress({
         >
             {hasProgress && (
                 <>
+                    {/* oxlint-disable-next-line followw/no-raw-ui-element -- barra semântica sr-only para o preenchimento animado */}
                     <progress
                         aria-label="Progresso do período de aulas"
                         max={100}
@@ -65,6 +67,7 @@ export function SemesterProgress({
                         className="pointer-events-none absolute inset-0 origin-left bg-primary/5 opacity-0 transition-opacity duration-300 group-has-focus-visible/semester:opacity-100 group-data-[preview-progress=true]/semester:opacity-100 motion-reduce:transition-none"
                         style={{ transform: fill }}
                     />
+                    {/* oxlint-disable-next-line followw/no-raw-ui-element -- overlay clicável cobrindo o card */}
                     <button
                         type="button"
                         aria-label="Mostrar porcentagem do período de aulas"
@@ -79,14 +82,16 @@ export function SemesterProgress({
                     />
                     {showingPercentage ? (
                         canReplay && (
-                            <button
+                            <Button
                                 type="button"
+                                variant="ghost"
+                                size="icon"
                                 aria-label="Repetir animação do progresso"
-                                className="pointer-events-none absolute top-2 right-2 z-30 flex size-8 cursor-pointer items-center justify-center rounded-lg text-primary opacity-0 transition-opacity duration-300 group-data-[hovering-progress=true]/semester:pointer-events-auto group-data-[hovering-progress=true]/semester:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:focus-ring motion-reduce:transition-none"
+                                className="pointer-events-none absolute top-2 right-2 z-30 cursor-pointer text-primary opacity-0 transition-opacity duration-300 group-data-[hovering-progress=true]/semester:pointer-events-auto group-data-[hovering-progress=true]/semester:opacity-100 hover:bg-transparent focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:focus-ring motion-reduce:transition-none dark:hover:bg-transparent"
                                 onClick={playProgress}
                             >
                                 <RefreshCw className="size-4" aria-hidden="true" />
-                            </button>
+                            </Button>
                         )
                     ) : (
                         <span

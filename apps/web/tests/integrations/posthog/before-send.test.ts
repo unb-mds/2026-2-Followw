@@ -4,6 +4,10 @@ import { describe, expect, test } from 'bun:test';
 
 import { createPostHogOptions } from '#/integrations/posthog/provider';
 
+import { useDom } from '../../helpers/dom';
+
+useDom();
+
 const LOGIN = 'https://followw.test/login';
 const LOGIN_WITH_STATE = `${LOGIN}?returnTo=%2Fautorizar%3Fstate%3Dsegredo#segredo`;
 
@@ -14,6 +18,32 @@ function send(event: Partial<CaptureResult>) {
 }
 
 describe('before_send do PostHog', () => {
+    test.each(['/EXCLUIR-CONTA', '/Excluir-Conta', '/excluir-conta/?origem=perfil'])(
+        'descarta eventos na página de exclusão %s',
+        (path) => {
+            history.replaceState(null, '', path);
+            try {
+                expect(send({})).toBeNull();
+            } finally {
+                history.replaceState(null, '', '/');
+            }
+        }
+    );
+
+    test.each(['$current_url', '$referrer'])('descarta eventos de exclusão em %s', (key) => {
+        expect(send({ properties: { [key]: '/excluir-conta' } })).toBeNull();
+    });
+
+    test('preserva o evento de uma rota com nome parecido', () => {
+        expect(send({ properties: { $current_url: '/excluir-conta-ajuda' } })).not.toBeNull();
+    });
+
+    test('ignora URL inválida sem deixar de verificar a origem', () => {
+        const properties = { $current_url: 'https://[' };
+        expect(send({ properties })).not.toBeNull();
+        expect(send({ properties: { ...properties, $referrer: '/excluir-conta' } })).toBeNull();
+    });
+
     test('envia os eventos do login com a página de retorno', () => {
         const properties = { $current_url: `${LOGIN}?returnTo=%2Fturmas%3Fsemester%3D2026.2` };
         expect(send({ event: 'login_session_lost', properties })).toMatchObject({

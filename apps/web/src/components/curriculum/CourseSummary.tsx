@@ -177,7 +177,7 @@ function MatrixSelect({
     return (
         <Select value={value} onValueChange={(id) => id && onChange(id)}>
             <SelectTrigger
-                className="border-input data-[size=sm]:h-7 data-[size=sm]:rounded-full"
+                className="data-[size=sm]:h-7 data-[size=sm]:rounded-full"
                 size="sm"
                 aria-label="Escolher matriz curricular"
             >

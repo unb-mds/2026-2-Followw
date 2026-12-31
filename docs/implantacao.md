@@ -38,10 +38,6 @@ O `db-init` não roda no deploy. Rode no terminal da Application `api` (`db-init
 - no primeiro deploy, para criar as tabelas e semear os dados de referência;
 - depois de um deploy que adicione tabelas ou dados semeados.
 
-Como não há migrações de esquema, mudanças de colunas exigem recriar o banco. Com rolling update o
-container antigo atende com o esquema antigo até o novo ficar healthy, então mudanças de esquema
-precisam ser compatíveis com o código anterior.
-
 ## Limites do rolling update
 
 - Jobs de sync em memória são perdidos quando o container antigo recebe SIGTERM. O dado vencido é

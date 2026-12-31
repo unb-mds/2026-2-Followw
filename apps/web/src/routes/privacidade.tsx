@@ -1,9 +1,7 @@
-import { EMAILS, mailto } from '@followw/core/lib/contact.ts';
+import { EMAILS, FOLLOWW_GITHUB_URL, mailto } from '@followw/core/lib/contact.ts';
 import { createFileRoute, Link } from '@tanstack/react-router';
 
 import { StandalonePage } from '#/components/StandalonePage';
-
-const REPO_URL = 'https://github.com/unb-mds/2026-2-Followw';
 
 export const Route = createFileRoute('/privacidade')({
     head: () => ({ meta: [{ title: 'Privacidade e termos | Followw' }] }),
@@ -48,7 +46,7 @@ function PrivacyPage() {
                         O Followw é um projeto independente de estudantes da UnB com{' '}
                         <a
                             className="rounded-sm text-primary underline underline-offset-4 focus-visible:focus-ring"
-                            href={REPO_URL}
+                            href={FOLLOWW_GITHUB_URL}
                             target="_blank"
                             rel="noreferrer"
                         >
@@ -78,7 +76,9 @@ function PrivacyPage() {
                                 <strong>Dados criados por você no Followw:</strong> nome de
                                 exibição, emblemas resgatados, preferências da conta, marcações
                                 manuais de presença, aplicativos OAuth criados ou autorizados por
-                                você e a data da última exclusão de dados solicitada.
+                                você, avisos do Followw enviados a você e quais já leu, e a data da
+                                última exclusão de dados, com o motivo e o comentário que você tiver
+                                informado.
                             </li>
                         </ul>
                         <p>
@@ -183,9 +183,10 @@ function PrivacyPage() {
                         <p>
                             Se você estiver conectado, pode baixar a qualquer momento uma cópia em
                             JSON com os dados pessoais da conta no servidor, preferências locais,
-                            grade planejada, simulações, turmas recentes e notícias vistas. Se
-                            estiverem salvos neste navegador, incluímos também o extrato do RU e a
-                            lista de avaliações institucionais com a situação de resposta. A cópia
+                            grade planejada, simulações, turmas recentes e notícias vistas. A cópia
+                            inclui o motivo e o comentário da última exclusão, se você os informou.
+                            Se estiverem salvos neste navegador, incluímos também o extrato do RU e
+                            a lista de avaliações institucionais com a situação de resposta. A cópia
                             exclui credenciais, tokens, respostas aos questionários e o conteúdo
                             coletivo das turmas. Para baixar, acesse{' '}
                             <Link
@@ -209,9 +210,11 @@ function PrivacyPage() {
                                 Excluir meus dados
                             </Link>
                             . Nome, matrícula, foto, e-mail, curso e participação nas turmas são
-                            mantidos, assim como os dados coletivos. A exclusão não altera seus
-                            registros na UnB e não impede novas coletas caso você entre de novo ou
-                            continue usando o Followw em outro dispositivo.
+                            mantidos, assim como os dados coletivos. Se você informar um motivo ou
+                            comentário, a resposta ficará vinculada à sua conta no registro da
+                            última exclusão. A exclusão não altera seus registros na UnB e não
+                            impede novas coletas caso você entre de novo ou continue usando o
+                            Followw em outro dispositivo.
                         </p>
                         <p>
                             Dúvidas sobre privacidade ou segurança? Escreva para{' '}

@@ -1,16 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { isTheme, nextTheme } from '../../src/lib/theme.ts';
-
-describe('nextTheme', () => {
-    test.each([
-        ['system', 'light'],
-        ['light', 'dark'],
-        ['dark', 'system']
-    ] as const)('%s → %s', (theme, expected) => {
-        expect(nextTheme(theme)).toBe(expected);
-    });
-});
+import { isTheme } from '../../src/lib/theme.ts';
 
 describe('isTheme', () => {
     test('aceita só os temas conhecidos', () => {

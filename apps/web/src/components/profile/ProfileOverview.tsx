@@ -11,6 +11,7 @@ import { Check, IdCard } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { CourseProgress } from '#/components/profile/CourseProgress';
+import { Button } from '#/components/ui/button';
 import { Card } from '#/components/ui/card';
 import { PersonPhoto } from '#/components/ui/person-photo';
 import { cn } from '#/lib/shadcn';
@@ -154,14 +155,15 @@ function Bio({ text }: { text: string }) {
                 {truncateProfileBio(text)}
             </p>
             {(overflowing || expanded) && (
-                <button
+                <Button
                     type="button"
+                    variant="link"
                     onClick={() => setExpanded(!expanded)}
                     aria-expanded={expanded}
-                    className="rounded-sm text-sm font-medium text-primary focus-visible:focus-ring"
+                    className="h-auto rounded-sm p-0 font-medium text-primary hover:no-underline focus-visible:focus-ring"
                 >
                     {expanded ? 'Ler menos' : 'Ler mais'}
-                </button>
+                </Button>
             )}
         </div>
     );
@@ -184,6 +186,7 @@ function RegistrationCopy({ value }: { value: string }) {
     const Icon = copied ? Check : IdCard;
 
     return (
+        // oxlint-disable-next-line followw/no-raw-ui-element -- ação inline de copiar matrícula sem estilo de botão
         <button
             type="button"
             onClick={copy}

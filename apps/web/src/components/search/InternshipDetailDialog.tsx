@@ -30,7 +30,7 @@ import { repeat } from '#/lib/repeat';
 export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
     return (
         <div className="flex flex-col gap-6">
-            <DialogHeader className="gap-2">
+            <DialogHeader>
                 <div className="flex flex-wrap items-center gap-2">
                     {detail.is_my_course ? (
                         <Badge variant="default">Seu curso</Badge>
@@ -46,7 +46,7 @@ export function InternshipDetailView({ detail }: { detail: InternshipDetail }) {
                 <DialogTitle className="text-xl leading-snug font-bold">
                     {titleCase(detail.title)}
                 </DialogTitle>
-                <DialogDescription className="text-sm text-muted-foreground">
+                <DialogDescription>
                     Publicado de {formatInternshipDate(detail.published_from)} até{' '}
                     {formatInternshipDate(detail.published_until)}
                 </DialogDescription>

@@ -73,6 +73,37 @@ def _exportar(client):
     return response.json()
 
 
+def test_exporta_campos_nulos_quando_nunca_houve_exclusao(client, conta):
+    body = _exportar(client)
+    assert body["last_deletion_at"] is None
+    assert body["last_deletion_reason"] is None
+    assert body["last_deletion_comment"] is None
+
+
+@pytest.mark.parametrize(
+    ("reason", "comment"),
+    [
+        ("privacy", "Prefiro não manter meus dados."),
+        ("graduated", None),
+        (None, "Saí da UnB."),
+        (None, None),
+    ],
+)
+def test_exporta_respostas_da_ultima_exclusao(client, conta, database, reason, comment):
+    with database.begin() as session:
+        session.add(
+            UserDataDeletion(
+                user_id=conta.id,
+                deleted_at=datetime.now(UTC),
+                reason=reason,
+                comment=comment,
+            )
+        )
+    body = _exportar(client)
+    assert body["last_deletion_reason"] == reason
+    assert body["last_deletion_comment"] == comment
+
+
 def test_exporta_perfil_pela_matricula_antiga(client, conta, cookies, database):
     synced_at = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
     deleted_at = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
