@@ -88,9 +88,10 @@ PARTICIPANTES = [
 
 
 def _login(client) -> None:
-    client.post(
+    response = client.post(
         "/auth/sigaa", json={"registration": "251000000", "password": "senha123"}
     )
+    assert response.status_code == 200
 
 
 def _mencoes_sincronizadas_em(database, synced_at: datetime | None) -> None:

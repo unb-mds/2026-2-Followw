@@ -114,10 +114,19 @@ class ClassroomRepository:
         self._session = session
         self._lessons = LessonRepository(session)
 
-    async def list_by_user_id(self, user_id: UUID) -> list[OwnLink]:
+    async def list_by_user_id(
+        self, user_id: UUID, *, with_statistics: bool = False
+    ) -> list[OwnLink]:
         """Vínculos da lista de turmas do próprio usuário, com turma e componente."""
+        query = _OWN
+        if with_statistics:
+            query = query.options(
+                contains_eager(ClassroomParticipant.classroom).undefer(
+                    Classroom.statistics
+                )
+            )
         rows = await self._session.scalars(
-            _OWN.where(
+            query.where(
                 ClassroomParticipant.user_id == user_id,
                 ClassroomParticipant.front_end_id.is_not(None),
             )

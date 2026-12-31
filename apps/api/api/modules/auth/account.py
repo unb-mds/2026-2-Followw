@@ -97,12 +97,14 @@ async def _account_steps(registration: str, db: Database) -> tuple[Step, ...]:
 
 async def sync_account(ctx: Context[None]) -> None:
     """Perfil, turmas e menções na sessão principal; detalhes em jobs por turma."""
-    account = partial(_account, ctx.sync.registration)
-    user, _ = await ctx.sync.db.read(account)
+    registration = ctx.sync.registration
+    user = await ctx.sync.db.read(
+        lambda session: UserRepository(session).get_by_registration(registration)
+    )
     for task in _stale_account_tasks(user):
         await run_task(task, ctx)
 
-    user, links = await ctx.sync.db.read(account)
+    user, links = await ctx.sync.db.read(partial(_account, registration))
     for task, link in await _classroom_tasks(links):
         ctx.sync.schedule(task, link)
     if _stale_grades(user):
@@ -115,7 +117,9 @@ async def _account(
     user = await UserRepository(session).get_by_registration(registration)
     if user is None:
         return None, []
-    return user, await ClassroomRepository(session).list_by_user_id(user.id)
+    return user, await ClassroomRepository(session).list_by_user_id(
+        user.id, with_statistics=True
+    )
 
 
 async def _classroom_tasks(

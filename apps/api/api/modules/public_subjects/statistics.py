@@ -3,10 +3,11 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel
-from sigaa_client import StatisticsShare, StudentSituation
+from sigaa_client import StatisticsShare
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.main import DatabaseDep
+from api.modules.classrooms.service import has_enrolled
 from api.modules.public_subjects.repository import SubjectCatalogRepository
 
 
@@ -19,13 +20,6 @@ class StatisticsPeriod(BaseModel):
 class SubjectStatistics(BaseModel):
     overall: StatisticsPeriod
     semesters: list[StatisticsPeriod]
-
-
-def _has_enrolled(sample: list[StatisticsShare]) -> bool:
-    return any(
-        share.situation is StudentSituation.MATRICULADO and share.percentage > 0
-        for share in sample
-    )
 
 
 def _average(
@@ -79,7 +73,7 @@ class SubjectStatisticsService:
                         sample
                         for samples in groups.values()
                         for sample in samples
-                        if not _has_enrolled(sample)
+                        if not has_enrolled(sample)
                     ],
                 ),
                 semesters=[

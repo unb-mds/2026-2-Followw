@@ -140,6 +140,18 @@ test('aplica as alterações confirmadas sem apagar as demais turmas do comprova
     expect(updateVacationReceipt(undefined, [added], [])).toBeUndefined();
 });
 
+test.each([
+    ['MATRICULADO(A)', 'accepted'],
+    ['DEFERIDO(A)', 'accepted'],
+    ['INDEFERIDO(A)', 'denied']
+] as const)('interpreta %s no comprovante antes da sincronização da turma', (status, expected) => {
+    const [row] = studentClassrooms([], [], {
+        ...receipt,
+        classrooms: [{ ...receiptRow, status }]
+    });
+    expect(row.receiptStatus).toBe(expected);
+});
+
 test('situação desconhecida não vira solicitação pendente nem permite reenvio', () => {
     const rows = studentClassrooms([], [item], {
         ...receipt,

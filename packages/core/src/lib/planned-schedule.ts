@@ -52,7 +52,8 @@ function receiptState(value: string): Pick<StudentClassroom, 'status' | 'receipt
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
         .replace(/\s+/g, ' ')
-        .toUpperCase();
+        .toUpperCase()
+        .replace(/O\(A\)$/, 'O');
     if (['DEFERIDA', 'DEFERIDO', 'MATRICULADO', 'MATRICULADA'].includes(status))
         return { status: 'cursando', receiptStatus: 'accepted' };
     if (['INDEFERIDA', 'INDEFERIDO', 'NEGADA', 'CANCELADA'].includes(status))

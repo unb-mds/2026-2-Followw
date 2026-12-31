@@ -149,8 +149,8 @@ def test_motivos_do_mesmo_conflito_independem_da_ordem_das_turmas(
 
     listar = ClassroomRepository.list_by_user_id
 
-    async def ordenar(repo, user_id):
-        links = await listar(repo, user_id)
+    async def ordenar(repo, user_id, **kwargs):
+        links = await listar(repo, user_id, **kwargs)
         return sorted(links, key=lambda link: ordem.index(link.row.classroom.number))
 
     monkeypatch.setattr(ClassroomRepository, "list_by_user_id", ordenar)
