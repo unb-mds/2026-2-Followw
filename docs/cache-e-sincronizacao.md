@@ -243,8 +243,8 @@ da origem são preservados, assim como os conteúdos de notícias já consultado
 ausentes continuam nulas; a agenda usa campos próprios para data e horário. Resultados individuais
 ficam fora dos posts.
 
-O banco não tem migrações de esquema: mudanças de colunas exigem recriá-lo; `db-init` só cria
-tabelas ausentes e semeia os dados de referência.
+O esquema do banco é versionado com Alembic: `db-migrate` aplica as migrações pendentes e `db-seed`
+semeia os dados de referência. [Guia do banco](banco-de-dados.md).
 
 `POST /classrooms/{classroom_id}/posts/{post_id}/download` baixa um material diretamente do SIGAA,
 sem guardar seus bytes. Plano de ensino fica em `GET /classrooms/{classroom_id}/teaching-plan` e
