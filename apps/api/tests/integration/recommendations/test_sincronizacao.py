@@ -68,6 +68,7 @@ def test_mencoes_vencidas_com_swr_e_no_cache(scene, stub_sigaa, fila):
     assert codes(scene.get()) == ["A"]
     assert any(step.task == "sync_grades" for job in fila.jobs for step in job.steps)
     assert scene.get() == []
+    stub_sigaa.documents.get_transcript.assert_not_awaited()
     with scene.db.begin() as session:
         row = session.get(ClassroomParticipant, link_id)
         row.grade = None
@@ -87,6 +88,7 @@ def test_mencoes_vencidas_com_swr_e_no_cache(scene, stub_sigaa, fila):
         ]
     assert scene.get(headers={"Cache-Control": "no-cache"}) == []
     stub_sigaa.profile.get_profile.assert_awaited_once()
+    stub_sigaa.documents.get_transcript.assert_awaited_once()
     stub_sigaa.classrooms.list_classrooms.assert_awaited_once()
     assert stub_sigaa.classrooms.list_grades.await_count == 2
 

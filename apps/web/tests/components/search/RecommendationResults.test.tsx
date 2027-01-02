@@ -2,64 +2,25 @@ import type { CatalogSubject } from '@followw/core/queries/subjects.ts';
 import type { Middleware } from 'openapi-fetch';
 
 import { apiClient } from '@followw/core/queries/client.ts';
-import { QueryClient, QueryClientProvider, environmentManager } from '@tanstack/react-query';
+import { subjectsQueryOptions } from '@followw/core/queries/subjects.ts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
     RouterProvider,
     createRootRoute,
     createRouter,
     createMemoryHistory
 } from '@tanstack/react-router';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { Window } from 'happy-dom';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { RecommendationReasons } from '#/components/search/RecommendationWhy';
 import { SubjectResults } from '#/components/search/SubjectResults';
 import { meQueryOptions } from '#/queries/me';
-let testing: typeof import('@testing-library/react/pure');
-let browser: Window;
-const wasServer = environmentManager.isServer();
-const previousGlobals = new Map<string, PropertyDescriptor | undefined>();
 
-beforeAll(async () => {
-    environmentManager.setIsServer(() => false);
-    browser = new Window({ url: 'http://localhost/buscar' });
-    const globals = {
-        window: browser,
-        document: browser.document,
-        navigator: browser.navigator,
-        location: browser.location,
-        history: browser.history,
-        HTMLElement: browser.HTMLElement,
-        HTMLInputElement: browser.HTMLInputElement,
-        Element: browser.Element,
-        Node: browser.Node,
-        DocumentFragment: browser.DocumentFragment,
-        MutationObserver: browser.MutationObserver,
-        ResizeObserver: browser.ResizeObserver,
-        getComputedStyle: browser.getComputedStyle.bind(browser),
-        requestAnimationFrame: browser.requestAnimationFrame.bind(browser),
-        cancelAnimationFrame: browser.cancelAnimationFrame.bind(browser),
-        scrollTo: browser.scrollTo.bind(browser),
-        IS_REACT_ACT_ENVIRONMENT: true
-    };
-    for (const [key, value] of Object.entries(globals)) {
-        previousGlobals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
-        Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
-    }
-    testing = await import('@testing-library/react/pure');
-});
+import { useDom } from '../../helpers/dom';
 
-afterAll(async () => {
-    environmentManager.setIsServer(() => wasServer);
-    await browser.happyDOM.abort();
-    for (const [key, descriptor] of previousGlobals) {
-        if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-        else Reflect.deleteProperty(globalThis, key);
-    }
-});
-
+const dom = useDom('http://localhost/buscar');
 const result: CatalogSubject[] = [
     {
         code: 'FGA0001',
@@ -121,12 +82,15 @@ describe('resultados das recomendadas', () => {
     let response: (url: URL) => Response | Promise<Response>;
     let requests: Request[];
     beforeEach(() => {
-        client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client = new QueryClient({
+            defaultOptions: { queries: { retry: false, staleTime: 60_000 } }
+        });
         client.setQueryData(meQueryOptions.queryKey, null);
         requests = [];
         response = () => Response.json(subjectPage(result));
         middleware = {
             onRequest: ({ request }) => {
+                if (new URL(request.url).pathname.endsWith('/me')) return Response.json(null);
                 requests.push(request);
                 return response(new URL(request.url));
             }
@@ -134,7 +98,6 @@ describe('resultados das recomendadas', () => {
         apiClient.use(middleware);
     });
     afterEach(() => {
-        testing.cleanup();
         client.clear();
         apiClient.eject(middleware);
     });
@@ -153,15 +116,25 @@ describe('resultados das recomendadas', () => {
             history: createMemoryHistory({ initialEntries: ['/'] })
         });
         await router.load();
-        return testing.render(
+        return dom.testing.render(
             <QueryClientProvider client={client}>
                 <RouterProvider router={router} />
             </QueryClientProvider>
         );
     };
+    async function expectNormalRefresh(page: string | null) {
+        await dom.testing.waitFor(() => expect(requests).toHaveLength(page ? 3 : 2));
+        const request = requests[requests.length - 1];
+        const url = new URL(request.url);
+        expect(url.pathname.endsWith('/public/subjects')).toBe(true);
+        expect(url.searchParams.get('page')).toBe(page);
+        expect(url.searchParams.get('recommended')).toBe('true');
+        expect(request.cache).not.toBe('reload');
+        expect(request.headers.get('Cache-Control')).toBeNull();
+    }
     test('busca as recomendadas e exibe motivos e turmas nos detalhes', async () => {
         const page = await renderSection();
-        await testing.waitFor(() =>
+        await dom.testing.waitFor(() =>
             expect(page.getByRole('button', { name: /FGA0001/ })).toBeDefined()
         );
         const request = new URL(requests[0].url);
@@ -173,14 +146,14 @@ describe('resultados das recomendadas', () => {
         expect(page.getByRole('button', { name: /FGA0001/ }).textContent).toContain('2 turmas');
         expect(page.getByRole('button', { name: /FGA0001/ }).textContent).toContain('Obrigatória');
         expect(page.queryByText('104 pontos')).toBeNull();
-        testing.fireEvent.click(page.getByRole('button', { name: /FGA0001/ }));
-        await testing.waitFor(() =>
+        dom.testing.fireEvent.click(page.getByRole('button', { name: /FGA0001/ }));
+        await dom.testing.waitFor(() =>
             expect(page.getByRole('button', { name: 'Por que esta matéria?' })).toBeDefined()
         );
         expect(page.queryByRole('list', { name: 'Critérios atendidos' })).toBeNull();
         const classrooms = page.getAllByRole('button', { name: /^Detalhes da turma/ });
         expect(classrooms).toHaveLength(2);
-        testing.fireEvent.click(page.getByRole('button', { name: 'Por que esta matéria?' }), {
+        dom.testing.fireEvent.click(page.getByRole('button', { name: 'Por que esta matéria?' }), {
             button: 0
         });
         expect(
@@ -198,17 +171,33 @@ describe('resultados das recomendadas', () => {
             'Carga horária de 60 horas'
         ]);
         expect(classrooms[0].getAttribute('aria-haspopup')).toBe('dialog');
-        testing.fireEvent.click(classrooms[0]);
-        await testing.waitFor(() =>
+        dom.testing.fireEvent.click(classrooms[0]);
+        await dom.testing.waitFor(() =>
             expect(classrooms[0].getAttribute('aria-expanded')).toBe('true')
         );
+        await expectNormalRefresh(null);
     });
     test('com available pede só as disponíveis à API', async () => {
         const page = await renderSection({ ...query, available: true });
-        await testing.waitFor(() =>
+        await dom.testing.waitFor(() =>
             expect(page.getByRole('button', { name: /FGA0001/ })).toBeDefined()
         );
         expect(new URL(requests[0].url).searchParams.get('available')).toBe('true');
+    });
+    test('abrir os detalhes atualiza o requisito no cache sem forçar o SIGAA', async () => {
+        const options = subjectsQueryOptions(query);
+        const saved = { ...result[0], prerequisites: [[{ code: 'MAT0001', subject: null }]] };
+        response = () => Response.json(subjectPage([saved]));
+        const page = await renderSection();
+        dom.testing.fireEvent.click(await page.findByRole('button', { name: /FGA0001/ }));
+        response = () => Response.json(subjectPage(result));
+        dom.testing.fireEvent.click(
+            await page.findByRole('button', { name: 'Detalhes da turma 01' })
+        );
+        await expectNormalRefresh(null);
+        await dom.testing.waitFor(() =>
+            expect(client.getQueryData(options.queryKey)).toEqual(subjectPage(result))
+        );
     });
     test('exibe 25 recomendadas e pede a página seguinte ao servidor', async () => {
         const all = Array.from({ length: 30 }, (_, index) => ({
@@ -219,24 +208,29 @@ describe('resultados das recomendadas', () => {
             Response.json(subjectPage(all, Number(url.searchParams.get('page') ?? 1)));
         const page = await renderSection();
         const items = () => page.container.querySelectorAll('[data-slot="accordion-item"]');
-        await testing.waitFor(() => expect(items()).toHaveLength(25));
-        testing.fireEvent.click(page.getByRole('button', { name: 'Mostrar mais' }));
-        await testing.waitFor(() => expect(items()).toHaveLength(30));
+        await dom.testing.waitFor(() => expect(items()).toHaveLength(25));
+        dom.testing.fireEvent.click(page.getByRole('button', { name: 'Mostrar mais' }));
+        await dom.testing.waitFor(() => expect(items()).toHaveLength(30));
         expect(requests.map((request) => new URL(request.url).searchParams.get('page'))).toEqual([
             null,
             '2'
         ]);
         expect(page.queryByRole('button', { name: 'Mostrar mais' })).toBeNull();
+        dom.testing.fireEvent.click(page.getByRole('button', { name: /FGA0029/ }));
+        dom.testing.fireEvent.click(
+            (await page.findAllByRole('button', { name: /^Detalhes da turma/ }))[0]
+        );
+        await expectNormalRefresh('2');
     });
     test('erro inicial permite tentar novamente', async () => {
         response = () => Response.json({ detail: 'Indisponível' }, { status: 503 });
         const page = await renderSection();
-        await testing.waitFor(() =>
+        await dom.testing.waitFor(() =>
             expect(page.getByText('Não foi possível carregar suas recomendações.')).toBeDefined()
         );
         response = () => Response.json(subjectPage(result));
-        testing.fireEvent.click(page.getByRole('button', { name: 'Tentar novamente' }));
-        await testing.waitFor(() =>
+        dom.testing.fireEvent.click(page.getByRole('button', { name: 'Tentar novamente' }));
+        await dom.testing.waitFor(() =>
             expect(page.getByRole('button', { name: /FGA0001/ })).toBeDefined()
         );
     });
@@ -247,12 +241,12 @@ describe('resultados das recomendadas', () => {
                 resolve = done;
             });
         const page = await renderSection();
-        await testing.waitFor(() =>
+        await dom.testing.waitFor(() =>
             expect(page.getByText('Buscando recomendações…')).toBeDefined()
         );
         expect(page.queryByText(/Nenhuma matéria recomendada/)).toBeNull();
-        await testing.act(async () => resolve(Response.json(subjectPage([]))));
-        await testing.waitFor(() =>
+        await dom.testing.act(async () => resolve(Response.json(subjectPage([]))));
+        await dom.testing.waitFor(() =>
             expect(page.getByText(/Nenhuma matéria recomendada/)).toBeDefined()
         );
     });
