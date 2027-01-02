@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from functools import partial
+from uuid import uuid4
 from weakref import WeakKeyDictionary, WeakValueDictionary
 
 from sigaa_client import (
@@ -86,6 +87,15 @@ def _user_slots(registration: str) -> asyncio.Semaphore:
     return semaphore
 
 
+def _job_fields(job: Job) -> dict[str, str | int]:
+    return {
+        "job_id": uuid4().hex,
+        "tasks": ",".join(step.task for step in job.steps),
+        "attempt": job.attempt,
+        "step_count": len(job.steps),
+    }
+
+
 async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
     """Roda os jobs e os que eles gerarem, alguns ao mesmo tempo."""
     # A retentativa da conta pode reagendar só parte dos passos de uma turma.
@@ -100,12 +110,12 @@ async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
                 (job.registration, job.classroom_id, job.attempt), set()
             )
             if covered.issuperset(job.steps):
-                event("job.duplicate", attempt=job.attempt)
+                event("job.duplicate", deduplication_source="local", **_job_fields(job))
                 return
             covered.update(job.steps)
             token = await claim(job)
             if token is None:
-                event("job.duplicate", attempt=job.attempt)
+                event("job.duplicate", deduplication_source="redis", **_job_fields(job))
                 return
             try:
                 async with _user_slots(job.registration):
@@ -123,7 +133,7 @@ async def run_jobs(db: Database, jobs: tuple[Job, ...]) -> None:
 
 async def run_job(db: Database, job: Job) -> list[Job]:
     """Loga numa sessão própria, roda as tarefas, sai e devolve os próximos jobs."""
-    with operation("job", attempt=job.attempt, step_count=len(job.steps)):
+    with operation("job", **_job_fields(job)):
         sigaa = SigaaConnection(job.credentials)
         sync = Sync(db, sigaa, job=job)
         try:
