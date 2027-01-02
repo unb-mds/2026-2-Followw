@@ -143,7 +143,10 @@ async def sync_classrooms(ctx: Context[None]) -> None:
         await sync_profile(ctx)
 
     async def write(session: AsyncSession) -> None:
-        user = await _user(registration, session)
+        # A inclusão de turma invalida as menções e precisa ser serializada com sync_grades.
+        user = await UserRepository(session).get_by_registration(
+            registration, for_update=True
+        )
         assert user is not None
         await ClassroomRepository(session).save_classroom_participants(
             user, classrooms, datetime.now(UTC), refresh=ctx.refresh
