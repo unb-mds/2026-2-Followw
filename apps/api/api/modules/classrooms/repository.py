@@ -438,10 +438,13 @@ class ClassroomRepository:
         courses = await course_ids(
             self._session, {(m.course, m.unit) for m in students}
         )
+        # Mesma ordem de bloqueio de sync_classrooms: usuários antes da turma.
+        saved = [(m, self._save_member(m, users, courses)) for m in students]
+        await self._session.flush()
+
         present = academic_calendar.member_status(classroom.semester)
         seen: set[UUID] = set()
-        for member in students:
-            user = self._save_member(member, users, courses)
+        for member, user in saved:
             link = links.get(user.id)
             if link is None:
                 link = ClassroomParticipant(user_id=user.id, classroom_id=classroom_id)
