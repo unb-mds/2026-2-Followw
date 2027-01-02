@@ -1,4 +1,3 @@
-import asyncio
 from functools import partial
 
 from sigaa_client import Credentials
@@ -36,44 +35,34 @@ async def start_account(
         await schedule_account_sync(connection.credentials, db, queue)
         return
 
+    await connection.client()
     try:
-        async with asyncio.TaskGroup() as tasks:
-            steps = tasks.create_task(_account_steps(connection.registration, db))
-            await connection.client()
-    except ExceptionGroup as group:
-        raise group.exceptions[0] from None
-    account_steps = steps.result()
-    if await db.write(partial(_forget_other_link, connection.credentials)):
-        account_steps = await _account_steps(connection.registration, db)
-    await _register_and_enqueue(connection.credentials, account_steps, db, queue)
+        await db.write(partial(_forget_other_link, connection.credentials))
+        await schedule_account_sync(connection.credentials, db, queue)
+    except BaseException:
+        # A resposta de erro não entrega ao navegador a sessão recém-aberta.
+        await connection.aclose(logout=True)
+        raise
 
 
-async def _forget_other_link(credentials: Credentials, session: AsyncSession) -> bool:
+async def _forget_other_link(credentials: Credentials, session: AsyncSession) -> None:
     """Entrando por outro vínculo, o cache da conta vence na hora."""
     link = credentials.link
     # só a matrícula identifica o vínculo do cache; o número da linha, não
     if link is None or len(link) != 9:
-        return False
+        return
     user = await UserRepository(session).get_by_registration(credentials.registration)
     if user is None or user.profile_synced_at is None or user.registration == link:
-        return False
+        return
     user.profile_synced_at = user.classrooms_synced_at = None
     user.grades_synced_at = user.dashboard_synced_at = None
     user.transcript_synced_at = None
-    return True
 
 
 async def schedule_account_sync(
     credentials: Credentials, db: Database, queue: JobQueue
 ) -> None:
     steps = await _account_steps(credentials.registration, db)
-    await _register_and_enqueue(credentials, steps, db, queue)
-
-
-async def _register_and_enqueue(
-    credentials: Credentials, steps: tuple[Step, ...], db: Database, queue: JobQueue
-) -> None:
-    """O registro só vale com a senha conferida; ele não mexe no que venceu."""
     new_user_id = await db.write(
         lambda session: UserRepository(session).register(credentials.registration)
     )
