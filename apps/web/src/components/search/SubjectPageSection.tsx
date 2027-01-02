@@ -30,7 +30,8 @@ export function SubjectPageSection({
 }) {
     const client = useQueryClient();
     const { currentPeriod, taken, visible } = useSubjectListing();
-    const pageOptions = (page: number) => subjectsQueryOptions({ ...query, page });
+    const pageOptions = (page: number) =>
+        subjectsQueryOptions(page === 1 ? query : { ...query, page });
     const pages = useNextPages(first, pageOptions);
     const subjects = visible(pages.items);
     const hidden = pages.items.length - subjects.length;
@@ -50,7 +51,9 @@ export function SubjectPageSection({
                         if (placeholder) return;
                         const index = pages.items.findIndex((subject) => subject.code === code);
                         const page = Math.floor(index / first.page_size) + 1;
-                        if (page <= 1) refreshFirst();
+                        // Nas recomendadas, no-cache também revalida o histórico no SIGAA.
+                        if (query.recommended) void client.query(pageOptions(page)).catch(noop);
+                        else if (page <= 1) refreshFirst();
                         else void refreshQuery(client, pageOptions(page)).catch(noop);
                     }}
                 />

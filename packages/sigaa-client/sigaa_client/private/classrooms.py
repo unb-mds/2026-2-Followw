@@ -3,6 +3,7 @@ import re
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
 from functools import partial
+from html import unescape
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, Tag
@@ -625,7 +626,7 @@ def _current_classroom(page: str) -> re.Match[str]:
             )
         raise SigaaParseError("Página da turma não declara a turma atual.")
 
-    current = _CONTEXT_CLASSROOM_RE.search(match.group(1))
+    current = _CONTEXT_CLASSROOM_RE.search(unescape(match.group(1)))
     if current is None:
         raise SigaaParseError(
             f"Cabeçalho da turma fora do formato: `{match.group(1)}`."

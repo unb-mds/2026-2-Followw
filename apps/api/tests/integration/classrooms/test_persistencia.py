@@ -1,12 +1,15 @@
+import asyncio
 from datetime import date, timedelta
 
 import sigaa_client
-from sqlalchemy import event
+from sqlalchemy import event, text
 
 from api.db.enums import ClassroomStatus
 from api.db.models import Classroom as ClassroomModel
 from api.db.models import Subject as SubjectModel
 from api.db.models import User
+from api.modules.classrooms.repository import ClassroomRepository
+from api.modules.me.repository import UserRepository
 
 from .helpers import (
     AGORA,
@@ -109,6 +112,38 @@ async def test_turma_e_compartilhada_entre_alunos(async_database, usuarios):
     assert await _contar(async_database, SubjectModel) == 1
     link = (await _vinculos(async_database, usuarios[1]))[0]
     assert (link.front_end_id, link.classroom.room) == ("XYZ", "MOCAP")
+
+
+async def test_atualizar_sala_e_email_do_participante_em_paralelo_nao_trava(
+    async_database, usuarios
+):
+    aluno = usuarios[0]
+    await _salvar_turmas(async_database, aluno, [_turma("AAA", current=True)])
+    turma_id = (await _vinculos(async_database, aluno))[0].classroom_id
+    membro = _membro(aluno.name, registration=aluno.registration, email="eu@x.org")
+
+    async with (
+        asyncio.timeout(10),
+        asyncio.TaskGroup() as grupo,
+        async_database.begin() as session,
+    ):
+        conta = await UserRepository(session).get_by_registration(
+            aluno.registration, for_update=True
+        )
+        grupo.create_task(_salvar_membros(async_database, turma_id, [membro]))
+        # Só atualiza a sala quando a gravação dos participantes espera pela conta.
+        esperando = text(
+            "SELECT 1 FROM pg_locks WHERE NOT granted "
+            "AND pg_backend_pid() = ANY(pg_blocking_pids(pid))"
+        )
+        while not await session.scalar(esperando):
+            await asyncio.sleep(0.01)
+        await ClassroomRepository(session).save_classroom_participants(
+            conta, [_turma("AAA", current=True, room="B1")], AGORA
+        )
+
+    assert (await _vinculos(async_database, aluno))[0].classroom.room == "B1"
+    assert (await _membros(async_database, turma_id))[0].user.email == membro.email
 
 
 async def test_turma_grande_nao_consulta_o_banco_por_participante(
