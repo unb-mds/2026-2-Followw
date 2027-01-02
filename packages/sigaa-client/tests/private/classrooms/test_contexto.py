@@ -55,6 +55,16 @@ async def test_turma_sempre_trocada_desiste_barulhenta():
     assert session.entries == 3
 
 
+async def test_codigo_com_acento_codificado_no_cabecalho_nao_reabre_turma():
+    historico = HISTORY_FORM.replace("FGA0146", "PROFÁGUA1949")
+    contexto = CONTEXT.replace("FGA0146", "PROF&#193;GUA1949")
+    session = SharedSession(PARTICIPANTS + contexto, history=historico)
+
+    await Classrooms(session).list_classroom_members("AAA")  # type: ignore[arg-type]
+
+    assert session.entries == 1
+
+
 @pytest.mark.parametrize("semestre_historico", ["2020", "2020.0"])
 async def test_turma_anual_sem_periodo_no_cabecalho_valida_contexto(semestre_historico):
     historico = (
